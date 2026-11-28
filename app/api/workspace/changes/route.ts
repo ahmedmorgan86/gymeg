@@ -2,6 +2,7 @@ import {context, reply} from '../../../lib/server-workspace';
 import {CommercialError} from '../../../lib/licensing';
 import {assertRequestTenant} from '../../../lib/request-tenant';
 import {withScope} from '../../../lib/database';
+import {attachMemberPhotos,memberUpsertIds,photoVersion} from '../../../lib/delta-member-photos';
 import { firestoreReadRevision, getFirestoreDb,isFirestorePersistence} from '../../../lib/firestore-db';
 
 export async function GET(request: Request) {
@@ -114,12 +115,18 @@ export async function GET(request: Request) {
         }
       }
 
+      const photoIds = memberUpsertIds(events as {eventType?: string; collection?: string; entityId?: string}[]);
+      const photoVersions: Record<string, string> = {};
+      await Promise.all(photoIds.map(async id => {
+        const doc = await getFirestoreDb().collection('gym_photos').doc(`${ctx.owner}_${id}`).get();
+        if (doc.exists) photoVersions[id] = photoVersion(String((doc.data() as {content?: string}).content ?? ''));
+      }));
       return reply({
         requiresSnapshot: false,
         fromRevision: after,
         toRevision: lastCovered,
         hasMore,
-        events
+        events: attachMemberPhotos(events as {eventType?: string; collection?: string; entityId?: string}[], ctx.tenantId, photoVersions)
       });
     }
 
@@ -239,13 +246,22 @@ export async function GET(request: Request) {
         return {requiresSnapshot: true, fromRevision: after, toRevision: authRev ?? lastRev, hasMore: false, events: []};
       }
       const hasMore = more;
+      const photoIds = memberUpsertIds(filteredEvents);
+      const photoVersions: Record<string, string> = {};
+      if (photoIds.length) {
+        const rows = (await client.query(
+          "SELECT member_id, left(encode(sha256(convert_to(content,'UTF8')),'hex'),16) AS v FROM gymos.gym_photos WHERE owner_id=$1 AND member_id = ANY($2::text[])",
+          [ctx.owner, photoIds]
+        )).rows as {member_id: string; v: string}[];
+        for (const r of rows) photoVersions[r.member_id] = r.v;
+      }
 
       return {
         requiresSnapshot: false,
         fromRevision: after,
         toRevision: lastRev,
         hasMore,
-        events: filteredEvents
+        events: attachMemberPhotos(filteredEvents, ctx.tenantId, photoVersions)
       };
     });
 
