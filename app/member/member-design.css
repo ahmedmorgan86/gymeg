@@ -97,3 +97,10 @@
 .member-mobile-app .digital-member-pass.has-member-cover footer small,.member-mobile-app .digital-member-pass.has-member-cover footer bdi{color:var(--pass-ink)}
 .member-mobile-app .digital-member-pass.has-member-cover footer>span{color:var(--pass-accent-text)}
 .member-mobile-app .digital-member-pass.has-member-cover .digital-pass-avatar,.member-mobile-app .digital-member-pass.has-member-cover .digital-pass-brand>span{color:#fff;background:#ffffff24;border-color:#ffffff66}
+
+/* Entry pass: keep the "valid through" footer fully above the bottom navigation, and stop the Android WebView safe-area inset from doubling the nav height. */
+.member-mobile-app .member-app-scroll{padding-bottom:48px;scroll-padding-bottom:48px}
+.member-mobile-app .member-pass-panel{padding-bottom:24px}
+.member-mobile-app .digital-member-pass{margin-bottom:24px;overflow:visible}
+.member-mobile-app .digital-member-pass footer{border-radius:0 0 26px 26px;min-height:64px}
+.member-mobile-app .member-bottom-nav{padding-bottom:calc(8px + min(env(safe-area-inset-bottom),12px))}

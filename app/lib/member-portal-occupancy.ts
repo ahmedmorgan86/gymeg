@@ -5,6 +5,7 @@ import type {Scope} from './member-console-source.ts';
 import {readOwnerVersion} from './member-summary-store.ts';
 import {deadlineScope} from './deadline-scope.ts';
 import {indexProbe} from './bounded-read.ts';
+import {visitStillPresent} from './presence-rule.ts';
 export const PORTAL_OPEN_CAP=2000;
 export async function readPortalOccupancy(scope:Scope,q:{owner:string;branch:string;now:string;autoExitMinutes:number}){
  const stamp=Date.parse(q.now),now=new Date(stamp).toISOString();
@@ -27,7 +28,7 @@ export async function readPortalOccupancy(scope:Scope,q:{owner:string;branch:str
    const first=rows[0],second=rows[1],clock=first.payload.activeAt??first.payload.at;
    // Duplicate positions at identical clocks have no stable legacy ordering.
    if(second&&clock===(second.payload.activeAt??second.payload.at)&&first.position===second.position)return{status:'unavailable',reason:'tie'} as const;
-   if(!first.payload.leftAt&&stamp-Date.parse(clock)<q.autoExitMinutes*60000)occupancy++;
+   if(visitStillPresent(first.payload,stamp,q.autoExitMinutes))occupancy++;
   }
   if((await readOwnerVersion(c,q.owner))!==version)return{status:'unavailable',reason:'changed'} as const;
   return{status:'ok',version,occupancy} as const;

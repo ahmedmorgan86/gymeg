@@ -204,6 +204,8 @@ export async function readSlice(be:SliceBackend,owner:string,query:SliceQuery|Sl
 export async function readMemberSlice(be:SliceBackend,owner:string,memberId:string,branch:string,normalizeState:(s:GymState)=>GymState=s=>s,opts?:{skipOccupancy?:boolean}):Promise<Sliced|null>{
   if(!be.supportsOpen)return null; // occupancy needs open visits; without a bounded query use the full read
   const got=await consistently(be,owner,async meta=>{
+    // Photos live in their own table, not in the member row: the member's own photo must travel with the slice or the Members app never shows it.
+    const ownPhoto=await be.photo(owner,memberId);
     const own=(c:Collection):SliceQuery=>({collections:[c],match:{field:'member',values:[memberId]},branches:[branch]});
     const first=(await Promise.all([
       be.entities(owner,{collections:['members'],ids:[memberId],branches:[branch]}),
@@ -225,7 +227,7 @@ export async function readMemberSlice(be:SliceBackend,owner:string,memberId:stri
       !opts?.skipOccupancy&&openMembers.length?be.entities(owner,{collections:['members'],ids:openMembers,branches:[branch]}):[],
     ])).flat();
     const seen=new Set<string>(),rows=[...first,...second].filter(e=>{const k=e.collection+'\0'+e.entity_id;if(seen.has(k))return false;seen.add(k);return true;});
-    return normalizeState(assembleState(meta.metadata,rows,{}));
+    return normalizeState(assembleState(meta.metadata,rows,ownPhoto?{[memberId]:ownPhoto}:{}));
   });
   return got?{state:got.value,revision:got.revision,partial:true}:null;
 }
