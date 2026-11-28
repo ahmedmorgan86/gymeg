@@ -5,6 +5,7 @@ import {validBrandLogo} from './lib/branding';
 import Image from "next/image";
 import {useCallback,useEffect,useEffectEvent,useRef,useState} from "react";
 import QRCode from "qrcode";
+import {passCode} from "./lib/pass-code";
 import JsBarcode from "jsbarcode";
 import type {IScannerControls} from "@zxing/browser";
 import type {GymState,Member,Operation} from "./lib/domain";
@@ -12,14 +13,14 @@ import {clubDesignStyle,presetThemeStyle,type ClubDesign} from './lib/club-desig
 import type {ThemeId} from './lib/themes';
 import type {CSSProperties} from 'react';import {useConfirmDialog} from '../components/ui/use-confirm-dialog';
 export function Card({member,gym,logo,ar,theme,design}:{member:Member;gym:string;logo:string|null;ar:boolean;theme?:ThemeId;design?:ClubDesign}){
- const barcode=useRef<SVGSVGElement>(null);const [qrImage,setQr]=useState<{code:string;url:string}|null>(null);const qr=qrImage?.code===member.card?qrImage!.url:"";
- useEffect(()=>{let live=true;if(member.card){QRCode.toDataURL(member.card,{errorCorrectionLevel:"M",margin:2,width:240}).then(url=>{if(live)setQr({code:member.card!,url});});if(barcode.current)JsBarcode(barcode.current,member.card,{format:"CODE128",displayValue:false,margin:8,height:46,width:2});}return()=>{live=false;};},[member.card]);
+ const code=passCode(member),barcode=useRef<SVGSVGElement>(null);const [qrImage,setQr]=useState<{code:string;url:string}|null>(null);const qr=qrImage?.code===code?qrImage!.url:"";
+ useEffect(()=>{let live=true;if(code){QRCode.toDataURL(code,{errorCorrectionLevel:"M",margin:2,width:240}).then(url=>{if(!live)return;if(barcode.current)JsBarcode(barcode.current,code,{format:"CODE128",displayValue:false,margin:8,height:46,width:2});setQr({code,url});}).catch(()=>{});}return()=>{live=false;};},[code]);
  const themeStyle=theme||design?{...presetThemeStyle(theme),...clubDesignStyle(design)} as CSSProperties&Record<`--${string}`,string|number>:undefined;
  const name=member.name.split(" / ")[ar?0:member.name.split(" / ").length-1];
  return <article className={'attendance-card'+(design?.memberImage?' has-member-cover':'')} dir={ar?"rtl":"ltr"} style={themeStyle}>
   <header className="pass-header"><span className="pass-logo-frame"><Image src={validBrandLogo(logo)?logo:'/icons/icon-192.png?v=20261029-gymeg'} alt="" unoptimized width={256} height={256} loading="eager"/></span><b title={gym}>{gym}</b><span className="pass-type">{ar?'كارت عضوية':'MEMBER PASS'}</span></header>
   <div className="pass-body">{member.photo?<Image className="pass-photo" src={member.photo} alt={ar?"صورة العضو":"Member photo"} width={64} height={64} unoptimized loading="eager"/>:<span className="pass-avatar" aria-hidden="true">{name.trim().slice(0,1)}</span>}<div className="pass-identity"><small>{member.demo?(ar?"كارت تجريبي":"DEMO PASS"):(ar?'بطاقة دخول النادي':'GYM ACCESS')}</small><h3 title={name}>{name}</h3><p><span>{ar?"صالح حتى":"VALID THROUGH"}</span> <bdi>{member.expires}</bdi></p></div>{qr&&<span className="pass-qr-frame"><Image className="pass-qr" src={qr} alt={ar?'رمز QR للحضور':'Attendance QR code'} unoptimized width={256} height={256} loading="eager"/></span>}</div>
-  <div className="pass-code-block"><svg ref={barcode} className="pass-barcode" role="img" aria-label={ar?'باركود Code 128':'Code 128 barcode'}/><small className="pass-code" dir="ltr">{member.card}</small></div>
+  <div className="pass-code-block"><svg ref={barcode} className="pass-barcode" role="img" aria-label={ar?'باركود Code 128':'Code 128 barcode'}/><small className="pass-code" dir="ltr">{code}</small></div>
  </article>;
 }
 export default function Cards({state,branch,ar,busy,mutate,canEdit,onReception}:{canEdit:boolean;onReception:()=>void;state:GymState;branch:string;ar:boolean;busy:boolean;mutate:(op:Omit<Operation,"branch">&{type:string})=>Promise<boolean>}){
