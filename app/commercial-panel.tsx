@@ -16,7 +16,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
  const [qrSources,setQrSources]=useState<Record<AndroidVariantId,string>>({support:supportFallbackQrPath,management:managementFallbackQrPath,members:membersFallbackQrPath});
  const router=useRouter();
- const [clubSearch,setClubSearch]=useState(''),[orderFilter,setOrderFilter]=useState('pending_review'),[platformTab,setPlatformTab]=useState('clubs'),[activeApp,setActiveApp]=useState<string>('all');
+ const [clubSearch,setClubSearch]=useState(''),[orderFilter,setOrderFilter]=useState('pending_review'),[platformTab,setPlatformTab]=useState('clubs');
  const ar=lang==='ar',t=(a:string,e:string)=>ar?a:e;
 
  useEffect(()=>{
@@ -250,13 +250,10 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
      <span className="commercial-apps-pill">{t('منظومة تطبيقات الهاتف المحمول','Official Mobile Applications')}</span>
      <h2>{t('تطبيقات GymEG الرسمية للهواتف الذكية','Official GymEG Mobile Applications')}</h2>
      <p>{t('ثلاثة تطبيقات مخصصة بصيغة APK جاهزة للتحميل المباشر مع أكواد QR للمسح السريع بكاميرا الهاتف ودليل التثبيت لنسخ iPhone.','Three dedicated APK packages ready for direct download with camera-scannable QR codes and iPhone installation guides.')}</p>
-     <div className="commercial-apps-switcher">
-      <button type="button" className={`commercial-switcher-btn ${activeApp==='all'?'active':''}`} onClick={()=>setActiveApp('all')}>{t('جميع التطبيقات (3)','All Apps (3)')}</button>
-      {androidAppVariants.map(v=><button key={v.id} type="button" className={`commercial-switcher-btn ${activeApp===v.id?'active':''}`} onClick={()=>setActiveApp(v.id)}><Image src={v.iconPath} width={20} height={20} alt="" unoptimized style={{borderRadius:6}}/><span>{t(v.arTitle,v.enTitle)}</span></button>)}
-     </div>
+
     </div>
     <div className="commercial-apps-grid">
-     {androidAppVariants.map(v=><div className={"commercial-app-card "+(activeApp!=='all'&&activeApp!==v.id?'is-inactive-card':'')} key={v.id} data-variant={v.id}>
+     {androidAppVariants.map(v=><div className="commercial-app-card" key={v.id} data-variant={v.id}>
       <div className="commercial-app-top">
        <Image src={v.iconPath} width={58} height={58} alt={t(v.arTitle,v.enTitle)} unoptimized style={{borderRadius:16,boxShadow:'0 4px 14px rgba(0,0,0,0.18)'}}/>
        <div className="commercial-app-meta">
