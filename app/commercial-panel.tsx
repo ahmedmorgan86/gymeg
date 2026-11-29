@@ -143,6 +143,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
     <button className="quiet" onClick={()=>setLang(ar?'en':'ar')}>{ar?'English':'العربية'}</button>
    </nav>
   </header>
+  {platform&&<nav aria-label="Support" className="commercial-support-link"><Link href="/support-requests?platform=1">{t('طلبات الدعم','Support requests')}</Link></nav>}
 
   {platform&&<div className="commercial-support-banner">
    <div className="commercial-support-status">
