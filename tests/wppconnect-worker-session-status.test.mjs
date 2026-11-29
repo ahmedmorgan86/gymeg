@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PROBE_FAILURE_THRESHOLD,
+  createRestoreGuard,
   createSessionStatusTracker,
   mapWppStatus,
   resolveSessionProbe,
@@ -99,4 +100,15 @@ test('forgetting a session clears what it knew', () => {
   tracker.remove('gym_5');
   assert.equal(tracker.get('gym_5'), null);
   assert.equal(tracker.observe('gym_5', { ...failedStatusCall, connectionProbe: null }).report, false);
+});
+
+test('a restore is attempted once per window, not on every poll', () => {
+  const guard = createRestoreGuard({ minIntervalMs: 60_000 });
+  const start = 1_700_000_000_000;
+  assert.equal(guard.claim('gym_6', start), true);
+  assert.equal(guard.claim('gym_6', start + 29_000), false);
+  assert.equal(guard.claim('gym_6', start + 60_000), true);
+  assert.equal(guard.claim('gym_other', start + 60_500), true);
+  guard.forget('gym_6');
+  assert.equal(guard.claim('gym_6', start + 61_000), true);
 });

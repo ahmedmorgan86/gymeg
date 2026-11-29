@@ -1,7 +1,12 @@
 import http from 'node:http';
 import { createHmac } from 'node:crypto';
 import { createHandshakes } from './handshake.mjs';
-import { createSessionStatusTracker, mapWppStatus } from './session-status.mjs';
+import {
+  createRestoreGuard,
+  createSessionStatusTracker,
+  mapWppStatus,
+  resolveSessionProbe,
+} from './session-status.mjs';
 
 const GYMEG_BASE = (process.env.GYMEG_API_BASE_URL || '').replace(/\/+$/, '');
 const WORKER_SECRET = process.env.GYMEG_WPP_WORKER_SECRET || '';
@@ -19,6 +24,8 @@ if (!GYMEG_BASE || !WORKER_SECRET || !WPP_SECRET) {
 const sessionTokens = new Map();
 const handshakes = createHandshakes();
 const statusTracker = createSessionStatusTracker();
+const restoreGuard = createRestoreGuard();
+const RESTORE_SETTLE_MS = Number(process.env.WORKER_RESTORE_SETTLE_MS || 4000);
 
 function signRequest(bodyStr) {
   const ts = String(Date.now());
@@ -84,6 +91,7 @@ async function handleSessionCommand(cmd) {
     if (action === 'disconnect') {
       handshakes.remove(sessionId);
       statusTracker.remove(sessionId);
+      restoreGuard.forget(sessionId);
       await wppCall(sessionId, '/logout-session', 'POST', {}).catch(() => {});
       await wppCall(sessionId, '/close-session', 'POST', {}).catch(() => {});
       await gymegFetch('/api/whatsapp/worker/report', 'POST', {
@@ -122,6 +130,7 @@ async function handleSessionCommand(cmd) {
         if (connCheck) connectionProbe = { ok: connCheck.ok, linked: connCheck.data?.status === true };
       }
 
+      const before = statusTracker.get(sessionId);
       const probe = statusTracker.observe(sessionId, {
         statusOk: st.ok,
         rawStatus: st.data?.status,
@@ -132,6 +141,35 @@ async function handleSessionCommand(cmd) {
       if (!probe.report) return;
 
       let mapped = probe.status;
+
+      // A session the worker just saw connected and the server has now lost is
+      // the server dropping its runtime, not the phone unlinking. Ask it to
+      // restore the stored profile once before the owner is sent to pair again:
+      // a profile that is still linked comes back CONNECTED with no QR.
+      if (mapped === 'DISCONNECTED' && before?.status === 'CONNECTED' && restoreGuard.claim(sessionId)) {
+        const restarted = await wppCall(sessionId, '/start-session', 'POST', {
+          webhook: WEBHOOK_CALLBACK_URL,
+          waitQrCode: false,
+        }).catch(() => null);
+        if (restarted?.ok) {
+          await new Promise((resolve) => setTimeout(resolve, RESTORE_SETTLE_MS));
+          const settled = await wppCall(sessionId, '/status-session', 'GET');
+          const settledConn = await wppCall(sessionId, '/check-connection-session', 'GET').catch(() => null);
+          const settledProbe = {
+            statusOk: settled.ok,
+            rawStatus: settled.data?.status,
+            connectionProbe: settledConn
+              ? { ok: settledConn.ok, linked: settledConn.data?.status === true }
+              : null,
+          };
+          const restored = resolveSessionProbe(settledProbe);
+          if (restored.conclusive && restored.status !== 'DISCONNECTED') {
+            statusTracker.observe(sessionId, settledProbe);
+            mapped = restored.status;
+            if (mapped === 'WAITING_FOR_QR') qrDataUrl = settled.data?.qrcode || qrDataUrl;
+          }
+        }
+      }
       if (mapped === 'CONNECTED') {
         handshakes.remove(sessionId);
         qrDataUrl = null;

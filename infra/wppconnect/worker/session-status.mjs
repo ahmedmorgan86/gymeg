@@ -78,3 +78,24 @@ export function createSessionStatusTracker({ failureThreshold = PROBE_FAILURE_TH
     },
   };
 }
+
+/**
+ * A restore attempt is a real browser start, so it is rate limited per session.
+ * It exists for one case: a session the worker had just seen connected, which
+ * the server then lost. That is the server dropping its runtime, not the phone
+ * unlinking, and the stored profile comes back without a QR.
+ */
+export function createRestoreGuard({ minIntervalMs = 10 * 60_000 } = {}) {
+  const lastAttempt = new Map();
+  return {
+    claim(sessionId, nowMs = Date.now()) {
+      const last = lastAttempt.get(sessionId) ?? 0;
+      if (nowMs - last < minIntervalMs) return false;
+      lastAttempt.set(sessionId, nowMs);
+      return true;
+    },
+    forget(sessionId) {
+      lastAttempt.delete(sessionId);
+    },
+  };
+}
