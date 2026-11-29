@@ -81,6 +81,12 @@ export async function POST(request: Request) {
              WHERE owner_id = $1 AND branch = $2`,
             [conn.owner_id, conn.branch, st]
           );
+          // The server names why it dropped the session; without this row the
+          // reason was only visible in the container log.
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [conn.owner_id, randomUUID(), conn.branch, 'wpp-server', `session.${st}`, '']
+          );
         }
       } else if (event === 'onmessage' && payload.fromMe !== true) {
         const rawFrom = String(payload.from ?? '').replace(/@c\.us$/i, '').replace(/\D/g, '');

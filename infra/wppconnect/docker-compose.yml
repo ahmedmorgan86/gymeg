@@ -6,6 +6,9 @@ services:
     image: gymeg-wppconnect:2.10.99-patched
     container_name: gymeg-wppconnect
     restart: unless-stopped
+    # Chromium keeps its renderer shared memory here; the 64 MB default is what
+    # makes a busy WhatsApp Web page crash and take the linked session with it.
+    shm_size: "512mb"
     environment:
       PORT: "21465"
       HOST: "http://wppconnect:21465"

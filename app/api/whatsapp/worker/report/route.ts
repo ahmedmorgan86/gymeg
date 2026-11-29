@@ -55,7 +55,7 @@ export async function POST(request: Request) {
                  qr_expires_at = CASE WHEN $4 = 'WAITING_FOR_QR' THEN now() + interval '90 seconds' ELSE NULL END,
                  connected_phone = COALESCE($6, CASE WHEN $4 = 'DISCONNECTED' THEN NULL ELSE connected_phone END),
                  last_connected_at = CASE WHEN $4 = 'CONNECTED' THEN now() ELSE last_connected_at END,
-                 last_error = $7,
+                 last_error = COALESCE($7, CASE WHEN $4 = 'CONNECTED' THEN NULL ELSE last_error END),
                  updated_at = now()
              WHERE owner_id = $1 AND branch = $2 AND session_id = $3
              RETURNING status, last_error, connected_phone, qr_data_url`,

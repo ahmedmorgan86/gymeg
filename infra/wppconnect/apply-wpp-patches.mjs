@@ -112,7 +112,10 @@ patchFile(
   }
 );
 
-// 5. Use clean minimal browserArgs + 180s autoClose + disable auto-readMessage so phone still gets notifications.
+// 5. Use clean minimal browserArgs + disable auto-readMessage so phone still gets notifications.
+//    autoClose is deliberately left at the library default (0 = never): it closes the
+//    session when a QR is not read in time, which is why a QR the owner had open on his
+//    screen died and the app asked him to pair again.
 patchFile(
   'dist/config.js',
   (src) => {
@@ -121,7 +124,6 @@ patchFile(
       out = out.replace(
         /createOptions:\s*\{[\s\S]*?browserArgs:\s*\[[\s\S]*?\],/,
         `createOptions: {
-    autoClose: 180000,
     deviceSyncTimeout: 180000,
     browserArgs: [
     '--no-sandbox',
