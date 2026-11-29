@@ -25,5 +25,5 @@ test('club pushes use the club name; explicit non-default titles are kept; defau
   await sendCommunityPush('o','b','staff',null,'/clubs','t');
   await sendCommunityPush('o','b','staff','u','/clubs','test',{title:'GymEG',body:'test body'});
   await sendCommunityPush('o','b','member','u','/member','t',{title:'Custom',body:'hello'});
-  assert.deepEqual(globalThis.__sent,[{title:'Club A',body:'وصلتك رسالة جديدة من ناديك / You have a new club message.'},{title:'Club A',body:'test body'},{title:'Custom',body:'hello'}]);
+  assert.deepEqual(globalThis.__sent,[{title:'Club A',body:'رسالة جديدة من Club A / New message from Club A'},{title:'Club A',body:'test body'},{title:'Custom',body:'hello'}]);
 });

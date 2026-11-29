@@ -27,7 +27,8 @@ export async function clubPushTitle(owner:string):Promise<string>{
  }catch{return 'GymEG';}
 }
 export async function sendCommunityPush(owner:string,branch:string,recipient:PushRecipient,recipientId:string|null,url:'/member'|'/clubs',tag:string,original?:{title:string;body:string}){
- const message={title:!original||original.title==='GymEG'?await clubPushTitle(owner):original.title,body:original?.body??DEFAULT_CLUB_BODY};
+ const title=!original||original.title==='GymEG'?await clubPushTitle(owner):original.title;
+ const message={title,body:original?.body??(title==='GymEG'?DEFAULT_CLUB_BODY:`رسالة جديدة من ${title} / New message from ${title}`)};
  const webConfigured=webPushConfigured(),fcmConfigured=firebaseMessagingConfigured();
  if(!webConfigured&&!fcmConfigured)return {configured:false,sent:0,failed:0};
  const native=await sendCommunityFcm(owner,branch,recipient,recipientId,url,tag,message);
