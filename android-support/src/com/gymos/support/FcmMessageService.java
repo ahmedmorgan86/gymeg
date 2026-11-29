@@ -26,7 +26,9 @@ public final class FcmMessageService extends FirebaseMessagingService {
   String path=message.getData()==null?"":message.getData().get("url");String url="/support-requests".equals(path)||"/platform".equals(path)?path:"/platform";
   Intent intent=new Intent(this,MainActivity.class).setAction("com.gymos.support.OPEN_FCM").putExtra("gymeg_url",url).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
   PendingIntent pending=PendingIntent.getActivity(this,2,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  Notification notification=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle("GymEG Support").setContentText("لديك تنبيه دعم جديد / New support alert").setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).build();
+  String shownTitle="GymEG Support",shownBody="لديك تنبيه دعم جديد / New support alert";
+  if(message.getNotification()!=null){String nt=message.getNotification().getTitle(),nb=message.getNotification().getBody();if(nt!=null&&!nt.trim().isEmpty())shownTitle=nt.trim();if(nb!=null&&!nb.trim().isEmpty())shownBody=nb.trim();}
+  Notification notification=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(shownTitle).setContentText(shownBody).setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).build();
   if(tag==null||tag.isEmpty())manager.notify((int)(System.currentTimeMillis()&0x7fffffff),notification);
   else manager.notify(tag,0,notification);
  }

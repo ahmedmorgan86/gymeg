@@ -46,7 +46,8 @@
       "namespace": "android_app",
       "package_name": "com.pushtorq.management",
       "sha256_cert_fingerprints": [
-        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2"
+        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2",
+        "06:07:EA:6A:A6:8D:D0:49:A7:BE:C2:BE:5C:95:FC:F8:DA:09:16:9D:6B:3E:36:67:9A:40:E5:E5:C4:8D:CB:9A"
       ]
     }
   },
@@ -58,7 +59,8 @@
       "namespace": "android_app",
       "package_name": "com.pushtorq.members",
       "sha256_cert_fingerprints": [
-        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2"
+        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2",
+        "06:07:EA:6A:A6:8D:D0:49:A7:BE:C2:BE:5C:95:FC:F8:DA:09:16:9D:6B:3E:36:67:9A:40:E5:E5:C4:8D:CB:9A"
       ]
     }
   },
@@ -70,7 +72,8 @@
       "namespace": "android_app",
       "package_name": "com.gymos.support",
       "sha256_cert_fingerprints": [
-        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2"
+        "41:3B:3D:B5:14:68:B0:ED:14:76:5A:E4:10:B2:D7:C5:A6:F7:FC:31:21:B6:7A:AA:E8:2D:3E:37:8C:CD:F4:C2",
+        "06:07:EA:6A:A6:8D:D0:49:A7:BE:C2:BE:5C:95:FC:F8:DA:09:16:9D:6B:3E:36:67:9A:40:E5:E5:C4:8D:CB:9A"
       ]
     }
   }
