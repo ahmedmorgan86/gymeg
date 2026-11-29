@@ -9,14 +9,14 @@
 | Support Android | 1.0.11 (`versionCode` 15) | `public/downloads/support-android.json` |
 | Windows | 1.1.20 | `app/lib/windows-release.ts` |
 | الصفحات العامة القابلة للفهرسة | 5: `/`, `/en/about`, `/demo`, `/terms`, `/privacy` | `app/lib/seo.ts` |
-| اختبارات الوحدة الحالية | 737 (730 ناجحًا، 0 فشل، 7 متخطية) | `npm test` على نسخة العمل هذه؛ رقم 371 في `docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md` سجل تاريخي |
+| اختبارات الوحدة الحالية | 748 (741 ناجحًا، 0 فشل، 7 متخطية) | `npm test` على الشجرة المدمجة مع `origin/main`؛ رقم 371 في `docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md` سجل تاريخي |
 | بوابة الدفع | موجودة في المصدر: توقيع intent وcallback | `app/lib/payment-gateway.ts`, `app/api/payments/webhook/route.ts` |
 
 ## نتائج البوابات على نسخة العمل هذه
 
 - `npm run typecheck`: نجح.
 - `npm run lint`: نجح.
-- `npm test`: 737 اختبارًا؛ 730 نجاحًا، 0 فشل، 7 متخطية.
+- `npm test`: 748 اختبارًا؛ 741 نجاحًا، 0 فشل، 7 متخطية (بعد دمج تحديثات `origin/main`).
 - `npm run test:integration`: 41 مجموعة محلية نجحت، 0 فشل.
 - `npm run build`: نجح؛ 27 صفحة ثابتة، وبقية المسارات ديناميكية.
 - `npm run release:check`: نجح في مطابقة بيانات APK/Windows؛ توقيع APK موسوم `UNVERIFIED` لغياب `apksigner/keytool` في بيئة الفحص.
@@ -35,4 +35,4 @@
 
 ## Arabic/English summary
 
-Source-derived facts only: Android 1.1.11 / 1.1.10 / 1.0.11, Windows 1.1.20, five public pages, and an existing payment-gateway integration. The 371-test figure is historical; the current gates are 737 unit tests (730 pass, 0 fail, 7 skipped), 41 integration suites, typecheck, lint, build, release consistency, env/payment boundary checks and an 8-page standalone smoke run. Device, provider, scheduler, signing and deployment checks remain external acceptance items.
+Source-derived facts only: Android 1.1.11 / 1.1.10 / 1.0.11, Windows 1.1.20, five public pages, and an existing payment-gateway integration. The 371-test figure is historical; the current gates are 748 unit tests (741 pass, 0 fail, 7 skipped) on the tree merged with `origin/main`, 41 integration suites, typecheck, lint, build, release consistency, env/payment boundary checks and an 8-page standalone smoke run. Device, provider, scheduler, signing and deployment checks remain external acceptance items.
