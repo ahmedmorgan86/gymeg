@@ -84,7 +84,7 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
  },
  {
   arTitle:'٨. التعديلات والدعم',
-  enTitle:'5. Updates & Support',
+  enTitle:'8. Updates & Support',
   arBody:'قد تقوم إدارة GymEG بتحديث هذه الشروط أو خصائص النظام لتحسين الأمان والأداء. يمكنك التواصل مع الدعم الفني عبر صفحة طلبات الدعم أو قنوات التواصل المعتمدة لدى المنصة.',
   enBody:'GymEG may update these terms or system features to improve security and reliability. You can reach support through the support-requests portal or official platform contact channels.'
  }
