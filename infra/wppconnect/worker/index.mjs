@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createHmac } from 'node:crypto';
+import { createHandshakes } from './handshake.mjs';
 
 const GYMEG_BASE = (process.env.GYMEG_API_BASE_URL || '').replace(/\/+$/, '');
 const WORKER_SECRET = process.env.GYMEG_WPP_WORKER_SECRET || '';
@@ -15,7 +16,7 @@ if (!GYMEG_BASE || !WORKER_SECRET || !WPP_SECRET) {
 }
 
 const sessionTokens = new Map();
-const activeHandshakes = new Map();
+const handshakes = createHandshakes();
 
 function signRequest(bodyStr) {
   const ts = String(Date.now());
@@ -90,7 +91,7 @@ async function handleSessionCommand(cmd) {
   const { ownerId, branch, sessionId, action } = cmd;
   try {
     if (action === 'disconnect') {
-      activeHandshakes.delete(sessionId);
+      handshakes.remove(sessionId);
       await wppCall(sessionId, '/logout-session', 'POST', {}).catch(() => {});
       await wppCall(sessionId, '/close-session', 'POST', {}).catch(() => {});
       await gymegFetch('/api/whatsapp/worker/report', 'POST', {
@@ -105,14 +106,21 @@ async function handleSessionCommand(cmd) {
 
     if (action === 'connect' || action === 'status' || action === 'none') {
       if (action === 'connect') {
-        activeHandshakes.set(sessionId, { ownerId, branch });
-        await wppCall(sessionId, '/start-session', 'POST', {
-          webhook: WEBHOOK_CALLBACK_URL,
-          waitQrCode: false,
-        });
+        handshakes.start(sessionId, { ownerId, branch }, Date.now());
+        // Only start a new pairing when the WPPConnect server has no live session.
+        // Restarting it blindly is what made the app ask for a QR again while the
+        // phone still showed the number as a linked device.
+        const live = await wppCall(sessionId, '/check-connection-session', 'GET').catch(() => null);
+        if (!(live?.ok && live.data?.status === true)) {
+          await wppCall(sessionId, '/start-session', 'POST', {
+            webhook: WEBHOOK_CALLBACK_URL,
+            waitQrCode: false,
+          });
+        }
       }
       const st = await wppCall(sessionId, '/status-session', 'GET');
-      let mapped = mapWppStatus(st.data?.status);
+      // A status call that fails means the server has no live session, not a crash.
+      let mapped = st.ok ? mapWppStatus(st.data?.status) : 'DISCONNECTED';
       let qrDataUrl = st.data?.qrcode || null;
       let phone = null;
 
@@ -125,7 +133,7 @@ async function handleSessionCommand(cmd) {
       }
 
       if (mapped === 'CONNECTED') {
-        activeHandshakes.delete(sessionId);
+        handshakes.remove(sessionId);
         qrDataUrl = null;
         const host = await wppCall(sessionId, '/host-device', 'GET').catch(() => null);
         const rawPhone = host?.data?.response?.phoneNumber || host?.data?.response?.id?.user || host?.data?.response?.wid?.user || null;
@@ -138,24 +146,40 @@ async function handleSessionCommand(cmd) {
         }
       }
 
+      // A tracked connect attempt reports only real state changes and ends with a
+      // single terminal status, so a dead session cannot keep writing audit rows.
+      let reportedStatus = mapped;
+      let reportedError;
+      if (handshakes.has(sessionId)) {
+        const decision = handshakes.observe(sessionId, mapped, Date.now());
+        if (!decision.report) return;
+        reportedStatus = decision.status;
+        reportedError = decision.error;
+        if (decision.status !== 'CONNECTED' && decision.status !== 'WAITING_FOR_QR') qrDataUrl = null;
+      }
+
       await gymegFetch('/api/whatsapp/worker/report', 'POST', {
         kind: 'session',
         ownerId,
         branch,
         sessionId,
-        status: mapped,
+        status: reportedStatus,
         qrDataUrl,
-        connectedPhone: phone,
+        connectedPhone: reportedStatus === 'CONNECTED' ? phone : null,
+        ...(reportedError ? { error: reportedError } : {}),
       });
     }
   } catch (err) {
+    const message = err instanceof Error ? err.message.slice(0, 120) : 'worker_error';
+    const decision = handshakes.has(sessionId) ? handshakes.fail(sessionId, message) : { report: true };
+    if (!decision.report) return;
     await gymegFetch('/api/whatsapp/worker/report', 'POST', {
       kind: 'session',
       ownerId,
       branch,
       sessionId,
       status: 'FAILED',
-      error: err instanceof Error ? err.message.slice(0, 120) : 'worker_error',
+      error: message,
     }).catch(() => {});
   }
 }
@@ -199,10 +223,11 @@ async function pollOnce() {
       seen.add(cmd.sessionId);
       await handleSessionCommand(cmd);
     }
-    for (const [sid, info] of activeHandshakes.entries()) {
-      if (!seen.has(sid)) {
-        await handleSessionCommand({ ownerId: info.ownerId, branch: info.branch, sessionId: sid, action: 'status' });
-      }
+    for (const sid of handshakes.ids()) {
+      if (seen.has(sid)) continue;
+      const info = handshakes.get(sid);
+      if (!info) continue;
+      await handleSessionCommand({ ownerId: info.ownerId, branch: info.branch, sessionId: sid, action: 'status' });
     }
     for (const job of work.outboxJobs || []) {
       await handleOutboxJob(job);
