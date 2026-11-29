@@ -4,7 +4,7 @@ import {context,readSpaceCore,reply,sameOrigin} from '../../lib/server-workspace
 import {withScope} from '../../lib/database';
 import {CommercialError,licenseState} from '../../lib/licensing';
 import {normalizeLicense} from '../../lib/commercial';
-import {webPushConfigured,webPushPublicKey} from '../../lib/web-push';
+import {webPushConfigured,webPushPublicKey,sendCommunityPush} from '../../lib/web-push';
 import {endpointDigest,encryptPushSubscription,isAllowedWebPushEndpoint,type WebPushSubscription} from '../../lib/push-crypto';
 import {isFirestorePersistence} from '../../lib/firestore-db';
 import {firebaseMemberLicense} from '../../lib/firebase-member-auth';
@@ -13,7 +13,7 @@ import {setWebPushSubscription} from '../../lib/firestore-web-push';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const subscriptionSchema=z.object({endpoint:z.string().url().max(4096),expirationTime:z.number().nullable().optional(),keys:z.object({p256dh:z.string().regex(/^[A-Za-z0-9_-]{40,100}$/),auth:z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)}).strict()}).strict();
-const bodySchema=z.object({action:z.enum(['subscribe','unsubscribe']),branch:z.string().min(1).max(250).optional(),subscription:subscriptionSchema}).strict();
+const bodySchema=z.object({action:z.enum(['subscribe','unsubscribe','test']),branch:z.string().min(1).max(250).optional(),subscription:subscriptionSchema.optional()}).strict();
 
 export async function GET(){return reply({configured:webPushConfigured(),publicKey:webPushPublicKey()||null});}
 
@@ -22,8 +22,11 @@ export async function POST(request:Request){
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  try{
   const raw=await request.text();if(raw.length>12000)return reply({error:'limit'},413);
-  const body=bodySchema.parse(JSON.parse(raw)),subscription=body.subscription as WebPushSubscription;
-  if(!isAllowedWebPushEndpoint(subscription.endpoint))return reply({error:'invalid'},400);
+  const body=bodySchema.parse(JSON.parse(raw));
+  // 'test' sends one real notification to the caller's own registered devices,
+  // so it needs no subscription in the body; subscribe/unsubscribe do.
+  if(body.action!=='test'&&!body.subscription)return reply({error:'invalid'},400);
+  if(body.subscription&&!isAllowedWebPushEndpoint(body.subscription.endpoint))return reply({error:'invalid'},400);
   if(body.action==='subscribe'&&!webPushConfigured())return reply({error:'pushNotConfigured'},503);
   const identity=await codeMemberIdentity(request);
   let owner:string,recipientType:'staff'|'member',recipientId:string,branch:string;
@@ -43,6 +46,11 @@ export async function POST(request:Request){
    if(!branch||(ctx.branches&&!ctx.branches.includes(branch)))return reply({error:'forbidden'},403);
    const {state}=await readSpaceCore(owner);if(!state.branches.some(b=>b.id===branch))return reply({error:'notFound'},404);
   }
+  if(body.action==='test'){
+   const result=await sendCommunityPush(owner,branch,recipientType,recipientId,recipientType==='member'?'/member':'/clubs','test',{title:'GymEG',body:'إشعار تجريبي من GymEG — التنبيهات تعمل على هذا الجهاز. / GymEG test notification — alerts work on this device.'});
+   return reply({ok:true,...result});
+  }
+  const subscription=body.subscription as WebPushSubscription;
   if(isFirestorePersistence()){
    await setWebPushSubscription(owner,branch,recipientType,recipientId,subscription,body.action==='subscribe');
    return reply({ok:true,subscribed:body.action==='subscribe'});
