@@ -27,8 +27,12 @@ export async function POST(request:Request){
   // Explicit platform-device enrollment is independent of any selected club or
   // temporary support cookie. Authenticate and check live platform authority,
   // then scope the token to this user only. Never take a user id from the body.
+  // Support alerts belong to the Support app only. A Manager or Members token must never be stored as a support
+  // token, or a tap on a support alert opens the wrong app.
+  const supportApp=/GymEGSupportAndroid/i.test(request.headers.get('user-agent')??'');
   if(body.audience==='support'){
    const user=await getChatGPTUser();if(!user)return reply({error:'auth'},401);
+   if(body.action==='register'&&!supportApp)return reply({ok:true,registered:false,ignored:'app'});
    if(isFirestorePersistence()||(body.action==='register'&&!(await platformAuthority(user))))return reply({error:'forbidden'},403);
    const tokenHash=fcmTokenDigest(body.token);
    await withScope(user.userId,async client=>{if(body.action==='register')await client.query(`INSERT INTO gymos.support_fcm_subscriptions(user_id,token_hash,token_ciphertext) VALUES($1,$2,$3) ON CONFLICT(user_id,token_hash) DO UPDATE SET token_ciphertext=excluded.token_ciphertext,updated_at=now()`,[user.userId,tokenHash,encryptFcmToken(body.token)]);else await client.query('DELETE FROM gymos.support_fcm_subscriptions WHERE user_id=$1 AND token_hash=$2',[user.userId,tokenHash]);});
@@ -48,6 +52,7 @@ export async function POST(request:Request){
    // Opt-out stays available even when the club workspace is trial-locked.
    const ctx=await context(body.action!=='register');if(!ctx)return reply({error:'auth'},401);
    if(ctx.support){
+    if(body.action==='register'&&!supportApp)return reply({ok:true,registered:false,ignored:'app'});
     if(isFirestorePersistence())return reply({error:'supportUnavailable'},503);
     const tokenHash=fcmTokenDigest(body.token),userId=ctx.user.userId;
     await withScope(userId,async client=>{if(body.action==='register')await client.query(`INSERT INTO gymos.support_fcm_subscriptions(user_id,token_hash,token_ciphertext) VALUES($1,$2,$3) ON CONFLICT(user_id,token_hash) DO UPDATE SET token_ciphertext=excluded.token_ciphertext,updated_at=now()`,[userId,tokenHash,encryptFcmToken(body.token)]);else await client.query('DELETE FROM gymos.support_fcm_subscriptions WHERE user_id=$1 AND token_hash=$2',[userId,tokenHash]);});
