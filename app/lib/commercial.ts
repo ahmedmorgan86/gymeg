@@ -67,7 +67,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
   return{id};
  }
- if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete'].includes(String(action))){
+ if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete','license.grant'].includes(String(action))){
   if(!platform)throw new CommercialError('forbidden',403);
   if(action==='club.update'){
    const id=text(body.tenant),name=text(body.name,120);
