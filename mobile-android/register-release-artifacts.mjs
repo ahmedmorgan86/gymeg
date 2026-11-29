@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {copyFileSync,readFileSync,writeFileSync,readdirSync,statSync} from 'node:fs';
+import {existsSync,copyFileSync,readFileSync,writeFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -27,7 +27,7 @@ for(const app of apps.filter(app=>!requestedRole||app.role===requestedRole)){
  const versionCode=Number(/android:versionCode="(\d+)"/.exec(manifest)?.[1]);
  const pkg=/<manifest[^>]+\bpackage="([^"]+)"/.exec(manifest)?.[1];
  if(!version||!Number.isInteger(versionCode)||!pkg)throw Error(`${app.role}: AndroidManifest.xml must declare package, versionName and versionCode.`);
- const apk=path.join(source,'build','outputs','apk','release',`${app.module}-release.apk`);
+ const flavored=path.join(source,'build','outputs','apk','production','release',`${app.module}-production-release.apk`),apk=existsSync(flavored)?flavored:path.join(source,'build','outputs','apk','release',`${app.module}-release.apk`);
  const filename=`GymEG-${app.name}-Android-${version}.apk`;
  const destination=path.join(repo,'public','downloads',filename);
  const metadataPath=path.join(repo,'public','downloads',`${app.role==='support'?'support':`gymeg-${app.role}`}-android.json`);
