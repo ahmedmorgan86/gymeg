@@ -6,7 +6,8 @@ export async function resolveSupport(client:PoolClient,platform:boolean,actor:st
 export async function endSupport(client:PoolClient,platform:boolean,actor:string,token:string|undefined){
  if(!platform||!token||!/^[a-f0-9]{64}$/.test(token))return{ok:true,ended:false};
  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['support.stop:'+actor+':'+tokenHash(token)]);
- const start=(await client.query("SELECT id,tenant_id FROM gymos.commercial_audit WHERE actor=$1 AND action='support.started' AND details->>'tokenHash'=$2 FOR UPDATE",[actor,tokenHash(token)])).rows[0];
+  // Audit rows are append-only (UPDATE/DELETE revoked for gymos_app), so SELECT ... FOR UPDATE fails under the app role; the advisory lock above serializes stops instead.
+  const start=(await client.query("SELECT id,tenant_id FROM gymos.commercial_audit WHERE actor=$1 AND action='support.started' AND details->>'tokenHash'=$2",[actor,tokenHash(token)])).rows[0];
  if(!start)return{ok:true,ended:false};
  const previous=await client.query("SELECT 1 FROM gymos.commercial_audit WHERE actor=$1 AND action='support.ended' AND details->>'session'=$2 LIMIT 1",[actor,start.id]);
  if(previous.rows.length)return{ok:true,ended:false};
