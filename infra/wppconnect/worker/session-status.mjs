@@ -1,0 +1,80 @@
+/**
+ * Session status resolution for the always-on worker.
+ *
+ * The worker asks the WPPConnect server two questions: /status-session and
+ * /check-connection-session. Either call can fail for reasons that say nothing
+ * about the phone: a restarting container, an expired session token, a timeout.
+ * Reading one failed call as DISCONNECTED is what showed the owner "not
+ * connected" for a number that was still linked, and his next move - pressing
+ * "connect" - restarts the session and asks for a QR again.
+ *
+ * So a failed probe is only believed after PROBE_FAILURE_THRESHOLD consecutive
+ * failures. Until then the worker keeps the last state it knew and reports
+ * nothing, which leaves the stored row exactly as it was.
+ */
+
+export const PROBE_FAILURE_THRESHOLD = 2;
+
+export function mapWppStatus(raw) {
+  const s = String(raw || '').toUpperCase();
+  if (s === 'CONNECTED' || s === 'ISLOGGED' || s === 'INCHAT') return 'CONNECTED';
+  if (s === 'QRCODE' || s === 'WAITING_FOR_QR') return 'WAITING_FOR_QR';
+  if (s === 'INITIALIZING' || s === 'STARTING') return 'STARTING';
+  if (s === 'PAIRING' || s === 'CONNECTING') return 'CONNECTING';
+  if (s === 'RECONNECTING') return 'RECONNECTING';
+  if (s === 'CLOSED' || s === 'DISCONNECTED' || s === 'UNPAIRED') return 'DISCONNECTED';
+  return 'FAILED';
+}
+
+/**
+ * Turn the two probes into one answer.
+ * statusOk / rawStatus come from /status-session; connectionProbe is
+ * { ok, linked } from /check-connection-session, or null when it was not asked.
+ * A conclusive answer is one the server actually gave.
+ */
+export function resolveSessionProbe({ statusOk, rawStatus, connectionProbe }) {
+  if (statusOk) {
+    let status = mapWppStatus(rawStatus);
+    if (status !== 'CONNECTED' && connectionProbe?.ok && connectionProbe.linked) status = 'CONNECTED';
+    return { status, conclusive: true };
+  }
+  if (connectionProbe?.ok) {
+    return { status: connectionProbe.linked ? 'CONNECTED' : 'DISCONNECTED', conclusive: true };
+  }
+  return { status: null, conclusive: false };
+}
+
+export function createSessionStatusTracker({ failureThreshold = PROBE_FAILURE_THRESHOLD } = {}) {
+  const sessions = new Map();
+
+  return {
+    /**
+     * Returns { report, status }. report=false means "not enough evidence, leave
+     * the stored row alone and look again on the next poll".
+     */
+    observe(sessionId, probe) {
+      const current = sessions.get(sessionId) ?? { status: null, failures: 0 };
+      const resolved = resolveSessionProbe(probe);
+
+      if (resolved.conclusive) {
+        sessions.set(sessionId, { status: resolved.status, failures: 0 });
+        return { report: true, status: resolved.status };
+      }
+
+      const failures = current.failures + 1;
+      if (failures < failureThreshold) {
+        sessions.set(sessionId, { status: current.status, failures });
+        return { report: false, status: current.status ?? 'DISCONNECTED' };
+      }
+
+      sessions.set(sessionId, { status: 'DISCONNECTED', failures: 0 });
+      return { report: true, status: 'DISCONNECTED' };
+    },
+    get(sessionId) {
+      return sessions.get(sessionId) ?? null;
+    },
+    remove(sessionId) {
+      sessions.delete(sessionId);
+    },
+  };
+}

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { createHmac } from 'node:crypto';
 import { createHandshakes } from './handshake.mjs';
+import { createSessionStatusTracker, mapWppStatus } from './session-status.mjs';
 
 const GYMEG_BASE = (process.env.GYMEG_API_BASE_URL || '').replace(/\/+$/, '');
 const WORKER_SECRET = process.env.GYMEG_WPP_WORKER_SECRET || '';
@@ -17,6 +18,7 @@ if (!GYMEG_BASE || !WORKER_SECRET || !WPP_SECRET) {
 
 const sessionTokens = new Map();
 const handshakes = createHandshakes();
+const statusTracker = createSessionStatusTracker();
 
 function signRequest(bodyStr) {
   const ts = String(Date.now());
@@ -76,22 +78,12 @@ async function wppCall(sessionId, path, method = 'GET', body = undefined) {
   }
 }
 
-function mapWppStatus(raw) {
-  const s = String(raw || '').toUpperCase();
-  if (s === 'CONNECTED' || s === 'ISLOGGED' || s === 'INCHAT') return 'CONNECTED';
-  if (s === 'QRCODE' || s === 'WAITING_FOR_QR') return 'WAITING_FOR_QR';
-  if (s === 'INITIALIZING' || s === 'STARTING') return 'STARTING';
-  if (s === 'PAIRING' || s === 'CONNECTING') return 'CONNECTING';
-  if (s === 'RECONNECTING') return 'RECONNECTING';
-  if (s === 'CLOSED' || s === 'DISCONNECTED' || s === 'UNPAIRED') return 'DISCONNECTED';
-  return 'FAILED';
-}
-
 async function handleSessionCommand(cmd) {
   const { ownerId, branch, sessionId, action } = cmd;
   try {
     if (action === 'disconnect') {
       handshakes.remove(sessionId);
+      statusTracker.remove(sessionId);
       await wppCall(sessionId, '/logout-session', 'POST', {}).catch(() => {});
       await wppCall(sessionId, '/close-session', 'POST', {}).catch(() => {});
       await gymegFetch('/api/whatsapp/worker/report', 'POST', {
@@ -119,19 +111,27 @@ async function handleSessionCommand(cmd) {
         }
       }
       const st = await wppCall(sessionId, '/status-session', 'GET');
-      // A status call that fails means the server has no live session, not a crash.
-      let mapped = st.ok ? mapWppStatus(st.data?.status) : 'DISCONNECTED';
-      let qrDataUrl = st.data?.qrcode || null;
+      let qrDataUrl = st.ok ? st.data?.qrcode || null : null;
       let phone = null;
 
-      if (mapped !== 'CONNECTED') {
+      // Either probe can fail without the phone being gone, so ask the second one
+      // before drawing a conclusion.
+      let connectionProbe = null;
+      if (!st.ok || mapWppStatus(st.data?.status) !== 'CONNECTED') {
         const connCheck = await wppCall(sessionId, '/check-connection-session', 'GET').catch(() => null);
-        if (connCheck?.ok && connCheck.data?.status === true) {
-          mapped = 'CONNECTED';
-          qrDataUrl = null;
-        }
+        if (connCheck) connectionProbe = { ok: connCheck.ok, linked: connCheck.data?.status === true };
       }
 
+      const probe = statusTracker.observe(sessionId, {
+        statusOk: st.ok,
+        rawStatus: st.data?.status,
+        connectionProbe,
+      });
+      // Not enough evidence yet: leave the stored row alone and look again on the
+      // next poll, instead of showing the owner a false "not connected".
+      if (!probe.report) return;
+
+      let mapped = probe.status;
       if (mapped === 'CONNECTED') {
         handshakes.remove(sessionId);
         qrDataUrl = null;
