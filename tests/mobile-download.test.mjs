@@ -14,7 +14,7 @@ test('Platform support, management and members download metadata map to latest d
  assert.equal(managementApkVersion,'1.1.13');
  assert.equal(membersApkVersion,'1.1.12');
  const managementRelease=JSON.parse(readFileSync(new URL('../public/downloads/gymeg-management-android.json',import.meta.url),'utf8'));
- assert.equal(managementRelease.versionCode,17);
+ assert.equal(managementRelease.versionCode,18);
  assert.equal(managementRelease.requiresReinstallFromPreviousBrand,true);
  assert.equal(supportApkUrl,`/downloads/${supportApkFilename}`);
  assert.equal(managementApkUrl,`/downloads/${managementApkFilename}`);
