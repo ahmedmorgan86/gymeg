@@ -1,16 +1,27 @@
 # GymEG — GYM MANAGEMENT SYSTEM
 
-Arabic/English Cairo interface for Windows and web. Windows source version: 1.1.15. The latest verified public Windows download is 1.1.14; the website advertises and serves that package until 1.1.15 is published. The portable WPF/WebView2 host uses the same Next.js interface as the website.
+Arabic/English Cairo interface for Windows and web. The Windows release metadata in `app/lib/windows-release.ts` uses 1.1.20 for both the current and source versions; public availability still depends on the release asset checked at runtime. The portable WPF/WebView2 host uses the same Next.js interface as the website.
 
-## Current deliverables — 5 November 2026
+## Current deliverables — 29 November 2026
 
 | Application | Current source/download version | What it is |
 |---|---:|---|
-| GymEG Desktop | Download 1.1.14 · source candidate 1.1.15 | Windows WPF/WebView2 host; requires internet and WebView2 Runtime |
-| GymEG Manager | Android 1.1.9 | Signed WebView application for club management |
-| GymEG Members | Android 1.1.8 | Signed WebView application for members |
-| GymEG Support | Android 1.0.7 | Signed WebView application for platform support |
+| GymEG Desktop | Windows 1.1.20 | Windows WPF/WebView2 host; requires internet and WebView2 Runtime |
+| GymEG Manager | Android 1.1.11 | Signed WebView application for club management |
+| GymEG Members | Android 1.1.10 | Signed WebView application for members |
+| GymEG Support | Android 1.0.11 | Signed WebView application for platform support |
 | iPhone roles | Web app | Install the role-specific website through Safari; no IPA/App Store build |
+
+### Source of truth for current claims
+
+See [docs/CURRENT_STATE_2026-11-29_AR_EN.md](docs/CURRENT_STATE_2026-11-29_AR_EN.md) for the same facts in a standalone record.
+
+- Android versions and hashes: `public/downloads/gymeg-management-android.json`, `gymeg-members-android.json`, `support-android.json`. Windows version: `app/lib/windows-release.ts`. Older dated reports are historical, not the current version list.
+- Test count: the last recorded full unit run was **371 tests (364 pass, 0 fail, 7 external skips)** in `docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md`; rerun the gates before a release instead of treating that number as proof of the current commit.
+- Public pages: `app/lib/seo.ts` lists **five** indexable public paths (`/`, `/en/about`, `/demo`, `/terms`, `/privacy`). Older reports that say three describe a previous release.
+- Payments: `app/lib/payment-gateway.ts` and `app/api/payments/webhook/route.ts` implement intent signing and provider callbacks. Manual quotation/transfer review remains available; live provider acceptance is a separate external check.
+- Privileged access: only the verified account bound by `GYMOS_PLATFORM_OWNER_ACCOUNT_ID`, with server-side platform-admin membership, may open unrelated clubs as `owner`. Support sessions are read-only for club operations; `/api/commercial` accepts only `support.stop` while a support session is active. See `docs/ACCESS_BOUNDARIES_2026-11-29_AR_EN.md`.
+- Local verification helpers: `npm run check:env` validates secret boundaries, `npm run verify:payment` checks payment crypto with ephemeral keys, and `npm run smoke` checks public pages against a running server. External acceptance items remain listed in `docs/EXTERNAL_ACCEPTANCE_2026-11-29_AR_EN.md`.
 
 Versioned APK metadata and file hashes are under `public/downloads/`. `npm run release:check` verifies the current Android manifests, metadata, APK hashes, Windows source candidate and separately advertised Windows download version. All three Android apps include the Firebase messaging integration; production credentials and actual device delivery are separate acceptance checks. APKs and the Windows executable have not received complete physical-device acceptance in this source review.
 
@@ -20,7 +31,7 @@ GymEG target origin: https://gymeg.vercel.app/. This source setting does not res
 
 Independent clubs contain their own branches. Commercial platform administration is separate from club ownership. Club owners have full control; administrators operate assigned branches and require all current branches for global/team administration. Reception is read-only by default. The unified console supports explicit owner-issued grants for registration, permitted profile changes, attendance and collection; restore requires an owner or explicitly authorized manager. Server checks remain authoritative.
 
-Monthly, annual and perpetual licenses with annual maintenance are supported. Activation uses quotation/manual transfer review; no electronic payment gateway is included. Pending/expired/suspended clubs retain read/export access while operational writes/restore are blocked.
+Monthly, annual and perpetual licenses with annual maintenance are supported. Activation can use quotation/manual transfer review; an electronic payment-gateway integration (signed intents and provider callbacks) also exists in the source, but live provider acceptance is not claimed here. Pending/expired/suspended clubs retain read/export access while operational writes/restore are blocked.
 
 ## Platform owner complimentary use
 
@@ -59,7 +70,7 @@ Normalized entities/photos are stored separately in PostgreSQL, but current read
 
 Large histories must be **split by period** (for example month by month) and exported one request at a time; narrow the period further whenever the 50,000-event cap is reached. When a cap is hit the API returns HTTP 400 or 413 with JSON containing `error`, a human-readable `message`, and a machine-readable `cap` object (`maxDays`, `maxEvents` or `maxRows`). No cap is raised by this release.
 
-## Windows download 1.1.14 · source candidate 1.1.15
+## Windows download and source 1.1.20
 
 Windows 10/11 x64, self-contained .NET 10, requires official Microsoft Edge WebView2 Runtime. Portable executable; no code signing or automatic updater is provided.
 
@@ -91,11 +102,11 @@ The private start_public_trial function is the narrow, audited write boundary: i
 
 Windows 1.1.6 also saves a DPAPI-protected local first-trial receipt. It never extends the earlier deadline, counts elapsed calendar time while closed, rejects material clock rollback and checks local time against the server at activation. The server remains authoritative; this is not tamper-proof offline DRM against a machine administrator or a new identity. Local receipts are scoped to the Windows profile; reinstalling does not reset the existing account's server claim.
 
-## Provider music - Windows 1.1.15 and web
+## Provider music - Windows 1.1.20 and web
 
 External platforms open their actual canonical site in a separate small window. Windows uses a480x680 isolated provider window; web requests a popup with a direct-link fallback. No embedded preview-player fallback remains in the music UI. Local audio stays inside GymEG. Sign in with the provider account in its own window; region, subscription and DRM support determine full playback. No provider restriction is bypassed or full-track playback certified.
 
-Autoplay prompts are limited to supported provider hosts. The web app cannot duck audio in another provider window; announcements and provider volume need actual device acceptance. Windows speech stops its provider window. The source candidate is 1.1.15; the downloadable executable remains 1.1.14 until the 1.1.15 release asset is published and verified.
+Autoplay prompts are limited to supported provider hosts. The web app cannot duck audio in another provider window; announcements and provider volume need actual device acceptance. Windows speech stops its provider window. Both the source metadata and the advertised download come from `app/lib/windows-release.ts` at 1.1.20; actual device acceptance remains a separate check.
 
 ## Release 1.1.8 — member services and operational reports
 
@@ -126,11 +137,11 @@ The signed direct-download APK and its checksum metadata are in `public/download
 
 See docs/GYMAWY_FEATURE_GAP_2026-10-25_AR_EN.md for the evidence matrix and remaining gaps. Current additions include branch cash shifts/expenses/supplier purchasing, HR duty/leave/payroll, day passes, competitions, manual WhatsApp templates, private member conversations, editable membership/class prices, confirmed-attendance profile popups, required PIN changes and private product images/commercial details. New fields are optional tenant metadata; no new SQL migration is needed for this release. Keep the existing base/commercial/auth migrations correctly installed.
 
-The member mobile UI adds a daily dashboard, current-term days, weekly attendance, next confirmed class, private balance and direct pass/program/chat actions, with six accessible navigation destinations and expandable workout days. Offline labels identify stale last-refresh information; phone/PIN authentication is unchanged. Android apps are signed WebView shells loading the hosted interface; the current package versions are listed below.
+The member mobile UI adds a daily dashboard, current-term days, weekly attendance, next confirmed class, private balance and direct pass/program/chat actions, with six accessible navigation destinations and expandable workout days. Offline labels identify stale last-refresh information; phone/PIN authentication is unchanged. Android apps are signed WebView shells loading the hosted interface; the current package versions are listed at the top of this README and in `public/downloads/*-android.json`.
 
 ### Android release — 4 November 2026 (historical release notes)
 
-The current signed WebView releases are Manager 1.1.9, Members 1.1.8 and Support 1.0.7. Each loads its role-specific interface from `https://gymeg.vercel.app`; card and web-interface changes are served from the live site. APK signing certificate remains unchanged from the preceding Android releases. Release metadata and SHA-256 values are in `public/downloads/*-android.json`; physical-device installation and push delivery were not re-tested for this release. See `docs/MOBILE_APPS_AR_EN.md` and `docs/identity/SIGNING_AR.md`.
+At that historical point the signed WebView releases were Manager 1.1.9, Members 1.1.8 and Support 1.0.7. Each loads its role-specific interface from `https://gymeg.vercel.app`; card and web-interface changes are served from the live site. APK signing certificate remains unchanged from the preceding Android releases. Release metadata and SHA-256 values are in `public/downloads/*-android.json`; physical-device installation and push delivery were not re-tested for that release. Current versions are the ones at the top of this README. See `docs/MOBILE_APPS_AR_EN.md` and `docs/identity/SIGNING_AR.md`.
 
 The validation counts and logs in `docs/verification/2026-10-25-release119` describe that historical release only. They are not evidence that the current source or current APKs passed the same checks. See `docs/COMMERCIAL_READINESS_2026-11-05_AR.md` for the latest scoped review and explicitly unverified acceptance items.
 

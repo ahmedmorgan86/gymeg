@@ -2,7 +2,7 @@
 
 ## التحميل والاستخدام
 
-حمّل [GymEG — الأعضاء Android 1.1.8](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.8.apk) من موقع [GymEG](https://gymeg.vercel.app/)، وافتح الملف واسمح بتثبيته من المتصفح إذا طلب Android ذلك. لا توقف Play Protect ولا تتجاوز تحذيرًا أمنيًا.
+حمّل [GymEG — الأعضاء Android 1.1.10](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.10.apk) من موقع [GymEG](https://gymeg.vercel.app/)، وافتح الملف واسمح بتثبيته من المتصفح إذا طلب Android ذلك. لا توقف Play Protect ولا تتجاوز تحذيرًا أمنيًا.
 
 يلزم Android 8 أو أحدث وAndroid System WebView محدّث واتصال بالإنترنت. التطبيق غلاف Android يفتح بوابة العضو الحية على `https://gymeg.vercel.app/member`؛ واجهة التطبيق والكارت تتحدث من الموقع، لكن التطبيق ليس قاعدة محلية كاملة ولا يعمل دون إنترنت.
 
@@ -12,7 +12,7 @@
 
 ## Download and use
 
-Download [GymEG Members for Android 1.1.8](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.8.apk) from the [GymEG website](https://gymeg.vercel.app/). Open the APK and allow installation from that browser if requested by Android. Do not disable Play Protect or bypass a security warning.
+Download [GymEG Members for Android 1.1.10](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.10.apk) from the [GymEG website](https://gymeg.vercel.app/). Open the APK and allow installation from that browser if requested by Android. Do not disable Play Protect or bypass a security warning.
 
 Android 8+, a current Android System WebView and internet access are required. The Android app is a shell for the live member portal at `https://gymeg.vercel.app/member`. Its interface and membership pass are served by the website; it is not a full local database and does not work offline.
 
@@ -22,9 +22,9 @@ The member profile shows club data, available photos and measurements, and the Q
 
 ## الإصدار والتوقيع / Version and signing
 
-الإصدار الحالي 1.1.8 (versionCode 10). يحتفظ بشهادة التوقيع نفسها للإصدار السابق 1.1.7، لذلك يمكن تثبيته كتحديث فوقه. بصمة الملف والشهادة في `public/downloads/gymeg-members-android.json` و`docs/identity/android-signing-certificates.json`. مفتاح التوقيع وكلمة مروره لا يوجدان في حزمة المصدر العامة.
+الإصدار الحالي 1.1.10 (versionCode 15). بيانات `public/downloads/gymeg-members-android.json` تُظهر شهادة توقيع مطابقة للإصدار الذي يسبقه، لذلك يُتوقع تثبيته كتحديث فوقه. بصمة الملف والشهادة في ذلك الملف وفي `docs/identity/android-signing-certificates.json`. مفتاح التوقيع وكلمة مروره لا يوجدان في حزمة المصدر العامة.
 
-Current release: 1.1.8 (versionCode 10). It retains the signing certificate from 1.1.7 and can update that version in place. APK and certificate fingerprints are in `public/downloads/gymeg-members-android.json` and `docs/identity/android-signing-certificates.json`. The private signing key and password are not included in the public source bundle.
+Current release: 1.1.10 (versionCode 15). `public/downloads/gymeg-members-android.json` records the same signing certificate as the preceding release, so an in-place update is expected. APK and certificate fingerprints are in that file and in `docs/identity/android-signing-certificates.json`. The private signing key and password are not included in the public source bundle.
 
 تم بناء APK وفحص توقيعه ومحاذاته؛ لم يتم تثبيت هذا الإصدار على هاتف فعلي في هذه الدفعة. اختبر تسجيل الدخول والكارت والـQR واستئناف التطبيق على جهاز النادي قبل الاعتماد التشغيلي.
 

@@ -1,10 +1,12 @@
 # تطبيقات GymEG للموبايل / GymEG mobile applications
 
+> الإصدارات أدناه مأخوذة من `public/downloads/*-android.json` بتاريخ 29 نوفمبر 2026. مصدر التحقق الكامل: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
+
 ## Android downloads
 
-- إدارة النادي — **1.1.9**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Manager-Android-1.1.9.apk)
-- الأعضاء — **1.1.8**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.8.apk)
-- الدعم الفني — **1.0.7**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Support-Android-1.0.7.apk)
+- إدارة النادي — **1.1.11**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Manager-Android-1.1.11.apk)
+- الأعضاء — **1.1.10**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.10.apk)
+- الدعم الفني — **1.0.11**: [تحميل APK](https://gymeg.vercel.app/downloads/GymEG-Support-Android-1.0.11.apk)
 - موقع GymEG: [gymeg.vercel.app](https://gymeg.vercel.app/)
 
 نزّل التطبيق المطلوب وافتح الملف، واسمح بالتثبيت من المتصفح إذا طلب Android ذلك. لا توقف حماية الهاتف ولا تتجاوز تحذيرات النظام. التطبيقات الثلاثة أغلفة Android منفصلة، لكنها تعرض الواجهة الحية من موقع GymEG؛ تحتاج الإنترنت ولا تحتفظ بنسخة كاملة للعمل دون اتصال. لذلك تصل تحديثات الواجهة، ومنها تصميم الكارنيه، من الموقع عند فتح التطبيق.
@@ -13,9 +15,9 @@
 
 ## Android downloads (English)
 
-- Club management — **1.1.9**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Manager-Android-1.1.9.apk)
-- Members — **1.1.8**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.8.apk)
-- Technical support — **1.0.7**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Support-Android-1.0.7.apk)
+- Club management — **1.1.11**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Manager-Android-1.1.11.apk)
+- Members — **1.1.10**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Members-Android-1.1.10.apk)
+- Technical support — **1.0.11**: [Download APK](https://gymeg.vercel.app/downloads/GymEG-Support-Android-1.0.11.apk)
 - GymEG website: [gymeg.vercel.app](https://gymeg.vercel.app/)
 
 Download and open the required APK. Allow installation from that browser only if Android asks. Do not disable device security or bypass system warnings. The three Android apps are separate shells that load their live interfaces from the GymEG website. They require internet and do not provide a complete offline copy. Interface updates, including the member-card design, are served from the website when the app opens.

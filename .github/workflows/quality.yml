@@ -27,6 +27,8 @@ jobs:
       - run: npx next typegen
       - run: npm run typecheck
       - run: npm run lint
+      - name: Environment secret boundaries
+        run: npm run check:env
       - run: npm test
       - name: Integration tests
         run: npm run test:integration

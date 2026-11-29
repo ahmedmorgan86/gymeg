@@ -1,4 +1,5 @@
 # Release 1.1.9 - 25 October 2026
+> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
 
 Implemented: original Connect module, manual WhatsApp templates, supplier invoices/partial payments, cash shifts/expenses/journal, HR/duty/leave/payroll, competitions/own achievements, day passes, private member conversations, plan editing, class price/duration and invoice snapshots, scoped product photos/metadata, confirmed check-in profile popups, manager-required PIN changes and separate real-platform music windows. New pricing does not rewrite sold records. Optional JSON fields require no new SQL migration.
 

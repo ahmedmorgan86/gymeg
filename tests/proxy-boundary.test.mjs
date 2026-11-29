@@ -88,7 +88,7 @@ test('root stays indexable even while a refresh happens', async () => {
   assert.equal(response.headers.get('Cache-Control'), STRONG);
 });
 
-test('support write-block returns 403 before any provider fetch; commercial API exempt', async () => {
+test('support write-block returns 403 before any provider fetch; commercial proxy stays reachable for support.stop', async () => {
   let fetchCalled = false;
   global.fetch = async () => { fetchCalled = true; throw new Error('nope'); };
   const blocked = await proxy(req('/api/member', { method: 'POST', cookies: { 'gymos-support': '1' } }));
@@ -96,6 +96,7 @@ test('support write-block returns 403 before any provider fetch; commercial API 
   assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
   assert.equal(fetchCalled, false);
   const allowed = await proxy(req('/api/commercial', { method: 'POST', cookies: { 'gymos-support': '1' } }));
+  // The route, not the proxy, rejects all commercial writes except support.stop.
   assert.notEqual(allowed.status, 403);
 });
 

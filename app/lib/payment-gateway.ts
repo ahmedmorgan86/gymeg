@@ -19,7 +19,8 @@ export type CheckoutIntent = {
 };
 
 function intentSecret(): string {
-  const secret = process.env.PAYMENT_INTENT_SECRET || process.env.SESSION_SECRET || process.env.AUTH_SECRET || process.env.CRON_SECRET;
+  // Payment secrets must never fall back to session, auth or cron secrets.
+  const secret = process.env.PAYMENT_INTENT_SECRET;
   if (!secret) throw new Error('paymentSecretMissing');
   return secret;
 }

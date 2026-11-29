@@ -9,7 +9,7 @@ import { readSpace, reply } from '../../../lib/server-workspace';
 export async function POST(request: Request) {
   try {
     const raw = await request.text();
-    if (raw.length > 65536) return reply({ error: 'limit' }, 413);
+    if (Buffer.byteLength(raw, 'utf8') > 65536) return reply({ error: 'limit' }, 413);
 
     const parsed = JSON.parse(raw) as {
       type?: string;
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
         : verifyWebhookSignature(raw, sigHeader, secret);
 
     if (intent.kind === 'platform_license') {
-      const platformSecret = process.env.PAYMOB_HMAC_SECRET || process.env.PAYMENT_WEBHOOK_SECRET || process.env.CRON_SECRET;
+      const platformSecret = process.env.PAYMOB_HMAC_SECRET || process.env.PAYMENT_WEBHOOK_SECRET;
       if (!verifySig(platformSecret)) {
         return reply({ error: 'forbidden' }, 403);
       }
@@ -110,10 +110,10 @@ export async function POST(request: Request) {
       return reply({ ok: true, reference: intent.reference, licenseActivated: true });
     }
 
-    // Member subscription renewal: verify with this club's own HMAC secret (or fallback webhook secret)
+    // Member subscription renewal: verify with this club's own HMAC secret or the dedicated webhook secret.
     if (!intent.memberId || !intent.branch) return reply({ error: 'invalidIntent' }, 400);
     const current = await readSpace(intent.owner);
-    const clubHmac = decryptGatewaySecret(current.state.settings.paymentGateway?.paymobHmacSecretEnc) || process.env.PAYMENT_WEBHOOK_SECRET || process.env.CRON_SECRET;
+    const clubHmac = decryptGatewaySecret(current.state.settings.paymentGateway?.paymobHmacSecretEnc) || process.env.PAYMENT_WEBHOOK_SECRET;
     if (!verifySig(clubHmac)) {
       return reply({ error: 'forbidden' }, 403);
     }
