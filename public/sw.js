@@ -1,4 +1,4 @@
-const CACHE='gymos-shell-v15';
+const CACHE='gymos-shell-v16';
 const local=['localhost','127.0.0.1'].includes(self.location.hostname);
 // Download QR images can change independently of the offline workspace shell.
 const downloadQr=url=>url.pathname.startsWith('/downloads/')&&url.pathname.endsWith('-qr.png');
