@@ -43,21 +43,21 @@ async function bearerToken(account: ServiceAccount) {
   return cached.accessToken;
 }
 
-async function sendOne(account: ServiceAccount, token: string, url: '/member' | '/clubs' | '/platform' | '/support-requests', tag: string) {
+async function sendOne(account: ServiceAccount, token: string, url: '/member' | '/clubs' | '/platform' | '/support-requests', tag: string, message?: { title: string; body: string }) {
   const access = await bearerToken(account);
   const support = url === '/platform' || url === '/support-requests';
-  const bodyText = url === '/support-requests'
+  const bodyText = message?.body ?? (url === '/support-requests'
     ? 'لديك تحديث جديد على طلب الدعم / You have a new support request update.'
     : support
       ? 'لديك تنبيه دعم جديد / New support alert'
-      : 'وصلتك رسالة جديدة من ناديك / You have a new club message.';
+      : 'وصلتك رسالة جديدة من ناديك / You have a new club message.');
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/messages:send`, {
     method: 'POST',
     headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       message: {
         token,
-        notification: { title: support ? 'GymEG Support' : 'GymEG', body: bodyText },
+        notification: { title: message?.title ?? (support ? 'GymEG Support' : 'GymEG'), body: bodyText },
         data: { url, tag: tag.slice(0, 48) },
         android: {
           priority: 'HIGH',
@@ -83,7 +83,7 @@ async function sendOne(account: ServiceAccount, token: string, url: '/member' | 
 }
 
 /** Send privacy-safe chat alerts to registered native Android devices in one tenant branch. */
-export async function sendCommunityFcm(owner: string, branch: string, recipient: 'staff' | 'member', recipientId: string | null, url: '/member' | '/clubs', tag: string) {
+export async function sendCommunityFcm(owner: string, branch: string, recipient: 'staff' | 'member', recipientId: string | null, url: '/member' | '/clubs', tag: string, message?: { title: string; body: string }) {
   const account = serviceAccount();
   if (!account) return { configured: false, sent: 0, failed: 0 };
   if (isFirestorePersistence()) {
@@ -91,7 +91,7 @@ export async function sendCommunityFcm(owner: string, branch: string, recipient:
     let sent = 0, failed = 0;
     await Promise.all(rows.map(async row => {
       try {
-        const result = await sendOne(account, decryptFcmToken(row.token_ciphertext), url, tag);
+        const result = await sendOne(account, decryptFcmToken(row.token_ciphertext), url, tag, message);
         if (result.ok) sent++;
         else { failed++; if (result.expired) await row.ref.delete(); }
       } catch { failed++; }
@@ -116,7 +116,7 @@ export async function sendCommunityFcm(owner: string, branch: string, recipient:
   await Promise.all(rows.map(async row => {
     try {
       const token = decryptFcmToken(String(row.token_ciphertext));
-      const result = await sendOne(account, token, url, tag);
+      const result = await sendOne(account, token, url, tag, message);
       if (result.ok) sent++;
       else {
         failed++;
