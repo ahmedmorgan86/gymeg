@@ -91,6 +91,7 @@ function AutomaticWhatsAppPanel({
   const [data, setData] = useState<Data | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [watching, setWatching] = useState(false);
   const [tab, setTab] = useState<Tab>('connection');
   const [edit, setEdit] = useState<WhatsAppRule | null>(null);
   const [inboxSearch, setInboxSearch] = useState('');
@@ -117,13 +118,20 @@ function AutomaticWhatsAppPanel({
     return () => clearTimeout(init);
   }, [owner, branch]);
 
-  // Auto-poll status/QR while WPPConnect is handshaking
+  // Auto-poll status/QR while WPPConnect is handshaking, and for a minute after a
+  // connect or a status refresh, so a session that is already linked on the phone
+  // shows up here without the owner having to scan anything again.
   const wppStatus = data?.wppConnection?.status;
   useEffect(() => {
-    if (!wppStatus || !['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(wppStatus)) return;
+    const handshaking = Boolean(wppStatus && ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(wppStatus));
+    if (!handshaking && !watching) return;
     const id = setInterval(() => refresh(), 3000);
-    return () => clearInterval(id);
-  }, [wppStatus]);
+    const stop = watching ? setTimeout(() => setWatching(false), 60000) : null;
+    return () => {
+      clearInterval(id);
+      if (stop) clearTimeout(stop);
+    };
+  }, [wppStatus, watching]);
 
   async function send(body: unknown) {
     setBusy(true);
@@ -214,9 +222,38 @@ function AutomaticWhatsAppPanel({
                   <img src={wpp.qr_data_url} alt="WhatsApp QR" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--line)' }} />
                 </div>
               )}
+              {wpp?.status === 'CONNECTED' && (
+                <p className="small muted">
+                  {t(
+                    'الرقم مربوط. لو الموبايل بيظهر مربوط والمكان ده لأ، اضغط «تحديث الحالة» بدل ما تربط من جديد.',
+                    'The number is linked. If your phone shows it linked but this page does not, press "Refresh status" instead of linking again.',
+                  )}
+                </p>
+              )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-                <button type="button" className="button primary" disabled={busy} onClick={() => void send({ action: 'wpp.connect' })}>
-                  {wpp?.status === 'CONNECTED' ? t('إعادة الربط', 'Reconnect') : t('ربط رقم واتساب', 'Connect WhatsApp number')}
+                {wpp?.status !== 'CONNECTED' && (
+                  <button
+                    type="button"
+                    className="button primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setWatching(true);
+                      void send({ action: 'wpp.connect' });
+                    }}
+                  >
+                    {t('ربط رقم واتساب', 'Connect WhatsApp number')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setWatching(true);
+                    void send({ action: 'wpp.refresh' });
+                  }}
+                >
+                  {t('تحديث الحالة', 'Refresh status')}
                 </button>
                 <button type="button" className="button secondary" disabled={busy || wpp?.status === 'DISCONNECTED'} onClick={() => void send({ action: 'wpp.disconnect' })}>
                   {t('فصل الجلسة', 'Disconnect session')}

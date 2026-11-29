@@ -30,6 +30,10 @@ export async function GET(request: Request) {
           AND (
             desired_action <> 'none'
             OR (status IN ('STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING') AND updated_at < now() - interval '20 seconds')
+            -- Reconcile every known session every five minutes. A number that is
+            -- still linked on the phone, or one whose session dropped while the app
+            -- was idle, must show its real state without the owner pressing connect.
+            OR (status IN ('CONNECTED', 'DISCONNECTED', 'FAILED') AND updated_at < now() - interval '5 minutes')
           )
         ORDER BY updated_at ASC
         LIMIT 20

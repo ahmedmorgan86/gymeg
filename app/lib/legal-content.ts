@@ -65,8 +65,26 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
   enBody:'Unauthorized access to other clubs’ data, API abuse, or sharing owner credentials is prohibited. Platform administration may suspend accounts that violate these terms or have expired licenses.'
  },
  {
-  arTitle:'٥. التعديلات والدعم',
-  enTitle:'5. Updates & Support',
+  arTitle:'٥. المدفوعات الإلكترونية',
+  enTitle:'5. Online Payments',
+  arBody:'تُنفَّذ المدفوعات الإلكترونية عبر مزوّد الدفع الذي يفعّله النادي (مثل Paymob) أو عبر تحويل InstaPay حسب ما يحدده النادي. لا تحتفظ GymEG ببيانات البطاقة، وتُسجَّل مراجع العمليات والمبالغ وحالتها فقط. أي نزاع على مبلغ أو استرداد تتم مراجعته مع النادي ومزوّد الدفع.',
+  enBody:'Online payments are processed through the payment provider the club enables (for example Paymob) or by InstaPay transfer as the club configures. GymEG does not store card data; only transaction references, amounts and status are recorded. Amount disputes or refunds are reviewed with the club and the payment provider.'
+ },
+ {
+  arTitle:'٦. الإرسال التلقائي عبر واتساب',
+  enTitle:'6. Automatic WhatsApp Sending',
+  arBody:'يتيح النظام إرسال رسائل واتساب تلقائية من رقم النادي بعد ربطه، وفق قواعد يحددها النادي (ترحيب، تجديد، ميلاد، غياب وغيرها). النادي هو المسؤول عن الحصول على موافقة الأعضاء على الاستلام، وعن دقة النصوص وأوقات الإرسال، وعن الالتزام بسياسات واتساب. يمكن للأعضاء إيقاف الاستلام، ويلتزم النادي بتسجيل ذلك.',
+  enBody:'The system can send automatic WhatsApp messages from the club number once it is linked, using rules the club configures (welcome, renewal, birthday, absence and more). The club is responsible for obtaining member consent, for message content and timing, and for complying with WhatsApp policies. Members may opt out, and the club must record that choice.'
+ },
+ {
+  arTitle:'٧. طلبات الدعم',
+  enTitle:'7. Support Requests',
+  arBody:'تُقدَّم طلبات الدعم من حساب النادي عبر بوابة الدعم، ويُتابع كل طلب بحالته وردّه. زمن الاستجابة يعتمد على باقة الدعم المتفق عليها مع إدارة المنصة.',
+  enBody:'Support requests are raised from the club account through the support portal, and each request is tracked with its status and replies. Response times depend on the support arrangement agreed with GymEG administration.'
+ },
+ {
+  arTitle:'٨. التعديلات والدعم',
+  enTitle:'8. Updates & Support',
   arBody:'قد تقوم إدارة GymEG بتحديث هذه الشروط أو خصائص النظام لتحسين الأمان والأداء. يمكنك التواصل مع الدعم الفني عبر صفحة طلبات الدعم أو قنوات التواصل المعتمدة لدى المنصة.',
   enBody:'GymEG may update these terms or system features to improve security and reliability. You can reach support through the support-requests portal or official platform contact channels.'
  }
@@ -102,5 +120,17 @@ export const DEFAULT_PRIVACY_SECTIONS:LegalSection[]=[
   enTitle:'5. Data Retention & Your Rights',
   arBody:'يحتفظ النادي ببياناته طوال فترة الاشتراك النشط ويمكنه تصديرها أو أرشفتها. للأعضاء حق طلب مراجعة بياناتهم أو تصحيحها أو حذفها عبر إدارة النادي التابعين له.',
   enBody:'Clubs retain their records while active and may export or archive them. Members may request access, correction, or deletion of their records through their club administration.'
+ },
+ {
+  arTitle:'٦. المدفوعات الإلكترونية',
+  enTitle:'6. Online Payments',
+  arBody:'عند الدفع الإلكتروني تُعالَج بيانات البطاقة لدى مزوّد الدفع، ولا تمر عبر خوادم GymEG. نحتفظ بمرجع العملية والمبلغ والحالة وحساب العضو المرتبط بها لأغراض المحاسبة والمطابقة.',
+  enBody:'For online payments, card details are processed by the payment provider and do not pass through GymEG servers. We keep the transaction reference, amount, status and the related member account for accounting and reconciliation.'
+ },
+ {
+  arTitle:'٧. الإرسال عبر واتساب',
+  enTitle:'7. WhatsApp Messaging',
+  arBody:'عند تفعيل الإرسال التلقائي، يُستخدم رقم هاتف العضو لإرسال رسائل النادي عبر رقم واتساب الذي يربطه النادي. يمكن للعضو طلب إيقاف الرسائل من ناديه، ويُحفظ اختياره ويُحترم قبل كل إرسال.',
+  enBody:'When automatic sending is enabled, the member phone number is used to deliver the club messages through the WhatsApp number the club links. A member may ask their club to stop messages; that choice is stored and honoured before every send.'
  }
 ];

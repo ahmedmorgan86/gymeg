@@ -67,7 +67,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
   return{id};
  }
- if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete'].includes(String(action))){
+ if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete','license.grant'].includes(String(action))){
   if(!platform)throw new CommercialError('forbidden',403);
   if(action==='club.update'){
    const id=text(body.tenant),name=text(body.name,120);
@@ -116,6 +116,19 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   if(action==='plan'){const id=text(body.id,50);if(!/^[a-z0-9-]+$/.test(id)||id==='legacy')throw new CommercialError('invalid');const cap=limits(body.limits);if(cap.branches>100||cap.members>10000)throw new CommercialError('limits');const name=text(body.name,100),currency=text(body.currency,3).toUpperCase();if(!/^[A-Z]{3}$/.test(currency))throw new CommercialError('invalid');const prices=['monthly','annual','perpetual','maintenance'].map(mode=>priceMinor(body[mode],true));
    const result=await client.query('INSERT INTO gymos.commercial_plans(id,name,currency,monthly_minor,annual_minor,perpetual_minor,maintenance_minor,limits,published) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET name=excluded.name,currency=excluded.currency,monthly_minor=excluded.monthly_minor,annual_minor=excluded.annual_minor,perpetual_minor=excluded.perpetual_minor,maintenance_minor=excluded.maintenance_minor,limits=excluded.limits,published=excluded.published,revision=gymos.commercial_plans.revision+1 WHERE gymos.commercial_plans.revision=$10 RETURNING id',[id,name,currency,...prices,JSON.stringify(cap),body.published===true,body.revision??0]);if(!result.rowCount)throw new CommercialError('conflict',409);await audit(client,user,null,'plan.saved',{id});return{ok:true};}
   if(action==='suspend'||action==='resume'){const id=text(body.tenant);await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id]);const result=await client.query("UPDATE gymos.tenant_licenses SET status=$1,revision=revision+1,updated_at=now() WHERE tenant_id=$2 AND revision=$3",[action==='suspend'?'suspended':'active',id,body.revision]);if(!result.rowCount)throw new CommercialError('conflict',409);await audit(client,user,id,'license.'+action,{note:text(body.note,1000)});return{ok:true};}
+  if(action==='license.grant'){
+   if(!platform)throw new CommercialError('forbidden',403);
+   const id=text(body.tenant),note=text(body.note,1000),mode=String(body.mode??'monthly');
+   if(!['monthly','annual','trial','perpetual','maintenance'].includes(mode))throw new CommercialError('invalid');
+   const day=(value:unknown)=>{const raw=String(value??'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))throw new CommercialError('invalid');const at=new Date(raw+'T00:00:00.000Z');if(!Number.isFinite(at.getTime()))throw new CommercialError('invalid');return at.toISOString();};
+   const starts=day(body.starts),ends=mode==='perpetual'?null:day(body.ends);
+   if(ends&&Date.parse(ends)<=Date.parse(starts))throw new CommercialError('invalid');
+   await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id]);
+   const result=await client.query("UPDATE gymos.tenant_licenses SET status='active',mode=$1,starts_at=$2,ends_at=$3,revision=revision+1,updated_at=now() WHERE tenant_id=$4",[mode,starts,ends,id]);
+   if(!result.rowCount)throw new CommercialError('notFound',404);
+   await audit(client,user,id,'license.grant',{mode,starts,ends,note});
+   return{ok:true};
+  }
   const order=(await client.query('SELECT * FROM gymos.activation_requests WHERE id=$1 FOR UPDATE',[text(body.id)])).rows[0];if(!order)throw new CommercialError('notFound',404);
   if(action==='quote'){if(order.status!=='quote_requested')throw new CommercialError('conflict',409);await client.query("UPDATE gymos.activation_requests SET expected_minor=$1,status='awaiting_payment',review_note=$2 WHERE id=$3",[(()=>{const amount=priceMinor(body.amount);if(amount===null||amount<=0)throw new CommercialError('amount');return amount;})(),text(body.note,1000),order.id]);await audit(client,user,order.tenant_id,'order.quoted',{id:order.id});return{ok:true};}
   if(order.status!=='pending_review')throw new CommercialError('conflict',409);

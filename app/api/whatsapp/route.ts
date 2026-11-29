@@ -153,7 +153,24 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'wpp.connect') {
-      await withScope(ctx.owner, async (c) => {
+      const refreshed = await withScope(ctx.owner, async (c) => {
+        const current = (await c.query(
+          'SELECT status FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND branch = $2',
+          [ctx.owner, branch]
+        )).rows[0] as { status: string } | undefined;
+        // A number that is already linked must not be torn down into a new pairing.
+        // The worker only refreshes the live session and reports what it finds.
+        if (current?.status === 'CONNECTED') {
+          await c.query(
+            "UPDATE gymos.whatsapp_provider_connections SET desired_action = 'status', updated_at = now() WHERE owner_id = $1 AND branch = $2",
+            [ctx.owner, branch]
+          );
+          await c.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.status_refresh_requested', 'already_connected']
+          );
+          return true;
+        }
         await c.query(
           `INSERT INTO gymos.whatsapp_provider_connections(owner_id, branch, provider, session_id, status, desired_action, last_error, qr_data_url)
            VALUES($1, $2, 'wppconnect', $3, 'STARTING', 'connect', NULL, NULL)
@@ -165,6 +182,23 @@ export async function POST(request: Request) {
           'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
           [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.connect_requested', '']
         );
+        return false;
+      });
+      return reply({ ok: true, refreshed });
+    }
+
+    if (body.action === 'wpp.refresh') {
+      await withScope(ctx.owner, async (c) => {
+        const updated = await c.query(
+          "UPDATE gymos.whatsapp_provider_connections SET desired_action = 'status', updated_at = now() WHERE owner_id = $1 AND branch = $2 AND provider = 'wppconnect'",
+          [ctx.owner, branch]
+        );
+        if ((updated.rowCount ?? 0) > 0) {
+          await c.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.status_refresh_requested', '']
+          );
+        }
       });
       return reply({ ok: true });
     }

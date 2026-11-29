@@ -72,3 +72,12 @@ docker run --rm -v wppconnect_user_data:/data -v $(pwd):/backup alpine tar czf /
 - **أسماء الجلسات:** مشتقة بـ HMAC-SHA256 (`gym_<24hex>`) غير قابلة للتنبؤ.
 - **توثيق الـ Worker:** توقيع HMAC-SHA256 مع نافذة زمنية 5 دقائق (`anti-replay`).
 - **حماية SSRF والموافقات:** منع عناوين الشبكة الداخلية في Webhooks، احترام إلغاء الموافقة (`STOP`/`إلغاء`)، وعدم إعادة إرسال الحالات غير المؤكدة (`unknown`) تلقائياً.
+
+## 8. تحديث الـ Worker على الخادم بعد أي تعديل
+تعديلات `infra/wppconnect` لا تصل إلى الخادم تلقائياً مثل الموقع (Vercel). بعد دمج أي تعديل في `main` شغّل على الخادم:
+
+```bash
+cd /opt/gymeg && git pull --ff-only && cd infra/wppconnect && docker compose up -d --build
+```
+
+بدون هذه الخطوة يظل الـ worker القديم شغّالاً بنفس السلوك، وأي إصلاح في منطق الجلسات لا يظهر.
