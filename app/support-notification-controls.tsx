@@ -1,10 +1,12 @@
 'use client';
 import {useState} from 'react';
+import {useAutoPushRegistration} from './auto-push-registration';
 import {requestNotificationPermission,disablePushNotifications} from './lib/platform-alerts';
 
 export default function SupportNotificationControls({ar}:{ar:boolean}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const t=(a:string,e:string)=>ar?a:e;
+ useAutoPushRegistration(undefined,'support');
  async function enable(){
   if(busy)return;setBusy(true);
   try{

@@ -16,7 +16,19 @@ export function webPushConfigured(){
 export function webPushPublicKey(){return publicKey();}
 
 /** Deliver generic, privacy-preserving chat alerts only within one active club branch. */
-export async function sendCommunityPush(owner:string,branch:string,recipient:PushRecipient,recipientId:string|null,url:'/member'|'/clubs',tag:string,message?:{title:string;body:string}){
+const DEFAULT_CLUB_BODY='وصلتك رسالة جديدة من ناديك / You have a new club message.';
+/** The club's own name for the notification title (shown only to that club's staff and members). Falls back to 'GymEG' when unreadable, unnamed or on Firestore. */
+export async function clubPushTitle(owner:string):Promise<string>{
+ if(isFirestorePersistence())return 'GymEG';
+ try{
+  const name=await withScope(owner,async client=>String((await client.query("SELECT payload::jsonb->'settings'->>'name' AS name FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0]?.name??''));
+  const clean=name.replace(/\s+/g,' ').trim().slice(0,60);
+  return clean||'GymEG';
+ }catch{return 'GymEG';}
+}
+export async function sendCommunityPush(owner:string,branch:string,recipient:PushRecipient,recipientId:string|null,url:'/member'|'/clubs',tag:string,original?:{title:string;body:string}){
+ const title=!original||original.title==='GymEG'?await clubPushTitle(owner):original.title;
+ const message={title,body:original?.body??(title==='GymEG'?DEFAULT_CLUB_BODY:`رسالة جديدة من ${title} / New message from ${title}`)};
  const webConfigured=webPushConfigured(),fcmConfigured=firebaseMessagingConfigured();
  if(!webConfigured&&!fcmConfigured)return {configured:false,sent:0,failed:0};
  const native=await sendCommunityFcm(owner,branch,recipient,recipientId,url,tag,message);
@@ -26,7 +38,7 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
   webPush.setVapidDetails(subject(),publicKey(),privateKey());
   let sent=0,failed=0;
   await Promise.all(rows.map(async row=>{
-   try{await webPush.sendNotification(decryptPushSubscription(row.subscription_ciphertext),JSON.stringify({title:message?.title??'GymEG',body:message?.body??'وصلتك رسالة جديدة من ناديك / You have a new club message.',url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;}
+   try{await webPush.sendNotification(decryptPushSubscription(row.subscription_ciphertext),JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;}
    catch(error){failed++;if([404,410].includes(Number((error as {statusCode?:unknown})?.statusCode)))await row.ref.delete();}
   }));
   return {configured:true,sent:sent+native.sent,failed:failed+native.failed};
@@ -51,7 +63,7 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
  await Promise.all(rows.map(async row=>{
   try{
    const subscription=decryptPushSubscription(String(row.subscription_ciphertext));
-   await webPush.sendNotification(subscription,JSON.stringify({title:message?.title??'GymEG',body:message?.body??'وصلتك رسالة جديدة من ناديك / You have a new club message.',url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;
+   await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;
   }catch(error){failed++;const status=Number((error as {statusCode?:unknown})?.statusCode);if(status===404||status===410){try{await withScope(owner,client=>client.query('DELETE FROM gymos.push_subscriptions WHERE owner_id=$1 AND subscription_id=$2',[owner,row.subscription_id]).then(()=>undefined));}catch{}}
   }
  }));

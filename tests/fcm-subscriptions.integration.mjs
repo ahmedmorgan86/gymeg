@@ -4,7 +4,7 @@ import {GET,POST} from '../app/api/fcm-subscriptions/route.ts';
 import {decryptFcmToken} from '../app/lib/push-crypto.ts';
 
 const token='fcm-test-token-'+ 'x'.repeat(100);
-const request=(body,{origin='https://gym.example'}={})=>new Request('https://gym.example/api/fcm-subscriptions',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+const request=(body,{origin='https://gym.example',agent='GymEGSupportAndroid/1.0'}={})=>new Request('https://gym.example/api/fcm-subscriptions',{method:'POST',headers:{'user-agent':agent,origin,'content-type':'application/json'},body:JSON.stringify(body)});
 function setup(){
  process.env.GYMEG_PUSH_SUBSCRIPTION_KEY=Buffer.alloc(32,5).toString('base64');delete process.env.GYMEG_FIREBASE_SERVICE_ACCOUNT;delete process.env.GYMEG_FIREBASE_PROJECT_ID;
  globalThis.__fcmQueries=[];globalThis.__fcmOwners=[];globalThis.__fcmIdentity=null;globalThis.__fcmContext=null;globalThis.__fcmTrialLocked=false;globalThis.__fcmLicenseState=undefined;globalThis.__fcmLicenseRow=undefined;
@@ -29,6 +29,11 @@ test('support tokens use a separate authenticated user scope and are not mixed w
  setup();globalThis.__fcmContext={owner:'platform',user:{userId:'support-user'},role:'owner',branches:[],support:true};
  const response=await POST(request({action:'register',token}));assert.equal(response.status,200);
  const insert=globalThis.__fcmQueries.find(x=>x.text.includes('INSERT INTO gymos.support_fcm_subscriptions'));assert.ok(insert);assert.deepEqual(insert.params.slice(0,1),['support-user']);assert.deepEqual(globalThis.__fcmOwners,['support-user']);
+});
+test('a Manager or Members app token is never stored as a support token',async()=>{
+ setup();globalThis.__fcmContext={owner:'platform',user:{userId:'support-user'},role:'owner',branches:[],support:true};
+ const response=await POST(request({action:'register',token},{agent:'GymEGManagerAndroid/1.1.9'}));assert.equal(response.status,200);assert.equal((await response.json()).registered,false);
+ assert.equal(globalThis.__fcmQueries.some(x=>x.text.includes('INSERT INTO gymos.support_fcm_subscriptions')),false);
 });
 test('read-only club license blocks registration but never the recipient own opt-out',async()=>{
  setup();globalThis.__fcmContext={owner:'club-a',user:{userId:'manager-1'},role:'manager',branches:['north'],support:false,license:{status:'suspended'}};

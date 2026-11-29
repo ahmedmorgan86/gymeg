@@ -1,4 +1,5 @@
 "use client";
+import AutoPushRegistration from '../auto-push-registration';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import Image from 'next/image';
 import {clubDesignStyle} from '../lib/club-design';
@@ -105,6 +106,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
 
 
  </div>
+ {data&&!preview&&!staffMode&&<AutoPushRegistration/>}
  {data&&(<nav className="member-bottom-nav" aria-label={t('أقسام حساب العضو','Member sections')}>{sections.map(x=>{const Icon={profile:UserRound,health:Activity,attendance:CalendarDays,training:Dumbbell,payments:WalletCards,messages:MessageCircle}[x];const staffMsgs=x==='messages'?(data.messages??[]).filter(m=>m.side==='staff').length:0;return <button key={x} aria-label={names[x]} onClick={()=>navigate(x)} aria-current={tab===x?'page':undefined} className={tab===x?'selected':''} style={{position:'relative'}}><Icon size={22} strokeWidth={2}/><span>{navNames[x]}</span>{x==='messages'&&staffMsgs>0&&tab!=='messages'&&<span aria-hidden="true" style={{position:'absolute',top:'4px',insetInlineEnd:'14px',width:'8px',height:'8px',borderRadius:'999px',background:'#a855f7'}}/>}</button>;})}</nav>)}
  </main>;
 }
