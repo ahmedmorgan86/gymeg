@@ -11,8 +11,8 @@
   "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "builtAt": "2026-11-29T23:53:06.327Z",
   "independentApplication": true,
-  "requiresReinstallFromPreviousBrand": false,
-  "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
+  "requiresReinstallFromPreviousBrand": true,
+  "upgradeFromCertificateSha256": "413b3db51468b0ed14765ae410b2d7c5a6f7fc3121b67aaae82d3e378ccdf4c2",
   "physicalDeviceTested": false,
   "sourceHashes": {
     "AndroidManifest.xml": "3cb3bdaf6003e850420755b143ce52fa15b1f27f5250ca0277726f7609803b9d",
