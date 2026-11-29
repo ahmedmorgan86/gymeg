@@ -23,3 +23,6 @@ Local synthetic fixtures only (PGlite and a Firestore double). No production rea
 5. Firestore activity path still reads all events (events are unbounded there).
 6. Classes for the member portal are read for the whole branch.
 7. Deploy `firestore.indexes.json` (3 new `gym_entities` indexes) and the new migration before enabling on those backends.
+
+## Reception "Currently present" reader (flag OFF)
+`GET /api/workspace/present-visits?branch=` (needs `GYMOS_OPEN_VISITS=1`, same gate as open-visits) returns the visits present now, by the same rule as `presentVisits()`: the branch's open visits, then every visit of only those members, so a later closed visit removes an older open one. The Reception tab uses it when `NEXT_PUBLIC_GYMOS_OPEN_VISITS=1` (packet fallback on failure; with `NEXT_PUBLIC_GYMOS_LAZY_STRICT=1` a retry message instead of an empty list). Default OFF: the screen is unchanged. Tests: `tests/present-from-open.test.mjs` (equality with `presentVisits` over 60 seeded clubs), `tests/present-page.test.mjs` (equality through the database read). `OMIT_READERS_COMPLETE` is still false: other readers are not done.
