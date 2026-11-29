@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { verifyWorkerRequest, WPP_SESSION_STATES } from '../../../../lib/wppconnect';
+import { sessionStateChanged, type SessionSnapshot } from '../../../../lib/whatsapp-session-audit';
 
 /**
  * Always-On Worker Report endpoint:
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
     return reply({ error: 'forbidden' }, 403);
   }
 
+  let changed: boolean | undefined;
   try {
     const body = JSON.parse(raw) as Record<string, unknown>;
     const client = await getPool().connect();
@@ -34,24 +36,48 @@ export async function POST(request: Request) {
         const connectedPhone = typeof body.connectedPhone === 'string' ? body.connectedPhone.slice(0, 40) : null;
         const lastError = typeof body.error === 'string' ? body.error.slice(0, 200) : null;
 
-        await client.query(
-          `UPDATE gymos.whatsapp_provider_connections
-           SET status = $4,
-               desired_action = CASE WHEN $4 IN ('CONNECTED', 'DISCONNECTED', 'FAILED') THEN 'none' ELSE desired_action END,
-               qr_data_url = CASE WHEN $4 = 'WAITING_FOR_QR' THEN COALESCE($5, qr_data_url) ELSE NULL END,
-               qr_expires_at = CASE WHEN $4 = 'WAITING_FOR_QR' THEN now() + interval '90 seconds' ELSE NULL END,
-               connected_phone = COALESCE($6, CASE WHEN $4 = 'DISCONNECTED' THEN NULL ELSE connected_phone END),
-               last_connected_at = CASE WHEN $4 = 'CONNECTED' THEN now() ELSE last_connected_at END,
-               last_error = $7,
-               updated_at = now()
-           WHERE owner_id = $1 AND branch = $2 AND session_id = $3`,
-          [ownerId, branch, sessionId, status, qrDataUrl, connectedPhone, lastError]
-        );
+        const previous = (
+          await client.query(
+            `SELECT status, last_error, connected_phone, qr_data_url
+             FROM gymos.whatsapp_provider_connections
+             WHERE owner_id = $1 AND branch = $2 AND session_id = $3
+             FOR UPDATE`,
+            [ownerId, branch, sessionId]
+          )
+        ).rows[0] as SessionSnapshot | undefined;
 
-        await client.query(
-          'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
-          [ownerId, randomUUID(), branch, 'wpp-worker', `session.${status.toLowerCase()}`, lastError ?? connectedPhone ?? '']
-        );
+        const updated = (
+          await client.query(
+            `UPDATE gymos.whatsapp_provider_connections
+             SET status = $4,
+                 desired_action = CASE WHEN $4 IN ('CONNECTED', 'DISCONNECTED', 'FAILED') THEN 'none' ELSE desired_action END,
+                 qr_data_url = CASE WHEN $4 = 'WAITING_FOR_QR' THEN COALESCE($5, qr_data_url) ELSE NULL END,
+                 qr_expires_at = CASE WHEN $4 = 'WAITING_FOR_QR' THEN now() + interval '90 seconds' ELSE NULL END,
+                 connected_phone = COALESCE($6, CASE WHEN $4 = 'DISCONNECTED' THEN NULL ELSE connected_phone END),
+                 last_connected_at = CASE WHEN $4 = 'CONNECTED' THEN now() ELSE last_connected_at END,
+                 last_error = $7,
+                 updated_at = now()
+             WHERE owner_id = $1 AND branch = $2 AND session_id = $3
+             RETURNING status, last_error, connected_phone, qr_data_url`,
+            [ownerId, branch, sessionId, status, qrDataUrl, connectedPhone, lastError]
+          )
+        ).rows[0] as SessionSnapshot | undefined;
+
+        if (!updated) {
+          await client.query('COMMIT');
+          return reply({ ok: true, changed: false, ignored: true });
+        }
+
+        // The worker re-checks a session every few seconds. Only a real state
+        // change belongs in the audit log; an unchanged report still refreshes
+        // the row so the pull endpoint does not queue the same check again.
+        changed = sessionStateChanged(previous, updated);
+        if (changed) {
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [ownerId, randomUUID(), branch, 'wpp-worker', `session.${status.toLowerCase()}`, lastError ?? connectedPhone ?? '']
+          );
+        }
       } else if (body.kind === 'outbox') {
         const ownerId = String(body.ownerId ?? '');
         const jobId = String(body.jobId ?? '');
@@ -86,7 +112,7 @@ export async function POST(request: Request) {
       }
 
       await client.query('COMMIT');
-      return reply({ ok: true });
+      return reply({ ok: true, changed: typeof changed === 'boolean' ? changed : undefined });
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
