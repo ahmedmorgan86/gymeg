@@ -25,6 +25,24 @@ test('expired-trial workspace lock blocks subscription but never the staff own o
  assert.equal(optOut.status,200);
  assert.equal(globalThis.__pushQueries.some(x=>x.text.includes('DELETE FROM gymos.push_subscriptions')),true);
 });
+test('test action notifies only the authenticated caller and needs no subscription payload',async()=>{
+ setup();globalThis.__pushSent=[];
+ globalThis.__pushContext={owner:'club-a',user:{userId:'manager-1'},role:'manager',branches:['main'],support:false};
+ const r=await POST(request({action:'test',branch:'main'}));
+ assert.equal(r.status,200);
+ const body=await r.json();
+ assert.equal(body.ok,true);assert.equal(body.sent,1);
+ assert.equal(globalThis.__pushSent.length,1);
+ assert.deepEqual(globalThis.__pushSent[0].slice(0,4),['club-a','main','staff','manager-1']);
+});
+test('test action is refused for reception and support sessions',async()=>{
+ setup();globalThis.__pushSent=[];
+ globalThis.__pushContext={owner:'club-a',user:{userId:'reception-1'},role:'reception',branches:['main'],support:false};
+ assert.equal((await POST(request({action:'test',branch:'main'}))).status,403);
+ globalThis.__pushContext={owner:'club-a',user:{userId:'support-1'},role:'owner',branches:['main'],support:true};
+ assert.equal((await POST(request({action:'test',branch:'main'}))).status,403);
+ assert.equal((globalThis.__pushSent||[]).length,0);
+});
 test('missing web-push sending config blocks subscription but not hashed own-row removal',async()=>{
  setup();globalThis.__pushContext={owner:'club-a',user:{userId:'manager-1'},role:'manager',branches:['main'],support:false};
  globalThis.__webPushConfigured=false;
