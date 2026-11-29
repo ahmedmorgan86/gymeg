@@ -11,7 +11,7 @@ registerHooks({resolve(specifier,ctx,next){if(specifier==='next/headers')return{
 process.env.GYMOS_COMMERCIAL='1';process.env.GYMOS_DATA_BACKEND='postgres';process.env.GYMEG_PUSH_SUBSCRIPTION_KEY=Buffer.alloc(32,5).toString('base64');
 const {POST}=await import('../app/api/fcm-subscriptions/route.ts');const {context}=await import('../app/lib/server-workspace.ts');const {decryptFcmToken,fcmTokenDigest}=await import('../app/lib/push-crypto.ts');
 const user='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002',token='support-device-'+ 'x'.repeat(100);
-const req=(action,extra={})=>new Request('https://gym.test/api/fcm-subscriptions',{method:'POST',headers:{origin:'https://gym.test','content-type':'application/json'},body:JSON.stringify({action,audience:'support',token,...extra})});
+const req=(action,extra={})=>new Request('https://gym.test/api/fcm-subscriptions',{method:'POST',headers:{'user-agent':'GymEGSupportAndroid/1.0',origin:'https://gym.test','content-type':'application/json'},body:JSON.stringify({action,audience:'support',token,...extra})});
 const rows=()=>db.query('SELECT user_id,token_hash,token_ciphertext FROM gymos.support_fcm_subscriptions ORDER BY user_id');
 test('real platform authority enrolls dashboard without club/support cookie; real context still requires club; own-token optout survives revocation',async()=>{
  await db.query('INSERT INTO gymos.platform_admins(user_id) VALUES($1)',[user]);globalThis.__acceptanceUser={userId:user,email:'admin@example.invalid'};globalThis.__acceptanceClub=undefined;
