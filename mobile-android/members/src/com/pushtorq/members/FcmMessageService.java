@@ -25,7 +25,9 @@ public final class FcmMessageService extends FirebaseMessagingService {
   if((tag==null||tag.isEmpty())&&message.getData()!=null)tag=message.getData().get("tag");
   Intent intent=new Intent(this,MainActivity.class).setAction("com.pushtorq.members.OPEN_FCM").putExtra("gymeg_url","/member").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
   PendingIntent pending=PendingIntent.getActivity(this,1,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  Notification notification=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle("GymEG").setContentText("رسالة جديدة من ناديك / New club message").setStyle(new NotificationCompat.BigTextStyle().bigText("رسالة جديدة من ناديك / New club message")).setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).build();
+  String shownTitle="GymEG",shownBody="رسالة جديدة من ناديك / New club message";
+  if(message.getNotification()!=null){String nt=message.getNotification().getTitle(),nb=message.getNotification().getBody();if(nt!=null&&!nt.trim().isEmpty())shownTitle=nt.trim();if(nb!=null&&!nb.trim().isEmpty())shownBody=nb.trim();}
+  Notification notification=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(shownTitle).setContentText(shownBody).setStyle(new NotificationCompat.BigTextStyle().bigText(shownBody)).setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).build();
   if(tag==null||tag.isEmpty())manager.notify((int)(System.currentTimeMillis()&0x7fffffff),notification);
   else manager.notify(tag,0,notification);
  }
