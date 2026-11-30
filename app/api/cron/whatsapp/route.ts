@@ -29,10 +29,13 @@ export async function GET(request:Request){
   let owners;
   try{await client.query('BEGIN');await client.query("SELECT set_config('app.messaging_worker','1',true)");owners=(await client.query("SELECT owner_id FROM gymos.whatsapp_connections GROUP BY owner_id ORDER BY min(COALESCE(last_run_at,'1970-01-01'::timestamptz)) LIMIT 100")).rows;await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
   let sent=0;const deadline=Date.now()+40000;
-  for(const row of owners){try{await (await import('../../../lib/whatsapp-server')).sweepApprovedPulse(row.owner_id);}catch{/* isolate tenant failures */}}
+  // Pulse also covers clubs that only have a linked WPPConnect number (they have no gymos.whatsapp_connections row).
+  let pulseOwners=owners;
+  try{const pc=await getPool().connect();try{await pc.query('BEGIN');await pc.query("SELECT set_config('app.messaging_worker','1',true)");const more=(await pc.query("SELECT DISTINCT owner_id FROM gymos.whatsapp_provider_connections WHERE provider='wppconnect' AND status='CONNECTED' LIMIT 100")).rows;await pc.query('COMMIT');const seen=new Set(owners.map((o:{owner_id:string})=>o.owner_id));pulseOwners=[...owners,...more.filter((o:{owner_id:string})=>!seen.has(o.owner_id))];}catch{await pc.query('ROLLBACK');}finally{pc.release();}}catch{/* keep the default list */}
+  for(const row of pulseOwners){try{await (await import('../../../lib/whatsapp-server')).sweepApprovedPulse(row.owner_id);}catch{/* isolate tenant failures */}}
   for(const row of owners){if(Date.now()>deadline)break;try{sent+=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
   let pulse=0;const pulseDeadline=Date.now()+12000;
-  for(const row of owners){if(Date.now()>pulseDeadline)break;try{pulse+=await (await import('../../../lib/pulse-notify')).notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
+  for(const row of pulseOwners){if(Date.now()>pulseDeadline)break;try{pulse+=await (await import('../../../lib/pulse-notify')).notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
   return reply({sent});
 }
 
