@@ -157,7 +157,8 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
   if (!pulse || pulse.status !== 'approved') return { enqueued: 0, reason: 'notApproved' };
   const member = state.members.find((m) => m.id === pulse.member);
   if (!member || member.archived || member.demo || member.branch !== branch || member.whatsapp?.enabled === false) return { enqueued: 0, reason: 'memberNotEligible' };
-  const to = whatsappPhone(member.phone);
+  const rawPhone = member.phone.trim().replace(/[\s()-]/g, '');
+  const to = whatsappPhone(member.phone) ?? (/^01[0125][0-9]{8}$/.test(rawPhone) ? '20' + rawPhone.slice(1) : null);
   if (!to) return { enqueued: 0, reason: 'noPhone' };
   const digest = whatsappPhoneDigest(to);
   if (digest && (await whatsappOptedOut(owner, digest))) return { enqueued: 0, reason: 'optedOut' };
@@ -166,6 +167,13 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
   const template = localizeWhatsAppTemplate(custom ?? { body: defaultWhatsApp(kind, ar), name: 'Pulse', kind }, ar);
   const text = whatsAppText(state, member, template, nowIso, ar);
   const id = createHash('sha256').update(JSON.stringify(['pulse-approved', owner, branch, pulse.id])).digest('hex');
+  const already = await withScope(owner, async (c) =>
+    (await c.query(
+      `SELECT 1 FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND rule_id LIKE 'pulse:%' AND payload->>'to'=$2 AND id<>$3 AND updated_at > now() - interval '24 hours' LIMIT 1`,
+      [owner, to, id]
+    )).rowCount
+  );
+  if (already) return { enqueued: 0, reason: 'recentlyMessaged' };
   const inserted = await withScope(owner, async (c) => {
     const res = await c.query(
       `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
@@ -176,4 +184,18 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
     return res.rowCount ?? 0;
   });
   return { enqueued: inserted };
+}
+
+// Queues Pulse items the club approved whose message never reached the outbox (for example a failed background
+// step). Idempotent: the outbox id is derived from the Pulse id. Only items approved in the last 2 days.
+export async function sweepApprovedPulse(owner: string): Promise<number> {
+  if (isFirestorePersistence()) return 0;
+  const { state } = await readSpaceCore(owner);
+  const cutoff = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  let enqueued = 0;
+  for (const p of state.pulse ?? []) {
+    if (p.status !== 'approved' || !p.decidedDay || p.decidedDay < cutoff) continue;
+    try { enqueued += (await enqueuePulseWhatsApp(owner, p.branch, p.id)).enqueued; } catch { /* isolate */ }
+  }
+  return enqueued;
 }
