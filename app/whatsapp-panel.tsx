@@ -125,8 +125,10 @@ function AutomaticWhatsAppPanel({
   useEffect(() => {
     const handshaking = Boolean(wppStatus && ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(wppStatus));
     if (!handshaking && !watching) return;
-    const id = setInterval(() => refresh(), 3000);
-    const stop = watching ? setTimeout(() => setWatching(false), 60000) : null;
+    // A pairing takes minutes on the server, so refresh fast while it is running
+    // and keep watching for the whole handshake window afterwards.
+    const id = setInterval(() => refresh(), handshaking ? 1000 : 3000);
+    const stop = watching ? setTimeout(() => setWatching(false), 600000) : null;
     return () => {
       clearInterval(id);
       if (stop) clearTimeout(stop);

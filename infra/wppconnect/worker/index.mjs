@@ -5,6 +5,7 @@ import {
   createRestoreGuard,
   createSessionStatusTracker,
   mapWppStatus,
+  nextPollDelay,
   resolveSessionProbe,
 } from './session-status.mjs';
 
@@ -13,6 +14,9 @@ const WORKER_SECRET = process.env.GYMEG_WPP_WORKER_SECRET || '';
 const WPP_URL = (process.env.WPP_SERVER_URL || 'http://wppconnect:21465').replace(/\/+$/, '');
 const WPP_SECRET = process.env.WPP_SECRET_KEY || '';
 const POLL_MS = Math.max(5000, Number(process.env.WORKER_POLL_INTERVAL_MS || 15000));
+// While a pairing is open the owner is watching the screen, so ask the server
+// more often than the normal cadence.
+const FAST_POLL_MS = Math.max(1000, Number(process.env.WORKER_FAST_POLL_INTERVAL_MS || 1500));
 const WEBHOOK_PORT = Number(process.env.WEBHOOK_PORT || 3100);
 const WEBHOOK_CALLBACK_URL = process.env.WEBHOOK_CALLBACK_URL || `http://gymeg-worker:${WEBHOOK_PORT}/wpp-webhook`;
 
@@ -302,8 +306,20 @@ const server = http.createServer(async (req, res) => {
   res.end();
 });
 
+function scheduleNextPoll() {
+  const delay = nextPollDelay({
+    activeHandshakes: handshakes.size(),
+    pollMs: POLL_MS,
+    fastPollMs: FAST_POLL_MS,
+  });
+  setTimeout(() => {
+    void pollOnce().then(scheduleNextPoll, scheduleNextPoll);
+  }, delay);
+}
+
 server.listen(WEBHOOK_PORT, '0.0.0.0', () => {
-  console.log(`[worker] listening on :${WEBHOOK_PORT}, polling every ${POLL_MS}ms`);
-  void pollOnce();
-  setInterval(() => void pollOnce(), POLL_MS);
+  console.log(
+    `[worker] listening on :${WEBHOOK_PORT}, polling every ${POLL_MS}ms (${FAST_POLL_MS}ms while pairing)`
+  );
+  void pollOnce().then(scheduleNextPoll, scheduleNextPoll);
 });
