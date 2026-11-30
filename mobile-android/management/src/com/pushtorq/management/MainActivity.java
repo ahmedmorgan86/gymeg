@@ -116,8 +116,33 @@ public final class MainActivity extends Activity {
  @Override public void onBackPressed(){handleBack();}
  private void promptForExactAlarmAccessIfNeeded(String payload){if(android.os.Build.VERSION.SDK_INT<android.os.Build.VERSION_CODES.S)return;AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(am==null||am.canScheduleExactAlarms())return;boolean hasEnabled=false;try{JSONArray schedules=new JSONArray(payload);for(int i=0;i<schedules.length();i++){JSONObject item=schedules.optJSONObject(i);if(item!=null&&item.optBoolean("enabled",true)){hasEnabled=true;break;}}}catch(Exception ignored){}if(!hasEnabled)return;runOnUiThread(()->{AlarmManager current=(AlarmManager)getSystemService(ALARM_SERVICE);if(current==null||current.canScheduleExactAlarms())return;android.content.SharedPreferences prefs=getSharedPreferences("gymeg_announcements",MODE_PRIVATE);long lastPrompt=prefs.getLong("exact_alarm_prompt_at",0L);if(System.currentTimeMillis()-lastPrompt<24L*60L*60L*1000L)return;prefs.edit().putLong("exact_alarm_prompt_at",System.currentTimeMillis()).apply();new android.app.AlertDialog.Builder(MainActivity.this).setTitle(R.string.exact_alarm_title).setMessage(R.string.exact_alarm_message).setPositiveButton(R.string.exact_alarm_open_settings,(dialog,which)->{try{startActivity(new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}}).setNegativeButton(R.string.exact_alarm_later,null).show();});}
  @Override protected void onActivityResult(int code,int result,android.content.Intent data){super.onActivityResult(code,result,data);if(code==PICK_FILE&&fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}}
- @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);if(code==CAMERA_PERMISSION&&cameraRequest!=null){android.webkit.PermissionRequest request=cameraRequest;cameraRequest=null;if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED&&trusted(request.getOrigin()))request.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE});else request.deny();}}
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);notifyPermissionResult(code,permissions,grants);if(code==CAMERA_PERMISSION&&cameraRequest!=null){android.webkit.PermissionRequest request=cameraRequest;cameraRequest=null;if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED&&trusted(request.getOrigin()))request.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE});else request.deny();}}
  @Override protected void onPause(){CookieManager.getInstance().flush();if(web!=null){web.onPause();web.pauseTimers();}super.onPause();}
- @Override protected void onResume(){super.onResume();if(web!=null){web.resumeTimers();web.onResume();}if(android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.S){AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(am!=null&&am.canScheduleExactAlarms())AnnouncementBridge.restoreAlarms(this);}}
+
+ // Android 13+ notification permission, asked natively on every start so it does not depend on the signed-in page.
+ // Not granted: ask (the system shows its dialog). Once the system stops showing the dialog (blocked), open this
+ // app's notification settings, at most once a day, so the user can turn notifications on.
+ private static final int NOTIFY_PERMISSION=7003;
+ private void askNotifications(){
+  if(android.os.Build.VERSION.SDK_INT<33||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+  android.content.SharedPreferences prefs=getSharedPreferences("gymeg_notify_prompt",MODE_PRIVATE);long now=System.currentTimeMillis();
+  if(prefs.getBoolean("blocked",false)){
+   if(now-prefs.getLong("settings_at",0)<86400000L)return;
+   prefs.edit().putLong("settings_at",now).apply();
+   try{startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(RuntimeException ignored){}
+   return;
+  }
+  if(now-prefs.getLong("asked_at",0)<21600000L)return;
+  prefs.edit().putLong("asked_at",now).apply();
+  requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);
+ }
+ private void notifyPermissionResult(int code,String[] permissions,int[] grants){
+  if(code!=NOTIFY_PERMISSION||android.os.Build.VERSION.SDK_INT<33)return;
+  android.content.SharedPreferences prefs=getSharedPreferences("gymeg_notify_prompt",MODE_PRIVATE);
+  boolean granted=grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+  if(granted)prefs.edit().putBoolean("blocked",false).apply();
+  else if(!shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS))prefs.edit().putBoolean("blocked",true).putLong("settings_at",System.currentTimeMillis()).apply();
+ }
+ @Override protected void onResume(){super.onResume();askNotifications();if(web!=null){web.resumeTimers();web.onResume();}if(android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.S){AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(am!=null&&am.canScheduleExactAlarms())AnnouncementBridge.restoreAlarms(this);}}
  @Override protected void onDestroy(){if(web!=null){web.stopLoading();((ViewGroup)web.getParent()).removeView(web);web.destroy();}if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}if(cameraRequest!=null){cameraRequest.deny();cameraRequest=null;}super.onDestroy();}
 }

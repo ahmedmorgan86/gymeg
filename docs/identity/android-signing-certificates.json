@@ -158,5 +158,20 @@
     "file": "public/downloads/GymEG-Support-Android-1.0.12.apk",
     "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
     "apkSha256": "8953d4769cd7eefb40794b67e3bf722a1692aa3378d91c408e7f8aa62a1b9df2"
+  },
+  "gymeg-management-new-key-1.1.13": {
+    "file": "public/downloads/GymEG-Manager-Android-1.1.13.apk",
+    "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
+    "apkSha256": "13769f72fb74649a1dd78d46d0f00c5472098008526e0ee28b68bfba64096ac4"
+  },
+  "gymeg-members-new-key-1.1.12": {
+    "file": "public/downloads/GymEG-Members-Android-1.1.12.apk",
+    "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
+    "apkSha256": "ca1476d564232873a47343f1f68bfb92479751c860d1ae28c90881693401f2d1"
+  },
+  "gymeg-support-new-key-1.0.13": {
+    "file": "public/downloads/GymEG-Support-Android-1.0.13.apk",
+    "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
+    "apkSha256": "c4c4e746b232de7b49ac1b0656d5998a0f27b43339fee334ef8a576cfd51d09e"
   }
 }
