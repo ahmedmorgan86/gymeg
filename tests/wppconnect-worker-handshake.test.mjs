@@ -46,7 +46,7 @@ test('a handshake that never finishes times out with one failure', () => {
   assert.deepEqual(handshakes.observe('gym_y', 'WAITING_FOR_QR', HANDSHAKE_TIMEOUT_MS), {
     report: true,
     status: 'FAILED',
-    error: 'handshake_timeout',
+    error: 'handshake_timeout:WAITING_FOR_QR',
     drop: true,
   });
 });
@@ -74,4 +74,22 @@ test('a whole day of dead-session polls writes at most two reports', () => {
     if (handshakes.observe('gym_day', 'DISCONNECTED', ms).report) reports += 1;
   }
   assert.equal(reports, 2);
+});
+
+test('the timeout names the state the attempt was stuck in', () => {
+  const handshakes = createHandshakes();
+  handshakes.start('gym_t', { ownerId: 'club', branch: 'main' }, 0);
+  handshakes.observe('gym_t', 'WAITING_FOR_QR', 1_000);
+  handshakes.observe('gym_t', 'CONNECTING', 90_000);
+  assert.deepEqual(handshakes.observe('gym_t', 'CONNECTING', HANDSHAKE_TIMEOUT_MS), {
+    report: true,
+    status: 'FAILED',
+    error: 'handshake_timeout:CONNECTING',
+    drop: true,
+  });
+});
+
+test('the worker now waits longer than the server waits for the phone', () => {
+  assert.ok(HANDSHAKE_TIMEOUT_MS > 10 * 60_000);
+  assert.ok(DISCONNECT_GRACE_MS >= 60_000);
 });

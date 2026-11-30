@@ -8,8 +8,12 @@
 //   - a session that stays disconnected past a short grace ends as one FAILED,
 //   - a handshake that never reaches CONNECTED ends as one FAILED (timeout),
 //   - a throw during the check ends the attempt with one FAILED.
-export const HANDSHAKE_TIMEOUT_MS = 3 * 60_000;
-export const DISCONNECT_GRACE_MS = 20_000;
+// The WPPConnect server waits deviceSyncTimeout (10 minutes after this change)
+// for the phone to finish syncing after the QR is read. The worker has to outlast
+// that wait, otherwise it reports FAILED while the server is still pairing: that
+// is exactly how a working scan showed up as "handshake_timeout" in the app.
+export const HANDSHAKE_TIMEOUT_MS = 12 * 60_000;
+export const DISCONNECT_GRACE_MS = 60_000;
 
 export function createHandshakes({ timeoutMs = HANDSHAKE_TIMEOUT_MS, graceMs = DISCONNECT_GRACE_MS } = {}) {
   const entries = new Map();
@@ -51,7 +55,14 @@ export function createHandshakes({ timeoutMs = HANDSHAKE_TIMEOUT_MS, graceMs = D
 
       if (elapsed >= timeoutMs) {
         drop(sessionId);
-        return { report: true, status: 'FAILED', error: 'handshake_timeout', drop: true };
+        // Name the state it was stuck in; a bare "handshake_timeout" hid whether
+        // the QR was never scanned or the phone was still syncing.
+        return {
+          report: true,
+          status: 'FAILED',
+          error: `handshake_timeout:${entry.lastReported || 'unknown'}`,
+          drop: true,
+        };
       }
 
       if (mapped === 'DISCONNECTED' && elapsed >= graceMs) {
