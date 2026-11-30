@@ -3,6 +3,9 @@
   "buildCommand": "node scripts/vercel-npm.mjs run build",
   "installCommand": "node scripts/vercel-npm.mjs ci",
   "outputDirectory": ".next",
+  "regions": [
+    "fra1"
+  ],
   "crons": [
     {
       "path": "/api/cron/whatsapp",
