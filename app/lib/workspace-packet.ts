@@ -33,3 +33,16 @@ export function packetQueries(ctx:Pick<Context,'role'|'branches'|'user'>,setting
   const scoped=wanted.filter(c=>(BRANCH_SCOPED as readonly string[]).includes(c)),other=wanted.filter(c=>!(BRANCH_SCOPED as readonly string[]).includes(c));
   return[...(scoped.length?[{collections:scoped,branches:ctx.branches??null}]:[]),...(other.length?[{collections:other}]:[])];
 }
+
+/** Metadata (settings, engagement, community, hr, finance book, ...) for a delta `metadata.update` event, filtered exactly like the packet: same role and branch rules, payment-gateway secrets stripped. Collections are never part of it. Anything that fails to filter sends nothing (the client then takes the next snapshot). */
+export function deltaMetadata(metadata:unknown,ctx:Context):Record<string,unknown>{
+  if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))return{};
+  const meta=structuredClone(metadata) as Record<string,unknown>;
+  try{
+    const state:Record<string,unknown>={...meta};for(const c of collections)if(!(c in state))state[c]=[];
+    const filtered=packet({state:state as unknown as GymState,revision:0},ctx).state as unknown as Record<string,unknown>;
+    const out:Record<string,unknown>={};
+    for(const key of Object.keys(meta)){if((collections as readonly string[]).includes(key)||!(key in filtered))continue;out[key]=filtered[key];}
+    return out;
+  }catch{return{};}
+}

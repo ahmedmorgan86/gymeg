@@ -2,6 +2,7 @@ import {context, reply} from '../../../lib/server-workspace';
 import {CommercialError} from '../../../lib/licensing';
 import {assertRequestTenant} from '../../../lib/request-tenant';
 import {withScope} from '../../../lib/database';
+import {deltaMetadata} from '../../../lib/workspace-packet';
 import {attachMemberPhotos,memberUpsertIds,photoVersion} from '../../../lib/delta-member-photos';
 import { firestoreReadRevision, getFirestoreDb,isFirestorePersistence} from '../../../lib/firestore-db';
 
@@ -222,6 +223,7 @@ export async function GET(request: Request) {
         return true;
       }).map(ev => {
         let payload = ev.payload;
+        if (ev.event_type === 'metadata.update') payload = deltaMetadata(payload, ctx);
         // Role masking for reception
         if (!financial && ev.collection === 'invoices' && payload) {
           payload = { ...payload, pricing: undefined, total: undefined };
