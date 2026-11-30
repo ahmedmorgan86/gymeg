@@ -5,7 +5,8 @@ import {licenseState} from '../../lib/licensing';
 import {persistSpace} from '../../lib/entity-store';
 import {renewalCandidates} from '../../lib/engagement';
 import {normalizeMemberPhone} from '../../lib/member-phone';
-import {smsConnection,submitSms} from '../../lib/sms-provider';
+import {submitSms} from '../../lib/sms-provider';
+import {resolveSmsConnection} from '../../lib/sms-settings-store';
 export async function POST(request:Request){
  try{
   if(!sameOrigin(request))return reply({error:'origin'},403);
@@ -20,7 +21,7 @@ export async function POST(request:Request){
   if(row.status!=='approved')return reply({error:'transition'},409);
   const m=current.state.members.find(m=>m.id===row.member&&m.branch===row.branch&&!m.archived&&!m.demo);
   if(!m||normalizeMemberPhone(m.phone)!==row.to||!current.state.engagement!.consents.some(c=>c.member===m.id&&c.enabled)||!renewalCandidates(current.state,row.branch,new Date().toISOString()).some(c=>c.occurrence===row.occurrence))return reply({error:'approval'},403);
-  const config=smsConnection(ctx.owner,row.branch,process.env.GYMOS_SMS_CONNECTIONS??'[]');
+  const config=await resolveSmsConnection(ctx.owner,row.branch,process.env.GYMOS_SMS_CONNECTIONS??'[]');
   const now=new Date().toISOString(),today=dayAt(now,next.settings.timezone);if(next.engagement!.sms.filter(x=>x.branch===row.branch&&x.dispatchAt&&dayAt(x.dispatchAt,next.settings.timezone)===today).length>=config.dailyLimit)return reply({error:'dailyLimit'},429);
   row.dispatchAt=now;row.status='dispatching';next.events.push({id:crypto.randomUUID(),branch:row.branch,at:new Date().toISOString(),kind:'sms.dispatch',subject:row.id,actor:ctx.user.userId});
   if(!await persistSpace(ctx.owner,current,next))return reply({error:'conflict'},409);
