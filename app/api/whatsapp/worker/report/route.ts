@@ -53,6 +53,8 @@ export async function POST(request: Request) {
                  desired_action = CASE WHEN $4 IN ('CONNECTED', 'DISCONNECTED', 'FAILED') THEN 'none' ELSE desired_action END,
                  qr_data_url = CASE WHEN $4 = 'WAITING_FOR_QR' THEN COALESCE($5, qr_data_url) ELSE NULL END,
                  qr_expires_at = CASE WHEN $4 = 'WAITING_FOR_QR' THEN now() + interval '90 seconds' ELSE NULL END,
+                 pairing_code = CASE WHEN $4 IN ('CONNECTED', 'DISCONNECTED', 'FAILED') THEN NULL ELSE pairing_code END,
+                 pairing_phone = CASE WHEN $4 = 'CONNECTED' THEN NULL ELSE pairing_phone END,
                  connected_phone = COALESCE($6, CASE WHEN $4 = 'DISCONNECTED' THEN NULL ELSE connected_phone END),
                  last_connected_at = CASE WHEN $4 = 'CONNECTED' THEN now() ELSE last_connected_at END,
                  last_error = COALESCE($7, CASE WHEN $4 = 'CONNECTED' THEN NULL ELSE last_error END),

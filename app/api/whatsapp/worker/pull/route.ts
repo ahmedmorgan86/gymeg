@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
     const sessionCommands = (
       await client.query(`
-        SELECT owner_id AS "ownerId", branch, session_id AS "sessionId",
+        SELECT owner_id AS "ownerId", branch, session_id AS "sessionId", pairing_phone AS "pairingPhone",
                CASE WHEN desired_action = 'none' THEN 'status' ELSE desired_action END AS action
         FROM gymos.whatsapp_provider_connections
         WHERE provider = 'wppconnect'

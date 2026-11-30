@@ -191,3 +191,19 @@ export function isSafeWebhookUrl(raw: string): boolean {
     return false;
   }
 }
+
+/** WhatsApp number for linking by code: digits only, country code first. Egyptian local 01xxxxxxxxx becomes 201xxxxxxxxx. Null when it cannot be a phone number. */
+export function normalizePairingPhone(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  let d = raw.replace(/[\s().+-]/g, '');
+  if (!/^\d+$/.test(d)) return null;
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (/^01\d{9}$/.test(d)) d = '20' + d.slice(1);
+  return /^[1-9]\d{9,14}$/.test(d) ? d : null;
+}
+/** The 8-character code WhatsApp shows, as ABCD-EFGH; null for anything else. */
+export function normalizePairingCode(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const c = raw.replace(/[\s-]/g, '').toUpperCase();
+  return /^[A-Z0-9]{8}$/.test(c) ? c.slice(0, 4) + '-' + c.slice(4) : null;
+}

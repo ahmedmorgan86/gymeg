@@ -18,7 +18,7 @@ export const PROBE_FAILURE_THRESHOLD = 2;
 export function mapWppStatus(raw) {
   const s = String(raw || '').toUpperCase();
   if (s === 'CONNECTED' || s === 'ISLOGGED' || s === 'INCHAT') return 'CONNECTED';
-  if (s === 'QRCODE' || s === 'WAITING_FOR_QR') return 'WAITING_FOR_QR';
+  if (s === 'QRCODE' || s === 'PHONECODE' || s === 'WAITING_FOR_QR') return 'WAITING_FOR_QR';
   if (s === 'INITIALIZING' || s === 'STARTING') return 'STARTING';
   if (s === 'PAIRING' || s === 'CONNECTING') return 'CONNECTING';
   if (s === 'RECONNECTING') return 'RECONNECTING';

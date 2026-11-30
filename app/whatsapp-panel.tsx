@@ -21,6 +21,9 @@ type WppConn = {
   connected_phone: string | null;
   qr_data_url: string | null;
   qr_expires_at: string | null;
+  pairing_phone?: string | null;
+  pairing_code?: string | null;
+  pairing_code_expires_at?: string | null;
   last_connected_at: string | null;
   last_error: string | null;
   daily_limit: number;
@@ -144,6 +147,8 @@ function AutomaticWhatsAppPanel({
         throw Error(
           d.error === 'integrationKeyMissing'
             ? t('مفتاح تشفير التكامل غير مهيأ على الخادم.', 'Server integration encryption key missing.')
+            : d.error === 'invalidPhone'
+              ? t('رقم الواتساب غير صالح. اكتبه مع كود الدولة مثل 2010xxxxxxxx.', 'WhatsApp number is not valid. Include the country code, e.g. 2010xxxxxxxx.')
             : d.error === 'postgresRequiredForWppConnect'
               ? t('يتطلب WPPConnect قاعدة بيانات PostgreSQL.', 'WPPConnect requires PostgreSQL backend.')
               : t('تعذر تنفيذ الطلب؛ راجع الحقول وحالة الاتصال.', 'Request failed; check fields and connection.')
@@ -223,6 +228,37 @@ function AutomaticWhatsAppPanel({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={wpp.qr_data_url} alt="WhatsApp QR" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--line)' }} />
                 </div>
+              )}
+              {wpp?.status !== 'CONNECTED' && wpp?.pairing_code && (
+                <div role="status" style={{ margin: '12px 0' }}>
+                  <p>{t('اكتب هذا الكود في واتساب خلال دقيقتين:', 'Type this code in WhatsApp within two minutes:')}</p>
+                  <p style={{ fontSize: 32, fontWeight: 700, letterSpacing: 4, direction: 'ltr', margin: '6px 0' }}><bdi>{wpp.pairing_code}</bdi></p>
+                  <p className="small muted">{t('واتساب ← الأجهزة المرتبطة ← ربط جهاز ← «الربط باستخدام رقم الهاتف بدلًا من ذلك» ← اكتب الكود.', 'WhatsApp → Linked devices → Link a device → "Link with phone number instead" → enter the code.')}</p>
+                </div>
+              )}
+              {wpp?.status !== 'CONNECTED' && (
+                <form
+                  style={{ margin: '12px 0' }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    setWatching(true);
+                    void send({ action: 'wpp.connect', phone: String(f.get('pairphone') ?? '') });
+                  }}
+                >
+                  <b>{t('الربط برقم الهاتف (بدون QR)', 'Link with phone number (no QR)')}</b>
+                  <p className="small muted">{t('استخدمه لو بتفتح التطبيق على نفس الموبايل اللي عليه واتساب. اكتب رقم واتساب المراد ربطه، اضغط «طلب الكود»، ثم اكتب الكود الظاهر هنا في واتساب.', 'Use this when the manager app runs on the same phone as WhatsApp. Enter the WhatsApp number to link, press "Get code", then type the code shown here into WhatsApp.')}</p>
+                  <label>
+                    {t('رقم واتساب (مع كود الدولة)', 'WhatsApp number (with country code)')}
+                    <input name="pairphone" type="tel" inputMode="tel" required placeholder="2010xxxxxxxx" autoComplete="off" defaultValue={wpp?.pairing_phone ?? ''} />
+                  </label>
+                  <button type="submit" className="button secondary" disabled={busy}>{t('طلب الكود', 'Get code')}</button>
+                  <ol className="small muted">
+                    <li>{t('افتح واتساب على هذا الموبايل ← الأجهزة المرتبطة.', 'Open WhatsApp on this phone → Linked devices.')}</li>
+                    <li>{t('اضغط «ربط جهاز» ثم «الربط باستخدام رقم الهاتف بدلًا من ذلك».', 'Tap "Link a device", then "Link with phone number instead".')}</li>
+                    <li>{t('اكتب الكود المكوّن من ٨ خانات الذي يظهر هنا (يحتاج بضع ثوانٍ).', 'Type the 8-character code shown here (it takes a few seconds to appear).')}</li>
+                  </ol>
+                </form>
               )}
               {wpp?.status === 'CONNECTED' && (
                 <p className="small muted">
