@@ -33,7 +33,10 @@ export async function GET(request: Request) {
             -- Reconcile every known session every five minutes. A number that is
             -- still linked on the phone, or one whose session dropped while the app
             -- was idle, must show its real state without the owner pressing connect.
-            OR (status IN ('CONNECTED', 'DISCONNECTED', 'FAILED') AND updated_at < now() - interval '5 minutes')
+            OR (status = 'CONNECTED' AND updated_at < now() - interval '5 minutes')
+            -- A session that just failed or dropped is usually the one the owner is
+            -- looking at, and the phone can finish pairing after the worker gave up.
+            OR (status IN ('DISCONNECTED', 'FAILED') AND updated_at < now() - interval '60 seconds')
           )
         ORDER BY updated_at ASC
         LIMIT 20

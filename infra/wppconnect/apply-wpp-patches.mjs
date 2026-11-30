@@ -113,6 +113,9 @@ patchFile(
 );
 
 // 5. Use clean minimal browserArgs + disable auto-readMessage so phone still gets notifications.
+//    deviceSyncTimeout is the window the server gives the phone to finish syncing
+//    after the QR is read; at 3 minutes it closed the page (autocloseCalled) on a
+//    pairing that was still in progress, so it is 10 minutes now.
 //    autoClose is deliberately left at the library default (0 = never): it closes the
 //    session when a QR is not read in time, which is why a QR the owner had open on his
 //    screen died and the app asked him to pair again.
@@ -120,11 +123,11 @@ patchFile(
   'dist/config.js',
   (src) => {
     let out = src;
-    if (!out.includes('deviceSyncTimeout: 180000')) {
+    if (!out.includes('deviceSyncTimeout: 600000')) {
       out = out.replace(
         /createOptions:\s*\{[\s\S]*?browserArgs:\s*\[[\s\S]*?\],/,
         `createOptions: {
-    deviceSyncTimeout: 180000,
+    deviceSyncTimeout: 600000,
     browserArgs: [
     '--no-sandbox',
     '--disable-setuid-sandbox',
