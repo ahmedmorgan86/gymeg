@@ -126,7 +126,8 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
   };
 
   return (
-    <section className="card member-access-panel" style={{display: 'grid', gap: 14, border: '1px solid var(--line)', padding: 16, borderRadius: 12}}>
+    <section aria-busy={pending} className="card member-access-panel" style={{display: 'grid', gap: 14, border: '1px solid var(--line)', padding: 16, borderRadius: 12}}>
+      {pending && !credentials && <p role="status" style={{margin: 0, padding: '10px 12px', borderRadius: 10, background: 'var(--purple-soft)', fontWeight: 700}}>⏳ {t('جارٍ تحميل بيانات دخول العضو... قد يستغرق بضع ثوانٍ.', 'Loading the member sign-in details... this can take a few seconds.')}</p>}
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <h3 style={{margin: 0, fontSize: 16, fontWeight: 800}}>
