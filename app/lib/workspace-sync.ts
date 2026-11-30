@@ -1,5 +1,6 @@
 import type {Packet} from './client-types';
 import type {GymState} from './domain';
+import {collections} from './entity-state.ts';
 
 export interface DeltaEvent {
   id: string;
@@ -48,9 +49,12 @@ export function applyWorkspaceDeltas(prev: Packet | null, events: DeltaEvent[]):
     }
 
     if (ev.eventType === 'metadata.update' && ev.payload) {
-      const meta = ev.payload as {settings?: Partial<GymState['settings']>};
-      if (meta.settings) {
-        nextState.settings = {...nextState.settings, ...meta.settings};
+      const meta = ev.payload as Record<string, unknown>;
+      for (const key of Object.keys(meta)) {
+        if ((collections as readonly string[]).includes(key)) continue;
+        if (key === 'settings') {
+          if (meta.settings) nextState.settings = {...nextState.settings, ...(meta.settings as Partial<GymState['settings']>)};
+        } else (nextState as Record<string, unknown>)[key] = meta[key];
       }
       continue;
     }
