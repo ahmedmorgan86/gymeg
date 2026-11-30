@@ -130,3 +130,50 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
   }
   return { enqueued };
 }
+
+// Pulse approval -> one WhatsApp message in the outbox. Called only after the club approved the item in the
+// Pulse page. Nothing is queued unless the item is approved, the club has a CONNECTED WhatsApp number and the
+// member can be messaged (not archived, not a demo member, WhatsApp not switched off, valid phone, no opt-out).
+// The row id and the UNIQUE(owner,rule,member,occurrence) key make a repeat call a no-op.
+export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseId: string, nowIso = new Date().toISOString(), ar = true): Promise<{ enqueued: number; reason?: string }> {
+  if (isFirestorePersistence()) return { enqueued: 0, reason: 'unsupported' };
+  const connection = await withScope(owner, async (c) => {
+    const l = (await c.query('SELECT l.* FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id WHERE t.storage_key=$1', [owner])).rows[0] as License | undefined;
+    if (l && !licenseState(normalizeLicense(l)).writable) return null;
+    return (
+      (
+        await c.query(
+          `SELECT session_id FROM gymos.whatsapp_provider_connections
+           WHERE owner_id = $1 AND provider = 'wppconnect' AND status = 'CONNECTED' AND branch = $2
+           ORDER BY session_id LIMIT 1`,
+          [owner, branch]
+        )
+      ).rows[0] as { session_id: string } | undefined
+    ) ?? null;
+  });
+  if (!connection) return { enqueued: 0, reason: 'noConnection' };
+  const { state } = await readSpaceCore(owner);
+  const pulse = state.pulse.find((p) => p.id === pulseId && p.branch === branch);
+  if (!pulse || pulse.status !== 'approved') return { enqueued: 0, reason: 'notApproved' };
+  const member = state.members.find((m) => m.id === pulse.member);
+  if (!member || member.archived || member.demo || member.branch !== branch || member.whatsapp?.enabled === false) return { enqueued: 0, reason: 'memberNotEligible' };
+  const to = whatsappPhone(member.phone);
+  if (!to) return { enqueued: 0, reason: 'noPhone' };
+  const digest = whatsappPhoneDigest(to);
+  if (digest && (await whatsappOptedOut(owner, digest))) return { enqueued: 0, reason: 'optedOut' };
+  const kind = pulse.rule === 'gap' ? 'absence' : pulse.rule;
+  const custom = state.manualWhatsApp?.find((t) => t.branch === branch && t.kind === kind && t.enabled && t.body.trim() !== LEGACY_DUMMY_BODY);
+  const template = localizeWhatsAppTemplate(custom ?? { body: defaultWhatsApp(kind, ar), name: 'Pulse', kind }, ar);
+  const text = whatsAppText(state, member, template, nowIso, ar);
+  const id = createHash('sha256').update(JSON.stringify(['pulse-approved', owner, branch, pulse.id])).digest('hex');
+  const inserted = await withScope(owner, async (c) => {
+    const res = await c.query(
+      `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
+       VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
+       ON CONFLICT DO NOTHING`,
+      [owner, id, branch, member.id, 'pulse:' + pulse.rule, pulse.id, connection.session_id, JSON.stringify({ to, text, kind, pulse: pulse.id })]
+    );
+    return res.rowCount ?? 0;
+  });
+  return { enqueued: inserted };
+}
