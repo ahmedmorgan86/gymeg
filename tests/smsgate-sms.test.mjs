@@ -21,3 +21,9 @@ test('SMSGate rejection or a reply without an id never reads as submitted',async
  await assert.rejects(submitSms(conn(),'+201000000000','x',async()=>new Response('',{status:401})),/providerRejected/);
  await assert.rejects(submitSms(conn(),'+201000000000','x',async()=>Response.json({state:'Pending'})),/providerUnknown/);
 });
+
+test('Twilio rows without a provider still parse, and removed providers are rejected',()=>{
+ const tw={owner:'club-a',branch:'main',account:'AC'+'a'.repeat(32),token:'synthetic-token-123',from:'GymOS'};
+ assert.equal(smsConnection('club-a','main',JSON.stringify([tw])).provider,'twilio');
+ assert.throws(()=>smsConnection('club-a','main',JSON.stringify([{provider:'removed',owner:'club-a',branch:'main'}])));
+});
