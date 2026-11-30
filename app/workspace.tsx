@@ -239,7 +239,7 @@ export default function Workspace(){
         {memLastStrict && <p role="status">{memLastFailed ? <>{t('تعذر تحميل آخر زيارة.', 'Could not load last visits.')} <button type="button" className="button secondary" onClick={memLastRetry}>{t('إعادة المحاولة', 'Retry')}</button></> : t('جارٍ تحميل آخر زيارة…', 'Loading last visits…')}</p>}
         {results.length > 0 ? (
           <div className="table-scroll" tabIndex={0} role="region" aria-label="جدول قابل للتمرير / Scrollable table">
-            <table>
+            <table className="mobile-cards">
               <thead>
                 <tr>
                   {[t('العضو', 'Member'), t('الهاتف', 'Phone'), t('الاشتراك حتى', 'Valid through'), t('آخر زيارة', 'Last visit'), t('الحالة', 'Status'), t('إجراءات', 'Actions')].map(v => (

@@ -29,7 +29,7 @@ export async function POST(request:Request){try{
 
  const result=await withScope(ctx.owner,async c=>{
   const audit=async(action:string)=>c.query('INSERT INTO gymos.gym_access_events(id,owner_id,actor,target,action,details) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[crypto.randomUUID(),ctx.owner,ctx.user.userId,m.id,action,JSON.stringify({branch:m.branch})]);
-  const existing=(await c.query('SELECT 1 FROM gymos.member_code_access WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id])).rowCount;
+  const prior=(await c.query('SELECT revoked,pin_must_change FROM gymos.member_code_access WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id])).rows[0] as {revoked:boolean;pin_must_change:boolean}|undefined,existing=prior?1:0;
   // A PIN is returned to staff exactly once, when generated here. Storage is
   // hash-only (pin_hash); pin_cipher stays NULL so no later read can reveal it.
   let createdPin:string|null=null;
@@ -75,7 +75,7 @@ export async function POST(request:Request){try{
     await audit('member.pin.reset');
     return{phone:normalizeMemberPhone(m.phone),pin,revoked:false,needsPhone:false,changeRequired:true};
   }
-  const row=(await c.query('SELECT revoked,pin_must_change FROM gymos.member_code_access WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id])).rows[0]??{revoked:false,pin_must_change:true};
+  const row=(existing?prior:(await c.query('SELECT revoked,pin_must_change FROM gymos.member_code_access WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id])).rows[0])??{revoked:false,pin_must_change:true};
   return{phone:normalizeMemberPhone(m.phone),pin:row.revoked?null:createdPin,revoked:row.revoked,needsPhone:!normalizeMemberPhone(m.phone),pinChanged:!row.pin_must_change,changeRequired:!row.revoked&&row.pin_must_change&&!createdPin};
  });
  if(result instanceof Response)return result;
