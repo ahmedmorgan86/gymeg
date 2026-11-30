@@ -93,7 +93,7 @@ export function dispatchPlatformNotification(title: string, body: string, icon =
   } catch {}
 }
 
-export type NotificationPermissionResult={granted:boolean;native:boolean;prompted:boolean;remote:boolean;configured:boolean;licenseBlocked?:boolean;reason?:string;unsupported?:boolean};
+export type NotificationPermissionResult={granted:boolean;native:boolean;prompted:boolean;remote:boolean;configured:boolean;licenseBlocked?:boolean;reason?:string;unsupported?:boolean;pushUnavailable?:boolean};
 async function readLicenseBlocked(response:Response):Promise<boolean>{if(response.status!==403)return false;try{const body=await response.json() as {error?:unknown};return body.error==='licenseReadOnly';}catch{return false;}}
 export async function requestNotificationPermission(branch?:string,audience?:'support'):Promise<NotificationPermissionResult>{
  const no=(native=false,prompted=false,configured=true):NotificationPermissionResult=>({granted:false,native,prompted,remote:false,configured});
@@ -174,7 +174,13 @@ export async function requestNotificationPermission(branch?:string,audience?:'su
  if(existing)subscription=existing;
  else{
   try{subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});}
-  catch(err){return fail(pushReason('sub',err,null));}
+  catch(err){
+   // Desktop WebView2 (the Windows app) and some browsers have no push service: subscribe() rejects with AbortError or NotSupportedError.
+   // That is a device limit, not a failure to report: alerts still work while the app is open.
+   const errName=err&&typeof err==='object'&&'name'in err?String((err as {name?:unknown}).name):'';
+   if(errName==='AbortError'||errName==='NotSupportedError')return{granted:true,native:false,prompted,remote:false,configured:true,pushUnavailable:true};
+   return fail(pushReason('sub',err,null));
+  }
  }
  let response:Response;
  try{

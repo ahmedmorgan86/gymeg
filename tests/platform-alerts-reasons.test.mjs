@@ -55,11 +55,11 @@ test('push subscribe InvalidStateError maps through allowlist with state fields'
   assert.equal(r.remote,false);assert.equal(r.reason,'push-subscribe-sub-invalidstate-sub0-keyna-swother-permg');
 });
 
-test('push subscribe AbortError maps through allowlist',async()=>{
+test('push subscribe AbortError means the device has no push service: no error reason',async()=>{
   const err=new Error('aborted');err.name='AbortError';
   setup({subscribe:async()=>{throw err;}});
   const r=await requestNotificationPermission('main');
-  assert.equal(r.remote,false);assert.equal(r.reason,'push-subscribe-sub-abort-sub0-keyna-swother-permg');
+  assert.equal(r.remote,false);assert.equal(r.reason,undefined);assert.equal(r.pushUnavailable,true);assert.equal(r.granted,true);
 });
 
 test('arbitrary exception name never leaks (allowlist, not sanitization)',async()=>{
