@@ -47,6 +47,11 @@ export function evaluatePulse(s:GymState,day:string,branch:string):Insight[]{
  }return list.sort((a,b)=>a.id.localeCompare(b.id,"en"));
 }
 function syncPulse(s:GymState,day:string,branch:string){const fresh=evaluatePulse(s,day,branch);const ids=new Set(fresh.map(i=>i.id));for(const p of s.pulse)if(p.branch===branch&&p.status==="proposed"&&!ids.has(p.id))p.status="cancelled";for(const i of fresh)if(!s.pulse.some(p=>p.id===i.id)&&!s.pulse.some(p=>p.member===i.member&&p.rule===i.rule&&p.decidedDay&&days(p.decidedDay,day)>=0&&days(p.decidedDay,day)<7))s.pulse.push({...i,status:"proposed",note:""});}
+/** Pulse items worth telling the owner about: real (non-demo) members whose member+rule pair has no Pulse entry in the last 7 days. Pure read, writes nothing. */
+export function newPulseInsights(s:GymState,day:string,branch:string):Insight[]{
+ const t=Date.parse(day+"T00:00:00Z");
+ return evaluatePulse(s,day,branch).filter(i=>{const m=s.members.find(x=>x.id===i.member);return !!m&&!m.demo&&!s.pulse.some(p=>p.member===i.member&&p.rule===i.rule&&p.branch===branch&&Math.abs(t-Date.parse(p.asOf+"T00:00:00Z"))<7*86400000);});
+}
 export type Operation={type:string;branch:string;[key:string]:unknown};
 /** Rows of the club NOT present in `source` (global count minus loaded rows). Only hot-operation slices pass it; the full state never does. */
 export type CountOffset={members:number;visits:number;invoices:number;plans:number;followUps:number};

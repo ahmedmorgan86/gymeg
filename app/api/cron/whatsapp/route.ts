@@ -30,6 +30,8 @@ export async function GET(request:Request){
   try{await client.query('BEGIN');await client.query("SELECT set_config('app.messaging_worker','1',true)");owners=(await client.query("SELECT owner_id FROM gymos.whatsapp_connections GROUP BY owner_id ORDER BY min(COALESCE(last_run_at,'1970-01-01'::timestamptz)) LIMIT 100")).rows;await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
   let sent=0;const deadline=Date.now()+40000;
   for(const row of owners){if(Date.now()>deadline)break;try{sent+=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
+  let pulse=0;const pulseDeadline=Date.now()+12000;
+  for(const row of owners){if(Date.now()>pulseDeadline)break;try{pulse+=await (await import('../../../lib/pulse-notify')).notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
   return reply({sent});
 }
 
