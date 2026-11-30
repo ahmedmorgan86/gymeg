@@ -99,3 +99,13 @@ export function createRestoreGuard({ minIntervalMs = 10 * 60_000 } = {}) {
     },
   };
 }
+
+/**
+ * How long to wait before the next poll. A pairing in flight is the one moment
+ * the owner is watching the screen, so the worker checks the server far more
+ * often while a handshake is open and goes back to its normal cadence after.
+ */
+export function nextPollDelay({ activeHandshakes, pollMs, fastPollMs }) {
+  if (activeHandshakes > 0) return Math.min(fastPollMs, pollMs);
+  return pollMs;
+}

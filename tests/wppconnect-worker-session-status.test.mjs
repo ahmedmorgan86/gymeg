@@ -5,6 +5,7 @@ import {
   createRestoreGuard,
   createSessionStatusTracker,
   mapWppStatus,
+  nextPollDelay,
   resolveSessionProbe,
 } from '../infra/wppconnect/worker/session-status.mjs';
 
@@ -111,4 +112,11 @@ test('a restore is attempted once per window, not on every poll', () => {
   assert.equal(guard.claim('gym_other', start + 60_500), true);
   guard.forget('gym_6');
   assert.equal(guard.claim('gym_6', start + 61_000), true);
+});
+
+test('the worker polls faster while a pairing is open', () => {
+  assert.equal(nextPollDelay({ activeHandshakes: 1, pollMs: 5000, fastPollMs: 1500 }), 1500);
+  assert.equal(nextPollDelay({ activeHandshakes: 0, pollMs: 5000, fastPollMs: 1500 }), 5000);
+  // never poll faster than the caller's fast value, and never slower than normal
+  assert.equal(nextPollDelay({ activeHandshakes: 2, pollMs: 1000, fastPollMs: 1500 }), 1000);
 });
