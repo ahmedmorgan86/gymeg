@@ -210,3 +210,14 @@ test('Postgres RLS isolates WPPConnect sessions, inbox, messages, and deduplicat
     await client.close();
   }
 });
+
+test('phone-number linking helpers: number and code normalization', async () => {
+  const {normalizePairingPhone,normalizePairingCode}=await import('../app/lib/wppconnect.ts');
+  assert.equal(normalizePairingPhone('01097905455'),'201097905455');
+  assert.equal(normalizePairingPhone('+20 109 790 5455'),'201097905455');
+  assert.equal(normalizePairingPhone('00201097905455'),'201097905455');
+  assert.equal(normalizePairingPhone('201097905455'),'201097905455');
+  for (const bad of ['', '123', 'abc', '0109', '+0123456789012', null, undefined, 5, '2010979054551234567']) assert.equal(normalizePairingPhone(bad),null);
+  assert.equal(normalizePairingCode('abcd-1234'),'ABCD-1234');assert.equal(normalizePairingCode('ABCD1234'),'ABCD-1234');
+  for (const bad of ['', 'ABC-123', 'ABCD-12345', 'AB CD 12 3!', null, 12345678]) assert.equal(normalizePairingCode(bad),null);
+});

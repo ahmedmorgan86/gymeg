@@ -1,3 +1,4 @@
+import { normalizePairingCode } from '../../../lib/wppconnect';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
@@ -51,6 +52,16 @@ export async function POST(request: Request) {
            WHERE owner_id = $1 AND branch = $2`,
           [conn.owner_id, conn.branch, qrUrl]
         );
+      } else if (event === 'phoneCode') {
+        const code = normalizePairingCode(payload.phoneCode);
+        if (code) {
+          await client.query(
+            `UPDATE gymos.whatsapp_provider_connections
+             SET status = 'WAITING_FOR_QR', desired_action = 'none', qr_data_url = NULL, pairing_code = $3, pairing_code_expires_at = now() + interval '3 minutes', updated_at = now()
+             WHERE owner_id = $1 AND branch = $2`,
+            [conn.owner_id, conn.branch, code]
+          );
+        }
       } else if (event === 'status-find') {
         const st = String(payload.status ?? '').toLowerCase();
         if (st === 'islogged' || st === 'inchat') {

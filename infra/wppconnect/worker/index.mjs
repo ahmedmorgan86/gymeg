@@ -90,7 +90,7 @@ async function wppCall(sessionId, path, method = 'GET', body = undefined) {
 }
 
 async function handleSessionCommand(cmd) {
-  const { ownerId, branch, sessionId, action } = cmd;
+  const { ownerId, branch, sessionId, action, pairingPhone } = cmd;
   try {
     if (action === 'disconnect') {
       handshakes.remove(sessionId);
@@ -116,9 +116,16 @@ async function handleSessionCommand(cmd) {
         // phone still showed the number as a linked device.
         const live = await wppCall(sessionId, '/check-connection-session', 'GET').catch(() => null);
         if (!(live?.ok && live.data?.status === true)) {
+          // Linking by phone number: the server keeps a session that is already showing
+          // a QR and ignores a second start, so close it first. The number goes in the
+          // start body; the server then reports the 8-character code through the
+          // 'phoneCode' webhook event. Digits only, country code first.
+          const phone = typeof pairingPhone === 'string' && /^[1-9]\d{9,14}$/.test(pairingPhone) ? pairingPhone : null;
+          if (phone) await wppCall(sessionId, '/close-session', 'POST', {}).catch(() => {});
           await wppCall(sessionId, '/start-session', 'POST', {
             webhook: WEBHOOK_CALLBACK_URL,
             waitQrCode: false,
+            ...(phone ? { phone } : {}),
           });
         }
       }

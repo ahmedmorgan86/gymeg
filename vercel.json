@@ -18,7 +18,15 @@
       "fix/issue110-local-test-portability": false,
       "fix/issue110-cron-compat": false,
       "feat/support-requests": false,
-      "fix/workspace-delta-cursor": false
+      "fix/workspace-delta-cursor": false,
+      "feat/*": false,
+      "fix/*": false,
+      "chore/*": false,
+      "docs/*": false,
+      "codex/*": false,
+      "test/*": false,
+      "dependabot/*": false,
+      "hotfix/*": false
     }
   }
 }

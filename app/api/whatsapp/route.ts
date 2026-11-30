@@ -5,7 +5,7 @@ import { assertRequestTenant } from '../../lib/request-tenant';
 import { withScope } from '../../lib/database';
 import { whatsappPhone, whatsappRule } from '../../lib/whatsapp';
 import { runWhatsApp, syncManualRemindersToWppOutbox } from '../../lib/whatsapp-server';
-import { autoReplyRuleSchema, deriveWppSessionId } from '../../lib/wppconnect';
+import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone } from '../../lib/wppconnect';
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
 
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       let auditLogs: unknown[] = [];
       try {
         wppConnection = (await c.query(
-          'SELECT provider, status, connected_phone, qr_data_url, qr_expires_at, last_connected_at, last_error, daily_limit, sent_today, updated_at FROM gymos.whatsapp_provider_connections WHERE owner_id=$1 AND branch=$2',
+          'SELECT provider, status, connected_phone, qr_data_url, qr_expires_at, pairing_phone, CASE WHEN pairing_code_expires_at > now() THEN pairing_code END AS pairing_code, pairing_code_expires_at, last_connected_at, last_error, daily_limit, sent_today, updated_at FROM gymos.whatsapp_provider_connections WHERE owner_id=$1 AND branch=$2',
           [ctx.owner, branch]
         )).rows[0] ?? null;
         inbox = (await c.query(
@@ -153,6 +153,8 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'wpp.connect') {
+      const pairingPhone = body.phone === undefined || body.phone === null || body.phone === '' ? null : normalizePairingPhone(body.phone);
+      if (body.phone !== undefined && body.phone !== null && body.phone !== '' && !pairingPhone) return reply({ error: 'invalidPhone' }, 400);
       const refreshed = await withScope(ctx.owner, async (c) => {
         const current = (await c.query(
           'SELECT status FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND branch = $2',
@@ -175,12 +177,12 @@ export async function POST(request: Request) {
           `INSERT INTO gymos.whatsapp_provider_connections(owner_id, branch, provider, session_id, status, desired_action, last_error, qr_data_url)
            VALUES($1, $2, 'wppconnect', $3, 'STARTING', 'connect', NULL, NULL)
            ON CONFLICT(owner_id, branch) DO UPDATE
-           SET provider = 'wppconnect', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, updated_at = now()`,
-          [ctx.owner, branch, sessionId]
+           SET provider = 'wppconnect', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, pairing_phone = $4, pairing_code = NULL, pairing_code_expires_at = NULL, updated_at = now()`,
+          [ctx.owner, branch, sessionId, pairingPhone]
         );
         await c.query(
           'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
-          [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.connect_requested', '']
+          [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.connect_requested', pairingPhone ? 'phone_code' : 'qr']
         );
         return false;
       });

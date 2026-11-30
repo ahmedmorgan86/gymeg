@@ -120,3 +120,7 @@ test('the worker polls faster while a pairing is open', () => {
   // never poll faster than the caller's fast value, and never slower than normal
   assert.equal(nextPollDelay({ activeHandshakes: 2, pollMs: 1000, fastPollMs: 1500 }), 1000);
 });
+
+test('a session waiting for the phone-number code is waiting, not failed', () => {
+  assert.equal(mapWppStatus('PHONECODE'), 'WAITING_FOR_QR');
+});
