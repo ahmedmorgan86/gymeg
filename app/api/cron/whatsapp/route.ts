@@ -1,5 +1,6 @@
 import {getPool} from '../../../lib/database';
 import {reply} from '../../../lib/server-workspace';
+import {notifyPulseUpdates} from '../../../lib/pulse-notify';
 import {runWhatsApp} from '../../../lib/whatsapp-server';
 import {timingSafeEqual} from 'node:crypto';
 import {isFirestorePersistence} from '../../../lib/firestore-db';
@@ -30,7 +31,9 @@ export async function GET(request:Request){
   try{await client.query('BEGIN');await client.query("SELECT set_config('app.messaging_worker','1',true)");owners=(await client.query("SELECT owner_id FROM gymos.whatsapp_connections GROUP BY owner_id ORDER BY min(COALESCE(last_run_at,'1970-01-01'::timestamptz)) LIMIT 100")).rows;await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
   let sent=0;const deadline=Date.now()+40000;
   for(const row of owners){if(Date.now()>deadline)break;try{sent+=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
-  return reply({sent});
+  let pulse=0;const pulseDeadline=Date.now()+12000;
+  for(const row of owners){if(Date.now()>pulseDeadline)break;try{pulse+=await notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
+  return reply({sent,pulse});
 }
 
 async function clientUpdate(owner:string){const {withScope}=await import('../../../lib/database');await withScope(owner,c=>c.query('UPDATE gymos.whatsapp_connections SET last_run_at=now() WHERE owner_id=$1',[owner]));}
