@@ -5,11 +5,14 @@ import {requestNotificationPermission} from './lib/platform-alerts';
 const ANDROID_APP=/GymEG(?:Members|Manager|Support)Android/i;
 const RETRY_MS=15_000,REFRESH_MS=30*60_000;
 
-/** Registers this Android device for push on its own: asks for notification permission, uploads the FCM token,
+/** Registers this device (Android app or browser) for push on its own: asks for notification permission, uploads the FCM token,
  * and repeats on app resume so a refreshed token or an answered permission prompt is picked up. No button needed. */
 export function useAutoPushRegistration(branch?:string,audience?:'support',enabled=true){
  useEffect(()=>{
-  if(!enabled||typeof window==='undefined'||!ANDROID_APP.test(navigator.userAgent))return;
+  if(!enabled||typeof window==='undefined')return;
+  const android=ANDROID_APP.test(navigator.userAgent);
+  // Browsers: never retry a prompt the user already answered; the OS or browser block is respected silently.
+  if(!android&&(!('Notification'in window)||Notification.permission==='denied'))return;
   let stopped=false,running=false,last=0,registered=false;
   const run=async()=>{
    if(stopped||running||document.visibilityState==='hidden')return;
