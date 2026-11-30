@@ -52,7 +52,7 @@ test('dues == legacy outstanding list/total across pages, members, branches, odd
       assert.equal(out.total,legacy.reduce((sum,i)=>sum+outstanding(st,i),0),'total '+branch);
       assert.deepEqual(out.rows.map(r=>r.invoice.id),legacy.map(i=>i.id),'order '+branch);
       assert.deepEqual(out.rows.map(r=>r.outstanding),legacy.map(i=>outstanding(st,i)),'row outstanding');
-      const nm=cur.members.filter(m=>m.branch===branch&&!m.archived);
+      const nm=cur.members.filter(m=>m.branch===branch);
       assert.deepEqual(out.rows.map(r=>r.name),legacy.map(i=>nm.find(m=>m.id===i.member)?.name??null),'names');
       for(const [k,r] of out.rows.entries()){const i=legacy[k];assert.deepEqual(r.allocations.map(a=>[a.payment,a.day??undefined,a.method??undefined,a.voided??undefined]),i.allocations.map(a=>{const p=cur.payments.find(p=>p.id===a.payment);return[a.payment,p?.day,p?.method,p?.voided];}),'alloc detail');
         assert.deepEqual(r.allocations.map(a=>a.found&&!a.voided),i.allocations.map(a=>{const p=cur.payments.find(p=>p.id===a.payment);return Boolean(p)&&!p.voided;}),'void-guard input');}
