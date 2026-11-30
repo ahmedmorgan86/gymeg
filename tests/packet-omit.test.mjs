@@ -53,7 +53,7 @@ test('capability is impossible while readers are incomplete or any reader flag i
   const all={a:true,b:true},some={a:true,b:false};
   assert.equal(omitCapable(all,true,true,true),true);
   for(const args of [[all,false,true,true],[all,true,false,true],[all,true,true,false],[some,true,true,true]])assert.equal(omitCapable(...args),false);
-  assert.equal(OMIT_READERS_COMPLETE,false,'readers missing: capability stays hard-off');assert.equal(OMIT_CAPABLE,false);
+  assert.equal(OMIT_READERS_COMPLETE,true);assert.equal(OMIT_CAPABLE,false,'no env: capability stays off');
 });
 test('static contract: every full-packet fetch of /api/workspace sends the capability header and every packet parse is validated',async()=>{
   const fs=await import('node:fs');

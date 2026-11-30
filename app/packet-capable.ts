@@ -10,10 +10,10 @@ export const OMIT_READER_FLAGS={
   memberHistory:process.env.NEXT_PUBLIC_GYMOS_MEMBER_HISTORY==='1',
 };
 /**
- * Readers that DO NOT EXIST YET (all-member quota/active aggregate for the Overview ring and renewals, the QuickVisit gate, full-report/whatsapp/device-bridge consumers).
- * Hard false in code: no env variable can turn the capability on while this is false. Flip it only in the change that adds those readers with their evidence.
+ * Every visits consumer is covered by a reader listed in OMIT_READER_FLAGS or runs server-side on full state (docs/PACKET_OMIT_AUDIT_2026-11-30.md).
+ * The capability still needs NEXT_PUBLIC_GYMOS_PACKET_OMIT=1, strict lazy mode and every reader flag on in the same build; with none of those set nothing changes.
  */
-export const OMIT_READERS_COMPLETE=false as boolean;
+export const OMIT_READERS_COMPLETE=true as boolean;
 export const omitCapable=(flags:Record<string,boolean>,strict:boolean,optIn:boolean,readersComplete:boolean)=>strict&&optIn&&readersComplete&&Object.values(flags).every(Boolean);
-/** Default OFF and, today, impossible: see OMIT_READERS_COMPLETE. Every packet fetch/POST of a capable build sends the header, so one session never mixes variants by accident. */
+/** Default OFF: needs NEXT_PUBLIC_GYMOS_PACKET_OMIT=1 plus every reader flag. Every packet fetch/POST of a capable build sends the header, so one session never mixes variants by accident. */
 export const OMIT_CAPABLE=omitCapable(OMIT_READER_FLAGS,LAZY_STRICT,process.env.NEXT_PUBLIC_GYMOS_PACKET_OMIT==='1',OMIT_READERS_COMPLETE);
