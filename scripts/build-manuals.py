@@ -20,8 +20,8 @@ W, H = A4
 INK = HexColor('#202338')
 MUTED = HexColor('#596176')
 ACCENT = HexColor('#7C3AED')
-RELEASE_DATE = '25 Nov 2026 (Cairo)'
-VERSION_LINE = 'Android Management 1.1.11 | Members 1.1.10 | Support 1.0.11 | Windows 1.1.19'
+RELEASE_DATE = '1 Dec 2026 (Cairo)'
+VERSION_LINE = 'Android Management 1.1.13 | Members 1.1.12 | Support 1.0.13 | Windows 1.1.22'
 
 reshaper = arabic_reshaper.ArabicReshaper(configuration={'use_unshaped_instead_of_isolated': True})
 def ar(s): return get_display(reshaper.reshape(s))
@@ -168,17 +168,17 @@ def read_topics(name):
   return topics
 
 content = [
-  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en='Club Manager (Android 1.1.11)',
+  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en='Club Manager (Android 1.1.13)',
        audience='دليل التشغيل والإعداد والباقات والحضور ومدة البقاء والإشعارات والنسخ الاحتياطي.',
        topics=read_topics('manager.txt'), url='https://gymeg.vercel.app/management-install', qr='public/downloads/gymeg-management-qr.png'),
-  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en='Members App (Android 1.1.10)',
+  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en='Members App (Android 1.1.12)',
        audience='دليل تطبيق الأعضاء: تسجيل الدخول، كارت الحضور، مدة البقاء، البرامج، والتنبيهات.',
        topics=read_topics('members.txt'), url='https://gymeg.vercel.app/member-install', qr='public/downloads/gymeg-member-qr.png'),
-  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android 1.0.11)',
+  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android 1.0.13)',
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
        topics=read_topics('support.txt'), url='https://gymeg.vercel.app/support-install', qr='public/downloads/support-mobile-qr.png'),
-  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.19)',
-       audience='دليل تشغيل GymEG-Windows-x64-1.1.19.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
+  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.22)',
+       audience='دليل تشغيل GymEG-Windows-x64-1.1.22.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
        topics=read_topics('windows.txt'), url='https://gymeg.vercel.app/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
@@ -189,5 +189,6 @@ content = [
 ]
 
 result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in content]
+(ROOT/'app'/'lib'/'guides-data.json').write_text(json.dumps([dict(file=d['file'],ar=d['ar'],en=d['en'],audience=d['audience'],topics=d['topics']) for d in content],ensure_ascii=False),encoding='utf-8')
 (PDF / 'manuals-manifest.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False, indent=2))
