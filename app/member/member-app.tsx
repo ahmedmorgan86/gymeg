@@ -77,7 +77,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
     {loginMessage&&<p role="alert" className="member-login-error">{loginMessage}</p>}<button className="button primary" disabled={busy}>{busy?t('جارٍ الدخول…','Signing in…'):choices.length>0?t('تأكيد النادي والدخول','Confirm club and sign in'):t('افتح مساحتك','Open your space')}<ArrowUpRight size={20}/></button>
    </form>}
    <p className="member-login-help" style={{marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}>{t('نسيت الرقم السري؟ تواصل مع استقبال ناديك لإعادة تعيينه.','Forgot your PIN? Ask your club reception to reset it.')}</p>
-   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
+   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
 
 
   </section>}
@@ -101,7 +101,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
    {data.clubs.length>1&&<label>{t('تغيير النادي','Switch club')}<select value={data.selected} onChange={e=>{setData(null);setShowPass(false);void load(e.target.value);}}>{data.clubs.map((c,i)=><option key={c.id} value={c.id}>{t('عضوية النادي','Club membership')} {i+1}</option>)}</select></label>}
    {!staffMode&&!preview&&<><button className="button secondary" onClick={()=>setShowPinForm(!showPinForm)}>{t('تغيير الرقم السري','Change PIN')}</button>{showPinForm&&<MemberPinForm ar={ar} mandatory={false} onChanged={pinChanged}/>}</>}
    {!staffMode&&<button className="button secondary" disabled={preview||busy} onClick={()=>void signOut()}>{t('تسجيل الخروج','Sign out')}</button>}
-   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
+   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
   </>}
 
 
