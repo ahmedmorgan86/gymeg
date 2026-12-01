@@ -105,13 +105,14 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
       const digest = whatsappPhoneDigest(to);
       if (digest && (await whatsappOptedOut(owner, digest))) continue;
 
+      const mar = member.whatsapp?.lang ? member.whatsapp.lang === 'ar' : ar;
       const tmplObj = state.manualWhatsApp?.find((t) => t.id === item.template && t.branch === conn.branch);
       const rawTmpl =
         tmplObj && tmplObj.body.trim() !== LEGACY_DUMMY_BODY
           ? tmplObj
-          : { body: defaultWhatsApp(item.kind, ar), name: tmplObj?.name ?? item.name, kind: item.kind };
-      const tmpl = localizeWhatsAppTemplate(rawTmpl, ar);
-      const text = whatsAppText(state, member, tmpl, nowIso, ar);
+          : { body: defaultWhatsApp(item.kind, mar), name: tmplObj?.name ?? item.name, kind: item.kind };
+      const tmpl = localizeWhatsAppTemplate(rawTmpl, mar);
+      const text = whatsAppText(state, member, tmpl, nowIso, mar);
       const id = createHash('sha256')
         .update(JSON.stringify(['manual-auto', owner, conn.branch, item.template, item.member, today]))
         .digest('hex');
@@ -168,8 +169,9 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
   if (digest && (await whatsappOptedOut(owner, digest))) return { enqueued: 0, reason: 'optedOut' };
   const kind = pulse.rule === 'gap' ? 'absence' : pulse.rule;
   const custom = state.manualWhatsApp?.find((t) => t.branch === branch && t.kind === kind && t.enabled && t.body.trim() !== LEGACY_DUMMY_BODY);
-  const template = localizeWhatsAppTemplate(custom ?? { body: defaultWhatsApp(kind, ar), name: 'Pulse', kind }, ar);
-  const text = whatsAppText(state, member, template, nowIso, ar);
+  const mar = member.whatsapp?.lang ? member.whatsapp.lang === 'ar' : ar;
+  const template = localizeWhatsAppTemplate(custom ?? { body: defaultWhatsApp(kind, mar), name: 'Pulse', kind }, mar);
+  const text = whatsAppText(state, member, template, nowIso, mar);
   const id = createHash('sha256').update(JSON.stringify(['pulse-approved', owner, branch, pulse.id])).digest('hex');
   const already = await withScope(owner, async (c) =>
     (await c.query(
