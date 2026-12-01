@@ -24,7 +24,7 @@ for (const release of releases) {
   assert.equal(metadata.package, pkg, `${release.role}: package differs from release metadata`);
   assert.equal(metadata.version, attr('versionName'), `${release.role}: versionName differs from release metadata`);
   assert.equal(metadata.versionCode, Number(attr('versionCode')), `${release.role}: versionCode differs from release metadata`);
-  assert.equal(metadata.origin, 'https://gymeg.vercel.app', `${release.role}: unexpected origin`);
+  assert.equal(metadata.origin, 'https://gymeg.com', `${release.role}: unexpected origin`);
   assert.equal(metadata.url, `/downloads/${path.basename(metadata.url)}`, `${release.role}: APK URL must be local to downloads`);
 
   const apkPath = path.join(root, 'public', metadata.url.replace(/^\//, ''));

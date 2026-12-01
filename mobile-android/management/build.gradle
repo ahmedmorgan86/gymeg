@@ -5,7 +5,7 @@ plugins {
 android {
     namespace 'com.pushtorq.management'
     compileSdk 36
-    defaultConfig { applicationId 'com.pushtorq.management'; minSdk 26; targetSdk 36; versionCode 18; versionName '1.1.13' }
+    defaultConfig { applicationId 'com.pushtorq.management'; minSdk 26; targetSdk 36; versionCode 19; versionName '1.1.14' }
     buildFeatures { buildConfig true }
     // Reproducible target flavors: production is the committed default;
     // freshtest points the same reviewed source at the fresh Supabase build
@@ -15,8 +15,8 @@ android {
     productFlavors {
         production {
             dimension 'target'
-            buildConfigField 'String', 'WEB_HOST', '"gymeg.vercel.app"'
-            manifestPlaceholders = [webHost: 'gymeg.vercel.app']
+            buildConfigField 'String', 'WEB_HOST', '"gymeg.com"'
+            manifestPlaceholders = [webHost: 'gymeg.com']
         }
         freshtest {
             dimension 'target'
