@@ -228,7 +228,7 @@ export const defaultWhatsApp=(kind:ManualWhatsAppTemplate['kind'],ar:boolean)=>(
     ?'أهلًا بك يا {name} في أسرة {gym}! 💪 يسعدنا جدًا انضمامك لأسرتنا الرياضية، ونتمنى لك رحلة تدريبية موفقة وتحقيقًا لكل أهدافك. فريقنا والمدربون دائمًا في خدمتك لأي مساعدة.'
     :'Welcome {name} to the {gym} family! 💪 We are thrilled to have you with us and wish you an inspiring, successful fitness journey. Our team and coaches are always here to support you.',
   policy:ar
-    ?'أهلًا {name}، إليك إرشادات التدريب والسلامة في {gym}:\n1) ابدأ بإحماء 5 إلى 10 دقائق وانتهِ بتمارين إطالة.\n2) اسأل المدرب قبل استخدام أي جهاز أو وزن جديد، ولا ترفع أثقالًا ثقيلة بدون مساعد.\n3) ارتدِ حذاءً رياضيًا وملابس مناسبة، واستخدم فوطة وانشفها من الأجهزة بعد الاستخدام.\n4) أعد الأوزان والأدوات لمكانها، واشرب ماء بانتظام.\n5) لو شعرت بألم أو دوخة توقف فورًا وبلّغ المدرب، وأخبرنا بأي حالة صحية أو إصابة.\n6) اسأل الاستقبال عن خطة التدريب المناسبة لهدفك. نتمنى لك تمرينًا آمنًا!'
+    ?'أهلًا {name}، إليك إرشادات التدريب والسلامة في {gym}:\n1) ابدأ بإحماء 5 إلى 10 دقائق وانتهِ بتمارين إطالة.\n2) اسأل المدرب قبل استخدام أي جهاز أو وزن جديد، ولا ترفع أثقالًا ثقيلة بدون مساعد.\n3) ارتدِ حذاءً رياضيًا وملابس مناسبة، واستخدم فوطة ونظّف الجهاز بعد استخدامه.\n4) أعد الأوزان والأدوات لمكانها، واشرب ماء بانتظام.\n5) لو شعرت بألم أو دوخة توقف فورًا وبلّغ المدرب، وأخبرنا بأي حالة صحية أو إصابة.\n6) اسأل الاستقبال عن خطة التدريب المناسبة لهدفك. نتمنى لك تمرينًا آمنًا!'
     :'Hello {name}, here are the training and safety guidelines at {gym}:\n1) Warm up for 5 to 10 minutes and stretch when you finish.\n2) Ask a coach before using a new machine or weight, and do not lift heavy without a spotter.\n3) Wear sports shoes and suitable clothes, and use a towel and wipe equipment after use.\n4) Re-rack weights and equipment, and drink water regularly.\n5) If you feel pain or dizziness, stop right away and tell a coach. Let us know about any health condition or injury.\n6) Ask reception for a training plan that fits your goal. Train safe!',
   birthday:ar
     ?'كل عام وأنت بألف صحة وسعادة يا {name}! 🎉🎂 أسرة {gym} تتمنى لك عامًا جديدًا مليئًا بالنشاط والنجاح والوصول لأفضل لياقة وفورمة.'
@@ -252,6 +252,8 @@ export function manualWhatsAppOperation(s:GymState,op:Operation,newId:()=>string
  const row=manualTemplateSchema.parse({id:old?.id??newId(),branch:op.branch,name:op.name,kind:op.kind,body:op.body,enabled:op.enabled,offset:op.offset??7,...(op.date?{date:op.date}:{})});
  if(old)Object.assign(old,row);else s.manualWhatsApp.push(row);manualWhatsAppSchema.parse(s.manualWhatsApp);return true;
 }
+// Earlier default 'guidelines' text that listed no rules. Clubs seeded with it get the real default instead.
+const STUB_POLICY_BODIES=['أهلًا {name}، إليك إرشادات وقواعد التدريب والسلامة العامة في {gym} لضمان أفضل تجربة لك ولجميع الأعضاء. نرجو الاطلاع عليها والالتزام بها، ويسعدنا الإجابة عن أي استفسار.','Hello {name}, here are the workout rules and gym safety guidelines for {gym} to ensure the best experience for everyone. Please review them, and feel free to ask our team any questions.'];
 export const LEGACY_DUMMY_BODY = 'أهلًا {name}، معك فريق {gym} - {branch}. تاريخ عضويتك {expires}. يسعدنا مساعدتك.';
 export function localizeWhatsAppTemplate<T extends Pick<ManualWhatsAppTemplate,'body'|'name'|'kind'>>(tmpl:T,ar:boolean):T{
  const trimmed=tmpl.body.trim();
@@ -269,6 +271,7 @@ export function whatsAppText(s:GymState,m:Member,template:Pick<ManualWhatsAppTem
  const balance=(s.invoices??[]).filter(i=>i.member===m.id&&i.branch===m.branch).reduce((n,i)=>n+invoiceOutstanding(s,i),0);
  const fields:Record<string,string>={name:m.name,gym:s.settings.name,branch:s.branches.find(b=>b.id===m.branch)?.name??'',expires:m.expires,balance:(balance/100).toFixed(2)+' '+s.settings.currency,date:dayAt(now,s.settings.timezone),occasion:template.name};
  let rawBody=template.body;
+ if(STUB_POLICY_BODIES.includes(rawBody.trim()))rawBody=defaultWhatsApp('policy',ar);
  if(template.kind&&rawBody.trim()===LEGACY_DUMMY_BODY){
    rawBody=defaultWhatsApp(template.kind,ar);
  }
