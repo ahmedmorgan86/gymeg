@@ -401,20 +401,15 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
 
 
+  function memberTemplate(m:Member,kind:ManualWhatsAppTemplate['kind'],tmplId?:string):Pick<ManualWhatsAppTemplate,'body'|'name'|'kind'>{
+    const mar=m.waLang?m.waLang==='ar':ar;
+    const raw=tmplId?rawTemplates.find(t=>t.id===tmplId):undefined;
+    if(raw&&raw.body.trim()!==LEGACY_DUMMY_BODY)return localizeWhatsAppTemplate(raw,mar);
+    return {body:defaultWhatsApp(kind,mar),name:raw?.name??labels[kind][mar?0:1],kind};
+  }
   function openComposer(m:Member,msgKind:ManualWhatsAppTemplate['kind'],tmplId?:string){
-    let tmpl: Pick<ManualWhatsAppTemplate,'body'|'name'|'kind'>;
-    if(tmplId){
-      const found=templates.find(t=>t.id===tmplId);
-      if(found&&found.body.trim()!==LEGACY_DUMMY_BODY){
-        tmpl=found;
-      }else{
-        tmpl={body:defaultWhatsApp(msgKind,ar),name:found?.name??labels[msgKind][ar?0:1],kind:msgKind};
-      }
-    }else{
-      // Specifically selected default recommended template for this case
-      tmpl={body:defaultWhatsApp(msgKind,ar),name:labels[msgKind][ar?0:1],kind:msgKind};
-    }
-    const text=whatsAppText(state,m,tmpl,now,ar);
+    const tmpl=memberTemplate(m,msgKind,tmplId);
+    const text=whatsAppText(state,m,tmpl,now,m.waLang?m.waLang==='ar':ar);
     setModalState({member:m,kind:msgKind,templateId:tmplId,customText:text});
   }
 
@@ -617,9 +612,8 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           {filteredDue.slice(0,60).map(x=>{
             const m=byId.get(x.member)!;
             const templateObj=templates.find(t=>t.id===x.template);
-            const tmpl: Pick<ManualWhatsAppTemplate,'body'|'name'|'kind'>=(templateObj&&templateObj.body.trim()!==LEGACY_DUMMY_BODY)
-              ?templateObj
-              :{body:defaultWhatsApp(x.kind,ar),name:templateObj?.name??labels[x.kind][ar?0:1],kind:x.kind};
+            const mar=m.waLang?m.waLang==='ar':ar;
+            const tmpl=memberTemplate(m,x.kind,x.template);
             return <article className="preference-row" key={x.member+'|'+x.template} style={{padding:'12px 16px',borderRadius:10,border:'1px solid var(--line)',background:'var(--surface)',display:'flex',flexWrap:'wrap',gap:'12px',alignItems:'center',justifyContent:'space-between'}}>
               <div style={{flex:'1 1 220px',minWidth:0}}>
                 <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
@@ -638,7 +632,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                     {t('👁️ معاينة نص الرسالة المجهزة','👁️ Preview message text')}
                   </summary>
                   <p style={{fontSize:'0.85rem',whiteSpace:'pre-wrap',margin:'8px 0',background:'var(--surface-soft,#f8fafc)',padding:'10px 14px',borderRadius:8,border:'1px solid var(--line)',lineHeight:'1.6'}}>
-                    {whatsAppText(state,m,tmpl,now,ar)}
+                    {whatsAppText(state,m,tmpl,now,mar)}
                   </p>
                 </details>}
               </div>
@@ -649,7 +643,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                     type="button"
                     className="button primary"
                     disabled={busy||sentKeys[`${m.id}|${x.template}`]}
-                    onClick={()=>void sendViaWpp(m,x.kind,whatsAppText(state,m,tmpl,now,ar),x.template)}
+                    onClick={()=>void sendViaWpp(m,x.kind,whatsAppText(state,m,tmpl,now,mar),x.template)}
                     style={{display:'flex',alignItems:'center',gap:'6px'}}
                   >
                     <span>⚡</span>
