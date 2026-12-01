@@ -37,7 +37,7 @@ for(const app of apps.filter(app=>!requestedRole||app.role===requestedRole)){
  const files=[path.join(source,'AndroidManifest.xml'),...walk(path.join(source,'res')),...walk(path.join(source,'src'))].sort();
  const sourceHashes=Object.fromEntries(files.map(file=>[path.relative(source,file).split(path.sep).join('/'),hash(readFileSync(file))]));
  const apkBytes=readFileSync(destination);
- const meta={version,versionCode,url:`/downloads/${filename}`,package:pkg,origin:'https://gymeg.vercel.app',home:app.home,minAndroid:'8.0',sha256:hash(apkBytes),bytes:apkBytes.length,certificateSha256:cert,builtAt:new Date().toISOString(),independentApplication:true,requiresReinstallFromPreviousBrand:previousCertificate?previousCertificate!==cert:pkg.startsWith('com.pushtorq.'),upgradeFromCertificateSha256:previousCertificate||cert,physicalDeviceTested:false,sourceHashes};
+ const meta={version,versionCode,url:`/downloads/${filename}`,package:pkg,origin:'https://gymeg.com',home:app.home,minAndroid:'8.0',sha256:hash(apkBytes),bytes:apkBytes.length,certificateSha256:cert,builtAt:new Date().toISOString(),independentApplication:true,requiresReinstallFromPreviousBrand:previousCertificate?previousCertificate!==cert:pkg.startsWith('com.pushtorq.'),upgradeFromCertificateSha256:previousCertificate||cert,physicalDeviceTested:false,sourceHashes};
  writeFileSync(metadataPath,JSON.stringify(meta,null,2)+'\n');
  console.log(`${app.role}: ${filename} (${apkBytes.length} bytes)`);
 }
