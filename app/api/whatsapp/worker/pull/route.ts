@@ -1,7 +1,7 @@
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
-import { syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
+import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
 const lastAutoSync = new Map<string, number>();
 const AUTO_SYNC_INTERVAL_MS = 5 * 60_000;
@@ -109,7 +109,9 @@ export async function GET(request: Request) {
     for (const row of connectedOwners) {
       if (nowMs - (lastAutoSync.get(row.owner_id) ?? 0) >= AUTO_SYNC_INTERVAL_MS) {
         lastAutoSync.set(row.owner_id, nowMs);
+        // The worker polls about every minute, so this keeps reminders and approved Pulse items flowing even when GitHub/Vercel crons skip a run.
         await syncManualRemindersToWppOutbox(row.owner_id).catch(() => {});
+        await sweepApprovedPulse(row.owner_id).catch(() => {});
       }
     }
 

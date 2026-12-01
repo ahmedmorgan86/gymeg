@@ -14,3 +14,5 @@ export function readPushToken(token:string,key=secretsKey()){
  const owner=readClubRef(p[0]);if(!owner)return null;const want=Buffer.from(mac(key,'gymos-device-push-v1',owner,p[1]).slice(0,40));
  return timingSafeEqual(want,Buffer.from(p[2]))?{owner,device:p[1]}:null;
 }
+/** One log line per refused device or webhook request. Never includes the token, signature or body. */
+export function logDeviceRefusal(kind:string,request:Request){try{console.warn(JSON.stringify({evt:'device_refused',kind,ip:request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()??'',ua:(request.headers.get('user-agent')??'').slice(0,80)}));}catch{}}
