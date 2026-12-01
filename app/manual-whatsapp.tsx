@@ -259,7 +259,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
   useEffect(()=>{
     let cancelled=false;
-    fetch(`/api/whatsapp?branch=${encodeURIComponent(branch)}`)
+    fetch(`/api/whatsapp?branch=${encodeURIComponent(branch)}`,owner?{headers:{'X-GymOS-Tenant':owner}}:undefined)
       .then(r=>r.ok?r.json():null)
       .then(d=>{if(!cancelled&&d?.wppConnection?.status==='CONNECTED')setWppConnected(true);else if(!cancelled)setWppConnected(false);})
       .catch(()=>{});
@@ -423,14 +423,14 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
     try{
       const r=await fetch(`/api/whatsapp?branch=${encodeURIComponent(branch)}`,{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'application/json',...(owner?{'X-GymOS-Tenant':owner}:{})},
         body:JSON.stringify({action:'wpp.sendReminder',memberId:m.id,phone:m.phone,text,templateId:tmplId??msgKind,kind:msgKind})
       });
       if(r.ok){
         setSentKeys(prev=>({...prev,[`${m.id}|${tmplId??msgKind}`]:true}));
         setNotice(t(`تمت جدولة إشعار ${m.name} للإرسال التلقائي عبر واتساب بنجاح.`, `Queued automatic WhatsApp reminder for ${m.name}.`));
         setModalState(null);
-      }else if(r.status===409){
+      }else if(r.status===409&&(await r.clone().json().catch(()=>({}))).error!=='clubChanged'){
         setSentKeys(prev=>({...prev,[`${m.id}|${tmplId??msgKind}`]:true}));
         setNotice(t(`تم إرسال هذا التذكير لـ ${m.name} بالفعل اليوم ✓`, `This reminder was already sent to ${m.name} today ✓`));
         setModalState(null);
@@ -445,7 +445,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
     try{
       const r=await fetch(`/api/whatsapp?branch=${encodeURIComponent(branch)}`,{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'application/json',...(owner?{'X-GymOS-Tenant':owner}:{})},
         body:JSON.stringify({action:'wpp.runReminders',lang:ar?'ar':'en'})
       });
       const d=await r.json().catch(()=>({}));
