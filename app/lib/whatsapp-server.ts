@@ -105,7 +105,7 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
       const digest = whatsappPhoneDigest(to);
       if (digest && (await whatsappOptedOut(owner, digest))) continue;
 
-      const mar = member.whatsapp?.lang ? member.whatsapp.lang === 'ar' : ar;
+      const mar = member.waLang ? member.waLang === 'ar' : ar;
       const tmplObj = state.manualWhatsApp?.find((t) => t.id === item.template && t.branch === conn.branch);
       const rawTmpl =
         tmplObj && tmplObj.body.trim() !== LEGACY_DUMMY_BODY
@@ -169,7 +169,7 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
   if (digest && (await whatsappOptedOut(owner, digest))) return { enqueued: 0, reason: 'optedOut' };
   const kind = pulse.rule === 'gap' ? 'absence' : pulse.rule;
   const custom = state.manualWhatsApp?.find((t) => t.branch === branch && t.kind === kind && t.enabled && t.body.trim() !== LEGACY_DUMMY_BODY);
-  const mar = member.whatsapp?.lang ? member.whatsapp.lang === 'ar' : ar;
+  const mar = member.waLang ? member.waLang === 'ar' : ar;
   const template = localizeWhatsAppTemplate(custom ?? { body: defaultWhatsApp(kind, mar), name: 'Pulse', kind }, mar);
   const text = whatsAppText(state, member, template, nowIso, mar);
   const id = createHash('sha256').update(JSON.stringify(['pulse-approved', owner, branch, pulse.id])).digest('hex');
