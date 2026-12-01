@@ -10,3 +10,19 @@ foreach(var old in new[]{"pushtorq.vercel.app","gymos-enterprise.vercel.app","gy
 if(DeploymentOrigin.Resolve("https://customer.example")!="https://customer.example")throw new Exception("Custom deployment changed");
 foreach(var bad in new[]{"http://gymeg.vercel.app","https://user:pass@gymeg.vercel.app","https://gymeg.vercel.app/path","https://gymeg.vercel.app/?x=1","https://gymeg.vercel.app/#fragment"}){bool rejected=false;try{DeploymentOrigin.Resolve(bad);}catch(InvalidOperationException){rejected=true;}if(!rejected)throw new Exception("Invalid origin accepted");}
 Console.WriteLine("10 deployment origin migration/validation cases passed.");
+
+{
+ var seen=new List<string>();var port=new Random().Next(20000,40000);using var srv=new System.Net.HttpListener();srv.Prefixes.Add($"http://127.0.0.1:{port}/");srv.Start();
+ var loop=Task.Run(async()=>{while(srv.IsListening){System.Net.HttpListenerContext c;try{c=await srv.GetContextAsync();}catch{break;}var b=new StreamReader(c.Request.InputStream).ReadToEnd();seen.Add(c.Request.HttpMethod+" "+c.Request.Url!.PathAndQuery+" k="+c.Request.Headers["X-Key"]+" ct="+c.Request.ContentType+" b="+b);if(c.Request.Url!.AbsolutePath=="/redir"){c.Response.StatusCode=302;c.Response.RedirectLocation="http://example.com/";}else c.Response.StatusCode=c.Request.Url.AbsolutePath=="/fail"?500:200;c.Response.Close();}});
+ var r1=await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/rpc/Switch.Set?id=0&on=true&toggle_after={{pulseSec}}",1500,"GET","X-Key: abc","");
+ if(!r1.Ok||seen[0]!="GET /rpc/Switch.Set?id=0&on=true&toggle_after=1.5 k=abc ct= b=")throw new Exception("custom GET failed: "+seen.FirstOrDefault());
+ var r2=await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/open",2000,"POST","X-Key: k2\nContent-Type: text/plain","pulse={{pulseMs}}");
+ if(!r2.Ok||!seen[1].Contains("POST /open k=k2 ct=text/plain")||!seen[1].EndsWith("b=pulse=2000"))throw new Exception("custom POST failed: "+seen[1]);
+ if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/fail",1500,"GET","","")).Ok)throw new Exception("500 treated as ok");
+ if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/redir",1500,"GET","","")).Ok)throw new Exception("redirect followed or treated as ok");
+ if(seen.Any(s=>s.Contains("example.com")))throw new Exception("redirect followed");
+ foreach(var bad in new[]{"http://example.com/open","https://8.8.8.8/x","http://172.32.0.1/x","ftp://192.168.1.2/x"})if((await GateRelay.OpenAsync("http-custom",bad,1500,"GET","","")).Ok)throw new Exception("public/non-http target allowed: "+bad);
+ if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/x",1500,"PUT","","")).Ok)throw new Exception("PUT allowed");
+ if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/x",1500,"GET","Host: evil","")).Ok)throw new Exception("Host header allowed");
+ srv.Stop();Console.WriteLine("Custom HTTP gate: GET/POST, templates, headers, failure, no-redirect and LAN-only cases passed against a local mock relay.");
+}
