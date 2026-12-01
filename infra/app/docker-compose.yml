@@ -1,0 +1,39 @@
+# Free-tier fallback: GymEG web app + automatic HTTPS. Secrets live only in /opt/gymeg-app/.env (chmod 600), never in git.
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/app/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_AUTH_FLOW_ORIGIN: ${NEXT_PUBLIC_AUTH_FLOW_ORIGIN}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_GYMOS_QUOTA_ISSUES: ${NEXT_PUBLIC_GYMOS_QUOTA_ISSUES:-}
+        NEXT_PUBLIC_GYMOS_MEMBER_HISTORY: ${NEXT_PUBLIC_GYMOS_MEMBER_HISTORY:-}
+        NEXT_PUBLIC_GYMOS_MEMBER_SUMMARIES: ${NEXT_PUBLIC_GYMOS_MEMBER_SUMMARIES:-}
+        NEXT_PUBLIC_GYMOS_DUES: ${NEXT_PUBLIC_GYMOS_DUES:-}
+        NEXT_PUBLIC_GYMOS_VISIT_TREND: ${NEXT_PUBLIC_GYMOS_VISIT_TREND:-}
+        NEXT_PUBLIC_GYMOS_ATTENDANCE: ${NEXT_PUBLIC_GYMOS_ATTENDANCE:-}
+        NEXT_PUBLIC_GYMOS_LAST_VISITS: ${NEXT_PUBLIC_GYMOS_LAST_VISITS:-}
+        NEXT_PUBLIC_GYMOS_TODAY_VISITS: ${NEXT_PUBLIC_GYMOS_TODAY_VISITS:-}
+        NEXT_PUBLIC_GYMOS_OPEN_VISITS: ${NEXT_PUBLIC_GYMOS_OPEN_VISITS:-}
+    image: gymeg-app:latest
+    container_name: gymeg-app
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 1500m
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+  caddy:
+    image: caddy:2
+    container_name: gymeg-caddy
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_HOST: ${APP_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:

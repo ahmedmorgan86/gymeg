@@ -1,0 +1,5 @@
+# Test hostname first; add gymeg.com / www.gymeg.com only at cutover.
+{$APP_HOST} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
