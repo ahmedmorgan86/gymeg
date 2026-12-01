@@ -93,14 +93,14 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
   const shareWhatsApp = () => {
     if (!credentials?.phone || !credentials?.pin) return;
     const cleanPhone = credentials.phone.replace(/[^0-9]/g, '');
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.vercel.app';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.com';
     const text = `${t('أهلاً بك في نادينا! 🎉', 'Welcome to the club! 🎉')}\n\n${t('بيانات دخولك لتطبيق الأعضاء:', 'Your sign-in details:')}\n🔗 ${origin}/member\n📱 ${t('رقم الدخول (الموبايل):', 'Mobile:')} ${credentials.phone}\n🔑 ${t('كلمة المرور المؤقتة:', 'Temporary PIN:')} ${credentials.pin}\n\n🔒 ${t('ملاحظة: سيُطلب منك تغيير الرقم السري فور تسجيل الدخول لضمان خصوصيتك وأمان حسابك.', 'Note: You will be asked to change this temporary PIN upon first sign-in for your security.')}`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const copyCredentials = async () => {
     if (!credentials?.phone) return;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.vercel.app';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.com';
     const pinPart = credentials.pin ? `\n${t('الرقم السري المؤقت:', 'Temporary PIN:')} ${credentials.pin}` : '';
     const fullText = `${t('تطبيق الأعضاء:', 'Member App:')} ${origin}/member\n${t('الموبايل:', 'Mobile:')} ${credentials.phone}${pinPart}`;
     try {

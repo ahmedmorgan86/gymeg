@@ -114,7 +114,7 @@ export function resolveDeploymentOrigin(origin?: string | null): string {
     origin?.trim(),
     typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_SITE_URL?.trim() : undefined,
     supportRelease.origin,
-    'https://gymeg.vercel.app',
+    'https://gymeg.com',
   ];
   for (const candidate of candidates) {
     if (!candidate) continue;
@@ -127,7 +127,7 @@ export function resolveDeploymentOrigin(origin?: string | null): string {
       continue;
     }
   }
-  return 'https://gymeg.vercel.app';
+  return 'https://gymeg.com';
 }
 
 export function resolveSupportApkUrl(origin?: string | null): string {

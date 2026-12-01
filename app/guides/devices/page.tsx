@@ -25,9 +25,9 @@ const label={ok:['مؤكد من التوثيق','Confirmed in the docs'],unverif
 const nginx=`server {
   listen 80;
   location /iclock/ {
-    proxy_pass https://gymeg.vercel.app/api/adms/PASTE_DEVICE_PATH_TOKEN/iclock/;
+    proxy_pass https://gymeg.com/api/adms/PASTE_DEVICE_PATH_TOKEN/iclock/;
     proxy_ssl_server_name on;
-    proxy_set_header Host gymeg.vercel.app;
+    proxy_set_header Host gymeg.com;
   }
 }`;
 async function allowed(){
