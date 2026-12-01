@@ -247,13 +247,18 @@ export async function POST(request: Request) {
       const templateId = String(body.templateId ?? body.kind ?? 'manual').trim().slice(0, 100);
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
-      await withScope(ctx.owner, (c) =>
+      // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
+      const queued = await withScope(ctx.owner, (c) =>
         c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)`,
+           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
+           ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
+             SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
+             WHERE gymos.whatsapp_outbox.status = 'failed'`,
           [ctx.owner, id, branch, memberId, templateId, new Date().toISOString().slice(0, 10), sessionId, JSON.stringify({ to: phone, text })]
         )
       );
+      if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
       return reply({ ok: true, id });
     }
 
@@ -333,13 +338,18 @@ export async function POST(request: Request) {
       const templateId = String(body.templateId ?? body.kind ?? 'manual').trim().slice(0, 100);
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
-      await withScope(ctx.owner, (c) =>
+      // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
+      const queued = await withScope(ctx.owner, (c) =>
         c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)`,
+           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
+           ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
+             SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
+             WHERE gymos.whatsapp_outbox.status = 'failed'`,
           [ctx.owner, id, branch, memberId, templateId, new Date().toISOString().slice(0, 10), sessionId, JSON.stringify({ to: phone, text })]
         )
       );
+      if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
       return reply({ ok: true, id });
     }
 
