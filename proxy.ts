@@ -77,4 +77,7 @@ export async function proxy(request:NextRequest){
 
 // The broad matcher is the refresh boundary's: rotation must be possible on
 // any route that can read the session; the header policy self-scopes above.
-export const config={matcher:['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json).*)']};
+// Static files (images, fonts, downloads, manuals, verification files) never read the session and
+// need none of these headers. Matching them used to run this function once per asset request,
+// which burned Fluid Active CPU on the free Vercel plan for no benefit.
+export const config={matcher:['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|.*\\.(?:png|jpe?g|webp|gif|avif|svg|ico|woff2?|ttf|otf|css|map|txt|xml|pdf|apk|exe|zip|html|webmanifest|mp3|mp4|wav)$).*)']};
