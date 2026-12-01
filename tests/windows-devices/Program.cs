@@ -16,7 +16,7 @@ Console.WriteLine("10 deployment origin migration/validation cases passed.");
  var loop=Task.Run(async()=>{while(srv.IsListening){System.Net.HttpListenerContext c;try{c=await srv.GetContextAsync();}catch{break;}var b=new StreamReader(c.Request.InputStream).ReadToEnd();seen.Add(c.Request.HttpMethod+" "+c.Request.Url!.PathAndQuery+" k="+c.Request.Headers["X-Key"]+" ct="+c.Request.ContentType+" b="+b);if(c.Request.Url!.AbsolutePath=="/redir"){c.Response.StatusCode=302;c.Response.RedirectLocation="http://example.com/";}else c.Response.StatusCode=c.Request.Url.AbsolutePath=="/fail"?500:200;c.Response.Close();}});
  var r1=await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/rpc/Switch.Set?id=0&on=true&toggle_after={{pulseSec}}",1500,"GET","X-Key: abc","");
  if(!r1.Ok||seen[0]!="GET /rpc/Switch.Set?id=0&on=true&toggle_after=1.5 k=abc ct= b=")throw new Exception("custom GET failed: "+seen.FirstOrDefault());
- var r2=await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/open",2000,"POST","X-Key: k2\nContent-Type: text/plain","pulse={{pulseMs}}");
+ var r2=await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/open",2000,"POST","X-Key: k2\nContent-Type: text/plain","pulse={pulseMs}");
  if(!r2.Ok||!seen[1].Contains("POST /open k=k2 ct=text/plain")||!seen[1].EndsWith("b=pulse=2000"))throw new Exception("custom POST failed: "+seen[1]);
  if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/fail",1500,"GET","","")).Ok)throw new Exception("500 treated as ok");
  if((await GateRelay.OpenAsync("http-custom",$"http://127.0.0.1:{port}/redir",1500,"GET","","")).Ok)throw new Exception("redirect followed or treated as ok");
