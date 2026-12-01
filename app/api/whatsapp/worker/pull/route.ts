@@ -3,7 +3,69 @@ import { reply } from '../../../../lib/server-workspace';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
+export const maxDuration = 60;
+
 const lastAutoSync = new Map<string, number>();
+
+// Optional long-poll (off unless GYMEG_WORKER_LONGPOLL_MS is set). While nothing is
+// waiting for the worker, hold the request open and check with one cheap query every
+// few seconds. This cuts function invocations and CPU without touching the worker.
+// The hold is skipped while a session is pairing so QR codes and status stay quick.
+const LONGPOLL_MAX_MS = 20_000;
+const LONGPOLL_STEP_MS = 3_000;
+
+function longPollBudgetMs() {
+  const raw = Number(process.env.GYMEG_WORKER_LONGPOLL_MS || 0);
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  return Math.min(raw, LONGPOLL_MAX_MS);
+}
+
+/** Returns true when the worker has something to do, or when a session is mid-pairing. */
+async function workerHasWork(): Promise<boolean> {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.messaging_worker','1',true)");
+    const row = (
+      await client.query(`
+        SELECT (
+          EXISTS (
+            SELECT 1 FROM gymos.whatsapp_provider_connections
+            WHERE provider = 'wppconnect'
+              AND (
+                desired_action <> 'none'
+                OR status IN ('STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING')
+                OR (status = 'CONNECTED' AND updated_at < now() - interval '5 minutes')
+                OR (status IN ('DISCONNECTED', 'FAILED') AND updated_at < now() - interval '60 seconds')
+              )
+          )
+          OR EXISTS (
+            SELECT 1 FROM gymos.whatsapp_outbox o
+            JOIN gymos.whatsapp_provider_connections c
+              ON c.owner_id = o.owner_id AND c.branch = o.branch
+            WHERE o.provider = 'wppconnect' AND o.status = 'pending'
+              AND o.scheduled_at <= now() AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
+          )
+        ) AS busy
+      `)
+    ).rows[0];
+    await client.query('COMMIT');
+    return row?.busy === true;
+  } catch {
+    await client.query('ROLLBACK').catch(() => {});
+    return true;
+  } finally {
+    client.release();
+  }
+}
+
+async function holdWhileIdle(budgetMs: number, signal: AbortSignal) {
+  const until = Date.now() + budgetMs;
+  while (Date.now() < until && !signal.aborted) {
+    if (await workerHasWork()) return;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(LONGPOLL_STEP_MS, Math.max(0, until - Date.now()))));
+  }
+}
 const AUTO_SYNC_INTERVAL_MS = 5 * 60_000;
 
 /**
@@ -14,6 +76,11 @@ const AUTO_SYNC_INTERVAL_MS = 5 * 60_000;
 export async function GET(request: Request) {
   if (!verifyWorkerRequest(request, '')) {
     return reply({ error: 'forbidden' }, 403);
+  }
+
+  const holdMs = longPollBudgetMs();
+  if (holdMs > 0) {
+    await holdWhileIdle(holdMs, request.signal).catch(() => {});
   }
 
   const client = await getPool().connect();
