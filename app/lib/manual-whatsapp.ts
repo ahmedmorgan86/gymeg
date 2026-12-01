@@ -253,7 +253,7 @@ export function manualWhatsAppOperation(s:GymState,op:Operation,newId:()=>string
  if(old)Object.assign(old,row);else s.manualWhatsApp.push(row);manualWhatsAppSchema.parse(s.manualWhatsApp);return true;
 }
 // Earlier default 'guidelines' text that listed no rules. Clubs seeded with it get the real default instead.
-const STUB_POLICY_BODIES=['أهلًا {name}، إليك إرشادات وقواعد التدريب والسلامة العامة في {gym} لضمان أفضل تجربة لك ولجميع الأعضاء. نرجو الاطلاع عليها والالتزام بها، ويسعدنا الإجابة عن أي استفسار.','Hello {name}, here are the workout rules and gym safety guidelines for {gym} to ensure the best experience for everyone. Please review them, and feel free to ask our team any questions.'];
+export const STUB_POLICY_BODIES=['أهلًا {name}، إليك إرشادات وقواعد التدريب والسلامة العامة في {gym} لضمان أفضل تجربة لك ولجميع الأعضاء. نرجو الاطلاع عليها والالتزام بها، ويسعدنا الإجابة عن أي استفسار.','Hello {name}, here are the workout rules and gym safety guidelines for {gym} to ensure the best experience for everyone. Please review them, and feel free to ask our team any questions.'];
 export const LEGACY_DUMMY_BODY = 'أهلًا {name}، معك فريق {gym} - {branch}. تاريخ عضويتك {expires}. يسعدنا مساعدتك.';
 export function localizeWhatsAppTemplate<T extends Pick<ManualWhatsAppTemplate,'body'|'name'|'kind'>>(tmpl:T,ar:boolean):T{
  const trimmed=tmpl.body.trim();
