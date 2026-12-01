@@ -8,7 +8,7 @@ export interface PlatformLegalSettings{
  privacy:string;
 }
 
-const EMPTY_LEGAL:PlatformLegalSettings={company:'GymEG',support:'',terms:'',privacy:''};
+const EMPTY_LEGAL:PlatformLegalSettings={company:'GymEG Platform',support:'',terms:'',privacy:''};
 
 export async function getPlatformLegalSettings():Promise<PlatformLegalSettings>{
  try{
@@ -18,7 +18,7 @@ export async function getPlatformLegalSettings():Promise<PlatformLegalSettings>{
    const d=snap.data() as {payload?:Partial<PlatformLegalSettings>}|undefined;
    const p=d?.payload;
    return{
-    company:typeof p?.company==='string'&&p.company.trim()?p.company.trim():'GymEG',
+    company:typeof p?.company==='string'&&p.company.trim()?p.company.trim():'GymEG Platform',
     support:typeof p?.support==='string'?p.support.trim():'',
     terms:typeof p?.terms==='string'?p.terms.trim():'',
     privacy:typeof p?.privacy==='string'?p.privacy.trim():'',
@@ -27,7 +27,7 @@ export async function getPlatformLegalSettings():Promise<PlatformLegalSettings>{
   const res=await getPool().query('SELECT payload FROM gymos.platform_settings WHERE id=1');
   const p=(res.rows[0]?.payload??{}) as Partial<PlatformLegalSettings>;
   return{
-   company:typeof p.company==='string'&&p.company.trim()?p.company.trim():'GymEG',
+   company:typeof p.company==='string'&&p.company.trim()?p.company.trim():'GymEG Platform',
    support:typeof p.support==='string'?p.support.trim():'',
    terms:typeof p.terms==='string'?p.terms.trim():'',
    privacy:typeof p.privacy==='string'?p.privacy.trim():'',
@@ -49,8 +49,8 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
  {
   arTitle:'٢. التجربة المجانية والتفعيل المدفوع',
   enTitle:'2. Free Trial & Paid Activation',
-  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة، يتم التفعيل المدفوع والصيانة والدعم الفني وفق الاتفاق المباشر ومراجعة التحويل من قِبل إدارة المنصة.',
-  enBody:'Eligible new clubs receive a 30-day free trial. After the trial, paid activation, maintenance, and technical support are provided by direct agreement and transfer verification with GymEG administration.'
+  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة يتوقف النادي (يصبح للقراءة فقط أو معلّقًا) ولا يستمر إلا بعد أن يطلب الشراء من إدارة الأندية. يتم التفعيل المدفوع والصيانة والدعم الفني وفق الاتفاق المباشر ومراجعة التحويل من قِبل إدارة المنصة.',
+  enBody:'Eligible new clubs receive a 30-day free trial. When the trial ends the club stops (read-only or suspended) and only continues after it requests to buy from the Clubs page. Paid activation, maintenance, and technical support are provided by direct agreement and transfer verification with GymEG administration.'
  },
  {
   arTitle:'٣. مسؤولية النادي والبيانات',
@@ -87,6 +87,18 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
   enTitle:'8. Updates & Support',
   arBody:'قد تقوم إدارة GymEG بتحديث هذه الشروط أو خصائص النظام لتحسين الأمان والأداء. يمكنك التواصل مع الدعم الفني عبر صفحة طلبات الدعم أو قنوات التواصل المعتمدة لدى المنصة.',
   enBody:'GymEG may update these terms or system features to improve security and reliability. You can reach support through the support-requests portal or official platform contact channels.'
+ },
+ {
+  arTitle:'٩. الإلغاء والاسترداد وبيانات النادي',
+  enTitle:'9. Cancellation, Refunds & Club Data',
+  arBody:'يحق للنادي استرداد كامل المبلغ خلال ٧ أيام من أول دفعة مدفوعة بعد التجربة المجانية. بعد انقضاء ٧ أيام لا يُسترد مبلغ فترة الترخيص المدفوعة. يمكن إلغاء التجديد في أي وقت، ويستمر الترخيص حتى نهاية الفترة المدفوعة. عند التعليق أو انتهاء الترخيص تُحفظ بيانات النادي ٣٠ يومًا ليتمكن من العودة وتصديرها.',
+  enBody:'A club may receive a full refund within 7 days of its first paid payment after the free trial. After those 7 days the paid license period is not refundable. Renewal can be cancelled at any time and the license runs to the end of the paid period. After suspension or expiry the club data is kept for 30 days so the club can return and export it.'
+ },
+ {
+  arTitle:'١٠. الجهة المقدِّمة للخدمة والقانون الواجب التطبيق',
+  enTitle:'10. Operator & Governing Law',
+  arBody:'تُقدَّم الخدمة من «GymEG Platform»، الإسكندرية، مصر. تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم الإسكندرية بنظر أي نزاع ينشأ عنها.',
+  enBody:'The service is provided by GymEG Platform, Alexandria, Egypt. These terms are governed by the laws of the Arab Republic of Egypt, and the courts of Alexandria have jurisdiction over any dispute arising from them.'
  }
 ];
 
@@ -118,8 +130,8 @@ export const DEFAULT_PRIVACY_SECTIONS:LegalSection[]=[
  {
   arTitle:'٥. الاحتفاظ بالبيانات وحقوقك',
   enTitle:'5. Data Retention & Your Rights',
-  arBody:'يحتفظ النادي ببياناته طوال فترة الاشتراك النشط ويمكنه تصديرها أو أرشفتها. للأعضاء حق طلب مراجعة بياناتهم أو تصحيحها أو حذفها عبر إدارة النادي التابعين له.',
-  enBody:'Clubs retain their records while active and may export or archive them. Members may request access, correction, or deletion of their records through their club administration.'
+  arBody:'يحتفظ النادي ببياناته طوال فترة الاشتراك النشط ويمكنه تصديرها أو أرشفتها، وتُحفظ بياناته ٣٠ يومًا بعد التعليق أو انتهاء الترخيص ليتمكن من العودة. للأعضاء حق طلب مراجعة بياناتهم أو تصحيحها أو حذفها عبر إدارة النادي التابعين له.',
+  enBody:'Clubs retain their records while active and may export or archive them; data is kept for 30 days after suspension or license expiry so the club can return. Members may request access, correction, or deletion of their records through their club administration.'
  },
  {
   arTitle:'٦. المدفوعات الإلكترونية',
