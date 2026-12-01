@@ -447,7 +447,7 @@ function AutomaticWhatsAppPanel({
             {state.members.filter((m) => m.branch === branch && !m.archived && !m.demo).map((m) => (
               <label className="preference-row" key={m.id}>
                 <span>{m.name} · <bdi>{m.phone}</bdi></span>
-                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.whatsapp?.lang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
+                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
                   <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
                   <option value="ar">العربية</option>
                   <option value="en">English</option>
