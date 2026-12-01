@@ -7,7 +7,7 @@ Only items verified from source or live checks on 30 Nov 2026. Older dated docs 
 | Manager Android | 1.1.13 (versionCode 18) | `public/downloads/gymeg-management-android.json` |
 | Members Android | 1.1.12 (17) | `public/downloads/gymeg-members-android.json` |
 | Support Android | 1.0.13 (17) | `public/downloads/support-android.json` |
-| Windows | 1.1.22, `/downloads/windows` redirects to the GitHub release | `app/lib/windows-release.ts`, live check |
+| Windows | 1.1.23 (site falls back to 1.1.22 until its public release exists), `/downloads/windows` redirects to the GitHub release | `app/lib/windows-release.ts`, live check |
 | SMS gateway app (optional, free route) | SMS Gateway for Android 1.79.2, linked from the downloads page; the SMS route stays off until the owner approves | `public/downloads/third-party/` |
 
 ## Pulse (member follow-up)

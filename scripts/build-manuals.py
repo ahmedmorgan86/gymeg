@@ -21,7 +21,7 @@ INK = HexColor('#202338')
 MUTED = HexColor('#596176')
 ACCENT = HexColor('#7C3AED')
 RELEASE_DATE = '1 Dec 2026 (Cairo)'
-VERSION_LINE = 'Android Management 1.1.13 | Members 1.1.12 | Support 1.0.13 | Windows 1.1.22'
+VERSION_LINE = 'Android Management 1.1.13 | Members 1.1.12 | Support 1.0.13 | Windows 1.1.23'
 
 reshaper = arabic_reshaper.ArabicReshaper(configuration={'use_unshaped_instead_of_isolated': True})
 def ar(s): return get_display(reshaper.reshape(s))
@@ -177,8 +177,8 @@ content = [
   dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android 1.0.13)',
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
        topics=read_topics('support.txt'), url='https://gymeg.vercel.app/support-install', qr='public/downloads/support-mobile-qr.png'),
-  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.22)',
-       audience='دليل تشغيل GymEG-Windows-x64-1.1.22.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
+  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.23)',
+       audience='دليل تشغيل GymEG-Windows-x64-1.1.23.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
        topics=read_topics('windows.txt'), url='https://gymeg.vercel.app/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
