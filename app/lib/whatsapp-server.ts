@@ -120,7 +120,11 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
         const res = await c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
            VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
-           ON CONFLICT DO NOTHING`,
+           ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
+             SET status = 'pending', error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
+             WHERE gymos.whatsapp_outbox.status = 'failed'
+               AND gymos.whatsapp_outbox.error_code IN ('wpp_404', 'wpp_502', 'wpp_503')
+               AND gymos.whatsapp_outbox.attempted_at < (SELECT last_connected_at FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND provider = 'wppconnect' AND branch = $3)`,
           [owner, id, conn.branch, item.member, item.template, today, conn.session_id, JSON.stringify({ to, text, kind: item.kind })]
         );
         return res.rowCount ?? 0;
