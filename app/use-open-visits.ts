@@ -11,9 +11,11 @@ export async function fetchPresentVisits(owner:string,branch:string):Promise<Ope
     return d&&d.status==='ok'&&Array.isArray(d.present)?d.present:null;
   }catch{return null;}
 }
-export async function fetchOpenVisits(owner:string,branch:string):Promise<OpenVisit[]|null>{
+/** 'unsupported' = the server says this club's storage layout has no open-visit read (501). That is not a failure: the packet comparison stays the only source and no error is shown. */
+export async function fetchOpenVisits(owner:string,branch:string):Promise<OpenVisit[]|null|'unsupported'>{
   try{
     const r=await fetch('/api/workspace/open-visits?branch='+encodeURIComponent(branch),{headers:{'X-GymOS-Tenant':owner},cache:'no-store'});
+    if(r.status===501)return 'unsupported';
     const d=r.ok?await r.json() as {status?:string;open?:OpenVisit[]}:null;
     return d&&d.status==='ok'&&Array.isArray(d.open)?d.open:null;
   }catch{return null;}

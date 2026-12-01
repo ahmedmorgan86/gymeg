@@ -7,7 +7,7 @@ export function licenseState(license:License,now=Date.now()){
  const started=Boolean(license.starts_at)&&Date.parse(license.starts_at!)<=now;
  const expired=license.mode!=='perpetual'&&(!license.ends_at||!Number.isFinite(Date.parse(license.ends_at))||Date.parse(license.ends_at)<=now);
  const writable=license.status==='active'&&started&&!expired;
- return{writable,state:license.status!=='active'?license.status:!started?'scheduled':expired?'expired':'active',maintenance:license.maintenance_until!==null&&Date.parse(license.maintenance_until)>now};
+ return{writable,state:license.status!=='active'?license.status:!license.starts_at?'missingStart':!started?'scheduled':expired?'expired':'active',maintenance:license.maintenance_until!==null&&Date.parse(license.maintenance_until)>now};
 }
 export function plusMonths(iso:string,months:number){const d=new Date(iso);if(!Number.isFinite(d.getTime())||!Number.isSafeInteger(months)||months<1||months>120)throw new CommercialError('date');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString();}
 export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'|'maintenance'|'trial',now:string){
