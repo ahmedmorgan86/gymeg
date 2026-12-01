@@ -5,7 +5,7 @@ import {normalizeMemberPhone} from './member-phone-format.ts';
 
 const id=z.string().trim().min(1).max(250), stamp=z.string().datetime({offset:true});
 const consent=z.object({member:id,branch:id,enabled:z.boolean(),at:stamp,actor:id}).strict();
-const message=z.object({id,member:id,branch:id,occurrence:id,to:z.string().regex(/^\+[1-9]\d{7,14}$/),text:z.string().min(1).max(480),dispatchAt:stamp.optional(),providerId:z.string().regex(/^SM[a-fA-F0-9]{32}$/).optional(),status:z.enum(['draft','approved','cancelled','dispatching','submitted','uncertain']),at:stamp,actor:id}).strict();
+const message=z.object({id,member:id,branch:id,occurrence:id,to:z.string().regex(/^\+[1-9]\d{7,14}$/),text:z.string().min(1).max(480),dispatchAt:stamp.optional(),providerId:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/).optional(),status:z.enum(['draft','approved','cancelled','dispatching','submitted','uncertain']),at:stamp,actor:id}).strict();
 const ticket=z.object({id,branch:id,subject:z.string().trim().min(1).max(150),status:z.enum(['open','closed']),priority:z.enum(['normal','urgent']),messages:z.array(z.object({text:z.string().trim().min(1).max(2000),actor:id,at:stamp}).strict()).min(1).max(100),at:stamp}).strict();
 const device=z.object({id,branch:id,name:z.string().trim().min(1).max(100),enabled:z.boolean(),mappings:z.array(z.object({person:id,member:id}).strict()).max(10000)}).strict();
 export const engagementSchema=z.object({consents:z.array(consent).max(10000),sms:z.array(message).max(10000),tickets:z.array(ticket).max(1000),devices:z.array(device).max(100),deviceEvents:z.array(z.object({id,device:id,branch:id,digest:z.string().length(64),at:stamp}).strict()).max(10000)}).strict();
