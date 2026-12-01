@@ -133,3 +133,14 @@ test('Native iOS GymEGMembers source files and Universal Links AASA are present'
     assert.ok(existsSync(join(process.cwd(), rel)), `Missing ${rel}`);
   }
 });
+
+test('Custom HTTP gate preferences persist method, headers and body with limits; legacy values unchanged', () => {
+  const prefs = parseDevicePreferences(JSON.stringify({ gateEnabled: true, gateProtocol: 'http-custom', gateEndpoint: 'http://192.168.1.50/rpc/Switch.Set?id=0&on=true&toggle_after={pulseSec}', gateMethod: 'GET', gateHeaders: 'X-Key: a', gateBody: 'x'.repeat(5000) }));
+  assert.equal(prefs.gateProtocol, 'http-custom');
+  assert.equal(prefs.gateMethod, 'GET');
+  assert.equal(prefs.gateHeaders, 'X-Key: a');
+  assert.equal(prefs.gateBody, '');
+  const legacy = parseDevicePreferences(JSON.stringify({ gateEnabled: true, gateProtocol: 'zkteco-pull', gateEndpoint: '1.2.3.4:4370' }));
+  assert.equal(legacy.gateProtocol, 'zkteco-pull');
+  assert.equal(legacy.gateMethod, 'POST');
+});

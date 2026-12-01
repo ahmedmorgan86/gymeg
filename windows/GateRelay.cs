@@ -12,7 +12,8 @@ namespace GymOS.Windows;
 /// Dispatches turnstile / door relay open pulses strictly to private LAN or loopback endpoints.
 /// </summary>
 public static class GateRelay {
-  private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMilliseconds(3000) };
+  private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMilliseconds(3000) };
+  private static readonly string[] BlockedHeaders = { "host", "content-length", "transfer-encoding", "connection" };
 
   public static bool IsPrivateLanHost(string host) {
     if (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)) return true;
@@ -26,9 +27,38 @@ public static class GateRelay {
     return false;
   }
 
-  public static async Task<(bool Ok, string Detail)> OpenAsync(string protocol, string endpoint, int pulseMs) {
+  public static async Task<(bool Ok, string Detail)> OpenAsync(string protocol, string endpoint, int pulseMs, string method = "POST", string headers = "", string body = "") {
     if (string.IsNullOrWhiteSpace(endpoint)) return (false, "Empty endpoint");
     var clampedMs = Math.Clamp(pulseMs, 200, 10000);
+
+    if (protocol == "http-custom") {
+      var m = (method ?? "").Trim().ToUpperInvariant();
+      if (m != "GET" && m != "POST") return (false, "Method must be GET or POST");
+      var url = endpoint.Replace("{pulseMs}", clampedMs.ToString()).Replace("{pulseSec}", (clampedMs / 1000.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Trim();
+      if (!Uri.TryCreate(url, UriKind.Absolute, out var cu) || (cu.Scheme != "http" && cu.Scheme != "https") || !IsPrivateLanHost(cu.Host)) {
+        return (false, "Only private LAN or localhost HTTP endpoints are allowed");
+      }
+      using var req = new HttpRequestMessage(m == "GET" ? HttpMethod.Get : HttpMethod.Post, cu);
+      var lines = (headers ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+      if (lines.Length > 8) return (false, "At most 8 headers");
+      string? contentType = null;
+      foreach (var line in lines) {
+        var i = line.IndexOf(':');
+        if (i <= 0) return (false, "Bad header line");
+        var name = line[..i].Trim(); var val = line[(i + 1)..].Trim();
+        if (name.Length > 100 || val.Length > 500 || name.Any(ch => ch <= ' ' || ch > '~')) return (false, "Bad header line");
+        if (Array.IndexOf(BlockedHeaders, name.ToLowerInvariant()) >= 0) return (false, "Header not allowed: " + name);
+        if (name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) { contentType = val; continue; }
+        if (!req.Headers.TryAddWithoutValidation(name, val)) return (false, "Bad header: " + name);
+      }
+      if (m == "POST") {
+        var b = (body ?? "").Replace("{pulseMs}", clampedMs.ToString()).Replace("{pulseSec}", (clampedMs / 1000.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        if (b.Length > 2000) return (false, "Body too long");
+        req.Content = new StringContent(b, Encoding.UTF8, string.IsNullOrWhiteSpace(contentType) ? "application/json" : contentType);
+      }
+      using var cr = await Http.SendAsync(req);
+      return (cr.IsSuccessStatusCode, $"HTTP {(int)cr.StatusCode}");
+    }
 
     if (protocol == "http-relay") {
       if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||

@@ -19,6 +19,9 @@ export function triggerClubGate(scope: string | null, reason: 'checkin' | 'test'
       protocol: prefs.gateProtocol ?? 'http-relay',
       endpoint: prefs.gateEndpoint.trim(),
       pulseMs: prefs.gatePulseMs ?? 1500,
+      method: prefs.gateMethod ?? 'POST',
+      headers: prefs.gateHeaders ?? '',
+      body: prefs.gateBody ?? '',
       reason,
       member: memberId ?? '',
     });
