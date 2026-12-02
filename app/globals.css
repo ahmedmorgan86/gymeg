@@ -308,3 +308,12 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .tabs.standalone[data-more=end][data-rtl='1'],.tabs.standalone[data-more=start][data-rtl='0']{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
 .tabs.standalone[data-more=both]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 }
+
+/* Any scroll-hint nav (member drawer tabs): fade on the side that has more items, thin visible scrollbar. */
+@media(max-width:720px){
+[data-scroll-hint]{scrollbar-width:thin;scrollbar-color:var(--muted,#888) transparent}
+[data-scroll-hint]::-webkit-scrollbar{height:4px}[data-scroll-hint]::-webkit-scrollbar-thumb{background:var(--muted,#888);border-radius:4px}
+[data-scroll-hint][data-more=end][data-rtl='0'],[data-scroll-hint][data-more=start][data-rtl='1']{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+[data-scroll-hint][data-more=end][data-rtl='1'],[data-scroll-hint][data-more=start][data-rtl='0']{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+[data-scroll-hint][data-more=both]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+}
