@@ -20,7 +20,7 @@ export async function GET(request:Request){
   try{
     const g=await gate(request,false);if(!g.ctx)return g.res;const branch=branchSchema.safeParse(new URL(request.url).searchParams.get('branch'));
     if(!branch.success)return reply({error:'invalid'},400);if(g.ctx.branches&&!g.ctx.branches.includes(branch.data))return reply({error:'forbidden'},403);
-    return reply({...await readSmsView(g.ctx.owner,branch.data,today(),TESTS_PER_DAY),enabled:process.env.GYMOS_SMS_ENABLED==='1'});
+    return reply({...await readSmsView(g.ctx.owner,branch.data,today(),TESTS_PER_DAY,process.env.GYMOS_SMS_CONNECTIONS??'[]'),enabled:process.env.GYMOS_SMS_ENABLED==='1'});
   }catch{return reply({error:'unavailable'},503);}
 }
 export async function POST(request:Request){
@@ -41,7 +41,7 @@ export async function POST(request:Request){
     if(body.action==='test'){
       if(process.env.GYMOS_SMS_ENABLED!=='1')return reply({error:'notEnabled'},503);
       const to=typeof body.to==='string'?normalizeMemberPhone(body.to):null;if(!to||!/^\+[1-9]\d{7,14}$/.test(to))return reply({error:'invalidNumber'},400);
-      const view=await readSmsView(ctx.owner,branch.data,today(),TESTS_PER_DAY);if(!view.configured)return reply({error:'notConfigured'},409);
+      const view=await readSmsView(ctx.owner,branch.data,today(),TESTS_PER_DAY,process.env.GYMOS_SMS_CONNECTIONS??'[]');if(!view.configured)return reply({error:'notConfigured'},409);if(view.source==='server')return reply({error:'serverManaged'},409);
       if(!await reserveSmsTest(ctx.owner,branch.data,today(),TESTS_PER_DAY))return reply({error:'testLimit'},429);
       let ok=false;try{const config=await resolveSmsConnection(ctx.owner,branch.data,'[]');await submitSms(config,to,TEST_TEXT);ok=true;}catch{/* outcome recorded below */}
       await recordSmsTest(ctx.owner,branch.data,ok);return reply({ok},ok?200:502);

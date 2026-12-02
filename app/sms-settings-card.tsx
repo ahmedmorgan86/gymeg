@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-type View={configured:boolean;usernameHint?:string;updatedAt?:string;lastTestAt?:string|null;lastTestOk?:boolean|null;testsLeft:number;enabled?:boolean};
+type View={configured:boolean;usernameHint?:string;updatedAt?:string;lastTestAt?:string|null;lastTestOk?:boolean|null;testsLeft:number;enabled?:boolean;source?:'server'};
 const MESSAGES:Record<string,[string,string]>={
  badCredentials:['اسم المستخدم أو كلمة المرور غير صحيحين. انسخهما من الشاشة الرئيسية للتطبيق.','Username or password is wrong. Copy them from the app Home tab.'],
  noDevice:['لا يوجد هاتف مسجل بهذا الحساب. شغّل الخدمة (Start Service) أولًا.','No phone is registered for this account. Press Start Service first.'],
@@ -9,6 +9,7 @@ const MESSAGES:Record<string,[string,string]>={
  invalidNumber:['رقم الاختبار غير صالح. اكتبه بالصيغة الدولية مثل 2010xxxxxxxx.','Test number is not valid. Use international format.'],
  testLimit:['وصلت للحد اليومي لرسائل الاختبار.','Daily test limit reached.'],
  notEnabled:['إرسال SMS غير مفعّل على الخادم بعد.','SMS sending is not enabled on the server yet.'],
+ serverManaged:['الحساب مربوط من إعدادات الخادم. لاختبار الإرسال من هنا احفظ البيانات في النموذج أعلاه.','This account is linked through server settings. To test from here, save the details in the form above.'],
  notConfigured:['إعداد SMS غير متاح على الخادم.','SMS setup is not available on the server.'],
  forbidden:['غير مسموح.','Not allowed.']};
 export default function SmsSettingsCard({owner,branch,ar}:{owner:string;branch:string;ar:boolean}){
