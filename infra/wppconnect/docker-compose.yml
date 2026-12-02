@@ -57,6 +57,11 @@ services:
       WPP_SECRET_KEY: "${WPP_SECRET_KEY:?WPP_SECRET_KEY is required}"
       WORKER_POLL_INTERVAL_MS: "${WORKER_POLL_INTERVAL_MS:-15000}"
       WEBHOOK_PORT: "3100"
+    # Public wake port: lets the app push "work is waiting" (HMAC-signed POST
+    # /wake) instead of the worker polling on a fast tick. Needs a TCP 3100
+    # ingress rule in the VCN security list before the app can reach it.
+    ports:
+      - "3100:3100"
     networks:
       - wpp_internal
     healthcheck:

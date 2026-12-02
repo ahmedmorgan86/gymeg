@@ -5,10 +5,11 @@ import type {Scope} from './member-console-source.ts';
 import {readWhatsAppJobPage,type WhatsAppCursor} from './whatsapp-job-page.ts';
 import type {WhatsAppRule} from './whatsapp.ts';
 import {deadlineScope,remaining,WhatsAppDeferred} from './deadline-scope.ts';
+import {wakeWppWorker} from './wppconnect.ts';
 export {deadlineScope,remaining,WhatsAppDeferred} from './deadline-scope.ts';
 export async function enqueueWhatsAppPage(scope:Scope,q:{owner:string;rule:WhatsAppRule;now:string;deadline:number}){
  const bounded=deadlineScope(scope,q.deadline);
- return bounded(q.owner,async c=>{
+ const result=await bounded(q.owner,async c=>{
   if(!(await c.query("SELECT to_regclass('gymos.whatsapp_scan_cursor') IS NOT NULL AS ok")).rows.some(r=>(r as {ok:boolean}).ok))throw new WhatsAppDeferred('cursor-migration');
   const lock=(await c.query('SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS ok',['wa-scan:'+q.owner+':'+q.rule.id])).rows[0] as {ok:boolean};
   if(!lock.ok)throw new WhatsAppDeferred('scan-busy');
@@ -23,4 +24,6 @@ export async function enqueueWhatsAppPage(scope:Scope,q:{owner:string;rule:Whats
   await c.query('INSERT INTO gymos.whatsapp_scan_cursor(owner_id,rule_id,cursor,updated_at) VALUES($1,$2,$3,now()) ON CONFLICT(owner_id,rule_id) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',[q.owner,q.rule.id,page.next?JSON.stringify(page.next):null]);
   return{queued:jobs.length,more:page.next!==null};
  });
+ if(result.queued>0)wakeWppWorker('demandRun');
+ return result;
 }
