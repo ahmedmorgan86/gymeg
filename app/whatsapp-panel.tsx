@@ -217,7 +217,7 @@ function AutomaticWhatsAppPanel({
                 {wpp?.connected_phone && <> · <bdi>{wpp.connected_phone}</bdi></>}
               </p>
               {wpp?.last_connected_at && (
-                <p className="small muted">{t('آخر اتصال:', 'Last connected:')} {wpp.last_connected_at}</p>
+                <p className="small muted">{t('آخر اتصال:', 'Last connected:')} <bdi dir="ltr">{new Date(wpp.last_connected_at).toLocaleString(ar ? 'ar-EG' : 'en-GB')}</bdi></p>
               )}
               {wpp?.last_error && (
                 <p role="alert" className="operation-notice">{t('آخر خطأ:', 'Last error:')} {wpp.last_error}</p>
