@@ -45,7 +45,7 @@ export default function SupportRequests({ platform, userId, available }: { platf
     }
     void refresh();
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
-    const timer = window.setInterval(onVisible, 5000);
+    const timer = window.setInterval(onVisible, 15000);
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -66,7 +66,7 @@ export default function SupportRequests({ platform, userId, available }: { platf
       }).catch(() => { if (!abort.signal.aborted) setError('تعذر فتح طلب الدعم.'); });
     };
     loadThread();
-    const timer = window.setInterval(loadThread, 5000);
+    const timer = window.setInterval(loadThread, 15000);
     window.addEventListener('focus', loadThread);
     return () => { abort.abort(); window.clearInterval(timer); window.removeEventListener('focus', loadThread); };
   }, [getThread, selected]);

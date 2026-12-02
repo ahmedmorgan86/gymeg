@@ -3,7 +3,7 @@ import {useEffect} from 'react';
 import {requestNotificationPermission} from './lib/platform-alerts';
 
 const ANDROID_APP=/GymEG(?:Members|Manager|Support)Android/i;
-const RETRY_MS=15_000,REFRESH_MS=30*60_000;
+const RETRY_MS=60_000,REFRESH_MS=30*60_000;
 
 /** Registers this device (Android app or browser) for push on its own: asks for notification permission, uploads the FCM token,
  * and repeats on app resume so a refreshed token or an answered permission prompt is picked up. No button needed. */

@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 
-const CHECK_MS=60000;
+const CHECK_MS=5*60_000;
 
 // A deploy replaces the served build. An open tab or an installed app can keep
 // running the old one, so compare the build stamp and offer a reload.

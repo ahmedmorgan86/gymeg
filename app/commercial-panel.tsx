@@ -63,7 +63,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
   if(typeof window==='undefined')return;
   let active=true;
   const sync=()=>{if(active)syncLoad();};
-  const timer=setInterval(sync,8000);
+  const timer=setInterval(sync,30000);
   window.addEventListener('focus',sync);window.addEventListener('online',sync);document.addEventListener('visibilitychange',sync);
   return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',sync);window.removeEventListener('online',sync);document.removeEventListener('visibilitychange',sync);};
  },[platform]);
