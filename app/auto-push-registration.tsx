@@ -8,7 +8,7 @@ const RETRY_MS=60_000,REFRESH_MS=30*60_000;
 /** Registers this device (Android app or browser) for push on its own: asks for notification permission, uploads the FCM token,
  * and repeats on app resume so a refreshed token or an answered permission prompt is picked up. No button needed. */
 export function useAutoPushRegistration(branch?:string,audience?:'support',enabled=true,onResult?:(result:{pushUnavailable?:boolean})=>void){
- const report=useRef(onResult);report.current=onResult;
+ const report=useRef(onResult);useEffect(()=>{report.current=onResult;});
  useEffect(()=>{
   if(!enabled||typeof window==='undefined')return;
   const android=ANDROID_APP.test(navigator.userAgent);
