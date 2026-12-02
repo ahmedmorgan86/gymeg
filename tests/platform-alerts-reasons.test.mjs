@@ -139,3 +139,23 @@ test('Android does not claim enrollment when server sending is disabled',async()
  assert.equal(result.configured,false);
  assert.deepEqual(calls,['/__native_notifications_permission__','/api/fcm-subscriptions']);
 });
+
+test('a subscription made under an older VAPID key is dropped and re-created with the current key',async()=>{
+  let unsubscribed=false,subscribedWith=null;
+  const oldKey=new Uint8Array(65).fill(7).buffer;
+  const existing={options:{applicationServerKey:oldKey},unsubscribe:async()=>{unsubscribed=true;return true;},toJSON:()=>subscriptionJson};
+  setup({swRegister:async()=>({pushManager:{getSubscription:async()=>existing,subscribe:async opts=>{subscribedWith=opts.applicationServerKey;return {toJSON:()=>subscriptionJson};}}})});
+  const r=await requestNotificationPermission('main');
+  assert.equal(unsubscribed,true);
+  assert.ok(subscribedWith&&subscribedWith.length===65);
+  assert.equal(r.remote,true);
+});
+
+test('a subscription made under the current VAPID key is kept',async()=>{
+  let unsubscribed=false,subscribed=false;
+  const key=Uint8Array.from(Buffer.from('BP__'+'_'.repeat(83),'base64url'));
+  const existing={options:{applicationServerKey:key.buffer.slice(key.byteOffset,key.byteOffset+key.byteLength)},unsubscribe:async()=>{unsubscribed=true;return true;},toJSON:()=>subscriptionJson};
+  setup({swRegister:async()=>({pushManager:{getSubscription:async()=>existing,subscribe:async()=>{subscribed=true;return {toJSON:()=>subscriptionJson};}}})});
+  const r=await requestNotificationPermission('main');
+  assert.equal(unsubscribed,false);assert.equal(subscribed,false);assert.equal(r.remote,true);
+});

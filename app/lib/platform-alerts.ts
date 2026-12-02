@@ -171,6 +171,15 @@ export async function requestNotificationPermission(branch?:string,audience?:'su
  let existing:PushSubscription|null=null;
  try{existing=await registration.pushManager.getSubscription();}
  catch(err){return fail(pushReason('get',err,null));}
+ // A subscription made under a different VAPID public key (after a key rotation) can never receive our pushes: drop it and subscribe again with the current key.
+ if(existing){
+  try{
+   const existingKey=existing.options?.applicationServerKey;
+   const existingBytes=existingKey?new Uint8Array(existingKey):null;
+   const same=Boolean(existingBytes&&existingBytes.length===key.length&&existingBytes.every((b,i)=>b===key[i]));
+   if(existingBytes&&!same){await existing.unsubscribe();existing=null;}
+  }catch{/* keep the existing subscription if its key cannot be read */}
+ }
  if(existing)subscription=existing;
  else{
   try{subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});}
