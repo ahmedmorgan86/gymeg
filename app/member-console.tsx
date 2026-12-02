@@ -1,5 +1,6 @@
 "use client";
 import MemberAvatar from './member-avatar';
+import ScrollFadeNav from './scroll-fade-nav';
 import {useConsoleIndex} from './use-console-index';
 import {visitTiming} from './lib/attendance-presence';
 import {useMemberDetail,detailUnknown} from './use-member-detail';
@@ -129,7 +130,7 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member}){const [ar,t
  function change(action:'card.replace'|'card.restore'){setError('');setConfirmAction(action);}async function runCardAction(action:'card.replace'|'card.restore'|'card.revoke'){setConfirmAction(null);setError('');try{if(action==='card.revoke'){await p.mutate({type:'card.revoke',id:m.id});return;}if(!card)throw Error('cardUsed');if(await p.mutate({type:action,id:m.id,code:card,reason:cardReason,confirm:confirmed}))setMode('summary');}catch(e){setError(message(e,t));}}
  if(detailUnknown({source:detailSource},LAZY_STRICT))return <div className={styles.details} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}><h2>{m.name}</h2><p role="status">{!SUMMARIES_ON?t('تفاصيل العضو غير متاحة: فعّل ملخصات الأعضاء مع وضع التحميل الصارم.','Member details are unavailable: member summaries must be enabled with strict loading.'):detailFailed?<>{t('تعذر تحميل بيانات العضو.','Could not load member details.')} <button type="button" className="button secondary" onClick={detailRetry}>{t('إعادة المحاولة','Retry')}</button></>:t('جارٍ التحميل…','Loading…')}</p></div>;
  return <div className={styles.details} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}><div className={styles.identity}><Photo member={m} size={112}/><div><h2>{m.name}</h2><p><bdi>{m.phone}</bdi></p><p className={styles.identifier}>{t('العضوية:','Membership:')} <bdi>{m.membershipNumber??m.cards?.[0]?.code??m.card??t('غير مسجل','Not recorded')}</bdi><br/>{t('الباركود:','Barcode:')} <bdi>{m.card??t('لا يوجد كارت نشط','No active card')}</bdi></p><SubscriptionBadge x={x} t={t}/><p className={styles.daysLeft}>{t('الأيام المتبقية:','Days remaining:')} {Math.max(0,x.remaining)}</p></div></div>
- <nav className={styles.detailTabs} aria-label={t('أقسام ملف العضو','Member profile sections')}>
+ <ScrollFadeNav className={styles.detailTabs} label={t('أقسام ملف العضو','Member profile sections')}>
   {[
    ['summary',t('📊 ملخص العضوية','📊 Summary')],
    ['portal',t('📱 تطبيق الموبايل والـ PIN','📱 Mobile App & PIN')],
@@ -139,7 +140,7 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member}){const [ar,t
    ['visits',t('⏱️ سجل الحضور','⏱️ Attendance')],
    ['edit',t('✏️ تعديل البيانات','✏️ Edit')]
   ].map(([key,label])=><button key={key} type="button" className={mode===key?styles.activeTab:undefined} onClick={()=>setMode(key)}>{label}</button>)}
- </nav>
+ </ScrollFadeNav>
  {x.issue&&<p role="alert" className={styles[x.remaining<0?'red':'neutral']}>{x.issue==='quota'?t('نفدت الحصص — الدخول غير متاح','Sessions exhausted — entry is unavailable'):x.remaining<0?t('انتهى الاشتراك — جدّد الاشتراك للسماح بالدخول','Subscription expired — renew it to allow entry'):t('الاشتراك غير متاح للدخول؛ راجع تفاصيل الباقة والحالة.','Subscription unavailable for entry; check the plan details and status.')}</p>}
  <dl className={styles.summaryFacts}>{Object.entries({'الباقة':x.plan?.name??t('دون باقة','No plan'),'نهاية الاشتراك':x.period?.end??m.expires,...(financial?{'المدفوع':money(p.state,x.paid,ar),'المتبقي':money(p.state,x.debt,ar)}:{}),'حالة الحضور':x.current?t('داخل النادي حسب السجل','In the club per records'):t('خارج النادي حسب السجل','Out of the club per records'),...(x.current?{'وقت الدخول':displayTime(p.state,x.current.activeAt??x.current.at,ar),'مدة البقاء':durationClock(visitTiming(x.current,now,receptionPolicy(p.state).autoExitMinutes).durationMs)}:{})}).map(([k,v])=><div key={k}><dt>{factLabel(k,t)}</dt><dd dir={k==='مدة البقاء'?'ltr':undefined}>{v}</dd></div>)}</dl>
  {financial&&x.debt>0&&<p className={styles.debtNote}>{t('مديونية:','Debt:')} {money(p.state,x.debt,ar)} · {receptionPolicy(p.state).blockDebt?t('سياسة منع الدخول مفعلة','Entry block policy is active'):t('المديونية وحدها لا تمنع الدخول','Debt alone does not block entry')}</p>}
