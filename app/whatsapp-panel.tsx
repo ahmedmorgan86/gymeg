@@ -130,7 +130,7 @@ function AutomaticWhatsAppPanel({
     if (!handshaking && !watching) return;
     // A pairing takes minutes on the server, so refresh fast while it is running
     // and keep watching for the whole handshake window afterwards.
-    const id = setInterval(() => refresh(), handshaking ? 1000 : 3000);
+    const id = setInterval(() => refresh(), handshaking ? 2000 : 8000);
     const stop = watching ? setTimeout(() => setWatching(false), 600000) : null;
     return () => {
       clearInterval(id);
