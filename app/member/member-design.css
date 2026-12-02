@@ -45,7 +45,7 @@
 /* Branded six-destination member navigation. */
 .member-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
 .member-bottom-nav button{gap:3px;padding:3px 1px}
-.member-bottom-nav button svg{box-sizing:content-box;width:20px;height:20px;padding:6px;border-radius:11px;color:#c7d1e7;stroke-width:2.2;transition:transform .18s ease,background .18s ease,color .18s ease,box-shadow .18s ease}
+.member-bottom-nav button svg{box-sizing:content-box;width:20px;height:20px;padding:6px;border-radius:11px;color:#c7d1e7;stroke-width:2.2;transition:transform .14s ease-out,background .14s ease-out,color .14s ease-out,box-shadow .14s ease-out}
 .member-bottom-nav button.selected{color:var(--text);background:transparent}
 .member-bottom-nav button.selected svg{color:#fff;stroke-width:2.5;background:linear-gradient(140deg,#7c3aed,#a855f7);box-shadow:0 5px 14px #7c3aed50;transform:translateY(-1px)}
 .member-bottom-nav button span{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-weight:800}
