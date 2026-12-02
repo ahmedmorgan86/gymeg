@@ -299,3 +299,12 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .commercial-app-card{min-width:0;box-sizing:border-box}
 @media(max-width:700px){.commercial-shell{padding:16px 12px;overflow-x:clip}.commercial-apps-grid{grid-template-columns:minmax(0,1fr)}.commercial-app-card:hover{transform:none}.commercial-app-qr-box{flex-wrap:wrap;justify-content:center;text-align:center}.commercial-app-qr-info{text-align:center;align-items:center}.commercial-app-download,.commercial-app-guide{white-space:normal!important;text-align:center!important}}
 @media(max-width:360px){.commercial-apps-section{padding:16px 12px}.commercial-app-card{padding:14px}.commercial-app-top{gap:10px}}
+
+/* Member profile tab strip: on small screens the extra tabs sit off-screen. A soft edge fade on the side that has more tabs, plus a thin visible scrollbar, shows that the strip scrolls. Behaviour is unchanged. */
+@media(max-width:720px){
+.member-profile .tabs.standalone,.tabs.standalone{scrollbar-width:thin;scrollbar-color:var(--muted,#888) transparent}
+.tabs.standalone::-webkit-scrollbar{height:4px}.tabs.standalone::-webkit-scrollbar-thumb{background:var(--muted,#888);border-radius:4px}
+.tabs.standalone[data-more=end][data-rtl='0'],.tabs.standalone[data-more=start][data-rtl='1']{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.tabs.standalone[data-more=end][data-rtl='1'],.tabs.standalone[data-more=start][data-rtl='0']{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+.tabs.standalone[data-more=both]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+}
