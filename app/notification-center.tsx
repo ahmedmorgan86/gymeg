@@ -27,9 +27,9 @@ export default function NotificationCenter({
   onOpenPulse:()=>void;
   onOpenCommunity?:(memberId?:string)=>void;
 }){
- const [open,setOpen]=useState(false),[filter,setFilter]=useState('all');
+ const [open,setOpen]=useState(false),[filter,setFilter]=useState('all'),[noPush,setNoPush]=useState(false);
  const [saved,setSaved]=usePreference<string>('gymos.notifications.read.'+scope,'[]');
- useAutoPushRegistration(branch);
+ useAutoPushRegistration(branch,undefined,true,r=>{if(r.pushUnavailable)setNoPush(true);});
  let read:string[]=[];try{const value:unknown=JSON.parse(saved);if(Array.isArray(value))read=value.filter((v):v is string=>typeof v==='string').slice(-500);}catch{}
 
  const msgItems=(memberMessages??[]).map(m=>({
@@ -81,6 +81,7 @@ export default function NotificationCenter({
 
    </div>
    <p className="form-note">{ar?'قراءة الإشعار لا توافق على أي إجراء. الأخطاء محفوظة خلال الجلسة فقط؛ حالة القراءة على هذا الجهاز.':'Reading never approves an action. Errors last for this session; read status is stored on this device.'}</p>
+   {noPush&&<p className="form-note" role="note">{ar?'هذا الجهاز لا يدعم إشعارات الدفع والتطبيق مغلق. التنبيهات تعمل أثناء فتح التطبيق فقط.':'This device cannot receive push notifications while the app is closed. Alerts appear only while the app is open.'}</p>}
    <div className="notification-list">
     {notices.filter(n=>(filter!=='unread'||!read.includes(n.id))&&(filter!=='errors'||(!n.pulse&&!n.isMessage))&&(filter!=='messages'||n.isMessage)).map(n=><article className={read.includes(n.id)?'notice read':'notice'} key={n.id}>
      <b>{n.text}</b>
