@@ -47,6 +47,31 @@ export function deriveWppSessionId(ownerId: string, branchId: string): string {
   return `gym_${digest}`;
 }
 
+/**
+ * Best-effort push to the Always-On worker so it pulls immediately instead of
+ * waiting for its next poll tick. No-op unless GYMEG_WORKER_WAKE_URL points at
+ * the worker's public /wake endpoint. Fire-and-forget: a missed wake only means
+ * the work is picked up on the next regular poll.
+ */
+export function wakeWppWorker(reason: string): void {
+  const url = process.env.GYMEG_WORKER_WAKE_URL;
+  const secret = process.env.GYMEG_WPP_WORKER_SECRET;
+  if (!url || !secret) return;
+  const ts = String(Date.now());
+  const body = JSON.stringify({ reason });
+  const signature = signWorkerPayload(ts, body, secret);
+  void fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-gymeg-worker-timestamp': ts,
+      'x-gymeg-worker-signature': signature,
+    },
+    body,
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => {});
+}
+
 export function signWorkerPayload(timestampMs: string, rawBody: string, secret: string): string {
   return createHmac('sha256', secret).update(`${timestampMs}.${rawBody}`).digest('hex');
 }

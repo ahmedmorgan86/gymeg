@@ -5,7 +5,7 @@ import { assertRequestTenant } from '../../lib/request-tenant';
 import { withScope } from '../../lib/database';
 import { whatsappPhone, whatsappRule } from '../../lib/whatsapp';
 import { runWhatsApp, syncManualRemindersToWppOutbox } from '../../lib/whatsapp-server';
-import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone } from '../../lib/wppconnect';
+import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone, wakeWppWorker } from '../../lib/wppconnect';
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
 
@@ -186,6 +186,7 @@ export async function POST(request: Request) {
         );
         return false;
       });
+      wakeWppWorker('wpp.connect');
       return reply({ ok: true, refreshed });
     }
 
@@ -202,6 +203,7 @@ export async function POST(request: Request) {
           );
         }
       });
+      wakeWppWorker('wpp.refresh');
       return reply({ ok: true });
     }
 
@@ -222,6 +224,7 @@ export async function POST(request: Request) {
           [ctx.owner, randomUUID(), branch, ctx.user.displayName, 'wpp.disconnect_requested', '']
         );
       });
+      wakeWppWorker('wpp.disconnect');
       return reply({ ok: true });
     }
 
@@ -259,6 +262,7 @@ export async function POST(request: Request) {
         )
       );
       if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
+      wakeWppWorker('wpp.sendReminder');
       return reply({ ok: true, id });
     }
 

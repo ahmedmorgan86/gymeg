@@ -3,6 +3,7 @@ import {getPool,withScope} from './database';
 import {readSpaceCore} from './server-workspace';
 import {readWhatsAppJobPage} from './whatsapp-job-page';
 import {isFirestorePersistence} from './firestore-db';
+import {wakeWppWorker} from './wppconnect';
 import {deadlineScope,enqueueWhatsAppPage,remaining,WhatsAppDeferred} from './whatsapp-demand-run';
 import {dueMessages,whatsappRule,whatsappPhone,templateMessage} from './whatsapp';
 import {STUB_POLICY_BODIES,defaultWhatsApp,LEGACY_DUMMY_BODY,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText} from './manual-whatsapp';
@@ -133,6 +134,7 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
       enqueued += inserted;
     }
   }
+  if (enqueued > 0) wakeWppWorker('manualReminders');
   return { enqueued };
 }
 
@@ -189,6 +191,7 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
     );
     return res.rowCount ?? 0;
   });
+  if (inserted > 0) wakeWppWorker('pulseApproved');
   return { enqueued: inserted };
 }
 

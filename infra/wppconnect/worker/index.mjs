@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createHandshakes } from './handshake.mjs';
 import {
   createRestoreGuard,
@@ -288,6 +288,19 @@ async function pollOnce() {
   }
 }
 
+// HMAC check for inbound wake calls, mirroring the app's worker-request signing.
+function verifyWakeRequest(req, rawBody) {
+  if (!WORKER_SECRET) return false;
+  const ts = req.headers['x-gymeg-worker-timestamp'] || '';
+  const sig = req.headers['x-gymeg-worker-signature'] || '';
+  const t = Number(ts);
+  if (!ts || !sig || !Number.isFinite(t) || Math.abs(Date.now() - t) > 5 * 60_000) return false;
+  const expected = createHmac('sha256', WORKER_SECRET).update(`${ts}.${rawBody}`).digest('hex');
+  const a = Buffer.from(String(sig));
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.url === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -307,6 +320,22 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(502, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false }));
     }
+    return;
+  }
+  // The app posts here when it just queued work for us (outbox row, session
+  // command). Pull immediately instead of waiting out the current poll tick.
+  if (req.method === 'POST' && req.url === '/wake') {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks).toString('utf8');
+    if (!verifyWakeRequest(req, raw)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false }));
+      return;
+    }
+    res.writeHead(202, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+    void pollOnce();
     return;
   }
   res.writeHead(404);
