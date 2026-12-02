@@ -1,5 +1,5 @@
 /** Latest Windows package verified in the public download repository. */
-export const windowsVersion='1.1.22';
+export const windowsVersion='1.1.24';
 /** Candidate must match the Windows project version and a published public release. */
 export const windowsSourceVersion='1.1.24';
 const releaseRepository='ahmedmorgan86/gymeg-downloads';
