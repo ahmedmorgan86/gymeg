@@ -88,3 +88,15 @@ test('the gates module follows the club plan on the device bridge',()=>{
  const route=readFileSync('app/api/device-events/route.ts','utf8');
  assert.match(route,/clubAllows\(binding\.owner,'gates'\)/);
 });
+
+test('the plan upsert binds exactly the columns it writes',()=>{
+ const commercial=readFileSync('app/lib/commercial.ts','utf8');
+ const insert=/INSERT INTO gymos\.commercial_plans\(([^)]*)\) VALUES\(([^)]*)\)/.exec(commercial);
+ assert.ok(insert,'plan upsert found');
+ const columns=insert[1].split(',').length, values=insert[2].split(',').length;
+ assert.equal(values,columns,'placeholder count must match the column list');
+ const params=/RETURNING id',\[([^\]]*)\]/.exec(commercial);
+ assert.ok(params,'plan upsert parameters found');
+ const bound=params[1];
+ for(const part of ['id','name','currency','...prices','JSON.stringify(cap)','JSON.stringify(features)','body.published===true','body.revision??0'])assert.ok(bound.includes(part),part+' must be bound');
+});
