@@ -69,10 +69,30 @@ curl -X PATCH -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application
 Records: `mirror.gymeg.com` = `44b94ede3030460570f416a784403160` (DNS-only, TTL 120).
 `mirror2.gymeg.com` points at VM2 permanently.
 
-For the real failover, `gymeg.com` is a **proxied** CNAME to Vercel. Switching it means
-replacing that record with a proxied A record to `130.61.109.106`; Cloudflare then talks
-to Caddy over `tls internal`, which requires the zone's SSL mode to be **Full**, not
-Full (strict).
+For the real failover, `gymeg.com` and `www.gymeg.com` are **proxied** CNAMEs to
+`27a2605df78879b8.vercel-dns-017.com`. Do not change the record type: point the same
+CNAME at `mirror2.gymeg.com` instead, which keeps it a single-field change and makes the
+revert a single-field change too.
+
+```
+gymeg.com   id 372763a70a89997273cd375975145062   (proxied CNAME, ttl auto)
+www         id 273dfadf81baa292c3d53f610fcef46c   (proxied CNAME, ttl auto)
+```
+
+```
+# fail over to the standby
+... PATCH /dns_records/372763a70a89997273cd375975145062 -d '{"content":"mirror2.gymeg.com"}'
+# back to Vercel
+... PATCH /dns_records/372763a70a89997273cd375975145062 -d '{"content":"27a2605df78879b8.vercel-dns-017.com"}'
+```
+
+Cloudflare then reaches Caddy over `tls internal`, which needs the zone's SSL mode to be
+**Full**, not Full (strict). It already is.
+
+Measured on 2026-12-04: flip visible in ~5s, revert visible in ~6s, live window ~12s.
+Verification: `curl -sD- https://gymeg.com/api/version` carries `x-served-by: mirror` on
+the standby and `x-vercel-id` on Vercel. Always run the revert in a trap so a failed
+check still restores Vercel.
 
 ## Verify which host answered
 
@@ -85,6 +105,6 @@ Full (strict).
 
 - `mirror.gymeg.com` has no certificate on VM2 yet: Caddy can only issue one while that
   name resolves to VM2, so the drill has to point DNS there first and wait for issuance.
-- The standby app container does not set `VERCEL_GIT_COMMIT_SHA`, so `/api/version`
-  reports the fallback value rather than the deployed commit. Set it in `runtime.env`.
+- `runtime.env` is a copy of VM1's, so `VERCEL_GIT_COMMIT_SHA` has to be updated by hand
+  on every rebuild or `/api/version` reports whatever commit the file was copied from.
 - Nothing schedules a rebuild of the standby when `main` moves; it is updated by hand.
