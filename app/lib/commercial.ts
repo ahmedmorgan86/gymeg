@@ -68,6 +68,9 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
   return{id};
  }
+ // Plans, their prices and what each plan includes belong to the platform owner alone:
+ // club owners, managers and staff are refused here and never reach the write.
+ if(action==='plan'&&!platform)throw new CommercialError('platformOwnerOnly',403);
  if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete','license.grant'].includes(String(action))){
   if(!platform)throw new CommercialError('forbidden',403);
   if(action==='club.update'){

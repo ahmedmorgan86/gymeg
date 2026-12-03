@@ -54,3 +54,21 @@ test('modules are gated on the club plan, not only on a global flag',()=>{
  assert.match(wa,/clubAllows\(owner, 'whatsappAutomation'\)/);
  assert.equal((wa.match(/clubAllows\(owner,\s*'whatsappAutomation'\)/g)??[]).length,2,'pulse enqueue and the cron runner both gate');
 });
+
+test('only the platform owner may change a plan, its price or what it includes',()=>{
+ const commercial=readFileSync('app/lib/commercial.ts','utf8');
+ assert.match(commercial,/if\(action==='plan'&&!platform\)throw new CommercialError\('platformOwnerOnly',403\)/);
+ const guard=commercial.indexOf("if(action==='plan'&&!platform)");
+ const write=commercial.indexOf("if(action==='plan'){const id=text(body.id,50)");
+ assert.ok(guard>0&&write>guard,'the owner guard runs before the plan write');
+ assert.match(commercial.slice(guard,write),/if\(!platform\)throw new CommercialError\('forbidden',403\)/);
+ const panel=readFileSync('app/commercial-panel.tsx','utf8');
+ const platformBranch=panel.indexOf('{platform?');
+ const planForm=panel.indexOf("action:'plan'");
+ assert.ok(platformBranch>0&&planForm>platformBranch,'the plan editor renders only in the platform owner view');
+ assert.match(panel,/name="feature_sms"/);
+ const page=readFileSync('app/platform/page.tsx','utf8');
+ assert.match(page,/if\(!commercialEnabled\(\)\|\|!\(await platformAuthority\(user\)\)\)notFound\(\)/);
+ const route=readFileSync('app/api/commercial/route.ts','utf8');
+ assert.match(route,/if\(!user\)return reply\(\{error:'auth'\},401\)/);
+});
