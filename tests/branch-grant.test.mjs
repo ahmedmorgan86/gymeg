@@ -34,12 +34,14 @@ test('no previous branch means no automatic grant',()=>{
  assert.deepEqual(managersCoveringAll([{user:'all',role:'manager',branches:[]}],[]),[]);
 });
 
-test('the staff read that feeds the grant runs inside the club owner scope',()=>{
- // Without the owner scope the row-level policy hides every staff row and the
- // grant silently does nothing.
+test('the staff read and the grant write run inside the club owner scope',()=>{
+ // An unscoped read is hidden by the row-level policy: the grant would silently
+ // do nothing, which is what production did.
  const route=readFileSync('app/api/workspace/route.ts','utf8');
- const at=route.indexOf('SELECT user_id,branches FROM gymos.gym_access');
- const read=route.slice(at,at+240);
- assert.match(read,/\.bind\(owner\)\.all\(owner\)/);
- assert.match(route,/db\.batch\(statements,owner\)/);
+ const at=route.indexOf('async function grantNewBranchToFullManagers(');
+ const body=route.slice(at,route.indexOf('\n}',at));
+ assert.match(body,/withScope\(owner/);
+ assert.match(body,/WHERE owner_id=\$1 AND role='manager' AND revoked=0/);
+ assert.match(body,/SET branches=\$1 WHERE owner_id=\$2/);
+ assert.match(route,/branchGrant=body\.operation\.type==='branch\.add'/);
 });
