@@ -186,16 +186,16 @@ function AutomaticWhatsAppPanel({
     return c.display_phone.toLowerCase().includes(q) || c.contact_name.toLowerCase().includes(q);
   });
 
-  // Automated WhatsApp (templates + auto-replies) is a plan feature. Without it the
-  // panel keeps manual chats and the connection, and the automation tabs disappear.
-  const tabs: [Tab, string][] = ([
+  // Automated WhatsApp (templates + auto-replies) is a plan feature. Every tab stays
+  // visible; the automation tabs explain the upgrade instead of running.
+  const tabs: [Tab, string][] = [
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
     ['notifications', t('الإشعارات', 'Notifications')],
     ['autoreplies', t('الردود التلقائية', 'Auto-replies')],
     ['logs', t('سجل الرسائل', 'Message log')],
     ['settings', t('الإعدادات', 'Settings')],
-  ] as [Tab, string][]).filter(([id]) => automationEnabled || (id !== 'notifications' && id !== 'autoreplies'));
+  ];
 
   return (
     <section className="feature-panel">
