@@ -12,7 +12,6 @@ import {sliceBackend} from '../../lib/workspace-reads';
 import {applyOperation,RuleError,type Operation} from '../../lib/domain';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
-import {db} from '../../lib/database';
 import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
 import {administrator,context,readSpace,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
@@ -54,6 +53,7 @@ export async function POST(request:Request){try{
 async function grantNewBranchToFullManagers(owner:string,actor:string,previousBranchIds:string[],added?:{id:string;name:string}){
  if(!added||previousBranchIds.includes(added.id))return;
  try{
+  const {db}=await import('../../lib/database');
   const rows=await db.prepare("SELECT user_id,branches FROM gymos.gym_access WHERE owner_id=? AND role='manager' AND revoked=0").bind(owner).all();
   const staff=(rows.results??[]).map((row:{user_id:string;branches:string})=>({user:row.user_id,role:'manager',branches:JSON.parse(row.branches||'[]') as string[]}));
   const statements=managersCoveringAll(staff,previousBranchIds).map(member=>[
