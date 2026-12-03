@@ -77,7 +77,7 @@ test('the platform owner can edit every published plan from the panel',()=>{
  const panel=readFileSync('app/commercial-panel.tsx','utf8');
  assert.match(panel,/<PlanEditor plans=\{data\.plans as never\}/,'published plans render in the platform panel');
  const editor=readFileSync('app/plan-editor.tsx','utf8');
- assert.match(editor,/plans\.filter\(plan=>plan\.id!=='custom'\)/,'every published plan gets a card');
+ assert.match(editor,/plans\.filter\(plan=>plan\.published&&plan\.id!=='custom'\)/,'every published plan gets a card, and unpublished rows never render one');
  assert.match(editor,/action:'plan',id:plan\.id,revision:plan\.revision/,'each card saves its own plan revision');
  assert.match(editor,/name="monthly"/);assert.match(editor,/name="annual"/);
  assert.match(editor,/\(\['branches','members','staff'\] as const\)/,'the three limits are editable');
