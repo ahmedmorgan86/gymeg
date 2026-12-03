@@ -83,12 +83,14 @@ function AutomaticWhatsAppPanel({
   ar,
   role,
   mutate,
+  automationEnabled = true,
 }: {
   state: GymState;
   owner: string;
   branch: string;
   ar: boolean;
   role: string;
+  automationEnabled?: boolean;
   mutate: (op: Omit<Operation, 'branch'> & { type: string }) => Promise<boolean>;
 }) {
   const [data, setData] = useState<Data | null>(null);
@@ -184,18 +186,26 @@ function AutomaticWhatsAppPanel({
     return c.display_phone.toLowerCase().includes(q) || c.contact_name.toLowerCase().includes(q);
   });
 
-  const tabs: [Tab, string][] = [
+  // Automated WhatsApp (templates + auto-replies) is a plan feature. Without it the
+  // panel keeps manual chats and the connection, and the automation tabs disappear.
+  const tabs: [Tab, string][] = ([
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
     ['notifications', t('الإشعارات', 'Notifications')],
     ['autoreplies', t('الردود التلقائية', 'Auto-replies')],
     ['logs', t('سجل الرسائل', 'Message log')],
     ['settings', t('الإعدادات', 'Settings')],
-  ];
+  ] as [Tab, string][]).filter(([id]) => automationEnabled || (id !== 'notifications' && id !== 'autoreplies'));
 
   return (
     <section className="feature-panel">
       <h1>{t('واتساب النادي', 'Club WhatsApp')}</h1>
+      {!automationEnabled && (
+        <p className="operation-notice">
+          {t('الرسائل التلقائية (الإشعارات والردود) مش ضمن باقة النادي الحالية. المحادثات اليدوية والقوالب شغالة زي ما هي.', 'Automated messages (notifications and auto-replies) are not included in the club\'s current plan. Manual chats and templates keep working.')}{' '}
+          <a href="/clubs">{t('ترقية الباقة', 'Upgrade plan')}</a>
+        </p>
+      )}
       {message && <p role="status" className="operation-notice">{message}</p>}
 
       <nav className="tabs standalone" aria-label={t('أقسام واتساب', 'WhatsApp sections')}>
@@ -393,7 +403,14 @@ function AutomaticWhatsAppPanel({
         </section>
       )}
 
-      {tab === 'notifications' && (
+      {(tab === 'notifications' || tab === 'autoreplies') && !automationEnabled && (
+        <section className="card">
+          <h2>{t('الرسائل التلقائية مش ضمن الباقة','Automated messages are not in your plan')}</h2>
+          <p>{t('تقدر تعلي الباقة وتشغّل الإشعارات والردود التلقائية على واتساب. المحادثات اليدوية والقوالب شغالة زي ما هي.','Upgrade your plan to turn on automated WhatsApp notifications and auto-replies. Manual chats and templates keep working.')}</p>
+          <a className="button primary" href="/clubs">{t('ترقية الباقة','Upgrade plan')}</a>
+        </section>
+      )}
+      {tab === 'notifications' && automationEnabled && (
         <>
           <section className="card">
             <h2>{t('القواعد والمناسبات', 'Rules & occasions')}</h2>
@@ -459,7 +476,7 @@ function AutomaticWhatsAppPanel({
         </>
       )}
 
-      {tab === 'autoreplies' && (
+      {tab === 'autoreplies' && automationEnabled && (
         <section className="card">
           <h2>{t('الردود التلقائية (قواعد محلية مجانية)', 'Auto-replies (rule-based)')}</h2>
           <form

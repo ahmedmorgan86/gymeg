@@ -1,23 +1,9 @@
-export type PlanFeature='pulse'|'whatsappAutomation'|'gates'|'sms';
-export const PLAN_FEATURES:PlanFeature[]=['pulse','whatsappAutomation','gates','sms'];
-export type PlanFeatureSet=Record<PlanFeature,boolean>;
+import {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan,type PlanFeature,type PlanFeatureSet} from './plan-flags.ts';
+
+export {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan};
+export type {PlanFeature,PlanFeatureSet};
 
 const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
-
-// A plan that declares no features block restricts nothing: every existing licence
-// keeps everything it has today. Only an explicit false on a plan takes a feature
-// away from the clubs on that plan.
-export function planFeatureSet(value:unknown):PlanFeatureSet{
- const out={...allOn};
- if(!value||typeof value!=='object'||Array.isArray(value))return out;
- const source=value as Record<string,unknown>;
- for(const key of PLAN_FEATURES)if(typeof source[key]==='boolean')out[key]=source[key] as boolean;
- return out;
-}
-
-export function planAllows(set:PlanFeatureSet,feature:PlanFeature){return set[feature]!==false;}
-
-export function featuresForPlan(plan:{features?:unknown}|null|undefined){return planFeatureSet(plan?.features);}
 
 // Reads the club's plan once per call. Commercial mode off, an unreadable row or a
 // missing plan all fall back to "everything on", so an entitlement lookup can never
