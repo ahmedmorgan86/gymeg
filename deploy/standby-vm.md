@@ -1,0 +1,90 @@
+# GymEG standby VM (Oracle Always Free, Frankfurt)
+
+Second Oracle VM that can serve GymEG when Vercel is down or out of CPU. It runs the
+same commit, the same `runtime.env`, and the same Supabase database as production.
+
+## Hosts
+
+| Host | Role | Address |
+| --- | --- | --- |
+| `gymeg-app` (VM1) | existing mirror, also runs the WhatsApp worker | 130.61.74.84 |
+| `gymeg-app-fallback` (VM2) | standby | 130.61.109.106 (private 10.0.0.7) |
+| `gymeg.com` | production | Cloudflare → Vercel |
+| `mirror.gymeg.com` | mirror hostname | DNS-only A record → VM1 |
+| `mirror2.gymeg.com` | standby hostname | DNS-only A record → VM2 |
+
+SSH to VM2 hops through VM1: the key is `~/oci-hunter/vm_key` on VM1.
+
+## What runs on VM2
+
+- `gymeg-app-standby`: `node:24-bookworm-slim` running `node scripts/start-standalone.mjs`
+  from `/opt/gymeg-app/src` (bind mount), `--env-file /opt/gymeg-app/runtime.env`,
+  published on `127.0.0.1:3200`, `--restart unless-stopped`.
+- `gymeg-caddy`: `caddy:2`, host network, config at `/opt/gymeg-app/caddy/Caddyfile`.
+  Serves `mirror.gymeg.com`, `mirror2.gymeg.com` (both gated by the `X-Mirror-Key`
+  header, 403 otherwise) and `gymeg.com` / `www.gymeg.com` with `tls internal` plus a
+  `X-Served-By: mirror` response header for the failover case.
+
+## Build and deploy a new commit on the standby
+
+```bash
+# on VM2
+cd /opt/gymeg-app/src && git fetch origin main && git checkout origin/main -B standby
+cd /opt/gymeg-app && ./build.sh          # docker npm ci + next build, writes build.log
+sudo docker restart gymeg-app-standby
+curl -s http://127.0.0.1:3200/api/health
+```
+
+`build.sh` needs `/opt/gymeg-app/build.env`; the container needs `runtime.env`.
+
+## Firewall
+
+The VM's own iptables rejects everything but 22 by default. 80 and 443 must be
+accepted, and the rules persisted:
+
+```bash
+sudo iptables -I INPUT 5 -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT 6 -p tcp -m state --state NEW -m tcp --dport 443 -j ACCEPT
+sudo netfilter-persistent save
+```
+
+The OCI NSG `gymeg-app-fallback-nsg` also has to allow 80/443.
+
+## Switch traffic to the standby, and back
+
+Cloudflare zone `gymeg.com` (zone id `3fbb7266c14e3bb465d9bced91a3db91`).
+
+```bash
+# to the standby
+curl -X PATCH -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records/$RECORD" \
+  -d '{"content":"130.61.109.106"}'
+
+# back to the mirror
+curl -X PATCH -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records/$RECORD" \
+  -d '{"content":"130.61.74.84"}'
+```
+
+Records: `mirror.gymeg.com` = `44b94ede3030460570f416a784403160` (DNS-only, TTL 120).
+`mirror2.gymeg.com` points at VM2 permanently.
+
+For the real failover, `gymeg.com` is a **proxied** CNAME to Vercel. Switching it means
+replacing that record with a proxied A record to `130.61.109.106`; Cloudflare then talks
+to Caddy over `tls internal`, which requires the zone's SSL mode to be **Full**, not
+Full (strict).
+
+## Verify which host answered
+
+- `GET /api/version` returns the commit the app was built from.
+- A route that exists only on newer builds proves freshness: `GET /api/cron/heartbeat`
+  returns 200 on a build from `e6b2af65` onward, 404 on the older mirror build.
+- `curl -s -D- -H "X-Mirror-Key: $KEY" https://mirror2.gymeg.com/api/health`
+
+## Known gaps
+
+- `mirror.gymeg.com` has no certificate on VM2 yet: Caddy can only issue one while that
+  name resolves to VM2, so the drill has to point DNS there first and wait for issuance.
+- The standby app container does not set `VERCEL_GIT_COMMIT_SHA`, so `/api/version`
+  reports the fallback value rather than the deployed commit. Set it in `runtime.env`.
+- Nothing schedules a rebuild of the standby when `main` moves; it is updated by hand.
