@@ -4,7 +4,9 @@ import {runWhatsApp} from '../../../lib/whatsapp-server';
 import {timingSafeEqual} from 'node:crypto';
 import {isFirestorePersistence} from '../../../lib/firestore-db';
 import {markWhatsAppRun,runWhatsAppFirestore,whatsappOwners} from '../../../lib/firestore-whatsapp';
+import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
 export const maxDuration=60;
+const CRON_NAME='whatsapp';
 // Vercel Cron sends Authorization: Bearer $CRON_SECRET when CRON_SECRET is set.
 // The legacy Supabase pg_cron job (installed disabled) uses a Vault token that
 // the database validates; both mechanisms require a secret, and neither is logged.
@@ -20,10 +22,24 @@ export async function GET(request:Request){
   const cronSecret=process.env.CRON_SECRET;
   const authorized=Boolean(cronSecret&&secretEquals(presented,cronSecret))||!isFirestorePersistence()&&await legacyTokenValid(presented);
   if(!authorized)return reply({error:'forbidden'},403);
+  // Every authorized run leaves a trace, so a cron that silently stops firing is
+  // visible to the VM fallback instead of looking like a quiet day.
+  await cronRunStart(CRON_NAME,cronSource(request));
+  try{
+    const sent=await runDue();
+    await cronRunFinish(CRON_NAME,'ok',{sent});
+    return reply({sent});
+  }catch(error){
+    await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
+    throw error;
+  }
+}
+
+async function runDue():Promise<number>{
   if(isFirestorePersistence()){
     let sent=0;const deadline=Date.now()+40000;
     for(const owner of await whatsappOwners()){if(Date.now()>deadline)break;try{sent+=(await runWhatsAppFirestore(owner,undefined,deadline)).sent;await markWhatsAppRun(owner);}catch{/* isolate tenant failures */}}
-    return reply({sent});
+    return sent;
   }
   const client=await getPool().connect();
   let owners;
@@ -36,7 +52,7 @@ export async function GET(request:Request){
   for(const row of owners){if(Date.now()>deadline)break;try{sent+=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
   let pulse=0;const pulseDeadline=Date.now()+12000;
   for(const row of pulseOwners){if(Date.now()>pulseDeadline)break;try{pulse+=await (await import('../../../lib/pulse-notify')).notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
-  return reply({sent});
+  return sent;
 }
 
 async function clientUpdate(owner:string){const {withScope}=await import('../../../lib/database');await withScope(owner,c=>c.query('UPDATE gymos.whatsapp_connections SET last_run_at=now() WHERE owner_id=$1',[owner]));}

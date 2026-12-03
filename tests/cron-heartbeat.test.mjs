@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const read=(p)=>readFileSync(p,'utf8');
+
+test('the whatsapp cron records a trace for every authorized run',()=>{
+ const route=read('app/api/cron/whatsapp/route.ts');
+ assert.match(route,/import \{cronRunFinish,cronRunStart,cronSource\} from '\.\.\/\.\.\/\.\.\/lib\/cron-heartbeat'/);
+ assert.match(route,/await cronRunStart\(CRON_NAME,cronSource\(request\)\)/,'the run is traced before any work starts');
+ assert.match(route,/await cronRunFinish\(CRON_NAME,'ok',\{sent\}\)/);
+ assert.match(route,/await cronRunFinish\(CRON_NAME,'error'/,'a failed run is traced as failed');
+ assert.ok(
+  route.indexOf('cronRunStart(CRON_NAME') < route.indexOf('runDue()'),
+  'the trace is written before the job runs',
+ );
+});
+
+test('the heartbeat trace is readable without exposing anything but timing',()=>{
+ const endpoint=read('app/api/cron/heartbeat/route.ts');
+ assert.match(endpoint,/readCronRun\(name\)/);
+ assert.match(endpoint,/age_seconds/);
+ assert.doesNotMatch(endpoint,/process\.env/,'no secrets in a public trace');
+ assert.doesNotMatch(endpoint,/owner|member|phone/i,'no club data in a public trace');
+});
+
+test('the vm fallback skips on a fresh trace and runs when there is none',()=>{
+ const guard=read('deploy/gymeg-whatsapp-cron.sh');
+ assert.match(guard,/heartbeat_age\(\)/);
+ assert.match(guard,/HB_MAX_AGE=\$\{HB_MAX_AGE:-3600\}/);
+ assert.match(guard,/skipped: fresh heartbeat/);
+ assert.match(guard,/no execution trace after grace/);
+ assert.match(guard,/run_job "\$MIRROR"/,'the fallback still runs the job through the mirror');
+});
