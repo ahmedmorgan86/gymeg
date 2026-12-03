@@ -83,12 +83,14 @@ function AutomaticWhatsAppPanel({
   ar,
   role,
   mutate,
+  automationEnabled = true,
 }: {
   state: GymState;
   owner: string;
   branch: string;
   ar: boolean;
   role: string;
+  automationEnabled?: boolean;
   mutate: (op: Omit<Operation, 'branch'> & { type: string }) => Promise<boolean>;
 }) {
   const [data, setData] = useState<Data | null>(null);
@@ -116,6 +118,9 @@ function AutomaticWhatsAppPanel({
     void load().catch(() => setMessage(t('تعذر تحميل إعدادات واتساب', 'Could not load WhatsApp settings')));
   });
 
+  useEffect(() => {
+    if (!automationEnabled && automationTabs.includes(tab)) setTab('connection');
+  }, [automationEnabled, tab]);
   useEffect(() => {
     const init = setTimeout(() => refresh(), 0);
     return () => clearTimeout(init);
@@ -184,18 +189,27 @@ function AutomaticWhatsAppPanel({
     return c.display_phone.toLowerCase().includes(q) || c.contact_name.toLowerCase().includes(q);
   });
 
-  const tabs: [Tab, string][] = [
+  // Automated WhatsApp (templates + auto-replies) is a plan feature. Without it the
+  // panel keeps manual chats and the connection, and the automation tabs disappear.
+  const automationTabs: Tab[] = ['notifications', 'autoreplies'];
+  const tabs: [Tab, string][] = ([
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
     ['notifications', t('الإشعارات', 'Notifications')],
     ['autoreplies', t('الردود التلقائية', 'Auto-replies')],
     ['logs', t('سجل الرسائل', 'Message log')],
     ['settings', t('الإعدادات', 'Settings')],
-  ];
+  ] as [Tab, string][]).filter(([id]) => automationEnabled || !automationTabs.includes(id));
 
   return (
     <section className="feature-panel">
       <h1>{t('واتساب النادي', 'Club WhatsApp')}</h1>
+      {!automationEnabled && (
+        <p className="operation-notice">
+          {t('الرسائل التلقائية (الإشعارات والردود) مش ضمن باقة النادي الحالية. المحادثات اليدوية والقوالب شغالة زي ما هي.', 'Automated messages (notifications and auto-replies) are not included in the club\'s current plan. Manual chats and templates keep working.')}{' '}
+          <a href="/clubs">{t('ترقية الباقة', 'Upgrade plan')}</a>
+        </p>
+      )}
       {message && <p role="status" className="operation-notice">{message}</p>}
 
       <nav className="tabs standalone" aria-label={t('أقسام واتساب', 'WhatsApp sections')}>
