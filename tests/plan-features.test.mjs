@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan} from '../app/lib/plan-features.ts';
+
+const migration=readFileSync('supabase/migrations/20261203010000_published_plans.sql','utf8');
+
+test('a plan without a features block keeps every module on',()=>{
+ for(const value of [null,undefined,'',{},[],'x',42])assert.deepEqual(planFeatureSet(value),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
+ assert.deepEqual(featuresForPlan(null),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
+ assert.deepEqual(featuresForPlan({}),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
+});
+
+test('only an explicit false takes a module away, and unknown keys are ignored',()=>{
+ const set=planFeatureSet({pulse:false,whatsappAutomation:'no',gates:false,sms:true,extra:false});
+ assert.deepEqual(set,{pulse:false,whatsappAutomation:true,gates:false,sms:true});
+ assert.equal(planAllows(set,'pulse'),false);
+ assert.equal(planAllows(set,'whatsappAutomation'),true);
+ assert.equal(planAllows(set,'sms'),true);
+ assert.deepEqual(Object.keys(set).sort(),[...PLAN_FEATURES].sort());
+});
+
+test('the published plan list keeps SMS on all three plans',()=>{
+ for(const plan of ['basic','standard','pro']){
+  const row=new RegExp(`\\('${plan}',[\\s\\S]*?'\\{[^']*"sms":true[^']*\\}'`).exec(migration);
+  assert.ok(row,plan+' must publish a features block with sms on');
+ }
+ for(const plan of ['basic','standard','pro'])assert.match(migration,new RegExp(`\\('${plan}',`));
+});
+
+test('the plan migration never rewrites an existing licence or its limits',()=>{
+ assert.doesNotMatch(migration,/UPDATE\s+gymos\.tenant_licenses/i);
+ assert.doesNotMatch(migration,/DELETE\s+FROM/i);
+ assert.match(migration,/ADD COLUMN IF NOT EXISTS features jsonb/);
+});
+
+test('the approved price list and limits are the ones seeded',()=>{
+ for(const [plan,monthly,annual,limits] of [
+  ['basic',50000,500000,'"branches":1,"members":150,"staff":5'],
+  ['standard',80000,800000,'"branches":2,"members":500,"staff":20'],
+  ['pro',140000,1400000,'"branches":100,"members":10000,"staff":1000'],
+ ]){
+  const row=new RegExp(`\\('${plan}','[^']*','EGP',${monthly},${annual},[\\s\\S]*?${limits}`).exec(migration);
+  assert.ok(row,plan+' price, annual (10x) and limits must match the approved list');
+ }
+});
+
+test('modules are gated on the club plan, not only on a global flag',()=>{
+ const sms=readFileSync('app/api/sms-dispatch/route.ts','utf8');
+ assert.match(sms,/clubAllows\(ctx\.owner,'sms'\)/);
+ const pulse=readFileSync('app/api/workspace/route.ts','utf8');
+ assert.match(pulse,/pulse\.evaluate'&&!\(await clubAllows\(ctx\.owner,'pulse'\)\)/);
+ const wa=readFileSync('app/lib/whatsapp-server.ts','utf8');
+ assert.match(wa,/clubAllows\(owner, 'whatsappAutomation'\)/);
+ assert.equal((wa.match(/clubAllows\(owner,\s*'whatsappAutomation'\)/g)??[]).length,2,'pulse enqueue and the cron runner both gate');
+});

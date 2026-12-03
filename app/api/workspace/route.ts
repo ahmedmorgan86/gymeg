@@ -13,6 +13,7 @@ import {applyOperation,RuleError,type Operation} from '../../lib/domain';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
 import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
+import {clubAllows} from '../../lib/plan-features';
 import {administrator,context,readSpace,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
@@ -32,6 +33,7 @@ export async function POST(request:Request){try{
  if(!ctx.support){const hotDigest=await hash(JSON.stringify(body.operation));const hot=await tryHotOperation(sliceBackend(),{owner:ctx.owner,userId:ctx.user.userId,displayName:ctx.user.displayName,role:ctx.role,branches:ctx.branches,requestId:body.requestId,digest:hotDigest,revision:body.revision,operation:body.operation,deltaMode});if(hot)return reply({ok:true,revision:hot.revision});}
  const current=await readSpace(ctx.owner);if(!receptionPermitted(ctx.role,body.operation.type,current.state.settings.receptionGrants?.[ctx.user.userId])||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);
  if(['legacy.import','settings.save','logo.set','branch.add','demo.seed','demo.clear'].includes(body.operation.type)&&!(await administrator(ctx)))return reply({error:'forbidden'},403);
+ if(body.operation.type==='pulse.evaluate'&&!(await clubAllows(ctx.owner,'pulse')))return reply({error:'featureUnavailable'},403);
  const webpClock=photoWebpEnabled()&&body.operation&&operationHasWebp(body.operation as never)?requestClock(request.signal):null; // one clock from admission to persist, WebP-bearing writes only
  {let ok:boolean;try{ok=await webpOperationOk(body.operation,undefined,request.signal);}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}if(!ok)return reply({error:'invalid'},400);}
  if(['member.save','member.daypass'].includes(body.operation.type)){body.operation.name=fullName(body.operation.name);body.operation.phone=memberPhone(body.operation.phone);}
