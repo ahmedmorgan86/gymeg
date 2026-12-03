@@ -8,6 +8,7 @@ DECLARE
  v_url text:='https://gymeg.com';
  v_stored text;
  v_secret text;
+ v_job bigint;
 BEGIN
  IF to_regnamespace('cron') IS NULL THEN RETURN; END IF;
  IF to_regclass('vault.secrets') IS NULL THEN RETURN; END IF;
@@ -19,8 +20,8 @@ BEGIN
  END IF;
  SELECT decrypted_secret INTO v_secret FROM vault.decrypted_secrets WHERE name='gymos_whatsapp_cron';
  IF v_secret IS NULL THEN RETURN; END IF;
- IF to_regprocedure('gymos.cron_install_disabled(text,text,text)') IS NULL THEN RETURN; END IF;
- PERFORM gymos.cron_install_disabled('gymos-whatsapp-worker','*/5 * * * *',
+ v_job:=cron.schedule('gymos-whatsapp-worker','*/5 * * * *',
   format($job$SELECT net.http_get(url:=%L,headers:=jsonb_build_object('Authorization','Bearer '||%L),timeout_milliseconds:=55000);$job$,
    v_url||'/api/cron/whatsapp',v_secret));
+ PERFORM cron.alter_job(v_job,active=>false);
 END $$;
