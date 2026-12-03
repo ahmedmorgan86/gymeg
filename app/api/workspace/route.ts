@@ -12,6 +12,8 @@ import {sliceBackend} from '../../lib/workspace-reads';
 import {applyOperation,RuleError,type Operation} from '../../lib/domain';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
+import {db} from '../../lib/database';
+import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
 import {administrator,context,readSpace,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
@@ -40,8 +42,24 @@ export async function POST(request:Request){try{
  if(body.operation.type==='payment.gateway.save'){const op=body.operation as Record<string,unknown>;if(typeof op.paymobSecretKey==='string'&&op.paymobSecretKey.trim())op.paymobSecretKeyEnc=encryptGatewaySecret(op.paymobSecretKey.trim());if(typeof op.paymobHmacSecret==='string'&&op.paymobHmacSecret.trim())op.paymobHmacSecretEnc=encryptGatewaySecret(op.paymobHmacSecret.trim());delete op.paymobSecretKey;delete op.paymobHmacSecret;}
  let state=applyOperation(current.state,body.operation,new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());if(body.operation.type==='member.save'&&!body.operation.id){const added=state.members.at(-1)!;state=applyOperation(state,{type:'card.issue',branch:body.operation.branch,id:added.id},new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());}state.receipts.push({id:ctx.user.userId+':'+body.requestId,digest});if(state.receipts.length>1000)state.receipts.shift();if(envelopeStateBytes(state,!isFirestorePersistence())>STATE_BYTE_LIMIT)return reply({error:'limit'},413);
  if(webpClock){try{webpClock();}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}} // every await since admission (hash, receipt) is behind us: abort/expiry means no write
- if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
+ if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);if(body.operation.type==='branch.add'&&!isFirestorePersistence())await grantNewBranchToFullManagers(ctx.owner,ctx.user.userId,current.state.branches.map(b=>b.id),state.branches.at(-1));if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
  if(body.operation.type==='pulse.decide'&&body.operation.approved===true){const pulseId=String(body.operation.id),pulseBranch=body.operation.branch;try{after(async()=>{try{const {enqueuePulseWhatsApp}=await import('../../lib/whatsapp-server');await enqueuePulseWhatsApp(ctx.owner,pulseBranch,pulseId);}catch{}});}catch{}}
  const nextRev=current.revision+1;
  return reply(deltaMode?{ok:true,revision:nextRev}:packet({state,revision:nextRev},ctx,undefined,packetOmit(request)));
  }catch(e){console.error('[Workspace Route Mutation Error]:',e);const unique=workspaceUniqueError(e);if(unique)return reply({error:unique},409);if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof PhotoQuotaExceeded)return reply({error:'photoQuota'},413);if(e instanceof RuleError)return reply({error:e.code},400);if(e instanceof SyntaxError||e instanceof RangeError)return reply({error:'invalid'},400);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
+
+// Adding a branch must not silently demote the managers who covered every branch:
+// they receive the new branch, so full administration is preserved. Managers the
+// owner already restricted keep exactly the scope the owner gave them.
+async function grantNewBranchToFullManagers(owner:string,actor:string,previousBranchIds:string[],added?:{id:string;name:string}){
+ if(!added||previousBranchIds.includes(added.id))return;
+ try{
+  const rows=await db.prepare("SELECT user_id,branches FROM gymos.gym_access WHERE owner_id=? AND role='manager' AND revoked=0").bind(owner).all();
+  const staff=(rows.results??[]).map((row:{user_id:string;branches:string})=>({user:row.user_id,role:'manager',branches:JSON.parse(row.branches||'[]') as string[]}));
+  const statements=managersCoveringAll(staff,previousBranchIds).map(member=>[
+   db.prepare("UPDATE gymos.gym_access SET branches=? WHERE owner_id=? AND user_id=? AND role='manager' AND revoked=0").bind(JSON.stringify(grantedBranchList(member.branches,added.id)),owner,member.user),
+   db.prepare("INSERT INTO gymos.gym_access_events(id,owner_id,actor,target,action,details) VALUES(?,?,?,?,?,?::jsonb)").bind(crypto.randomUUID(),owner,actor,member.user,'branch.grant',JSON.stringify({branch:added.id,name:added.name,reason:'allBranchManager'}))
+  ]).flat();
+  if(statements.length)await db.batch(statements,owner);
+ }catch(error){console.warn('branch_grant_failed',error);}
+}
