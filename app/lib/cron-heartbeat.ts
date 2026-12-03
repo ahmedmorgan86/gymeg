@@ -1,0 +1,87 @@
+import {getPool} from './database';
+
+// A scheduled job that never fires looks exactly like a job with nothing to do,
+// so every run leaves a trace in gymos.messaging_cron_runs. The VM fallback reads
+// that trace before deciding to skip, instead of trusting that the site answered.
+export type CronRunStatus = 'ok' | 'error';
+
+export async function cronRunStart(name: string, source: string) {
+  try {
+    await getPool().query(
+      `INSERT INTO gymos.messaging_cron_runs(name,last_started_at,last_status,last_source,runs,updated_at)
+       VALUES($1,now(),'running',$2,1,now())
+       ON CONFLICT(name) DO UPDATE SET
+         last_started_at=now(),
+         last_status='running',
+         last_source=excluded.last_source,
+         runs=gymos.messaging_cron_runs.runs+1,
+         updated_at=now()`,
+      [name, source],
+    );
+  } catch (error) {
+    // The heartbeat must never break the job it describes.
+    console.warn('cron heartbeat start failed', error);
+  }
+}
+
+export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string} = {}) {
+  try {
+    await getPool().query(
+      `UPDATE gymos.messaging_cron_runs SET
+         last_finished_at=now(),
+         last_status=$2,
+         last_sent=COALESCE($3,last_sent),
+         last_detail=COALESCE($4::jsonb,last_detail),
+         updated_at=now()
+       WHERE name=$1`,
+      [name, status, typeof detail.sent === 'number' ? detail.sent : null, JSON.stringify(detail)],
+    );
+  } catch (error) {
+    console.warn('cron heartbeat finish failed', error);
+  }
+}
+
+export type CronRunTrace = {
+  name: string;
+  last_status: string | null;
+  last_finished_at: string | null;
+  last_started_at: string | null;
+  last_source: string | null;
+  last_sent: number | null;
+  age_seconds: number | null;
+};
+
+export async function readCronRun(name: string): Promise<CronRunTrace | null> {
+  const result = await getPool().query(
+    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,
+            EXTRACT(EPOCH FROM (now()-COALESCE(last_finished_at,last_started_at)))::int AS age_seconds
+       FROM gymos.messaging_cron_runs WHERE name=$1`,
+    [name],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  return {
+    name: String(row.name),
+    last_status: row.last_status ?? null,
+    last_finished_at: row.last_finished_at ? new Date(row.last_finished_at).toISOString() : null,
+    last_started_at: row.last_started_at ? new Date(row.last_started_at).toISOString() : null,
+    last_source: row.last_source ?? null,
+    last_sent: row.last_sent ?? null,
+    age_seconds: row.age_seconds === null || row.age_seconds === undefined ? null : Number(row.age_seconds),
+  };
+}
+
+// Which caller ran the job: the Vercel cron, the VM fallback, or an unknown caller.
+export function cronSource(request: Request) {
+  try {
+    const explicit = new URL(request.url).searchParams.get('source');
+    if (explicit) return explicit.slice(0, 24);
+  } catch {
+    // A malformed URL is not worth failing the job over.
+  }
+  // Legacy Cron Jobs send x-vercel-cron; Schedules send x-vercel-cron-schedule and the
+  // vercel-cron user agent. Both count as the platform runner.
+  if (request.headers.get('x-vercel-cron') || request.headers.get('x-vercel-cron-schedule')) return 'vercel';
+  if ((request.headers.get('user-agent') ?? '').includes('vercel-cron')) return 'vercel';
+  return 'unknown';
+}
