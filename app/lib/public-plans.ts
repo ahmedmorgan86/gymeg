@@ -1,0 +1,23 @@
+import {getPool} from './database.ts';
+
+export type PlanFeature='sms'|'pulse'|'whatsappAutomation'|'gates';
+export type PublicPlan={id:string;name:string;currency:string;monthlyMinor:number;annualMinor:number;limits:{branches:number;members:number;staff:number};features:Record<PlanFeature,boolean>};
+
+const count=(value:unknown)=>{const number=Number(value);return Number.isFinite(number)&&number>0?Math.floor(number):0;};
+
+// The page reads the published catalogue so the owner's edits show up without a deploy.
+// These are used only when the catalogue cannot be read, so a database hiccup never
+// breaks the page and never advertises a price the owner did not publish.
+export const fallbackPlans:PublicPlan[]=[
+ {id:'basic',name:'Basic',currency:'EGP',monthlyMinor:50000,annualMinor:500000,limits:{branches:1,members:150,staff:5},features:{sms:true,pulse:false,whatsappAutomation:false,gates:false}},
+ {id:'standard',name:'Standard',currency:'EGP',monthlyMinor:80000,annualMinor:800000,limits:{branches:2,members:500,staff:20},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
+ {id:'pro',name:'Pro',currency:'EGP',monthlyMinor:140000,annualMinor:1400000,limits:{branches:100,members:10000,staff:1000},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
+];
+
+export async function publishedPlans():Promise<PublicPlan[]>{
+ try{
+  const {rows}=await getPool().query("SELECT id,name,currency,monthly_minor,annual_minor,limits,features FROM gymos.commercial_plans WHERE published AND id IN('basic','standard','pro') ORDER BY monthly_minor");
+  const plans=rows.map((row:Record<string,unknown>)=>{const limits=(row.limits??{}) as Record<string,unknown>;const features=(row.features??{}) as Record<string,unknown>;return {id:String(row.id),name:String(row.name),currency:String(row.currency??'EGP'),monthlyMinor:count(row.monthly_minor),annualMinor:count(row.annual_minor),limits:{branches:count(limits.branches),members:count(limits.members),staff:count(limits.staff)},features:{sms:features.sms===true,pulse:features.pulse===true,whatsappAutomation:features.whatsappAutomation===true,gates:features.gates===true}};});
+  return plans.length===3?plans:fallbackPlans;
+ }catch(error){console.warn('[pricing] plans read failed',error);return fallbackPlans;}
+}

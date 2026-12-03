@@ -1,0 +1,109 @@
+"use client";
+import Image from 'next/image';
+import Link from 'next/link';
+import {useState} from 'react';
+import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Sparkles,Users,UserCog,X,Zap} from 'lucide-react';
+import {usePreference} from '../use-preference';
+import type {PlanFeature,PublicPlan} from '../lib/public-plans';
+import styles from './pricing.module.css';
+
+const featureOrder:PlanFeature[]=['sms','pulse','whatsappAutomation','gates'];
+const featureLabel:Record<PlanFeature,{ar:string;en:string;bodyAr:string;bodyEn:string}>={
+ sms:{ar:'رسائل SMS',en:'SMS messages',bodyAr:'رسالة قصيرة من النظام لرقم العضو عند الحضور والتجديد والمتابعة.',bodyEn:'Short messages from the system to the member number for attendance, renewal and follow-up.'},
+ pulse:{ar:'متابعة الأعضاء — Pulse',en:'Member follow-up — Pulse',bodyAr:'قائمة تلقائية بمن ينتهي قريبًا ومن غاب ومن تأخر في السداد، باعتماد منك قبل أي رسالة.',bodyEn:'An automatic queue of who is ending soon, who went quiet and who is behind, approved by you before any message.'},
+ whatsappAutomation:{ar:'واتساب تلقائي',en:'Automated WhatsApp',bodyAr:'رسائل واتساب بقواعد من رقم النادي لمن وافق على الاستلام.',bodyEn:'Rule-based WhatsApp messages from the club number to members who opted in.'},
+ gates:{ar:'البوابات',en:'Turnstiles and gates',bodyAr:'ربط بوابات الدخول بالنظام لتفتح ببطاقة العضو وتُسجّل الحضور.',bodyEn:'Connect entry gates so they open with the member pass and record attendance.'},
+};
+const money=(minor:number)=>Math.round(minor/100).toLocaleString('en-US');
+const featured='standard';
+
+export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
+ const [theme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
+ const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
+ const t=(ar:string,english:string)=>en?english:ar;
+ const trialHref=en?'/demo?lang=en':'/demo';
+ const termLink='/terms'+(en?'?lang=en':'');
+ return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
+  <header className={styles.header}>
+   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
+   <nav aria-label={t('القائمة الرئيسية','Main navigation')}>
+    <Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link>
+    <Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link>
+    <a href={en?'/en/about#downloads':'/#downloads'}>{t('التحميل','Downloads')}</a>
+    <Link href="/sign-in">{t('تسجيل الدخول','Sign in')}</Link>
+   </nav>
+   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link>
+  </header>
+
+  <section className={styles.hero}>
+   <p className={styles.eyebrow}><Sparkles size={15}/>{t('الأسعار والباقات','PRICING')}</p>
+   <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
+   <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
+   <div className={styles.heroActions}>
+    <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
+    <a className={styles.secondary} href={en?'/en/about#activation':'/#activation'}>{t('الشراء والتفعيل','Purchase and activation')}</a>
+   </div>
+   <div className={styles.toggle} role="group" aria-label={t('طريقة الدفع','Billing period')}>
+    <button type="button" aria-pressed={cycle==='monthly'} onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
+    <button type="button" aria-pressed={cycle==='yearly'} onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}<em>{t('شهرين هدية','2 months free')}</em></button>
+   </div>
+  </section>
+
+  <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
+   {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
+    {plan.id===featured?<span className={styles.badge}>{t('الأكثر اختيارًا','MOST CHOSEN')}</span>:null}
+    <h2>{plan.name}</h2>
+    <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
+    <p className={styles.annual}>{yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`)}</p>
+    <ul className={styles.limits}>
+     <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{plan.limits.branches.toLocaleString('en-US')}</b></li>
+     <li><Users size={16}/>{t('الأعضاء','Members')}<b>{plan.limits.members.toLocaleString('en-US')}</b></li>
+     <li><UserCog size={16}/>{t('الموظفون','Staff')}<b>{plan.limits.staff.toLocaleString('en-US')}</b></li>
+    </ul>
+    <ul className={styles.features}>
+     {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
+    </ul>
+    <Link className={styles.cardAction} href={trialHref}>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</Link>
+   </article>;})}
+  </section>
+
+  <section className={styles.trust} aria-label={t('ضمانات','Assurances')}>
+   <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة مشفّرة يومية على مساحتك، ولو مشيت تصدّر كل حاجة.','An encrypted daily copy in your own storage, and a full export if you leave.')}</span></div>
+   <div><Languages size={16}/><b>{t('عربي وإنجليزي','Arabic and English')}</b><span>{t('الواجهة والتقارير والفواتير بلغتين، من اليمين لليسار ومن اليسار لليمين.','The interface, reports and invoices in both languages, right-to-left and left-to-right.')}</span></div>
+   <div><Cloud size={16}/><b>{t('ويب وويندوز وأندرويد','Web, Windows and Android')}</b><span>{t('نفس الحساب ونفس الصلاحيات على كل جهاز.','The same account and the same permissions on every device.')}</span></div>
+   <div><Headphones size={16}/><b>{t('دعم بالعربي','Support in Arabic')}</b><span>{t('طلبات من حساب النادي وتطبيق دعم مستقل.','Requests from the club account and a dedicated support app.')}</span></div>
+  </section>
+
+  <section className={styles.matrix}>
+   <h2>{t('إيه اللي في كل باقة','What each plan includes')}</h2>
+   <table>
+    <thead><tr><th scope="col">{t('الميزة','Feature')}</th>{plans.map(plan=><th key={plan.id} scope="col">{plan.name}</th>)}</tr></thead>
+    <tbody>
+     <tr><th scope="row"><span>{t('النظام كامل','The whole system')}</span><small>{t('الأعضاء والاشتراكات والحضور والتحصيل والمخزون والفروع والتقارير وتطبيقات الويب وويندوز وأندرويد.','Members, memberships, attendance, collections, stock, branches, reports and the web, Windows and Android apps.')}</small></th>{plans.map(plan=><td key={plan.id}><Check size={17} aria-label={t('موجودة','Included')}/></td>)}</tr>
+     {featureOrder.map(key=><tr key={key}><th scope="row"><span>{t(featureLabel[key].ar,featureLabel[key].en)}</span><small>{t(featureLabel[key].bodyAr,featureLabel[key].bodyEn)}</small></th>{plans.map(plan=><td key={plan.id}>{plan.features[key]?<Check size={17} aria-label={t('موجودة','Included')}/>:<X size={17} aria-label={t('غير موجودة','Not included')}/>}</td>)}</tr>)}
+    </tbody>
+   </table>
+   <p className={styles.note}>{t('الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل. الحدود قابلة للزيادة باتفاق، والترقية أو التنزيل بنفس الحساب وبنفس البيانات.','Prices are in Egyptian pounds before any tax or transfer fee. Limits can be raised by agreement, and you can move up or down on the same account and the same data.')}</p>
+  </section>
+
+  <section className={styles.cta}>
+   <Zap size={22}/>
+   <div><h2>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</h2><p>{t('من غير كارت ومن غير دفع. ابدأ بنادي واحد، ولو عايز باقة أكبر بنقل بياناتك معاك.','No card and no payment. Start with one club, and if you move to a bigger plan your data comes with you.')}</p></div>
+   <Link className={styles.primary} href={trialHref}>{t('ابدأ الآن','Start now')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
+  </section>
+
+  <section className={styles.faq}>
+   <h2>{t('أسئلة قبل ما تبدأ','Before you start')}</h2>
+   <div><h3>{t('إمتى أدفع؟','When do I pay?')}</h3><p>{t('التجربة 30 يوم من غير دفع. بعد كده التفعيل باتفاق مكتوب مع الدعم، ومفيش خصم تلقائي من غير موافقتك.','The trial is 30 days with no payment. After that, activation is by written agreement with support, and nothing is charged automatically without your approval.')}</p></div>
+   <div><h3>{t('أقدر ألغي؟','Can I cancel?')}</h3><p>{t('أيوه، في أي وقت من حساب النادي. الإلغاء بيوقف التجديد، وبيفضل حسابك شغال لحد آخر فترة مدفوعة.','Yes, at any time from the club account. Cancelling stops the renewal and the account keeps working to the end of the paid period.')}</p></div>
+   <div><h3>{t('الاسترداد؟','Refunds?')}</h3><p>{t('الاسترداد بيتظبط على شروط الخدمة المكتوبة، وبنوضح المبلغ قبل التفعيل. تقدر تقرا ','Refunds follow the written terms of service, and the amount is shown before activation. You can read ')}<Link href={termLink}>{t('شروط الخدمة','the terms of service')}</Link>{t(' قبل أي دفع.',' before paying anything.')}</p></div>
+   <div><h3>{t('أقدر أغير الباقة؟','Can I change plan?')}</h3><p>{t('أيوه، ترقية أو تنزيل بنفس الحساب وبنفس البيانات، والحدود الجديدة بتطبق من يوم التغيير.','Yes, up or down on the same account and the same data, and the new limits apply from the day of the change.')}</p></div>
+   <div><h3>{t('الأسعار شاملة الضريبة؟','Do the prices include tax?')}</h3><p>{t('لأ، الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل، وأي مبلغ إضافي بيتوضح قبل التفعيل.','No. Prices are in Egyptian pounds before any tax or transfer fee, and any extra amount is shown before activation.')}</p></div>
+  </section>
+
+  <footer className={styles.footer}>
+   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={30} height={30} alt=""/>GymEG</Link>
+   <div><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href="/member">{t('دخول العضو','Member sign-in')}</Link><Link href={termLink}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link><span>© Ahmed Morgan {new Date().getUTCFullYear()}</span></div>
+  </footer>
+ </main>;
+}
