@@ -1,10 +1,17 @@
 import type {Metadata} from 'next';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-11-29';
-export const publicPaths=['/','/features','/en/features','/en/about','/demo','/terms','/privacy'] as const;
+export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/demo','/terms','/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 export function publicMetadata(en=false,trial=false):Metadata{const origin=siteOrigin(),path=trial?'/demo':en?'/en/about':'/';const title=trial?'GymEG — تجربة مجانية ٣٠ يومًا':en?'GymEG | Gym Management Software for Windows, Web & Android':'GymEG | برنامج إدارة الجيم والاشتراكات والحضور';const description=en?'Manage gym members, memberships, attendance, training, supplement stock and branch operations in Arabic and English. Paid activation, maintenance and support by agreement.':'برنامج لإدارة أعضاء الجيم والاشتراكات والحضور والتحصيل والمخزون والفروع. Windows والويب وAndroid، بالعربية والإنجليزية. تجربة ٣٠ يومًا والتفعيل والدعم حسب الاتفاق.';const shareTitle=trial?title:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,...(!trial?{languages:{ar:origin+'/',en:origin+'/en/about','x-default':origin+'/'}}:{})},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+'/images/gymeg-share-20261201.png',width:1200,height:630,alt:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG — قوة الإدارة في إيدك'}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+'/images/gymeg-share-20261201.png']}};}
 
+export function pricingMetadata(en=false):Metadata{
+ const origin=siteOrigin(),path=en?'/en/pricing':'/pricing';
+ const title=en?'GymEG pricing | Three plans in EGP, 30-day free trial':'أسعار GymEG | ثلاث باقات بالجنيه المصري وتجربة 30 يومًا';
+ const description=en?'GymEG plans: Basic 500, Standard 800 and Pro 1,400 EGP per month, with SMS in every plan and limits for branches, members and staff. 30 days free before paying.':'باقات GymEG: Basic بـ500 وStandard بـ800 وPro بـ1,400 جنيه شهريًا، ورسائل SMS في كل باقة، بحدود للفروع والأعضاء والموظفين. تجربة 30 يومًا قبل أي دفع.';
+ const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+'/images/gymeg-share-20261201.png',width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+'/images/gymeg-share-20261201.png']}};
+}
 export function featureMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/features':'/features';
  const title=en?'GymEG features in detail | Everything the gym system does':'كل مميزات GymEG بالتفصيل | كل ما يفعله نظام إدارة الجيم';
