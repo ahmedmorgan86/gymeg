@@ -5,6 +5,7 @@ import {ingestDeviceEvent,verifyDeviceSignature} from '../../lib/device-bridge';
 import {tryDeviceSlice} from '../../lib/device-event-slice';
 import {sliceBackend} from '../../lib/workspace-reads';
 import {secretsKey} from '../../lib/sms-secrets';
+import {clubAllows} from '../../lib/plan-features';
 import {logDeviceRefusal,readClubRef,webhookSecret} from '../../lib/device-secrets';
 import {deviceBranch} from '../../lib/device-server';
 const bridges=z.array(z.object({device:z.string().min(1).max(150),owner:z.string().min(1).max(250),branch:z.string().min(1).max(250),secret:z.string().min(32).max(200)}).strict()).max(1000);
@@ -19,6 +20,7 @@ export async function POST(request:Request){
   const clubHeader=request.headers.get('x-gymos-club'),key=secretsKey();
   if(!binding&&device&&clubHeader&&key&&/^[A-Za-z0-9-]{1,100}$/.test(device)){const owner=readClubRef(clubHeader);if(owner){const secret=webhookSecret(key,owner,device);if(verifyDeviceSignature(raw,request.headers.get('x-gymos-timestamp')??'',request.headers.get('x-gymos-signature')??'',secret)){const found=await deviceBranch(owner,device);if(found.branch)binding={device,owner,branch:found.branch,secret};}}}
   if(!binding||!verifyDeviceSignature(raw,request.headers.get('x-gymos-timestamp')??'',request.headers.get('x-gymos-signature')??'',binding.secret)){logDeviceRefusal('webhook',request);return reply({error:'unauthorized'},401);}
+  if(!await clubAllows(binding.owner,'gates'))return reply({error:'featureUnavailable'},403);
   if(process.env.GYMOS_DEVICE_EVENT_READS==='1'){const duplicate=await tryDeviceSlice(sliceBackend(),{owner:binding.owner,branch:binding.branch,device:binding.device,input:JSON.parse(raw),now:new Date().toISOString(),newId:()=>crypto.randomUUID()});if(duplicate!==null)return reply({ok:true,duplicate});}
   const current=await readSpace(binding.owner),result=ingestDeviceEvent(current.state,binding.branch,binding.device,JSON.parse(raw),new Date().toISOString(),()=>crypto.randomUUID());
   if(!result.duplicate&&!await persistSpace(binding.owner,current,result.state))return reply({error:'conflict'},409);

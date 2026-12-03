@@ -72,3 +72,19 @@ test('only the platform owner may change a plan, its price or what it includes',
  const route=readFileSync('app/api/commercial/route.ts','utf8');
  assert.match(route,/if\(!user\)return reply\(\{error:'auth'\},401\)/);
 });
+
+test('the platform owner can edit every published plan from the panel',()=>{
+ const panel=readFileSync('app/commercial-panel.tsx','utf8');
+ const at=panel.indexOf("data.plans.filter(plan=>plan.id!=='custom')");
+ assert.ok(at>0,'published plans render in the platform panel');
+ const form=panel.slice(at,at+2600);
+ assert.match(form,/action:'plan',id:plan\.id,revision:plan\.revision/);
+ for(const key of ['monthly','annual','branches','members','staff'])assert.match(form,new RegExp(`name="${key}"`));
+ for(const feature of ['pulse','whatsappAutomation','gates','sms'])assert.match(form,new RegExp(`feature_${feature}`));
+ assert.match(panel,/minorFromInput/);
+});
+
+test('the gates module follows the club plan on the device bridge',()=>{
+ const route=readFileSync('app/api/device-events/route.ts','utf8');
+ assert.match(route,/clubAllows\(binding\.owner,'gates'\)/);
+});
