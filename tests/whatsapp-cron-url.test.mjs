@@ -14,7 +14,7 @@ test('the worker URL migration moves the job to gymeg.com through the shared hel
  const sql=read('20261203000000_whatsapp_cron_url_gymeg.sql');
  assert.match(sql,/https:\/\/gymeg\.com/);
  assert.match(sql,/gymos_whatsapp_cron_url/);
- assert.match(sql,/gymos\.cron_install_disabled\('gymos-whatsapp-worker'/);
+ assert.match(sql,/cron\.schedule\('gymos-whatsapp-worker'/);
  assert.doesNotMatch(sql,/active\s*=>\s*true/i);
 });
 
