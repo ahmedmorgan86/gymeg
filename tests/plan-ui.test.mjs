@@ -16,20 +16,22 @@ test('the packet carries the plan feature block',()=>{
  assert.match(commercial,/features:planFeatures\?\.features\?\?null/);
 });
 
-test('the workspace hides a module the plan does not include and explains why',()=>{
+test('the workspace keeps every module visible and explains a locked one',()=>{
  const ws=read('app/workspace.tsx');
  assert.match(ws,/import \{planFeatureSet\} from '\.\/lib\/plan-flags'/);
  assert.match(ws,/const plan=planFeatureSet\(packet\?\.license\?\.features\)/);
- assert.match(ws,/\(n\.id!=='pulse'\|\|plan\.pulse\)/,'Pulse leaves the sidebar when the plan excludes it');
- assert.match(ws,/page==="pulse"\?\(plan\.pulse\?PulsePage\(\):PlanLocked\("pulse"\)\)/,'a direct link shows the plan note instead of the page');
+ assert.doesNotMatch(ws,/n\.id!=='pulse'\|\|plan\.pulse/,'nothing leaves the sidebar: the module stays visible');
+ assert.match(ws,/page==="pulse"\?\(plan\.pulse\?PulsePage\(\):PlanLocked\("pulse"\)\)/,'opening it shows the upgrade note instead of the page');
  assert.match(ws,/automationEnabled=\{plan\.whatsappAutomation\}/);
  assert.match(ws,/gatesEnabled=\{plan\.gates\}/);
+ assert.match(ws,/branchLimit:planUpgradeMessage,memberLimit:planUpgradeMessage,staffLimit:planUpgradeMessage,featureUnavailable:planUpgradeMessage/,'a refused write explains the upgrade path');
 });
 
 test('automated WhatsApp and gate setup follow the plan in their own panels',()=>{
  const wa=read('app/whatsapp-panel.tsx');
  assert.match(wa,/automationEnabled\?: boolean/);
- assert.match(wa,/automationEnabled \|\| !automationTabs\.includes\(id\)/,'the automation tabs disappear without the feature');
+ assert.match(wa,/tab === 'notifications' && automationEnabled && /,'the automation tabs stay visible and their body is replaced by the upgrade note');
+ assert.match(wa,/\!automationEnabled && \(/,'a locked tab explains the upgrade instead of running');
  const dc=read('app/device-center.tsx');
  assert.match(dc,/gatesEnabled\?:boolean/);
  assert.match(dc,/gatesEnabled\?\(<article>/);

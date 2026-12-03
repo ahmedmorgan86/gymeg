@@ -119,9 +119,6 @@ function AutomaticWhatsAppPanel({
   });
 
   useEffect(() => {
-    if (!automationEnabled && automationTabs.includes(tab)) setTab('connection');
-  }, [automationEnabled, tab]);
-  useEffect(() => {
     const init = setTimeout(() => refresh(), 0);
     return () => clearTimeout(init);
   }, [owner, branch]);
@@ -191,7 +188,6 @@ function AutomaticWhatsAppPanel({
 
   // Automated WhatsApp (templates + auto-replies) is a plan feature. Without it the
   // panel keeps manual chats and the connection, and the automation tabs disappear.
-  const automationTabs: Tab[] = ['notifications', 'autoreplies'];
   const tabs: [Tab, string][] = ([
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
@@ -199,7 +195,7 @@ function AutomaticWhatsAppPanel({
     ['autoreplies', t('الردود التلقائية', 'Auto-replies')],
     ['logs', t('سجل الرسائل', 'Message log')],
     ['settings', t('الإعدادات', 'Settings')],
-  ] as [Tab, string][]).filter(([id]) => automationEnabled || !automationTabs.includes(id));
+  ] as [Tab, string][]).filter(([id]) => automationEnabled || (id !== 'notifications' && id !== 'autoreplies'));
 
   return (
     <section className="feature-panel">
@@ -407,7 +403,14 @@ function AutomaticWhatsAppPanel({
         </section>
       )}
 
-      {tab === 'notifications' && (
+      {(tab === 'notifications' || tab === 'autoreplies') && !automationEnabled && (
+        <section className="card">
+          <h2>{t('الرسائل التلقائية مش ضمن الباقة','Automated messages are not in your plan')}</h2>
+          <p>{t('تقدر تعلي الباقة وتشغّل الإشعارات والردود التلقائية على واتساب. المحادثات اليدوية والقوالب شغالة زي ما هي.','Upgrade your plan to turn on automated WhatsApp notifications and auto-replies. Manual chats and templates keep working.')}</p>
+          <a className="button primary" href="/clubs">{t('ترقية الباقة','Upgrade plan')}</a>
+        </section>
+      )}
+      {tab === 'notifications' && automationEnabled && (
         <>
           <section className="card">
             <h2>{t('القواعد والمناسبات', 'Rules & occasions')}</h2>
@@ -473,7 +476,7 @@ function AutomaticWhatsAppPanel({
         </>
       )}
 
-      {tab === 'autoreplies' && (
+      {tab === 'autoreplies' && automationEnabled && (
         <section className="card">
           <h2>{t('الردود التلقائية (قواعد محلية مجانية)', 'Auto-replies (rule-based)')}</h2>
           <form
