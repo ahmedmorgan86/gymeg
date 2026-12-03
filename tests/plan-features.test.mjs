@@ -55,6 +55,11 @@ test('modules are gated on the club plan, not only on a global flag',()=>{
  assert.equal((wa.match(/clubAllows\(owner,\s*'whatsappAutomation'\)/g)??[]).length,2,'pulse enqueue and the cron runner both gate');
 });
 
+test('the plan lookup runs inside the club scope, or row-level security hides it',()=>{
+ const src=readFileSync('app/lib/plan-features.ts','utf8');
+ assert.match(src,/\.bind\(owner\)\.first<[^>]*>\(owner\)/,'clubFeatureSet must scope the read with the club owner; an unscoped query returns no row under RLS and every feature falls back to on');
+});
+
 test('only the platform owner may change a plan, its price or what it includes',()=>{
  const commercial=readFileSync('app/lib/commercial.ts','utf8');
  assert.match(commercial,/if\(action==='plan'&&!platform\)throw new CommercialError\('platformOwnerOnly',403\)/);
