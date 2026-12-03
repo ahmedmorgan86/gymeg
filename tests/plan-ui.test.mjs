@@ -12,8 +12,8 @@ test('the plan flags module stays client safe',()=>{
 
 test('the packet carries the plan feature block',()=>{
  const commercial=read('app/lib/commercial.ts');
- assert.match(commercial,/SELECT p\.features FROM gymos\.commercial_plans p JOIN gymos\.tenant_licenses l ON l\.plan_id=p\.id/,'the club licence ships the plan features');
- assert.match(commercial,/features:planFeatures\?\.features\?\?null/);
+ assert.match(commercial,/SELECT to_jsonb\(p\) AS plan FROM gymos\.commercial_plans p JOIN gymos\.tenant_licenses l ON l\.plan_id=p\.id/,'the club licence ships the plan features, read so an older schema without the column still works');
+ assert.match(commercial,/features:planRow\?\.plan\?\.features\?\?null/);
 });
 
 test('the workspace keeps every module visible and explains a locked one',()=>{
