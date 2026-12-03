@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {managersCoveringAll,grantedBranchList} from '../app/lib/branch-grant.ts';
 
@@ -31,4 +32,14 @@ test('the granted list appends the new branch once and stays stable on repeat',(
 
 test('no previous branch means no automatic grant',()=>{
  assert.deepEqual(managersCoveringAll([{user:'all',role:'manager',branches:[]}],[]),[]);
+});
+
+test('the staff read that feeds the grant runs inside the club owner scope',()=>{
+ // Without the owner scope the row-level policy hides every staff row and the
+ // grant silently does nothing.
+ const route=readFileSync('app/api/workspace/route.ts','utf8');
+ const at=route.indexOf('SELECT user_id,branches FROM gymos.gym_access');
+ const read=route.slice(at,at+240);
+ assert.match(read,/\.bind\(owner\)\.all\(owner\)/);
+ assert.match(route,/db\.batch\(statements,owner\)/);
 });

@@ -56,7 +56,7 @@ async function grantNewBranchToFullManagers(owner:string,actor:string,previousBr
  if(!added||previousBranchIds.includes(added.id))return;
  try{
   const {db}=await import('../../lib/database');
-  const rows=await db.prepare("SELECT user_id,branches FROM gymos.gym_access WHERE owner_id=? AND role='manager' AND revoked=0").bind(owner).all();
+  const rows=await db.prepare("SELECT user_id,branches FROM gymos.gym_access WHERE owner_id=? AND role='manager' AND revoked=0").bind(owner).all(owner);
   const staff=(rows.results??[]).map((row:{user_id:string;branches:string})=>({user:row.user_id,role:'manager',branches:JSON.parse(row.branches||'[]') as string[]}));
   const statements=managersCoveringAll(staff,previousBranchIds).map(member=>[
    db.prepare("UPDATE gymos.gym_access SET branches=? WHERE owner_id=? AND user_id=? AND role='manager' AND revoked=0").bind(JSON.stringify(grantedBranchList(member.branches,added.id)),owner,member.user),
