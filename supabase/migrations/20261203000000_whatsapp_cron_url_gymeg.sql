@@ -6,16 +6,16 @@
 DO $$
 DECLARE
  v_url text:='https://gymeg.com';
- v_id uuid;
+ v_stored text;
  v_secret text;
 BEGIN
  IF to_regnamespace('cron') IS NULL THEN RETURN; END IF;
  IF to_regclass('vault.secrets') IS NULL THEN RETURN; END IF;
- SELECT id INTO v_id FROM vault.secrets WHERE name='gymos_whatsapp_cron_url';
- IF v_id IS NULL THEN
+ SELECT decrypted_secret INTO v_stored FROM vault.decrypted_secrets WHERE name='gymos_whatsapp_cron_url';
+ IF v_stored IS NULL THEN
   PERFORM vault.create_secret(v_url,'gymos_whatsapp_cron_url','GYM OS scheduled worker URL');
- ELSE
-  PERFORM vault.update_secret(v_id,v_url,'gymos_whatsapp_cron_url','GYM OS scheduled worker URL');
+ ELSIF v_stored<>v_url AND to_regprocedure('vault.update_secret(uuid,text,text,text)') IS NOT NULL THEN
+  PERFORM vault.update_secret((SELECT id FROM vault.decrypted_secrets WHERE name='gymos_whatsapp_cron_url'),v_url,'gymos_whatsapp_cron_url','GYM OS scheduled worker URL');
  END IF;
  SELECT decrypted_secret INTO v_secret FROM vault.decrypted_secrets WHERE name='gymos_whatsapp_cron';
  IF v_secret IS NULL THEN RETURN; END IF;
