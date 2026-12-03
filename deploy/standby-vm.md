@@ -50,6 +50,32 @@ sudo netfilter-persistent save
 
 The OCI NSG `gymeg-app-fallback-nsg` also has to allow 80/443.
 
+## Keeping it current
+
+`standby-refresh.timer` runs `standby-refresh.sh` every 10 minutes (and 3 minutes after
+boot). The script fetches `origin/main`, and when the commit differs from the one the
+container is running it builds that commit in its own directory under
+`/opt/gymeg-app/releases/<sha>`, starts a container on it, health-checks it, and only
+then removes the old one. A commit that fails to build is marked `.failed` and skipped, so
+a broken `main` never takes the standby down; a container that fails its health check is
+rolled back to the previous release.
+
+```
+sudo systemctl status standby-refresh.timer
+sudo journalctl -u standby-refresh.service -n 50 --no-pager
+tail -20 /opt/gymeg-app/refresh.log
+```
+
+The script is installed at `/opt/gymeg-app/standby-refresh.sh`; the copies in this
+directory are the source of truth, so reinstall after changing them.
+
+## Uptime check
+
+The standby is watched from outside the VM by the agent's own 15-minute check on
+`https://mirror2.gymeg.com/api/health`, which reports when the host stops answering.
+There is no alerting that survives the agent itself; a permanent watchdog belongs on
+Vercel or an external uptime service.
+
 ## Switch traffic to the standby, and back
 
 Cloudflare zone `gymeg.com` (zone id `3fbb7266c14e3bb465d9bced91a3db91`).
