@@ -71,5 +71,5 @@ function PlanCard({plan,busy,submit,t}:{plan:Plan;busy:boolean;submit:(event:For
 }
 
 export default function PlanEditor({plans,busy,submit,t}:{plans:Plan[];busy:boolean;submit:(event:FormEvent<HTMLFormElement>,body:Record<string,unknown>,convert?:(values:Values)=>Record<string,unknown>)=>void;t:(ar:string,en:string)=>string}){
- return <div className="plan-editor-grid">{plans.filter(plan=>plan.id!=='custom').map(plan=><PlanCard key={plan.id} plan={plan} busy={busy} submit={submit} t={t}/>)}</div>;
+ return <div className="plan-editor-grid">{plans.filter(plan=>plan.published&&plan.id!=='custom').map(plan=><PlanCard key={plan.id} plan={plan} busy={busy} submit={submit} t={t}/>)}</div>;
 }
