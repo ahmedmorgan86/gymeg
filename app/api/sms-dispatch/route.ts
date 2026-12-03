@@ -1,5 +1,6 @@
 import {dayAt} from '../../lib/domain';
 import {context,readSpace,reply,sameOrigin} from '../../lib/server-workspace';
+import {clubAllows} from '../../lib/plan-features';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {licenseState} from '../../lib/licensing';
 import {persistSpace} from '../../lib/entity-store';
@@ -13,6 +14,7 @@ export async function POST(request:Request){
   const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
   assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);
   if(process.env.GYMOS_SMS_ENABLED!=='1')return reply({error:'notConfigured'},503);
+  if(!await clubAllows(ctx.owner,'sms'))return reply({error:'featureUnavailable'},403);
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
   const raw=await request.text();if(raw.length>2048)return reply({error:'limit'},413);
   const body=JSON.parse(raw);if(typeof body.id!=='string'||body.id.length>250||!Number.isSafeInteger(body.revision))return reply({error:'invalid'},400);

@@ -12,6 +12,12 @@ test('Commercial PostgreSQL: tenant isolation, quote, transfer, approval, duplic
   await rejected(()=>call(a,{action:'select',tenant:cb.id}),'forbidden');
   await as(a);await client.query("SELECT set_config('app.tenant',$1,true)",[ca.id]);assert.equal((await client.query('SELECT id FROM gymos.tenants WHERE id=$1',[cb.id])).rowCount,0);assert.equal((await client.query("UPDATE gymos.tenant_licenses SET status='active' WHERE tenant_id=$1",[ca.id])).rowCount,0);
   await rejected(()=>call(a,{action:'settings',company:'Unauthorized'}),'forbidden');
+  // Plans, prices and what each plan includes are the platform owner's alone.
+  await rejected(()=>call(a,{action:'plan',id:'synthetic-plan',name:'Synthetic plan',currency:'EGP',monthly:100,annual:1000,limits:{branches:1,members:10,staff:1},features:{sms:true,pulse:false},published:true,revision:0}),'platformOwnerOnly');
+  await call(admin,{action:'plan',id:'synthetic-plan',name:'Synthetic plan',currency:'EGP',monthly:100,annual:1000,limits:{branches:1,members:10,staff:1},features:{sms:true,pulse:false},published:true,revision:0});
+  const syntheticPlan=(await client.query("SELECT monthly_minor,limits,features FROM gymos.commercial_plans WHERE id='synthetic-plan'")).rows[0];
+  assert.equal(Number(syntheticPlan.monthly_minor),100);assert.equal(syntheticPlan.limits.staff,1);assert.equal(syntheticPlan.features.pulse,false);assert.equal(syntheticPlan.features.sms,true);
+  await rejected(()=>call(a,{action:'plan',id:'synthetic-plan',name:'Synthetic plan',currency:'EGP',monthly:999,annual:1000,limits:{branches:1,members:10,staff:1},published:true,revision:1}),'platformOwnerOnly');
   await call(a,{action:'order',tenant:ca.id,plan:'custom',mode:'monthly'});
   await rejected(()=>call(a,{action:'order',tenant:ca.id,plan:'custom',mode:'monthly'}),'23505');
   await as(admin);const order=(await client.query('SELECT * FROM gymos.activation_requests WHERE tenant_id=$1',[ca.id])).rows[0];assert.equal(order.status,'quote_requested');

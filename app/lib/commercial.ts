@@ -8,6 +8,7 @@ import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import {getPool} from './database';
 import {CommercialError,licenseGrant,limits,priceMinor,type License} from './licensing';
+import {planFeatureSet} from './plan-features';
 import type {ChatGPTUser} from '../chatgpt-auth';
 import {emptyState} from './domain';
 import {isFirestorePersistence} from './firestore-db.ts';
@@ -67,6 +68,9 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
   return{id};
  }
+ // Plans, their prices and what each plan includes belong to the platform owner alone:
+ // club owners, managers and staff are refused here and never reach the write.
+ if(action==='plan'&&!platform)throw new CommercialError('platformOwnerOnly',403);
  if(['settings','plan','quote','approve','reject','suspend','resume','club.update','club.delete','license.grant'].includes(String(action))){
   if(!platform)throw new CommercialError('forbidden',403);
   if(action==='club.update'){
@@ -114,7 +118,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   }
   if(action==='settings'){const payload={company:text(body.company),support:String(body.support??'').slice(0,300),paymentInstructions:String(body.paymentInstructions??'').slice(0,4000),terms:String(body.terms??'').slice(0,8000),privacy:String(body.privacy??'').slice(0,8000)};const changed=await client.query('UPDATE gymos.platform_settings SET payload=$1,revision=revision+1 WHERE id=1 AND revision=$2',[JSON.stringify(payload),body.revision]);if(!changed.rowCount)throw new CommercialError('conflict',409);await audit(client,user,null,'settings.updated');return{ok:true};}
   if(action==='plan'){const id=text(body.id,50);if(!/^[a-z0-9-]+$/.test(id)||id==='legacy')throw new CommercialError('invalid');const cap=limits(body.limits);if(cap.branches>100||cap.members>10000)throw new CommercialError('limits');const name=text(body.name,100),currency=text(body.currency,3).toUpperCase();if(!/^[A-Z]{3}$/.test(currency))throw new CommercialError('invalid');const prices=['monthly','annual','perpetual','maintenance'].map(mode=>priceMinor(body[mode],true));
-   const result=await client.query('INSERT INTO gymos.commercial_plans(id,name,currency,monthly_minor,annual_minor,perpetual_minor,maintenance_minor,limits,published) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET name=excluded.name,currency=excluded.currency,monthly_minor=excluded.monthly_minor,annual_minor=excluded.annual_minor,perpetual_minor=excluded.perpetual_minor,maintenance_minor=excluded.maintenance_minor,limits=excluded.limits,published=excluded.published,revision=gymos.commercial_plans.revision+1 WHERE gymos.commercial_plans.revision=$10 RETURNING id',[id,name,currency,...prices,JSON.stringify(cap),body.published===true,body.revision??0]);if(!result.rowCount)throw new CommercialError('conflict',409);await audit(client,user,null,'plan.saved',{id});return{ok:true};}
+   const features=planFeatureSet(body.features);const result=await client.query('INSERT INTO gymos.commercial_plans(id,name,currency,monthly_minor,annual_minor,perpetual_minor,maintenance_minor,limits,features,published) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(id) DO UPDATE SET name=excluded.name,currency=excluded.currency,monthly_minor=excluded.monthly_minor,annual_minor=excluded.annual_minor,perpetual_minor=excluded.perpetual_minor,maintenance_minor=excluded.maintenance_minor,limits=excluded.limits,features=excluded.features,published=excluded.published,revision=gymos.commercial_plans.revision+1 WHERE gymos.commercial_plans.revision=$11 RETURNING id',[id,name,currency,...prices,JSON.stringify(cap),JSON.stringify(features),body.published===true,body.revision??0]);if(!result.rowCount)throw new CommercialError('conflict',409);await audit(client,user,null,'plan.saved',{id});return{ok:true};}
   if(action==='suspend'||action==='resume'){const id=text(body.tenant);await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id]);const result=await client.query("UPDATE gymos.tenant_licenses SET status=$1,revision=revision+1,updated_at=now() WHERE tenant_id=$2 AND revision=$3"+(action==='resume'?' AND starts_at IS NOT NULL':'')+"",[action==='suspend'?'suspended':'active',id,body.revision]);if(!result.rowCount)throw new CommercialError('conflict',409);await audit(client,user,id,'license.'+action,{note:text(body.note,1000)});return{ok:true};}
   if(action==='license.grant'){
    if(!platform)throw new CommercialError('forbidden',403);
