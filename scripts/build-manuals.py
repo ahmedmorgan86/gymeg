@@ -106,8 +106,8 @@ def manual(name, role_ar, role_en, topics, audience, download_url, qr_rel):
   c.drawString(44, 118, download_url)
   c.linkURL(download_url, (44, 114, 420, 132), relative=0)
   c.setFillColor(HexColor('#ddd7f5'))
-  c.drawString(44, 86, 'https://gymeg.vercel.app/ | © Ahmed Morgan 2026')
-  c.linkURL('https://gymeg.vercel.app/', (44, 82, 240, 100), relative=0)
+  c.drawString(44, 86, 'https://gymeg.com/ | © Ahmed Morgan 2026')
+  c.linkURL('https://gymeg.com/', (44, 82, 240, 100), relative=0)
   c.showPage()
 
   chunks = (len(topics) + 14) // 15
@@ -170,22 +170,22 @@ def read_topics(name):
 content = [
   dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en='Club Manager (Android 1.1.13)',
        audience='دليل التشغيل والإعداد والباقات والحضور ومدة البقاء والإشعارات والنسخ الاحتياطي.',
-       topics=read_topics('manager.txt'), url='https://gymeg.vercel.app/management-install', qr='public/downloads/gymeg-management-qr.png'),
+       topics=read_topics('manager.txt'), url='https://gymeg.com/management-install', qr='public/downloads/gymeg-management-qr.png'),
   dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en='Members App (Android 1.1.12)',
        audience='دليل تطبيق الأعضاء: تسجيل الدخول، كارت الحضور، مدة البقاء، البرامج، والتنبيهات.',
-       topics=read_topics('members.txt'), url='https://gymeg.vercel.app/member-install', qr='public/downloads/gymeg-member-qr.png'),
+       topics=read_topics('members.txt'), url='https://gymeg.com/member-install', qr='public/downloads/gymeg-member-qr.png'),
   dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android 1.0.13)',
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
-       topics=read_topics('support.txt'), url='https://gymeg.vercel.app/support-install', qr='public/downloads/support-mobile-qr.png'),
+       topics=read_topics('support.txt'), url='https://gymeg.com/support-install', qr='public/downloads/support-mobile-qr.png'),
   dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.23)',
        audience='دليل تشغيل GymEG-Windows-x64-1.1.23.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
-       topics=read_topics('windows.txt'), url='https://gymeg.vercel.app/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
+       topics=read_topics('windows.txt'), url='https://gymeg.com/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
-       topics=read_topics('owner.txt'), url='https://gymeg.vercel.app/platform', qr='public/downloads/support-mobile-qr.png'),
+       topics=read_topics('owner.txt'), url='https://gymeg.com/platform', qr='public/downloads/support-mobile-qr.png'),
   dict(file='GymEG_Employees_AR_EN.pdf', ar='الموظفون ومستخدمو النظام', en='Employees',
        audience='دليل فريق العمل، يفرق بين الاستقبال والأدمن المخول ويشرح المهام اليومية.',
-       topics=read_topics('employees.txt'), url='https://gymeg.vercel.app/management-install', qr='public/downloads/gymeg-management-qr.png'),
+       topics=read_topics('employees.txt'), url='https://gymeg.com/management-install', qr='public/downloads/gymeg-management-qr.png'),
 ]
 
 result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in content]
