@@ -24,6 +24,16 @@ test('the heartbeat trace is readable without exposing anything but timing',()=>
  assert.doesNotMatch(endpoint,/owner|member|phone/i,'no club data in a public trace');
 });
 
+test('the daily job is a Vercel Schedule, not a legacy cron, so it keeps execution history',()=>{
+ const config=JSON.parse(read('vercel.json'));
+ assert.ok(!config.crons,'crons and schedules must not coexist or the route runs twice');
+ assert.equal(config.schedules['whatsapp-daily'].path,'/api/cron/whatsapp');
+ assert.equal(config.schedules['whatsapp-daily'].schedule,'0 20 * * *');
+ assert.equal(config.schedules['whatsapp-daily'].requestMethod,'GET','the route handler is a GET');
+ const heartbeat=read('app/lib/cron-heartbeat.ts');
+ assert.match(heartbeat,/x-vercel-cron-schedule/,'a schedule run is attributed to the platform');
+});
+
 test('the vm fallback skips on a fresh trace and runs when there is none',()=>{
  const guard=read('deploy/gymeg-whatsapp-cron.sh');
  assert.match(guard,/heartbeat_age\(\)/);

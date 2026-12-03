@@ -6,12 +6,13 @@
   "regions": [
     "fra1"
   ],
-  "crons": [
-    {
+  "schedules": {
+    "whatsapp-daily": {
+      "schedule": "0 20 * * *",
       "path": "/api/cron/whatsapp",
-      "schedule": "0 20 * * *"
+      "requestMethod": "GET"
     }
-  ],
+  },
   "git": {
     "deploymentEnabled": {
       "codex/gymawy-commercial-gaps": false,

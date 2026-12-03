@@ -79,6 +79,9 @@ export function cronSource(request: Request) {
   } catch {
     // A malformed URL is not worth failing the job over.
   }
-  if (request.headers.get('x-vercel-cron')) return 'vercel';
+  // Legacy Cron Jobs send x-vercel-cron; Schedules send x-vercel-cron-schedule and the
+  // vercel-cron user agent. Both count as the platform runner.
+  if (request.headers.get('x-vercel-cron') || request.headers.get('x-vercel-cron-schedule')) return 'vercel';
+  if ((request.headers.get('user-agent') ?? '').includes('vercel-cron')) return 'vercel';
   return 'unknown';
 }

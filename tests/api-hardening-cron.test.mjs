@@ -45,10 +45,13 @@ function cronRequest(token) {
   return new Request('https://gym.example/api/cron/whatsapp', {headers});
 }
 
-test('B07: Vercel cron is registered for the WhatsApp worker on a Hobby-compatible daily schedule', async () => {
+test('B07: the WhatsApp worker is scheduled on a Hobby-compatible daily cadence', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const entry = config.crons?.find(cron => cron.path === '/api/cron/whatsapp');
+  // Schedules replaced legacy Cron Jobs: same route, same cadence, plus execution history.
+  const entry = Object.values(config.schedules ?? {}).find(item => item.path === '/api/cron/whatsapp');
   assert.ok(entry, 'vercel.json must schedule /api/cron/whatsapp');
+  assert.ok(!config.crons, 'crons and schedules must not coexist or the route runs twice');
+  assert.equal(entry.requestMethod, 'GET', 'the route handler is a GET');
   // Vercel Hobby allows one run per day only; a */N expression fails deployment.
   assert.match(entry.schedule, /^\d{1,2} \d{1,2} \* \* \*$/);
 });
@@ -72,7 +75,12 @@ test('B07: the legacy Vault-validated token still authorizes the disabled pg_cro
   globalThis.__cronDbValid = true;
   const response = await GET(cronRequest('a'.repeat(64)));
   assert.equal(response.status, 200);
-  assert.equal(globalThis.__cronQueries.length, 1);
+  // The run also writes its execution trace, so assert on the validation query
+  // rather than on the total query count.
+  assert.ok(
+    globalThis.__cronQueries.some(query => /messaging_cron_valid/.test(query.sql)),
+    'the legacy token is validated against the database',
+  );
 });
 
 test('B07: cron handler never logs the shared secret', async () => {
