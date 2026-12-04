@@ -6,6 +6,7 @@ import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
 import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Sparkles,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
 import {usePreference} from '../use-preference';
+import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
 import own from './features.module.css';
 
@@ -95,7 +96,7 @@ export default function FeaturesSite({en}:{en:boolean}){
  const root=useRef<HTMLElement>(null);
  const t=(ar:string,english:string)=>en?english:ar;
  useEffect(()=>{const html=document.documentElement;const before={lang:html.lang,dir:html.dir};html.lang=en?'en':'ar';html.dir=en?'ltr':'rtl';return()=>{html.lang=before.lang;html.dir=before.dir;};},[en]);
- return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}>
+ return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}><PublicFx/>
   <WhatsAppContact en={en} page="features"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={42} height={42} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
