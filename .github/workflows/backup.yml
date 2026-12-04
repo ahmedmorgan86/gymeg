@@ -1,7 +1,11 @@
-name: Daily encrypted backup
+name: Encrypted backup with restore check (manual)
+# Manual only on purpose: while the repository is public, an encrypted customer-data
+# dump must not be published as a downloadable artifact. The daily backup runs
+# outside GitHub (encrypted dump to the owner's Drive). Re-enable the schedule
+# below only after the repository is private.
 on:
-  schedule:
-    - cron: '40 1 * * *'
+  # schedule:
+  #   - cron: '40 1 * * *'
   workflow_dispatch:
 permissions:
   contents: read
