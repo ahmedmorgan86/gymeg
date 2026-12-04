@@ -1,5 +1,7 @@
 from pathlib import Path
 import json
+import re
+import datetime
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -20,8 +22,24 @@ W, H = A4
 INK = HexColor('#202338')
 MUTED = HexColor('#596176')
 ACCENT = HexColor('#7C3AED')
-RELEASE_DATE = '1 Dec 2026 (Cairo)'
-VERSION_LINE = 'Android Management 1.1.13 | Members 1.1.12 | Support 1.0.13 | Windows 1.1.23'
+def newest_apk(app):
+  found = []
+  for path in (ROOT / 'public' / 'downloads').glob(f'GymEG-{app}-Android-*.apk'):
+    match = re.search(r'-Android-([0-9.]+)\.apk$', path.name)
+    if match:
+      found.append((tuple(int(part) for part in match.group(1).split('.')), match.group(1)))
+  return max(found)[1] if found else None
+
+MANAGER_VERSION = newest_apk('Manager') or '1.1.14'
+MEMBERS_VERSION = newest_apk('Members') or '1.1.13'
+SUPPORT_VERSION = newest_apk('Support') or '1.0.14'
+windows_match = re.search(r"windowsVersion\s*=\s*'([0-9.]+)'", (ROOT / 'app' / 'lib' / 'windows-release.ts').read_text(encoding='utf-8'))
+WINDOWS_VERSION = windows_match.group(1) if windows_match else '1.1.26'
+
+# Versions are read from the builds the site actually serves, so a manual cannot
+# quote an older app than the download page hands out.
+RELEASE_DATE = datetime.date.today().strftime('%-d %b %Y') + ' (Cairo)'
+VERSION_LINE = f'Android Management {MANAGER_VERSION} | Members {MEMBERS_VERSION} | Support {SUPPORT_VERSION} | Windows {WINDOWS_VERSION}'
 
 reshaper = arabic_reshaper.ArabicReshaper(configuration={'use_unshaped_instead_of_isolated': True})
 def ar(s): return get_display(reshaper.reshape(s))
@@ -168,17 +186,17 @@ def read_topics(name):
   return topics
 
 content = [
-  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en='Club Manager (Android 1.1.13)',
+  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en=f'Club Manager (Android {MANAGER_VERSION})',
        audience='دليل التشغيل والإعداد والباقات والحضور ومدة البقاء والإشعارات والنسخ الاحتياطي.',
        topics=read_topics('manager.txt'), url='https://gymeg.com/management-install', qr='public/downloads/gymeg-management-qr.png'),
-  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en='Members App (Android 1.1.12)',
+  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en=f'Members App (Android {MEMBERS_VERSION})',
        audience='دليل تطبيق الأعضاء: تسجيل الدخول، كارت الحضور، مدة البقاء، البرامج، والتنبيهات.',
        topics=read_topics('members.txt'), url='https://gymeg.com/member-install', qr='public/downloads/gymeg-member-qr.png'),
-  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android 1.0.13)',
+  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en=f'Support App (Android {SUPPORT_VERSION})',
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
        topics=read_topics('support.txt'), url='https://gymeg.com/support-install', qr='public/downloads/support-mobile-qr.png'),
-  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop (1.1.23)',
-       audience='دليل تشغيل GymEG-Windows-x64-1.1.23.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
+  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en=f'Windows Desktop ({WINDOWS_VERSION})',
+       audience=f'دليل تشغيل GymEG-Windows-x64-{WINDOWS_VERSION}.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
        topics=read_topics('windows.txt'), url='https://gymeg.com/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
