@@ -1,4 +1,5 @@
 "use client";
+import PublicFx from '../public-fx';
 import Image from 'next/image';
 import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
@@ -24,7 +25,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const t=(ar:string,english:string)=>en?english:ar;
  const trialHref=en?'/demo?lang=en':'/demo';
  const termLink='/terms'+(en?'?lang=en':'');
- return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
+ return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
   <WhatsAppContact en={en} page="pricing"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
