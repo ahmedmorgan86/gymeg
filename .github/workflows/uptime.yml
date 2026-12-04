@@ -1,0 +1,40 @@
+name: Uptime check
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Check /api/health is up and fast
+        env:
+          ALERT_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
+        run: |
+          set -uo pipefail
+          url=https://gymeg.vercel.app/api/health
+          state=down; secs=0
+          for try in 1 2 3; do
+            out=$(curl -sS -o /tmp/h.json -w '%{http_code} %{time_total}' --max-time 20 "$url") || out="000 20"
+            code=${out% *}; secs=${out#* }
+            echo "try $try: status $code in ${secs}s"
+            if [ "$code" = 200 ] && awk "BEGIN{exit !($secs < 5)}"; then exit 0; fi
+            if [ "$code" = 200 ]; then state=slow; fi
+            [ "$try" -lt 3 ] && sleep 20
+          done
+          # Best effort: the alert route queues a WhatsApp message to the owner
+          # through the linked session. If the site cannot answer at all, the
+          # standby watcher on the WhatsApp host covers it, and this job's
+          # failure still notifies the repository owner.
+          curl -sS --max-time 20 -o /tmp/alert.json -w 'alert http %{http_code}\n' \
+            -X POST -H "Authorization: Bearer ${ALERT_TOKEN:-}" -H 'Content-Type: application/json' \
+            -d "{\"state\":\"$state\",\"seconds\":$secs}" \
+            https://gymeg.vercel.app/api/internal/uptime-alert || true
+          cat /tmp/alert.json 2>/dev/null || true
+          echo "::error::gymeg.vercel.app/api/health is $state (last: $code, ${secs}s)"
+          exit 1

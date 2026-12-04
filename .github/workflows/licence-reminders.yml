@@ -1,0 +1,22 @@
+name: Licence expiry reminders
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: licence-reminders
+  cancel-in-progress: false
+jobs:
+  remind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Call the reminder route
+        env:
+          CRON_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.vercel.app/api/cron/licence-reminders)
+          echo "status $code"; cat /tmp/out.json
+          [ "$code" = 200 ]

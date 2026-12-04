@@ -1,5 +1,5 @@
 # GymEG release follow-up — 2026-10-29
-> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
+> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/archive/CURRENT_STATE_2026-11-29_AR_EN.md`.
 
 - Vercel project avatar replaced with the current GymEG icon; saved through project settings.
 - PR #58 is merged. Correct production deployment promoted after a later deployment referenced the previous commit. Public production checks passed for homepage, sign-in, member preview, database readiness, anonymous workspace/member-portal rejection, all five marketing image hashes and Windows 1.1.14 download.

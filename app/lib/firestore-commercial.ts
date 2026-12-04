@@ -5,7 +5,7 @@ import { emptyState } from './domain';
 import { CommercialError, licenseGrant, limits, priceMinor, type License } from './licensing';
 import { OWNER_FREE_LIMITS, OWNER_FREE_PLAN } from './platform-owner-license';
 import type { ChatGPTUser } from '../chatgpt-auth';
-import type { CommercialClub, Order } from './commercial-types';
+import type { CommercialClub, CommercialDirectory, Order, Plan } from './commercial-types';
 
 const DEFAULT_LIMITS = { branches: 5, members: 1000, staff: 20 };
 const text = (value: unknown, max = 120) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new CommercialError('invalid'); return value.trim(); };
@@ -32,7 +32,7 @@ export async function firebaseClub(user: ChatGPTUser, requested?: string) {
   return { id, storage_key: club.storage_key as string, name: club.name as string, role: access.role as 'owner' | 'manager' | 'reception', branches: access.branches as string[] | null, license: license.data() as License, support: undefined, platformOwnerAccess: false };
 }
 
-export async function firebaseDirectory(user: ChatGPTUser, platformView = false) {
+export async function firebaseDirectory(user: ChatGPTUser, platformView = false): Promise<CommercialDirectory> {
   const platform = await firebasePlatform(user);
   if (platformView && !platform) throw new CommercialError('forbidden', 403);
   const memberships = platformView ? null : await database().collection('tenant_memberships').where('user_id', '==', user.userId).get();
@@ -53,7 +53,7 @@ export async function firebaseDirectory(user: ChatGPTUser, platformView = false)
     platformView ? database().collection('activation_requests').orderBy('created_at', 'desc').limit(200).get() : null,
     platformView ? database().collection('commercial_audit').orderBy('at', 'desc').limit(100).get() : null,
   ]);
-  return { account: { name: user.displayName, email: user.email }, platform, ownerComplimentary: platform, clubs, plans: planDocs?.docs.map(doc => doc.data()) || [], settings: settings.data() || { payload: { company: '', support: '', paymentInstructions: '', terms: '', privacy: '' }, revision: 0 }, orders: orderDocs?.docs.map(doc => doc.data()) || [], events: eventDocs?.docs.map(doc => doc.data()) || [], trialUsed: trial.exists };
+  return { account: { name: user.displayName, email: user.email }, platform, ownerComplimentary: platform, clubs, plans: (planDocs?.docs.map(doc => doc.data()) || []) as Plan[], settings: (settings.data() || { payload: { company: '', support: '', paymentInstructions: '', terms: '', privacy: '' }, revision: 0 }) as CommercialDirectory['settings'], orders: (orderDocs?.docs.map(doc => doc.data()) || []) as Order[], events: (eventDocs?.docs.map(doc => doc.data()) || []) as CommercialDirectory['events'], trialUsed: trial.exists };
 }
 
 export async function firebaseAction(user: ChatGPTUser, body: Record<string, unknown>) {

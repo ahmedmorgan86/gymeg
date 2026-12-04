@@ -1,23 +1,23 @@
 # GymEG — GYM MANAGEMENT SYSTEM
 
-Arabic/English Cairo interface for Windows and web. The Windows release metadata in `app/lib/windows-release.ts` uses 1.1.20 for both the current and source versions; public availability still depends on the release asset checked at runtime. The portable WPF/WebView2 host uses the same Next.js interface as the website.
+Arabic/English Cairo interface for Windows and web. The Windows release metadata in `app/lib/windows-release.ts` uses 1.1.26 for both the current and source versions; public availability still depends on the release asset checked at runtime. The portable WPF/WebView2 host uses the same Next.js interface as the website.
 
-## Current deliverables — 29 November 2026
+## Current deliverables — 4 December 2026
 
 | Application | Current source/download version | What it is |
 |---|---:|---|
-| GymEG Desktop | Windows 1.1.20 | Windows WPF/WebView2 host; requires internet and WebView2 Runtime |
-| GymEG Manager | Android 1.1.11 | Signed WebView application for club management |
-| GymEG Members | Android 1.1.10 | Signed WebView application for members |
-| GymEG Support | Android 1.0.11 | Signed WebView application for platform support |
+| GymEG Desktop | Windows 1.1.26 | Windows WPF/WebView2 host; requires internet and WebView2 Runtime |
+| GymEG Manager | Android 1.1.14 | Signed WebView application for club management |
+| GymEG Members | Android 1.1.13 | Signed WebView application for members |
+| GymEG Support | Android 1.0.14 | Signed WebView application for platform support |
 | iPhone roles | Web app | Install the role-specific website through Safari; no IPA/App Store build |
 
 ### Source of truth for current claims
 
-See [docs/CURRENT_STATE_2026-11-29_AR_EN.md](docs/CURRENT_STATE_2026-11-29_AR_EN.md) for the same facts in a standalone record.
+See [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md) for the same facts in a standalone record. Dated snapshots live in [docs/archive/](docs/archive/README.md) and describe their own release only.
 
 - Android versions and hashes: `public/downloads/gymeg-management-android.json`, `gymeg-members-android.json`, `support-android.json`. Windows version: `app/lib/windows-release.ts`. Older dated reports are historical, not the current version list.
-- Test count: the last recorded full unit run was **371 tests (364 pass, 0 fail, 7 external skips)** in `docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md`; rerun the gates before a release instead of treating that number as proof of the current commit.
+- Test count: the last recorded full unit run was **371 tests (364 pass, 0 fail, 7 external skips)** in `docs/archive/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md`; rerun the gates before a release instead of treating that number as proof of the current commit.
 - Public pages: `app/lib/seo.ts` lists **five** indexable public paths (`/`, `/en/about`, `/demo`, `/terms`, `/privacy`). Older reports that say three describe a previous release.
 - Payments: `app/lib/payment-gateway.ts` and `app/api/payments/webhook/route.ts` implement intent signing and provider callbacks. Manual quotation/transfer review remains available; live provider acceptance is a separate external check.
 - Privileged access: only the verified account bound by `GYMOS_PLATFORM_OWNER_ACCOUNT_ID`, with server-side platform-admin membership, may open unrelated clubs as `owner`. Support sessions are read-only for club operations; `/api/commercial` accepts only `support.stop` while a support session is active. See `docs/ACCESS_BOUNDARIES_2026-11-29_AR_EN.md`.
@@ -54,7 +54,7 @@ The designated platform-owner account receives permanently free personal clubs a
 
 Synchronize old-origin offline attendance before moving. Preserve source backups until acceptance. Backup restore accepts only the current tenant or its verified legacy partition; no API flag permits restoring an unrelated tenant. A move to a newly created independent tenant requires a reviewed, authorized out-of-band migration procedure documented in MIGRATION_AR.md.
 
-Operational backups do not move Auth passwords, staff invitations or device-local music; existing staff grants are retained on restore and never imported from the backup file. JSON exports are unencrypted. Backups up to 64 MiB use scoped 384 KiB chunks and SHA256 verification. Live operational state remains capped at 20,000,000 bytes. Activity history is retained in an append-only archive; the live window is 2000 events and the activity page supports older pages. Apply supabase/migrations/20261020183809_reliable_backups_activity_archive.sql and supabase/migrations/20261117134000_backup_transfer_expiry_cleanup.sql before deploying this release. Transfer rows expire after 30 minutes; expired rows are removed opportunistically when a transfer starts and by a disabled 15-minute pg_cron job that can be enabled after deployment. See PRODUCT_REVIEW_2026-10-20.md.
+Operational backups do not move Auth passwords, staff invitations or device-local music; existing staff grants are retained on restore and never imported from the backup file. JSON exports are unencrypted. Backups up to 64 MiB use scoped 384 KiB chunks and SHA256 verification. Live operational state remains capped at 20,000,000 bytes. Activity history is retained in an append-only archive; the live window is 2000 events and the activity page supports older pages. Apply supabase/migrations/20261020183809_reliable_backups_activity_archive.sql and supabase/migrations/20261117134000_backup_transfer_expiry_cleanup.sql before deploying this release. Transfer rows expire after 30 minutes; expired rows are removed opportunistically when a transfer starts and by a disabled 15-minute pg_cron job that can be enabled after deployment. See docs/archive/PRODUCT_REVIEW_2026-10-20.md.
 
 Normalized entities/photos are stored separately in PostgreSQL, but current read/validation paths reconstruct complete club state and use a workspace revision. Entitlement limits are not load-test capacity promises.
 
@@ -143,7 +143,7 @@ The member mobile UI adds a daily dashboard, current-term days, weekly attendanc
 
 At that historical point the signed WebView releases were Manager 1.1.9, Members 1.1.8 and Support 1.0.7. Each loads its role-specific interface from `https://gymeg.vercel.app`; card and web-interface changes are served from the live site. APK signing certificate remains unchanged from the preceding Android releases. Release metadata and SHA-256 values are in `public/downloads/*-android.json`; physical-device installation and push delivery were not re-tested for that release. Current versions are the ones at the top of this README. See `docs/MOBILE_APPS_AR_EN.md` and `docs/identity/SIGNING_AR.md`.
 
-The validation counts and logs in `docs/verification/2026-10-25-release119` describe that historical release only. They are not evidence that the current source or current APKs passed the same checks. See `docs/COMMERCIAL_READINESS_2026-11-05_AR.md` for the latest scoped review and explicitly unverified acceptance items.
+The validation counts and logs in `docs/verification/2026-10-25-release119` describe that historical release only. They are not evidence that the current source or current APKs passed the same checks. See `docs/archive/COMMERCIAL_READINESS_2026-11-05_AR.md` for the latest scoped review and explicitly unverified acceptance items.
 
 ## Unified member console
 
