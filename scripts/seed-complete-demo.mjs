@@ -36,7 +36,7 @@ async function protectedAccessSnapshot(ids){
 
 try{
  const initial=await read();
- if(!/اختبار|تجريبي|demo|test/i.test(initial.state.settings.name)||initial.state.members.some(m=>!m.demo&&!/اختبار|تجريبي|demo|test/i.test(m.name)))throw Error('Refusing a club that may contain real members');
+ if(!/اختبار|تجريبي|demo|test/i.test(initial.state.settings.name)||initial.state.members.some(m=>!m.archived&&!m.demo&&!/اختبار|تجريبي|demo|test/i.test(m.name)))throw Error('Refusing a club that may contain real members');
  const protectedIds=initial.state.members.filter(m=>!m.id.startsWith(DEMO_PREFIX)).map(m=>m.id);
  const protectedAccess=await protectedAccessSnapshot(protectedIds);
  if(!existsSync(backup))writeFileSync(backup,JSON.stringify({owner,...initial},null,2));
