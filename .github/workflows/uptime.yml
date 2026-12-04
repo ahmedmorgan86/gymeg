@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Send one test alert to the owner WhatsApp number (no outage)'
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: uptime
@@ -17,6 +22,14 @@ jobs:
           ALERT_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
         run: |
           set -uo pipefail
+          if [ "${{ github.event.inputs.test }}" = "true" ]; then
+            code=$(curl -sS --max-time 30 -o /tmp/alert.json -w '%{http_code}' \
+              -X POST -H "Authorization: Bearer ${ALERT_TOKEN:-}" -H 'Content-Type: application/json' \
+              -d '{"state":"test"}' https://gymeg.vercel.app/api/internal/uptime-alert)
+            echo "test alert http $code"; cat /tmp/alert.json; echo
+            [ "$code" = 200 ] && grep -q '"sent":true' /tmp/alert.json
+            exit $?
+          fi
           url=https://gymeg.vercel.app/api/health
           state=down; secs=0
           for try in 1 2 3; do
