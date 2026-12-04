@@ -84,3 +84,12 @@
  .hero h1{font-size:32px}
 }
 @media(min-width:851px){.actions{display:grid;grid-template-columns:1fr 1fr;max-width:520px}.actions .primary,.actions .secondary{width:100%}.actions .secondary:nth-child(3){grid-column:1/-1;justify-content:flex-start;padding-inline:2px;border-color:transparent;background:transparent;padding-inline:12px;color:var(--landing-sub)}.actions .secondary:nth-child(3):hover{color:var(--landing-ink);border-color:transparent}}
+/* Batch 2: numbers align, eyebrow labels read as plain text, card reveals step in one after another. */
+.site{font-variant-numeric:tabular-nums}
+.label,.sectionTitle>span,.eyebrow,.activation>div>span{letter-spacing:0;text-transform:none;font-size:13px;font-weight:800}
+.label>span{display:none}
+.motionReady .featureGrid article[data-reveal]:nth-child(2){--delay:60ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(3){--delay:120ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(4){--delay:180ms}
+.featureGrid article:hover{transform:translateY(-3px)}
+@media(prefers-reduced-motion:reduce){.motionReady .featureGrid article[data-reveal]{--delay:0ms}}
