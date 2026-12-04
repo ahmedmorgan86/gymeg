@@ -66,7 +66,11 @@ set -a
 # shellcheck disable=SC1091
 . "$ROOT/build.env"
 set +a
-if ! { npm ci --no-audit --no-fund && npm run build; } >>"$LOG" 2>&1; then
+if ! docker run --rm --cpus 2 --memory 8g --memory-swap 8g \
+  -e NODE_OPTIONS=--max-old-space-size=6144 \
+  --env-file "$ROOT/build.env" \
+  -v "$REL/$SHA:/app" -w /app "$IMAGE" \
+  sh -c "npm ci --no-audit --no-fund && npm run build" >>"$LOG" 2>&1; then
   touch "$REL/$SHA/.failed"
   log "build failed for $SHA, keeping $PREV"
   exit 1
