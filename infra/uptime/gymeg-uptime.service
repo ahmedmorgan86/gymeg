@@ -1,0 +1,9 @@
+[Unit]
+Description=GymEG uptime watcher (health check and WhatsApp alert)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/gymeg-uptime.env
+ExecStart=/usr/bin/node /opt/gymeg-uptime/uptime-watch.mjs
