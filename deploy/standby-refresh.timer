@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the GymEG standby VM every 10 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+Persistent=true
+Unit=standby-refresh.service
+
+[Install]
+WantedBy=timers.target

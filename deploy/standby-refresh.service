@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the GymEG standby VM on origin/main
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/gymeg-app/standby-refresh.sh
+Nice=10
