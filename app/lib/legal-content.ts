@@ -99,6 +99,12 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
   enTitle:'10. Operator & Governing Law',
   arBody:'تُقدَّم الخدمة من «GymEG Platform»، الإسكندرية، مصر. تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم الإسكندرية بنظر أي نزاع ينشأ عنها.',
   enBody:'The service is provided by GymEG Platform, Alexandria, Egypt. These terms are governed by the laws of the Arab Republic of Egypt, and the courts of Alexandria have jurisdiction over any dispute arising from them.'
+ },
+ {
+  arTitle:'١١. التواصل',
+  enTitle:'11. Contact',
+  arBody:'للاستفسارات حول هذه الشروط أو الخدمة، تواصل مع إدارة GymEG على واتساب أو الهاتف: 01097905455.',
+  enBody:'For questions about these terms or the service, contact GymEG administration on WhatsApp or phone: 01097905455.'
  }
 ];
 
