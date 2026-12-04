@@ -1,0 +1,26 @@
+name: Uptime check
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check /api/health is up and fast
+        run: |
+          set -uo pipefail
+          for try in 1 2 3; do
+            out=$(curl -sS -o /tmp/h.json -w '%{http_code} %{time_total}' --max-time 20 https://gymeg.vercel.app/api/health) || out="000 20"
+            code=${out% *}; secs=${out#* }
+            echo "try $try: status $code in ${secs}s"
+            if [ "$code" = 200 ] && awk "BEGIN{exit !($secs < 5)}"; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::gymeg.vercel.app/api/health is down or slower than 5s (last: $code, ${secs}s)"
+          exit 1
