@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {cookies} from 'next/headers';
 import {commercialEnabled,commercialContext} from './lib/commercial';
 import {CommercialError} from './lib/licensing';
-import Workspace from "./workspace";
+import Workspace from "./workspace-lazy";
 import {getChatGPTUser} from "./chatgpt-auth";
 import PublicSite from "./public-site";
 import {publicMetadata,siteOrigin} from './lib/seo';
