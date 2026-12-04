@@ -152,7 +152,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
     <span className="commercial-support-indicator" aria-hidden="true"/>
     <div>
      <strong>{t('وضع إدارة المنصة والدعم الفني','Platform Owner & Support Mode')}</strong>
-     <span>{t('جلسة الدعم الإداري نشطة ومتاحة للأندية المسجلة','Administrative support mode is active for registered clubs')}</span>
+     <span>{t('لفتح نادٍ للدعم اضغط «فتح النادي للدعم» أسفل النادي: جلسة مؤقتة للقراءة فقط (١٥ دقيقة) تُسجَّل في سجل الإدارة','To support a club, use "Open club for support" under it: a temporary read-only session (15 minutes) recorded in the audit trail')}</span>
     </div>
    </div>
    <button className="button secondary text-button" disabled={busy} onClick={()=>void send({action:"support.stop"})}>{t("إنهاء جلسة الدعم الحالية","End current support session")}</button>

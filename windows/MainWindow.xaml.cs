@@ -7,7 +7,7 @@ using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 namespace GymOS.Windows;
 public partial class MainWindow:Window {
- static readonly string AppVersion=typeof(MainWindow).Assembly.GetName().Version?.ToString(3)??"1.1.25";
+ static readonly string AppVersion=typeof(MainWindow).Assembly.GetName().Version?.ToString(3)??"1.1.26";
  readonly string Site;readonly string SettingsPath;string DatabasePath;string? Pending;string LastStatus="";readonly NativeSpeech Speech=new();readonly DesktopBranding Branding;readonly AnnouncementScheduler Announcements;MusicPane? MusicPlayer;Window? ProviderWindow;LocalTrialClock TrialClock=null!;bool trialActive;System.Windows.Forms.NotifyIcon? TrayIcon;bool ForceExit;bool TrayHintShown;EventWaitHandle? WakeEvent;ManualResetEventSlim? ShutdownEvent;
  const string StartupRunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";const string StartupValueName="GymEG";
  void ShowFromTray(){Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Topmost=true;Topmost=false;Activate();}

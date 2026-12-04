@@ -1122,12 +1122,12 @@ export default function Announcements({
           <p>
             {ar ? (
               <>
-                نظام موحد متعدد المنصات (Web و Windows و Android و iOS) لتشغيل النداءات وفق تسلسل إجباري متسق:{' '}
+                نظام موحد متعدد المنصات (Web و Windows و Android) لتشغيل النداءات وفق تسلسل إجباري متسق:{' '}
                 <strong>صوت التنبيه (Alert Chime) ➔ النداء الصوتي ➔ صوت التنبيه</strong> بإجمالي مدة أقل من 30 ثانية.
               </>
             ) : (
               <>
-                One system for Web, Windows, Android and iOS that plays announcements in a fixed order:{' '}
+                One system for Web, Windows and Android that plays announcements in a fixed order:{' '}
                 <strong>Alert chime ➔ Voice announcement ➔ Alert chime</strong>, under 30 seconds in total.
               </>
             )}
