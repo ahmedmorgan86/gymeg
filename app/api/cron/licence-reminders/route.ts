@@ -1,15 +1,13 @@
-import {timingSafeEqual} from 'node:crypto';
 import {getPool} from '../../../lib/database';
 import {readSpaceCore,reply} from '../../../lib/server-workspace';
 import {sendCommunityPush} from '../../../lib/web-push';
 import {dayAt} from '../../../lib/domain';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
+import {cronAuthorized} from '../../../lib/cron-auth';
 import {reminderStep,reminderText} from '../../../lib/licence-reminders';
 
 export const maxDuration=60;
 const CRON_NAME='licence-reminders';
-
-function secretEquals(presented:string,expected:string){const a=Buffer.from(presented),b=Buffer.from(expected);return a.length===b.length&&timingSafeEqual(a,b);}
 
 /**
  * Daily licence expiry reminders: 7, 3 and 1 day before a paid licence ends the
@@ -18,9 +16,7 @@ function secretEquals(presented:string,expected:string){const a=Buffer.from(pres
  * on the same day cannot send it twice.
  */
 export async function GET(request:Request){
- const actual=request.headers.get('authorization')??'';
- const expected=process.env.CRON_SECRET;
- if(!expected||!/^Bearer [^\s]{16,}$/.test(actual)||!secretEquals(actual.slice(7),expected))return reply({error:'forbidden'},403);
+ if(!await cronAuthorized(request))return reply({error:'forbidden'},403);
  await cronRunStart(CRON_NAME,cronSource(request));
  try{
   const result=await runDue();
