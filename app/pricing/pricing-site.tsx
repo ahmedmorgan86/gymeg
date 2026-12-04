@@ -38,7 +38,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   </header>
 
   <section className={styles.hero}>
-   <p className={styles.eyebrow}><Sparkles size={15}/>{t('الأسعار والباقات','PRICING')}</p>
+   <p className={styles.eyebrow}><Sparkles size={15}/>{t('الأسعار والباقات','Pricing')}</p>
    <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
@@ -53,7 +53,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
    {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
-    {plan.id===featured?<span className={styles.badge}>{t('الأكثر اختيارًا','MOST CHOSEN')}</span>:null}
+    {plan.id===featured?<span className={styles.badge}>{t('الأكثر اختيارًا','Most chosen')}</span>:null}
     <h2>{plan.name}</h2>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`)}</p>
