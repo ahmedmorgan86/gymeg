@@ -60,3 +60,8 @@
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shotGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.hero{padding:48px 20px 32px}.heroLead{font-size:15px}.tocInner{padding:10px 20px}.group,.shots,.honest{padding-inline:20px}.group{padding-top:48px}.honestGrid{grid-template-columns:1fr}.cta{grid-template-columns:1fr;margin-inline:20px;padding:32px}}
 @media(max-width:640px){.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr;gap:13px}.card{padding:21px 19px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:15px;row-gap:0}.card .icon{grid-row:1/4}.card h3{margin:2px 0 7px;font-size:15.5px}.card>p{grid-column:2;font-size:12.5px}.bullets{grid-column:2;margin-top:11px}.shotGrid{grid-template-columns:1fr}.phones{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-width:0;flex:1 1 140px}.cta{margin-inline:20px;padding:26px 22px;border-radius:20px}.ctaActions{flex-direction:column}}
+
+/* Hallmark audit: plain tags, balanced headlines, reduced motion. */
+.tag{letter-spacing:0}
+.site h1,.site h2,.page h1,.page h2{text-wrap:balance}
+@media(prefers-reduced-motion:reduce){.site *,.site *:before,.site *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
