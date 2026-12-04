@@ -1,4 +1,4 @@
-> SUPERSEDED / مُلغى كمرجع حالي — historical record only. Current status: docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md and the final readiness report; counts and claims below are NOT current verification evidence.
+> SUPERSEDED / مُلغى كمرجع حالي — historical record only. Current status: docs/CURRENT_STATE.md; counts and claims below are NOT current verification evidence.
 
 # GYM OS - مراجعة المنتج والإصدار 1.1.5
 

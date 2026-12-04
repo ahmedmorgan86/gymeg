@@ -1,5 +1,5 @@
 # 1.1.9 verification - 25 October 2026
-> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
+> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/archive/CURRENT_STATE_2026-11-29_AR_EN.md`.
 
 153 unit tests passed; seven optional connected-database tests skipped. 31 HTTP-handler integration cases passed across roles (5), member projection (2), phone sessions (7), engagement (6), finance/HR (4), private conversations (3), credential controls (3), and product-photo isolation (1). These use mocked identity/storage/HTTP, not a customer database.
 

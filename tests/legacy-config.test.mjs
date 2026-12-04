@@ -6,7 +6,7 @@ const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const stripBom = (text) => text.replace(/^\uFEFF/, '');
 
-const SUPERSEDED_BANNER = '> SUPERSEDED / مُلغى كمرجع حالي — historical record only. Current status: docs/PRODUCTION_READINESS_AUDIT_2026-11-17_AR.md and the final readiness report; counts and claims below are NOT current verification evidence.';
+const SUPERSEDED_BANNER = '> SUPERSEDED / مُلغى كمرجع حالي — historical record only. Current status: docs/CURRENT_STATE.md; counts and claims below are NOT current verification evidence.';
 
 test('C08: vite.config.ts is intentionally empty and has no legacy imports', async () => {
   const source = stripBom(await read('vite.config.ts'));
@@ -37,7 +37,7 @@ test('C08: remaining vinext references in scripts are explicitly marked legacy',
 });
 
 test('C09: stale verification docs lead with the superseded banner', async () => {
-  for (const path of ['TEST_REPORT.md', 'PRODUCT_REVIEW_2026-10-20.md']) {
+  for (const path of ['docs/archive/TEST_REPORT.md', 'docs/archive/PRODUCT_REVIEW_2026-10-20.md']) {
     const source = stripBom(await read(path));
     const bannerAt = source.indexOf(SUPERSEDED_BANNER);
     assert.notEqual(bannerAt, -1, `${path} must contain the exact superseded banner`);

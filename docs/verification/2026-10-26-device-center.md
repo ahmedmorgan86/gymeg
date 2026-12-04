@@ -1,5 +1,5 @@
 # Device center — 26 October 2026
-> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
+> سجل تاريخي: أرقام الإصدارات والاختبارات هنا خاصة بتاريخ الوثيقة، وليست الحالة الحالية. المصدر الحالي: `docs/archive/CURRENT_STATE_2026-11-29_AR_EN.md`.
 
 ## Delivered
 - Windows SetupAPI read-only inventory, bounded to 200 relevant records. Native hot-plug notifications debounce refresh. The page receives an opaque ID, sanitized display name, category and `detected` status, never raw instance paths or fingerprint templates.

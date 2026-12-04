@@ -1,6 +1,6 @@
 # تطبيقات GymEG للموبايل / GymEG mobile applications
 
-> الإصدارات أدناه مأخوذة من `public/downloads/*-android.json` بتاريخ 29 نوفمبر 2026. مصدر التحقق الكامل: `docs/CURRENT_STATE_2026-11-29_AR_EN.md`.
+> الإصدارات أدناه مأخوذة من `public/downloads/*-android.json` بتاريخ 29 نوفمبر 2026. مصدر التحقق الكامل: `docs/archive/CURRENT_STATE_2026-11-29_AR_EN.md`.
 
 ## Android downloads
 
