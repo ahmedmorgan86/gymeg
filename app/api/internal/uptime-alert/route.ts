@@ -1,7 +1,8 @@
-import {createHash,timingSafeEqual} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {getPool} from '../../../lib/database';
 import {reply} from '../../../lib/server-workspace';
 import {wakeWppWorker} from '../../../lib/wppconnect';
+import {cronAuthorized} from '../../../lib/cron-auth';
 
 export const dynamic='force-dynamic';
 export const maxDuration=30;
@@ -12,15 +13,8 @@ export const maxDuration=30;
 const ALERT_PHONE='201097905455';
 const THROTTLE_MINUTES=30;
 
-function authorized(request:Request){
- const expected=process.env.CRON_SECRET??'';
- const presented=(request.headers.get('authorization')??'').replace(/^Bearer /,'');
- if(!expected||presented.length!==expected.length)return false;
- return timingSafeEqual(Buffer.from(presented),Buffer.from(expected));
-}
-
 export async function POST(request:Request){
- if(!authorized(request))return reply({error:'forbidden'},403);
+ if(!await cronAuthorized(request))return reply({error:'forbidden'},403);
  let body:Record<string,unknown>;
  try{body=await request.json() as Record<string,unknown>;}catch{return reply({error:'invalid'},400);}
  const slow=body.state==='slow';
