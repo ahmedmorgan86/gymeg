@@ -25,19 +25,28 @@ calls answer `{"sent":false,"reason":"throttled"}` instead of queueing again.
 
 ## Installing the host watcher
 
+The WhatsApp host (Oracle VM1) has no Node. The watcher runs inside the
+`gymeg-wpp-worker` container, which has Node 22 and reaches WPPConnect on the same
+Docker network. `gymeg-uptime-run.sh` reads the WPPConnect secret from the running
+`gymeg-wppconnect` container at each run into a temporary 600 file and deletes it
+afterwards, so no secret is stored. Edit the session name and phone in the script
+if they change. The state file lives in the container's /tmp; losing it only
+resets the two-bad-checks counter.
+
 ```sh
-sudo mkdir -p /opt/gymeg-uptime /var/lib/gymeg-uptime
+sudo mkdir -p /opt/gymeg-uptime
 sudo cp uptime-watch.mjs /opt/gymeg-uptime/
-sudo tee /etc/gymeg-uptime.env >/dev/null <<'ENV'
-WPP_URL=http://127.0.0.1:21465
-WPP_SECRET_KEY=<same value as the wppconnect compose secret>
-WPP_SESSION=<linked session name, for example gym_29e5da4736b8a5f936c60e21>
-UPTIME_ALERT_PHONE=201097905455
-ENV
-sudo chmod 600 /etc/gymeg-uptime.env
+sudo install -m 755 gymeg-uptime-run.sh /usr/local/bin/
 sudo cp gymeg-uptime.service gymeg-uptime.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now gymeg-uptime.timer
 ```
 
-Run it once by hand to see the log line: `sudo systemctl start gymeg-uptime.service`.
+Run it once by hand to see the log line: `sudo systemctl start gymeg-uptime.service`
+then `journalctl -u gymeg-uptime.service -n 5`.
+
+## Testing the site alert
+
+Run the "Uptime check" workflow by hand with `test` set to true. It sends one
+test message to the owner number through the site route, which proves the whole
+alert path without an outage. Repeat runs within 5 minutes answer throttled.
