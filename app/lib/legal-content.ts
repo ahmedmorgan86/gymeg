@@ -49,8 +49,8 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
  {
   arTitle:'٢. التجربة المجانية والتفعيل المدفوع',
   enTitle:'2. Free Trial & Paid Activation',
-  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة يتوقف النادي (يصبح للقراءة فقط أو معلّقًا) ولا يستمر إلا بعد أن يطلب الشراء من إدارة الأندية. يتم التفعيل المدفوع والصيانة والدعم الفني وفق الاتفاق المباشر ومراجعة التحويل من قِبل إدارة المنصة.',
-  enBody:'Eligible new clubs receive a 30-day free trial. When the trial ends the club stops (read-only or suspended) and only continues after it requests to buy from the Clubs page. Paid activation, maintenance, and technical support are provided by direct agreement and transfer verification with GymEG administration.'
+  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة يتوقف النادي (يصبح للقراءة فقط أو معلّقًا) ولا يستمر إلا بعد أن يطلب الشراء من إدارة الأندية. يتم التفعيل المدفوع بإحدى الباقات المعلنة في صفحة الباقات (Basic أو Standard أو Pro، شهريًا أو سنويًا) بعد مراجعة التحويل من قِبل إدارة المنصة.',
+  enBody:'Eligible new clubs receive a 30-day free trial. When the trial ends the club stops (read-only or suspended) and only continues after it requests to buy from the Clubs page. Paid activation uses one of the plans published on the Pricing page (Basic, Standard or Pro, monthly or yearly) after GymEG administration verifies the transfer.'
  },
  {
   arTitle:'٣. مسؤولية النادي والبيانات',
@@ -99,6 +99,12 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
   enTitle:'10. Operator & Governing Law',
   arBody:'تُقدَّم الخدمة من «GymEG Platform»، الإسكندرية، مصر. تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم الإسكندرية بنظر أي نزاع ينشأ عنها.',
   enBody:'The service is provided by GymEG Platform, Alexandria, Egypt. These terms are governed by the laws of the Arab Republic of Egypt, and the courts of Alexandria have jurisdiction over any dispute arising from them.'
+ },
+ {
+  arTitle:'١١. التواصل',
+  enTitle:'11. Contact',
+  arBody:'للاستفسارات حول هذه الشروط أو الخدمة، تواصل مع إدارة GymEG على واتساب أو الهاتف: 01097905455.',
+  enBody:'For questions about these terms or the service, contact GymEG administration on WhatsApp or phone: 01097905455.'
  }
 ];
 

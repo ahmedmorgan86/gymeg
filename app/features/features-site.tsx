@@ -1,5 +1,6 @@
 "use client";
 import Image from 'next/image';
+import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
 import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
@@ -68,9 +69,9 @@ const groups:Group[]=[
   f(LifeBuoy,'جلسات دعم للقراءة فقط','Read-only support sessions','فريق الدعم يرى المشكلة دون أن يغيّر تشغيل النادي.','Support sees the problem without changing club operations.',['وصول مقيد بالقراءة','لا عمليات كتابة أثناء الجلسة','كل جلسة مسجلة'],['Access limited to reading','No writes during the session','Every session is recorded']),
   f(Users,'معاينات ببيانات وهمية','Previews use fictional data','لقطات الموقع والتطبيقات ببيانات توضيحية فقط.','Screenshots on the site and in the apps use demonstration data only.',['لا بيانات عملاء في التسويق','معاينة تطبيق العضو ببيانات وهمية','إخفاء التفاصيل في اللقطات'],['No customer data in marketing','A member-app preview with fictional records','Details obscured in screenshots'])
  ]},
- {id:'buy',tagAr:'التجربة والشراء',tagEn:'TRIAL AND PURCHASE',titleAr:'جرّب على ناديك ثم اتفق',titleEn:'Try it on your club, then agree',leadAr:'تجربة ٣٠ يومًا بالنظام الكامل، ثم تفعيل حسب الاتفاق. لا أسعار معلنة ولا تحصيل تلقائي.',leadEn:'A 30-day trial on the full system, then activation by agreement. No published prices and no automatic charge.',items:[
+ {id:'buy',tagAr:'التجربة والشراء',tagEn:'TRIAL AND PURCHASE',titleAr:'جرّب على ناديك ثم اختر باقتك',titleEn:'Try it on your club, then pick a plan',leadAr:'تجربة ٣٠ يومًا بالنظام الكامل، ثم باقة Basic أو Standard أو Pro بالأسعار المعلنة. لا تحصيل تلقائي.',leadEn:'A 30-day trial on the full system, then a Basic, Standard or Pro plan at the published prices. No automatic charge.',items:[
   f(Sparkles,'تجربة ٣٠ يومًا','A 30-day trial','نفس النظام الكامل بنادٍ مستقل وبياناتك أنت.','The full system in an independent club with your own data.',['فرع واحد و1000 عضو و5 موظفين','٣٠ يومًا من التفعيل','بدون تحصيل تلقائي'],['One branch, 1,000 members, 5 staff','30 days from activation','No automatic charge']),
-  f(Receipt,'تفعيل حسب الاتفاق','Activation by agreement','شهري أو سنوي أو دائم مع صيانة سنوية.','Monthly, annual or perpetual with annual maintenance.',['ترخيص شهري أو سنوي أو دائم','صيانة سنوية','طلب التفعيل من حساب النادي'],['Monthly, annual or perpetual licence','Annual maintenance','Request activation from the club account']),
+  f(Receipt,'التفعيل بباقة معلنة','Activation on a published plan','Basic أو Standard أو Pro، شهريًا أو سنويًا.','Basic, Standard or Pro, monthly or yearly.',['ترخيص شهري أو سنوي','الأسعار في صفحة الباقات','طلب التفعيل من حساب النادي'],['Monthly or yearly licence','Prices on the Pricing page','Request activation from the club account']),
   f(CreditCard,'التحويل والدفع','Transfer and payment','تحويل InstaPay، أو عرض سعر وتحويل بنكي بمراجعة.','InstaPay transfer, or a quotation and bank transfer under review.',['InstaPay','عرض سعر وتحويل مع مراجعة'],['InstaPay','Quotation and transfer with review']),
   f(LifeBuoy,'دعم فني وتطبيق دعم','Support app and requests','طلبات من حساب النادي وتطبيق دعم مستقل لصاحب المنصة.','Requests from the club account, and a separate support app for the platform owner.',['تذكرة من حساب النادي','متابعة الحالة والرد','تطبيق دعم مستقل'],['A ticket from the club account','Status tracking and replies','A separate support app']),
   f(Lock,'بعد انتهاء الترخيص','After the licence ends','قراءة وتصدير متاحان، والكتابة تتوقف.','Reading and export stay available; writing stops.',['قراءة وتصدير متاحان','الكتابة والاستعادة متوقفة','البيانات تبقى كما هي'],['Reading and export stay available','Writing and restore stop','The data stays intact'])
@@ -95,6 +96,7 @@ export default function FeaturesSite({en}:{en:boolean}){
  const t=(ar:string,english:string)=>en?english:ar;
  useEffect(()=>{const html=document.documentElement;const before={lang:html.lang,dir:html.dir};html.lang=en?'en':'ar';html.dir=en?'ltr':'rtl';return()=>{html.lang=before.lang;html.dir=before.dir;};},[en]);
  return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}>
+  <WhatsAppContact en={en} page="features"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={42} height={42} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}>
@@ -181,7 +183,7 @@ export default function FeaturesSite({en}:{en:boolean}){
     <span style={{fontSize:11,fontWeight:900,letterSpacing:'.06em',color:'#9de0ca'}}>{t('الخطوة التالية','NEXT STEP')}</span>
     <h2>{t('جرّب كل هذا على ناديك لمدة ٣٠ يومًا','Try all of this on your own club for 30 days')}</h2>
     <p>{t('أنشئ حساب المالك، أكّد بريدك، وسمِّ ناديك. التطبيقات اختيارية ويمكنك العمل من المتصفح.','Create the owner account, confirm your email and name your club. The apps are optional; you can work from the browser.')}</p>
-    <small>{t('لقطات الشاشة ببيانات توضيحية. التفعيل المدفوع والصيانة والدعم حسب الاتفاق.','Screenshots use demonstration data. Paid activation, maintenance and support by agreement.')}</small>
+    <small>{t('لقطات الشاشة ببيانات توضيحية. الباقات والأسعار في صفحة الباقات.','Screenshots use demonstration data. Plans and prices are on the Pricing page.')}</small>
    </div>
    <div className={own.ctaActions}>
     <Link className={styles.primary} href="/sign-in?register=1">{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
