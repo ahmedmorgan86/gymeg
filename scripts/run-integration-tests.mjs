@@ -21,6 +21,7 @@ const testSuites = [
   { name: 'Member app integration boundaries', file: 'tests/member-api.integration.mjs', loader: './tests/member-api-loader.mjs' },
   { name: 'Phone sign-in boundaries', file: 'tests/member-session.integration.mjs', loader: './tests/member-session-loader.mjs' },
   { name: 'Engagement, SMS and device security boundaries', file: 'tests/engagement-api.integration.mjs', loader: './tests/role-api-loader.mjs' },
+  { name: 'Club payment details: owner-only save and read, per-club isolation', file: 'tests/payment-settings-role.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Finance, HR and manual WhatsApp role boundaries', file: 'tests/business-gap-api.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Private member conversation boundaries', file: 'tests/member-messages.integration.mjs', loader: './tests/member-messages-loader.mjs' },
   { name: 'Web Push subscription tenant, branch and role boundaries', file: 'tests/web-push-subscriptions.integration.mjs', loader: './tests/web-push-loader.mjs' },
