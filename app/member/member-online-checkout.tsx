@@ -23,7 +23,7 @@ export default function MemberOnlineCheckout({
 }) {
   const t = (a: string, b: string) => (ar ? a : b);
   const [planId, setPlanId] = useState(plans[0]?.id ?? '');
-  const [provider, setProvider] = useState<PaymentProvider>(defaultProvider);
+  const [provider, setProvider] = useState<PaymentProvider>(defaultProvider === 'paymob' ? 'instapay' : defaultProvider);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
@@ -90,7 +90,6 @@ export default function MemberOnlineCheckout({
       <label>
         {t('وسيلة الدفع', 'Payment method')}
         <select value={provider} onChange={(e) => setProvider(e.target.value as PaymentProvider)} disabled={busy}>
-          <option value="paymob">Paymob (Visa / Mastercard / Wallet)</option>
           <option value="fawry">Fawry Pay</option>
           <option value="instapay">InstaPay{instapayAddress ? ` (${instapayAddress})` : ''}</option>
         </select>

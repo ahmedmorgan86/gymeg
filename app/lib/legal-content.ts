@@ -67,8 +67,8 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
  {
   arTitle:'٥. المدفوعات الإلكترونية',
   enTitle:'5. Online Payments',
-  arBody:'تُنفَّذ المدفوعات الإلكترونية عبر مزوّد الدفع الذي يفعّله النادي (مثل Paymob) أو عبر تحويل InstaPay حسب ما يحدده النادي. لا تحتفظ GymEG ببيانات البطاقة، وتُسجَّل مراجع العمليات والمبالغ وحالتها فقط. أي نزاع على مبلغ أو استرداد تتم مراجعته مع النادي ومزوّد الدفع.',
-  enBody:'Online payments are processed through the payment provider the club enables (for example Paymob) or by InstaPay transfer as the club configures. GymEG does not store card data; only transaction references, amounts and status are recorded. Amount disputes or refunds are reviewed with the club and the payment provider.'
+  arBody:'تُنفَّذ المدفوعات الإلكترونية عبر مزوّد الدفع الذي يفعّله النادي أو عبر تحويل InstaPay حسب ما يحدده النادي. لا تحتفظ GymEG ببيانات البطاقة، وتُسجَّل مراجع العمليات والمبالغ وحالتها فقط. أي نزاع على مبلغ أو استرداد تتم مراجعته مع النادي ومزوّد الدفع.',
+  enBody:'Online payments are processed through the payment provider the club enables or by InstaPay transfer as the club configures. GymEG does not store card data; only transaction references, amounts and status are recorded. Amount disputes or refunds are reviewed with the club and the payment provider.'
  },
  {
   arTitle:'٦. الإرسال التلقائي عبر واتساب',
