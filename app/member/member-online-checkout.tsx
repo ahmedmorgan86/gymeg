@@ -8,6 +8,7 @@ export default function MemberOnlineCheckout({
   plans,
   defaultProvider,
   instapayAddress,
+  walletNumber,
   currency,
   clubId,
   ar,
@@ -16,6 +17,7 @@ export default function MemberOnlineCheckout({
   plans: PlanItem[];
   defaultProvider: PaymentProvider;
   instapayAddress?: string;
+  walletNumber?: string;
   currency: string;
   clubId: string;
   ar: boolean;
@@ -94,6 +96,7 @@ export default function MemberOnlineCheckout({
           <option value="instapay">InstaPay{instapayAddress ? ` (${instapayAddress})` : ''}</option>
         </select>
       </label>
+      {walletNumber ? <p dir="auto" style={{ margin: '4px 0' }}>{t('المحفظة الإلكترونية للنادي', 'Club e-wallet')}: <b dir="ltr">{walletNumber}</b></p> : null}
       <button type="button" className="button primary" disabled={busy || !planId} onClick={() => void startCheckout()}>
         {busy ? t('جارٍ التجهيز…', 'Preparing…') : t('ادفع وجدد الآن', 'Pay & Renew Now')}
       </button>
