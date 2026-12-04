@@ -83,6 +83,9 @@ test('Online payment gateway: owner-only config, HMAC intent signing, and member
   assert.equal(view.onlinePayment.enabled, true);
   assert.equal(view.onlinePayment.provider, 'instapay');
   assert.equal(view.onlinePayment.instapayAddress, 'morgan@instapay');
+  s = applyOperation(s, { type: 'payment.gateway.save', branch: 'main', enabled: true, provider: 'instapay', instapayAddress: 'morgan@instapay', walletNumber: '010 9790 5455' }, now, 'Owner', () => 'g2');
+  assert.equal(memberView(s, 'm1', 'main', now, 0, 0).onlinePayment.walletNumber, '01097905455');
+  assert.throws(() => applyOperation(s, { type: 'payment.gateway.save', branch: 'main', enabled: true, provider: 'instapay', walletNumber: 'abc' }, now, 'Owner', () => 'g3'));
   assert.equal(view.onlinePayment.plans.length, 1);
 
   process.env.PAYMENT_INTENT_SECRET = 'test-secret-key-for-unit-test';

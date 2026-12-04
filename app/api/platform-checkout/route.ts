@@ -60,7 +60,8 @@ export async function POST(request: Request) {
     const token = signPaymentIntent(intent);
 
     // Strictly uses the PLATFORM owner's Paymob / InstaPay account configured in Vercel env vars
-    const platformInstapay = (process.env.PLATFORM_INSTAPAY_ADDRESS || process.env.NEXT_PUBLIC_PLATFORM_INSTAPAY_ADDRESS || '').trim() || undefined;
+    const settingsRow = (await getPool().query('SELECT payload FROM gymos.platform_settings WHERE id=1')).rows[0] as { payload?: { instapayAddress?: string } } | undefined;
+    const platformInstapay = (String(settingsRow?.payload?.instapayAddress ?? '').trim() || process.env.PLATFORM_INSTAPAY_ADDRESS || process.env.NEXT_PUBLIC_PLATFORM_INSTAPAY_ADDRESS || '').trim() || undefined;
     const platformKeys =
       process.env.PAYMOB_SECRET_KEY && process.env.PAYMOB_PUBLIC_KEY && process.env.PAYMOB_INTEGRATION_ID
         ? {

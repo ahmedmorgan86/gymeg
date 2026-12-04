@@ -8,6 +8,7 @@ export default function MemberOnlineCheckout({
   plans,
   defaultProvider,
   instapayAddress,
+  walletNumber,
   currency,
   clubId,
   ar,
@@ -16,6 +17,7 @@ export default function MemberOnlineCheckout({
   plans: PlanItem[];
   defaultProvider: PaymentProvider;
   instapayAddress?: string;
+  walletNumber?: string;
   currency: string;
   clubId: string;
   ar: boolean;
@@ -23,7 +25,7 @@ export default function MemberOnlineCheckout({
 }) {
   const t = (a: string, b: string) => (ar ? a : b);
   const [planId, setPlanId] = useState(plans[0]?.id ?? '');
-  const [provider, setProvider] = useState<PaymentProvider>(defaultProvider);
+  const [provider, setProvider] = useState<PaymentProvider>(defaultProvider === 'paymob' ? 'instapay' : defaultProvider);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
@@ -90,11 +92,11 @@ export default function MemberOnlineCheckout({
       <label>
         {t('وسيلة الدفع', 'Payment method')}
         <select value={provider} onChange={(e) => setProvider(e.target.value as PaymentProvider)} disabled={busy}>
-          <option value="paymob">Paymob (Visa / Mastercard / Wallet)</option>
           <option value="fawry">Fawry Pay</option>
           <option value="instapay">InstaPay{instapayAddress ? ` (${instapayAddress})` : ''}</option>
         </select>
       </label>
+      {walletNumber ? <p dir="auto" style={{ margin: '4px 0' }}>{t('المحفظة الإلكترونية للنادي', 'Club e-wallet')}: <b dir="ltr">{walletNumber}</b></p> : null}
       <button type="button" className="button primary" disabled={busy || !planId} onClick={() => void startCheckout()}>
         {busy ? t('جارٍ التجهيز…', 'Preparing…') : t('ادفع وجدد الآن', 'Pay & Renew Now')}
       </button>

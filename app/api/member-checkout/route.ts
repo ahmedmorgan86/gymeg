@@ -117,6 +117,7 @@ export async function POST(request: Request) {
       mode: checkout.mode,
       checkoutUrl: checkout.checkoutUrl,
       instapayAddress: gw.instapayAddress ?? null,
+      walletNumber: gw.walletNumber ?? null,
     });
   } catch {
     return reply({ error: 'unavailable' }, 503);
