@@ -1,0 +1,53 @@
+name: Daily encrypted backup
+on:
+  schedule:
+    - cron: '40 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      verify:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: verify
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install postgresql-client 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+      - name: Dump and encrypt
+        env:
+          GYMEG_BACKUP_DATABASE_URL: ${{ secrets.GYMEG_BACKUP_DATABASE_URL }}
+          GYMEG_BACKUP_PASSPHRASE: ${{ secrets.GYMEG_BACKUP_PASSPHRASE }}
+          OUT_DIR: out
+        run: |
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          scripts/backup-dump.sh
+      - name: Prove the archive restores into an empty database
+        env:
+          GYMEG_BACKUP_PASSPHRASE: ${{ secrets.GYMEG_BACKUP_PASSPHRASE }}
+        run: |
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          target=postgresql://postgres:verify@localhost:5432/postgres
+          scripts/backup-restore.sh out/*.tar.enc "$target"
+          n=$(psql "$target" -Atc "select count(*) from gymos.tenants")
+          echo "tenants restored: $n"
+          [ "$n" -ge 1 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymeg-backup-encrypted
+          path: out/*.tar.enc
+          retention-days: 14
+          if-no-files-found: error

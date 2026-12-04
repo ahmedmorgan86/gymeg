@@ -49,8 +49,8 @@ export const DEFAULT_TERMS_SECTIONS:LegalSection[]=[
  {
   arTitle:'٢. التجربة المجانية والتفعيل المدفوع',
   enTitle:'2. Free Trial & Paid Activation',
-  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة يتوقف النادي (يصبح للقراءة فقط أو معلّقًا) ولا يستمر إلا بعد أن يطلب الشراء من إدارة الأندية. يتم التفعيل المدفوع والصيانة والدعم الفني وفق الاتفاق المباشر ومراجعة التحويل من قِبل إدارة المنصة.',
-  enBody:'Eligible new clubs receive a 30-day free trial. When the trial ends the club stops (read-only or suspended) and only continues after it requests to buy from the Clubs page. Paid activation, maintenance, and technical support are provided by direct agreement and transfer verification with GymEG administration.'
+  arBody:'تتوفر فترة تجربة مجانية لمدة ٣٠ يومًا للأندية الجديدة المؤهلة. بعد انتهاء التجربة يتوقف النادي (يصبح للقراءة فقط أو معلّقًا) ولا يستمر إلا بعد أن يطلب الشراء من إدارة الأندية. يتم التفعيل المدفوع بإحدى الباقات المعلنة في صفحة الباقات (Basic أو Standard أو Pro، شهريًا أو سنويًا) بعد مراجعة التحويل من قِبل إدارة المنصة.',
+  enBody:'Eligible new clubs receive a 30-day free trial. When the trial ends the club stops (read-only or suspended) and only continues after it requests to buy from the Clubs page. Paid activation uses one of the plans published on the Pricing page (Basic, Standard or Pro, monthly or yearly) after GymEG administration verifies the transfer.'
  },
  {
   arTitle:'٣. مسؤولية النادي والبيانات',

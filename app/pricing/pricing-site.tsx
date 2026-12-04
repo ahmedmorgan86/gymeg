@@ -1,5 +1,6 @@
 "use client";
 import Image from 'next/image';
+import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Sparkles,Users,UserCog,X,Zap} from 'lucide-react';
@@ -24,6 +25,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const trialHref=en?'/demo?lang=en':'/demo';
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
+  <WhatsAppContact en={en} page="pricing"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}>
@@ -68,7 +70,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   </section>
 
   <section className={styles.trust} aria-label={t('ضمانات','Assurances')}>
-   <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة مشفّرة يومية على مساحتك، ولو مشيت تصدّر كل حاجة.','An encrypted daily copy in your own storage, and a full export if you leave.')}</span></div>
+   <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة احتياطية مشفّرة يوميًا من GymEG، وتصدير كامل لبياناتك في أي وقت.','A daily encrypted backup by GymEG, and a full export of your data at any time.')}</span></div>
    <div><Languages size={16}/><b>{t('عربي وإنجليزي','Arabic and English')}</b><span>{t('الواجهة والتقارير والفواتير بلغتين، من اليمين لليسار ومن اليسار لليمين.','The interface, reports and invoices in both languages, right-to-left and left-to-right.')}</span></div>
    <div><Cloud size={16}/><b>{t('ويب وويندوز وأندرويد','Web, Windows and Android')}</b><span>{t('نفس الحساب ونفس الصلاحيات على كل جهاز.','The same account and the same permissions on every device.')}</span></div>
    <div><Headphones size={16}/><b>{t('دعم بالعربي','Support in Arabic')}</b><span>{t('طلبات من حساب النادي وتطبيق دعم مستقل.','Requests from the club account and a dedicated support app.')}</span></div>
