@@ -51,6 +51,7 @@ jobs:
             ['../../lib/server-workspace', 'export const reply=(body,status=200)=>Response.json(body,{status}); export const sameOrigin=req=>new URL(req.url).origin===req.headers.get("origin");'],
           ]);
           registerHooks({resolve(specifier,ctx,next){
+            if (specifier==='server-only')return {url:'data:text/javascript,export{}',shortCircuit:true};
             if (ctx.parentURL?.endsWith('/app/api/support-requests/route.ts') && moduleStubs.has(specifier))
               return {url:'data:text/javascript,'+encodeURIComponent(moduleStubs.get(specifier)),shortCircuit:true};
             try { return next(specifier,ctx); }

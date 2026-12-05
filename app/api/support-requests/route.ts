@@ -10,6 +10,7 @@ import {
   pgListSupportRequests,
   pgListSupportUpdates,
 } from '../../lib/postgres-support-requests';
+import { notifyOwnerTelegram } from '../../lib/owner-telegram';
 import { reply, sameOrigin } from '../../lib/server-workspace';
 import {
   canAccessSupportRequest,
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
       if (input.action === 'create') {
         const created = await pgCreateSupportRequest(user, input);
         if (created.created) await sendSupportQueueFcm(created.id).catch(() => console.warn('support_ticket_push_failed'));
+        if (created.created) await notifyOwnerTelegram('new support request', { title: input.title });
         return reply({ id: created.id }, created.created ? 201 : 200);
       }
       const result = await pgActOnSupportRequest(user, input);

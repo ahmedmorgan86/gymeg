@@ -1,5 +1,6 @@
 import { serverAuth } from '../../lib/auth';
 import { loginCredentials } from '../../lib/login-errors';
+import { notifyOwnerTelegram } from '../../lib/owner-telegram';
 import { sameOrigin } from '../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../lib/auth-rate-limit';
 
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     const auth = await serverAuth();
     const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', request.url).href });
     if (result.error) return reply({ error: result.error.status === 503 ? 'connection' : 'auth_failed' }, result.error.status === 503 ? 503 : 400);
+    await notifyOwnerTelegram('new account signup', { name: name.trim() });
     return reply({ ok: true }, 200);
   } catch { return reply({ error: 'connection' }, 503); }
 }
