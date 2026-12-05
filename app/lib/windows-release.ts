@@ -1,10 +1,12 @@
-/** Latest Windows package verified in the public download repository. */
-export const windowsVersion='1.1.27';
-/** Candidate must match the Windows project version and a published public release. */
+/** Version of the published Windows package that the site links to. Bump with the Windows project version. */
 export const windowsSourceVersion='1.1.28';
+/** Version of the previous package, used only as the fallback link. */
+export const windowsPreviousVersion='1.1.27';
+/** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
+export const windowsVersion=windowsSourceVersion;
 const releaseRepository='ahmedmorgan86/gymeg-downloads';
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/GymEG-Windows-x64-${windowsSourceVersion}.exe`;
-export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsVersion}/GymEG-Windows-x64-${windowsVersion}.exe`;
+export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/GymEG-Windows-x64-${windowsPreviousVersion}.exe`;
 
 export async function windowsDownload(fetcher:typeof fetch=fetch){
  try{
