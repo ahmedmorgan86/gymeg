@@ -133,7 +133,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
           <h3 style={{margin: 0, fontSize: 16, fontWeight: 800}}>
             📱 {t('تطبيق الموبايل — الدخول وكلمة المرور', 'Member App — Sign-in & PIN')}
           </h3>
-          {pending && <small style={{color: 'var(--muted)', fontSize: 12}}>({t('جارٍ التحميل...', 'Loading...')})</small>}
+          {pending && <small style={{color: 'var(--muted)', fontSize: 12}}>({t('جارٍ التحميل…', 'Loading...')})</small>}
         </div>
 
         {credentials?.pin && !credentials.pinChanged && (
@@ -197,7 +197,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
             disabled={busy || pending}
             onClick={() => void action('read')}
           >
-            👁️ {pending ? t('جارٍ التحميل...', 'Loading...') : t('عرض بيانات دخول العضو', 'Show Member Sign-in Details')}
+            👁️ {pending ? t('جارٍ التحميل…', 'Loading...') : t('عرض بيانات دخول العضو', 'Show Member Sign-in Details')}
           </button>
         </div>
       )}

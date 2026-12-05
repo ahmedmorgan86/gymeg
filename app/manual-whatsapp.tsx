@@ -540,7 +540,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           type="search"
           value={search}
           onChange={e=>setSearch(e.target.value)}
-          placeholder={t('🔍 ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع...','🔍 Search member by name or phone...')}
+          placeholder={t('🔍 ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع…','🔍 Search member by name or phone...')}
           style={{fontSize:'1rem',padding:'10px 14px',borderRadius:10,width:'100%'}}
         />
       </div>

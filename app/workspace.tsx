@@ -240,7 +240,7 @@ export default function Workspace(){
             <input
               aria-label={t('بحث الأعضاء', 'Search members')}
               value={search}
-              placeholder={t('اسم، هاتف، أو رقم العضو...', 'Name, phone or member ID...')}
+              placeholder={t('اسم، هاتف، أو رقم العضو…', 'Name, phone or member ID...')}
               onChange={e => { setSearch(e.target.value); setTablePage(1); setMemberActionAnchor(null); }}
             />
           </div>

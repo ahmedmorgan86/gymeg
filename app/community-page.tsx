@@ -100,7 +100,7 @@ export default function CommunityPage({
 
     {notice&&<p className="operation-notice" role="status">{notice}</p>}
 
-    <label>{t('بحث الأعضاء والمحادثات','Search members & conversations')}<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('ابحث بالاسم أو رقم الهاتف...','Search by name or phone...')}/></label>
+    <label>{t('بحث الأعضاء والمحادثات','Search members & conversations')}<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('ابحث بالاسم أو رقم الهاتف…','Search by name or phone...')}/></label>
 
     <fieldset className="workspace-permissions" disabled={busy}>
       <TaskPanels ar={ar} labels={[t("محادثات الأعضاء","Member conversations"),t("إعلانات النادي","Club announcements")]}>
@@ -132,7 +132,7 @@ export default function CommunityPage({
 
             <label>{t('اختيار سريع للعضو','Quick member selector')}
               <select value={selected} onChange={e=>setSelected(e.target.value)}>
-                <option value="">{t('اختر عضوًا لفتح المحادثة والرد...','Choose a member to open conversation...')}</option>
+                <option value="">{t('اختر عضوًا لفتح المحادثة والرد…','Choose a member to open conversation...')}</option>
                 {activeSectionMembers.slice(0,100).map(x=><option key={x.id} value={x.id}>
                   {x.name} {threadStats.get(x.id)?.isUnanswered?' · 🔴 (بانتظار الرد)':threadMap.has(x.id)?' · 💬':''}
                 </option>)}
@@ -223,7 +223,7 @@ export default function CommunityPage({
 
               <form onSubmit={e=>void save(e,f=>({type:'community.reply',member:selected,text:f.get('text')}))}>
                 <label>{t('الرد أو إرسال رسالة للعضو','Reply or message the member')}
-                  <textarea name="text" required maxLength={2000} placeholder={t('اكتب نص الرد هنا...','Write reply text here...')}/>
+                  <textarea name="text" required maxLength={2000} placeholder={t('اكتب نص الرد هنا…','Write reply text here...')}/>
                 </label>
                 <button className="button primary">{t('حفظ الرد للعضو','Save reply for member')}</button>
               </form>
