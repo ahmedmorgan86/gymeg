@@ -50,8 +50,8 @@ jobs:
 
       - name: Upload package to GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
+          GITHUB_REPOSITORY: ahmedmorgan86/gymeg-downloads
           GITHUB_SHA: ${{ github.sha }}
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
           WINDOWS_PACKAGE_PATH: ${{ steps.build.outputs.package }}
