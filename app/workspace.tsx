@@ -217,8 +217,8 @@ export default function Workspace(){
         title: t('الأعضاء والاشتراكات', 'Members & memberships'),
         description: t('ابحث عن العضو وافتح ملفه، أو أضف عضوًا جديدًا.', 'Find a member and open their profile, or add a new member.'),
         actions: <>
-          <button className="button secondary" onClick={() => exportCsv('members')}><Download size={16}/>{t('تصدير', 'Export')}</button>
-          <button className="button primary" onClick={() => setModal({ type: 'member' })} disabled={!canEdit}><Plus size={17}/>{t('إضافة عضو', 'Add member')}</button>
+          {packet?.role !== 'coach' && <button className="button secondary" onClick={() => exportCsv('members')}><Download size={16}/>{t('تصدير', 'Export')}</button>}
+          {packet?.role !== 'coach' && <button className="button primary" onClick={() => setModal({ type: 'member' })} disabled={!canEdit}><Plus size={17}/>{t('إضافة عضو', 'Add member')}</button>}
         </>
       })}
       <section className="card table-card">
