@@ -2,6 +2,7 @@ import {discountTotal,changeCard} from './member-console.ts';
 import {membershipPeriods,membershipPeriod,syncMembership,shiftMembership} from './membership-periods.ts';
 import {invoiceOutstanding,allocatePayment,paymentAvailable,applyMemberCredit,memberCredit} from './member-ledger.ts';
 import {trainingOperation} from "./training.ts";
+import {renumberMemberships} from './membership-number.ts';
 import {RuleError,addDays,days,type GymState,type Member,type Operation} from './domain.ts';
 export type Plan={quotaMode?:'days'|'sessions';id:string;name:string;days:number;visits:number|null;minor:number;branch:string;archived:boolean};
 export type Invoice={pricing?:ReturnType<typeof discountTotal>;category?:'coaching';id:string;member:string;title:string;total:number;due:string;branch:string;allocations:{payment:string;minor:number}[];voided:boolean};
@@ -21,7 +22,8 @@ export function membershipIssue(s:GymState,m:Member,on:string):string|null{
 }
 export const outstanding=invoiceOutstanding;
 export function extension(s:GymState,op:Operation,today:string,now:string,newId:()=>string):boolean{
- normalize(s);if(trainingOperation(s,op,today,newId))return true;const member=()=>s.members.find(m=>m.id===op.id&&m.branch===op.branch)??fail('notFound');
+ normalize(s);if(op.type==='membership.renumber'){renumberMemberships(s);return true;}
+if(op.type==='coach.account'){const user=typeof op.user==='string'?op.user:'';if(!user)throw new RuleError('invalid');s.settings.coachLinks??={};const coach=typeof op.coach==='string'?op.coach:'';if(!coach)delete s.settings.coachLinks[user];else{if(!s.coaches?.some(c=>c.id===coach&&!c.archived))throw new RuleError('notFound');s.settings.coachLinks[user]=coach;}return true;}if(trainingOperation(s,op,today,newId))return true;const member=()=>s.members.find(m=>m.id===op.id&&m.branch===op.branch)??fail('notFound');
  switch(op.type){
  case 'plan.save':{const existing=op.id===undefined?undefined:s.plans!.find(p=>p.id===op.id&&p.branch===op.branch);if(op.id!==undefined&&!existing)fail('notFound');const p:Plan={quotaMode:existing?.quotaMode,id:existing?.id??newId(),name:str(op.name),days:integer(op.days,1,3660),visits:op.visits===null?null:integer(op.visits,1,10000),minor:integer(op.minor,1),branch:op.branch,archived:existing?.archived??false};if(existing)Object.assign(existing,p);else s.plans!.push(p);return true;}
  case 'plan.archive':{const p=s.plans!.find(p=>p.id===op.id&&p.branch===op.branch)??fail('notFound');p.archived=!p.archived;return true;}
