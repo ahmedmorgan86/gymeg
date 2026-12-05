@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {coachAllowedOp,coachLink,coachScope} from '../app/lib/coach-scope.ts';
+import {coachAllowedOp,coachLink,coachReadableMembers,coachScope} from '../app/lib/coach-scope.ts';
 import {permitted,receptionPermitted} from '../app/lib/access.ts';
 import {packet} from '../app/lib/workspace-packet.ts';
 
@@ -94,4 +94,19 @@ test('owner and manager packets keep money and full member lists',()=>{
   assert.equal(pkt.state.payments.length,1);
   assert.equal(pkt.state.coachPayouts.length,1);
   assert.equal(pkt.state.members.find(m=>m.id==='m1').health.height,180);
+});
+
+test('coachReadableMembers admits a linked coach to his own members only',()=>{
+  const state=gymState();
+  const scope=coachReadableMembers(state,'user-coach');
+  assert.ok(scope);
+  assert.deepEqual([...scope].sort(),['m1','m2']);
+  assert.equal(scope.has('m3'),false);
+});
+
+test('coachReadableMembers is null for an account with no linked coach record',()=>{
+  assert.equal(coachReadableMembers(gymState(),'user-other'),null);
+  // a link pointing at a coach record that no longer exists must not open any member
+  const orphan=gymState({settings:{...gymState().settings,coachLinks:{'user-coach':'gone'}}});
+  assert.equal(coachReadableMembers(orphan,'user-coach'),null);
 });
