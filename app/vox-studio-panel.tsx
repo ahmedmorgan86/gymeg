@@ -132,7 +132,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
               onChange={e => setText(e.target.value)}
               maxLength={1500}
               rows={3}
-              placeholder={t('اكتب النص باللهجة المصرية أو الفصحى، مثال: يا أبطال بنفكركم ميعاد الحصة بدأ...', 'Write the announcement script...')}
+              placeholder={t('اكتب النص باللهجة المصرية أو الفصحى، مثال: يا أبطال بنفكركم ميعاد الحصة بدأ…', 'Write the announcement script...')}
               style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem', borderRadius: 6 }}
             />
           </div>

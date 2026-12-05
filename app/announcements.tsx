@@ -1260,7 +1260,7 @@ export default function Announcements({
               type="text"
               value={editing.name}
               onChange={e => handleUpdateEditing('name', e.target.value)}
-              placeholder={t('مثال: تنبيه مواعيد إغلاق الصالة، تذكير الصلاة، بداية الحصة...', 'Example: gym closing reminder, prayer reminder, class start...')}
+              placeholder={t('مثال: تنبيه مواعيد إغلاق الصالة، تذكير الصلاة، بداية الحصة…', 'Example: gym closing reminder, prayer reminder, class start...')}
               style={{ width: '100%', boxSizing: 'border-box', padding: '0.75rem', borderRadius: '6px', border: '1px solid #ccc' }}
               required
             />
