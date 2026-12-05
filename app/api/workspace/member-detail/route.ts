@@ -6,7 +6,7 @@ import {context,readSpaceMeta,reply} from '../../../lib/server-workspace';
 import {withScope} from '../../../lib/database';
 import {packetQueries} from '../../../lib/workspace-packet';
 import {readMemberDetail,detailAsOf} from '../../../lib/member-detail-source';
-import {coachReadableMembers} from '../../../lib/coach-scope';
+import {coachReadableMembersFor} from '../../../lib/coach-read';
 import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_MEMBER_SUMMARIES=1). One member's detail inputs. 'fallback' (HTTP 200) means: keep the legacy full-state detail. */
@@ -20,7 +20,7 @@ export async function GET(request:Request){try{
  const cols=new Set(packetQueries(ctx,meta.state.settings).flatMap(q=>q.collections as string[]));
  // A coach's packet carries no visits, but his own members' file is the screen he works in.
  // Admit him only for a member inside his coach scope; every other role keeps the packet rule.
- const coachMembers=ctx.role==='coach'?coachReadableMembers(meta.state,ctx.user.userId):null;
+ const coachMembers=await coachReadableMembersFor(ctx);
  if(ctx.role==='coach'&&(!coachMembers||!coachMembers.has(member)))return reply({error:'forbidden'},403);
  if(!cols.has('members')||(!cols.has('visits')&&coachMembers===null))return reply({error:'forbidden'},403);
  const out=await readMemberDetail(withScope as unknown as Scope,{owner:ctx.owner,member,branches:ctx.branches??null,financial:cols.has('payments')&&cols.has('invoices'),settings:meta.state.settings,asOf:detailAsOf(asOf,Date.now())}); // only a screen clock within one day behind the server is honored
