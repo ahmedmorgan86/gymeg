@@ -6,6 +6,7 @@ import {CommercialError} from '../../../lib/licensing';
 import {context,readSpaceMeta,reply} from '../../../lib/server-workspace';
 import {withScope} from '../../../lib/database';
 import {packetQueries} from '../../../lib/workspace-packet';
+import {coachReadableMembersFor} from '../../../lib/coach-read';
 import {readTodayVisits} from '../../../lib/today-visits';
 import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
@@ -19,6 +20,9 @@ export async function GET(request:Request){try{
  if(ctx.branches&&!ctx.branches.includes(branch))return reply({error:'forbidden'},403);
  const meta=await readSpaceMeta(ctx.owner);
  const cols=new Set(packetQueries(ctx,meta.state.settings).flatMap(q=>q.collections as string[]));
- if(!cols.has('visits')||!cols.has('members'))return reply({error:'forbidden'},403);
- return reply({status:'ok',...await readTodayVisits(withScope as unknown as Scope,{owner:ctx.owner,branch,day})});
+ // The coach packet has no visits; a coach still gets his own members' part of today.
+ const coachMembers=await coachReadableMembersFor(ctx);
+ if(!cols.has('members')||(!cols.has('visits')&&coachMembers===null))return reply({error:'forbidden'},403);
+ const out=await readTodayVisits(withScope as unknown as Scope,{owner:ctx.owner,branch,day});
+ return reply({status:'ok',...out,latest:coachMembers?out.latest.filter(v=>coachMembers.has(v.member)):out.latest});
  }catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof RangeError)return reply({error:'invalid'},400);if(e instanceof ReadBudgetError)return reply({error:'budget'},503);console.error('[Today Visits Error]:',e);return reply({error:'unavailable'},503);}}
