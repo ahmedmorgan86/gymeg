@@ -113,14 +113,22 @@ export async function sendCommunityFcm(owner: string, branch: string, recipient:
         ))
       ORDER BY f.created_at DESC LIMIT 250`, [owner, branch, recipient, recipientId])).rows);
   let sent = 0, failed = 0;
+  const dropRow = (id: string) => withScope(owner, client => client.query('DELETE FROM gymos.fcm_subscriptions WHERE owner_id=$1 AND subscription_id=$2', [owner, id]).then(() => undefined)).catch(() => undefined);
   await Promise.all(rows.map(async row => {
+    let token: string;
+    try { token = decryptFcmToken(String(row.token_ciphertext)); }
+    catch {
+      // A row written under a retired push key can never be delivered to; drop it so it stops masking real results.
+      failed++;
+      await dropRow(row.subscription_id);
+      return;
+    }
     try {
-      const token = decryptFcmToken(String(row.token_ciphertext));
       const result = await sendOne(account, token, url, tag, message);
       if (result.ok) sent++;
       else {
         failed++;
-        if (result.expired) await withScope(owner, client => client.query('DELETE FROM gymos.fcm_subscriptions WHERE owner_id=$1 AND subscription_id=$2', [owner, row.subscription_id]).then(() => undefined));
+        if (result.expired) await dropRow(row.subscription_id);
       }
     } catch { failed++; }
   }));
