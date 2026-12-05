@@ -7,6 +7,7 @@ import {context,readSpaceMeta,reply} from '../../../lib/server-workspace';
 import {withScope} from '../../../lib/database';
 import {packetQueries} from '../../../lib/workspace-packet';
 import {readOpenVisits} from '../../../lib/open-visits-page';
+import {coachReadableMembers} from '../../../lib/coach-scope';
 import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_OPEN_VISITS=1). ?branch= : the open visits of the branch (at most one per member). Same role and branch scope as the packet (needs visits and members). */
@@ -19,6 +20,10 @@ export async function GET(request:Request){try{
  if(ctx.branches&&!ctx.branches.includes(branch))return reply({error:'forbidden'},403);
  const meta=await readSpaceMeta(ctx.owner);
  const cols=new Set(packetQueries(ctx,meta.state.settings).flatMap(q=>q.collections as string[]));
- if(!cols.has('visits')||!cols.has('members'))return reply({error:'forbidden'},403);
- return reply(await readOpenVisits(withScope as unknown as Scope,{owner:ctx.owner,branch}));
+ // The coach packet has no visits; a coach still gets the presence of his own members.
+ const coachMembers=ctx.role==='coach'?coachReadableMembers(meta.state,ctx.user.userId):null;
+ if(!cols.has('members')||(!cols.has('visits')&&coachMembers===null))return reply({error:'forbidden'},403);
+ const out=await readOpenVisits(withScope as unknown as Scope,{owner:ctx.owner,branch});
+ if(coachMembers&&out.status==='ok')return reply({...out,open:out.open.filter(v=>coachMembers.has(v.member))});
+ return reply(out);
  }catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof RangeError)return reply({error:'invalid'},400);if(e instanceof ReadBudgetError)return reply({error:'budget'},503);console.error('[Open Visits Error]:',e);return reply({error:'server'},500);}}
