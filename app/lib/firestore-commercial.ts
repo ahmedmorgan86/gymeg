@@ -28,8 +28,8 @@ export async function firebaseClub(user: ChatGPTUser, requested?: string) {
   const id = requested.startsWith('tenant:') ? requested.slice(7) : requested;
   const [membership, tenant, license] = await Promise.all([memberRef(id, user.userId).get(), tenantRef(id).get(), licenseRef(id).get()]);
   const access = membership.data(), club = tenant.data();
-  if (!access || access.user_id !== user.userId || access.tenant_id !== id || access.revoked !== false || !club || !license.exists || !['owner', 'manager', 'reception'].includes(access.role)) throw new CommercialError('chooseClub', 409);
-  return { id, storage_key: club.storage_key as string, name: club.name as string, role: access.role as 'owner' | 'manager' | 'reception', branches: access.branches as string[] | null, license: license.data() as License, support: undefined, platformOwnerAccess: false };
+  if (!access || access.user_id !== user.userId || access.tenant_id !== id || access.revoked !== false || !club || !license.exists || !['owner', 'manager', 'reception', 'coach'].includes(access.role)) throw new CommercialError('chooseClub', 409);
+  return { id, storage_key: club.storage_key as string, name: club.name as string, role: access.role as 'owner' | 'manager' | 'reception' | 'coach', branches: access.branches as string[] | null, license: license.data() as License, support: undefined, platformOwnerAccess: false };
 }
 
 export async function firebaseDirectory(user: ChatGPTUser, platformView = false): Promise<CommercialDirectory> {

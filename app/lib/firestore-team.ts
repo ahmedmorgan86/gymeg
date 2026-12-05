@@ -9,7 +9,7 @@ const access = (owner: string, user: string) => getFirestoreDb().collection('gym
 export async function staffMembership(owner: string, user: string): Promise<StaffRecord | null> {
   const snapshot = await access(owner, user).get();
   const value = snapshot.data() as StaffRecord | undefined;
-  return value?.owner_id === owner && value.user_id === user && (value.revoked === false || value.revoked === 0) && ['manager', 'reception'].includes(value.role)
+  return value?.owner_id === owner && value.user_id === user && (value.revoked === false || value.revoked === 0) && ['manager', 'reception', 'coach'].includes(value.role)
     ? { ...value, branches: legacyBranchScope(value.branches, value.role) ?? [] }
     : null;
 }
@@ -23,7 +23,7 @@ export async function listStaff(owner: string, tenant?: string) {
   return { staff: staff.docs.map(doc => doc.data()), audit: events.docs.map(doc => doc.data()) };
 }
 
-export async function createInvite(owner: string, actor: string, hash: string, role: 'manager' | 'reception', branches: string[], expires: string) {
+export async function createInvite(owner: string, actor: string, hash: string, role: Exclude<Role, 'owner'>, branches: string[], expires: string) {
   const database = getFirestoreDb();
   const batch = database.batch();
   batch.create(database.collection('gym_invites').doc(hash), { token_hash: hash, owner_id: owner, role, branches: JSON.stringify(branches), expires_at: expires, claimed_by: null });
@@ -37,7 +37,7 @@ export async function claimInvite(hash: string, user: { userId: string; displayN
   return database.runTransaction(async tx => {
     const snapshot = await tx.get(invitation);
     const value = snapshot.data();
-    if (!value || value.claimed_by || Date.parse(value.expires_at) <= Date.now() || !['manager', 'reception'].includes(value.role) || typeof value.owner_id !== 'string' || (!commercial && value.owner_id === user.userId)) return null;
+    if (!value || value.claimed_by || Date.parse(value.expires_at) <= Date.now() || !['manager', 'reception', 'coach'].includes(value.role) || typeof value.owner_id !== 'string' || (!commercial && value.owner_id === user.userId)) return null;
     const member = access(value.owner_id, user.userId);
     const tenant = commercial && value.owner_id.startsWith('tenant:') ? value.owner_id.slice(7) : null;
     const commercialMember = tenant ? database.collection('tenant_memberships').doc(`${tenant}_${user.userId}`) : null;

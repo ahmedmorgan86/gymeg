@@ -15,7 +15,7 @@ import {isFirestorePersistence} from './firestore-db.ts';
 import {firebaseAction,firebaseClub,firebaseDirectory} from './firestore-commercial';
 export const commercialEnabled=()=>process.env.GYMOS_COMMERCIAL==='1';
 export function normalizeLicense(row:License):License{for(const field of ['starts_at','ends_at','maintenance_until'] as const){const value=row[field] as unknown;if(value instanceof Date)row[field]=value.toISOString();}return row;}
-export type Club={id:string;storage_key:string;name:string;role:'owner'|'manager'|'reception';branches:string[]|null};
+export type Club={id:string;storage_key:string;name:string;role:'owner'|'manager'|'reception'|'coach';branches:string[]|null};
 export async function commercialTransaction<T>(user:ChatGPTUser,work:(client:PoolClient,platform:boolean)=>Promise<T>){
  const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.actor',$1,true)",[user.userId]);
  const platform=(await client.query('SELECT user_id FROM gymos.platform_admins WHERE user_id=$1',[user.userId])).rowCount===1;
