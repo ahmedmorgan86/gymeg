@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "start": "node scripts/start-standalone.mjs",
     "smoke": "node scripts/smoke-public.mjs",
+    "e2e:public": "node scripts/e2e-public.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:integration": "node scripts/run-integration-tests.mjs",
     "test:all": "npm test && npm run test:integration",
