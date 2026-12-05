@@ -34,3 +34,14 @@ export function coachScope(state:GymState,coachId:string):CoachScope{
 
 /** The coach account's linked coach record, if the owner linked one. */
 export function coachLink(state:GymState,userId:string){const link=state.settings.coachLinks?.[userId];return link&&state.coaches?.some(c=>c.id===link)?link:undefined;}
+
+/**
+ * Members a coach account may read, or null when the account is not a linked coach.
+ * The bounded reads (member detail, last visits) use it to admit a coach to his own
+ * members: his packet carries no visits, so the packet collection check alone would
+ * refuse him the member file he is supposed to work in.
+ */
+export function coachReadableMembers(state:GymState,userId:string):Set<string>|null{
+  const link=coachLink(state,userId);
+  return link?coachScope(state,link).memberIds:null;
+}
