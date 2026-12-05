@@ -14,7 +14,6 @@ const __all=['members','visits','payments','invoices','plans','classes','shifts'
 export const readSpace=async owner=>{const r=await readSlice(__be(),owner,{collections:__all},__n);return{state:r.state,revision:r.revision};};
 export const readSpaceCore=(...a)=>readSpace(...a);
 export const readSpaceMeta=async owner=>{const r=await readSlice(__be(),owner,null,__n);return{state:r.state,revision:r.revision};};
-export const readSpaceSlice=async(owner,query)=>{const r=await readSlice(__be(),owner,query,__n);return{state:r.state,revision:r.revision};};
 `};}
   return next(url,ctx);
 }});
