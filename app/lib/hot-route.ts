@@ -15,6 +15,9 @@ export type HotRouteInput={owner:string;userId:string;displayName:string;role:st
 export const hotOpsEnabled=()=>process.env.GYMOS_HOT_OPS==='1';
 export async function tryHotOperation(be:SliceBackend,i:HotRouteInput,now=new Date().toISOString(),newId:()=>string=()=>crypto.randomUUID()):Promise<{revision:number}|null>{
   if(!hotOpsEnabled()||!i.deltaMode)return null;
+
+  // A coach's scope depends on the whole state (roster, classes, assignments), so the hot slice cannot prove it.
+  if(i.role==='coach')return null;
   const plan=hotPlan(i.operation);if(!plan||!be.supportsOpen)return null;
   if(i.branches&&!i.branches.includes(i.operation.branch))return null;
   const receiptId=i.userId+':'+i.requestId;

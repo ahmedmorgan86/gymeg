@@ -12,6 +12,7 @@ import {sliceBackend} from '../../lib/workspace-reads';
 import {applyOperation,RuleError,type Operation} from '../../lib/domain';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
+import {coachLink,coachScope} from '../../lib/coach-scope';
 import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
 import {clubAllows} from '../../lib/plan-features';
 import {administrator,context,readSpace,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
@@ -31,8 +32,12 @@ export async function POST(request:Request){try{
  const body=JSON.parse(raw) as{revision:number;requestId:string;operation:Operation};if(!body||!Number.isSafeInteger(body.revision)||typeof body.requestId!=='string'||!/^[-a-zA-Z0-9]{16,80}$/.test(body.requestId)||!body.operation||typeof body.operation.type!=='string')return reply({error:'invalid'},400);
  const deltaMode=request.headers.get('x-gymos-sync-mode')==='delta'||new URL(request.url).searchParams.get('delta')==='1';
  if(!ctx.support){const hotDigest=await hash(JSON.stringify(body.operation));const hot=await tryHotOperation(sliceBackend(),{owner:ctx.owner,userId:ctx.user.userId,displayName:ctx.user.displayName,role:ctx.role,branches:ctx.branches,requestId:body.requestId,digest:hotDigest,revision:body.revision,operation:body.operation,deltaMode});if(hot)return reply({ok:true,revision:hot.revision});}
- const current=await readSpace(ctx.owner);if(!receptionPermitted(ctx.role,body.operation.type,current.state.settings.receptionGrants?.[ctx.user.userId])||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);
- if(['legacy.import','settings.save','logo.set','branch.add','demo.seed','demo.clear'].includes(body.operation.type)&&!(await administrator(ctx)))return reply({error:'forbidden'},403);
+ const current=await readSpace(ctx.owner);
+const coachId=ctx.role==='coach'?coachLink(current.state,ctx.user.userId):undefined;
+if(ctx.role==='coach'&&!coachId)return reply({error:'forbidden'},403);
+if(!receptionPermitted(ctx.role,body.operation.type,current.state.settings.receptionGrants?.[ctx.user.userId])||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);
+if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=body.operation as unknown as Record<string,unknown>;if(coachOp.type==='training.assign'){if(!scope.memberIds.has(String(coachOp.member)))return reply({error:'forbidden'},403);coachOp.coach=coachId;}else if(coachOp.type==='training.complete'||coachOp.type==='training.stop'){if(!scope.assignmentIds.has(String(coachOp.id)))return reply({error:'forbidden'},403);}}
+ if(['legacy.import','settings.save','logo.set','branch.add','demo.seed','demo.clear','coach.account','membership.renumber'].includes(body.operation.type)&&!(await administrator(ctx)))return reply({error:'forbidden'},403);
  if(body.operation.type==='pulse.evaluate'&&!(await clubAllows(ctx.owner,'pulse')))return reply({error:'featureUnavailable'},403);
  const webpClock=photoWebpEnabled()&&body.operation&&operationHasWebp(body.operation as never)?requestClock(request.signal):null; // one clock from admission to persist, WebP-bearing writes only
  {let ok:boolean;try{ok=await webpOperationOk(body.operation,undefined,request.signal);}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}if(!ok)return reply({error:'invalid'},400);}
