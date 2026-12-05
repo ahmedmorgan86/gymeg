@@ -136,7 +136,7 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member}){const [ar,t
    ['portal',t('📱 تطبيق الموبايل والـ PIN','📱 Mobile App & PIN')],
    ['renew',t('💳 تجديد الاشتراك','💳 Renew')],
    ...(financial?[['pay',t('💵 تسجيل دفعة','💵 Payment')]]:[]),
-   ['cards',t('🪪 الكروت والباركود','🪪 Cards & Barcode')],
+   ['cards',t('🎫 الكروت والباركود','🎫 Cards & Barcode')],
    ['visits',t('⏱️ سجل الحضور','⏱️ Attendance')],
    ['edit',t('✏️ تعديل البيانات','✏️ Edit')]
   ].map(([key,label])=><button key={key} type="button" className={mode===key?styles.activeTab:undefined} onClick={()=>setMode(key)}>{label}</button>)}
