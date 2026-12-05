@@ -16,8 +16,11 @@ export async function sendRealtimeBroadcast(
   event: string,
   payload: BroadcastPayload
 ): Promise<boolean> {
-  const url = process.env.REALTIME_BROADCAST_URL;
-  const key = process.env.REALTIME_BROADCAST_KEY;
+  // Production holds the public Realtime URL and publishable key (both are safe in a
+  // browser bundle by design); the dedicated REALTIME_* pair stays available for a
+  // separate deployment or a self-hosted Realtime.
+  const url = process.env.REALTIME_BROADCAST_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.REALTIME_BROADCAST_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
     // Graceful skip in test / offline environments
