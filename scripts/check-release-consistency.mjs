@@ -62,10 +62,13 @@ console.log(`APK labels: ${advertised.length} advertised releases are non-empty,
 const windowsProject = await readFile(path.join(root, 'windows/GymOS.Windows.csproj'), 'utf8');
 const windowsRelease = await readFile(path.join(root, 'app/lib/windows-release.ts'), 'utf8');
 const sourceVersion = /<Version>([^<]+)<\/Version>/.exec(windowsProject)?.[1];
-const publishedVersion = /windowsVersion='([^']+)'/.exec(windowsRelease)?.[1];
+const previousVersion = /windowsPreviousVersion='([^']+)'/.exec(windowsRelease)?.[1];
 const candidateVersion = /windowsSourceVersion='([^']+)'/.exec(windowsRelease)?.[1];
+const labelLiteral = /windowsVersion='([^']+)'/.exec(windowsRelease)?.[1];
+const labelDerived = /windowsVersion\s*=\s*windowsSourceVersion/.test(windowsRelease);
 assert.ok(sourceVersion, 'Windows project version is missing');
 assert.equal(candidateVersion, sourceVersion, 'Windows candidate differs from the current source project');
-assert.ok(publishedVersion, 'Verified downloadable Windows version is missing');
-assert.match(windowsRelease, /windows-\$\{windowsVersion\}\/GymEG-Windows-x64-\$\{windowsVersion\}\.exe/, 'Fallback download URL must be built from the version advertised on the website');
-console.log(`Windows: source ${sourceVersion}; verified published download ${publishedVersion}`);
+assert.ok(labelDerived || labelLiteral === candidateVersion, 'The Windows label must be the version the download link serves');
+assert.ok(previousVersion, 'Previous downloadable Windows version is missing');
+assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/GymEG-Windows-x64-\$\{windowsPreviousVersion\}\.exe/, 'Fallback download URL must be built from the previous published version');
+console.log(`Windows: source ${sourceVersion}; label ${labelDerived ? 'derived from the source version' : labelLiteral}; previous download ${previousVersion}`);
