@@ -1,6 +1,7 @@
 'use client';
 
 import { authFlowOrigin } from './auth-flow-origin';
+import { browserRealtimeClient } from './realtime-client';
 
 async function sameOriginSignIn(email: string, password: string) {
   try {
@@ -21,8 +22,13 @@ async function sameOriginSignIn(email: string, password: string) {
   }
 }
 
+/**
+ * The club's realtime broadcast channel. Returns null when the deployment has no
+ * public Realtime configuration, in which case the dashboard falls back to its
+ * revision poll instead of a push.
+ */
 export function getBrowserSupabase() {
-  return null;
+  return browserRealtimeClient();
 }
 
 export const authClient = {
