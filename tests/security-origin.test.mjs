@@ -29,3 +29,22 @@ test('Rate-limit client IP ignores rotatable headers unless proxy trust is expli
   assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers:{'x-forwarded-for':'not-an-ip<script>'}})),'unknown');
  }finally{if(previous===undefined)delete process.env.GYMEG_TRUST_PROXY_IP;else process.env.GYMEG_TRUST_PROXY_IP=previous;}
 });
+
+test('A proxied deployment accepts the operator site URL in apex and www form',()=>{
+ const previous={origins:process.env.GYMEG_TRUSTED_ORIGINS,site:process.env.NEXT_PUBLIC_SITE_URL};
+ try{
+  delete process.env.GYMEG_TRUSTED_ORIGINS;
+  process.env.NEXT_PUBLIC_SITE_URL='https://gymeg.com';
+  const internal='http://0.0.0.0:3000/api/workspace';
+  const post=(origin)=>new Request(internal,{method:'POST',headers:{origin}});
+  assert.equal(sameOrigin(post('https://gymeg.com')),true,'apex matches the configured site');
+  assert.equal(sameOrigin(post('https://www.gymeg.com')),true,'www form of the configured site');
+  assert.equal(sameOrigin(post('https://gymeg.com.evil.test')),false,'a lookalike host is not the site');
+  assert.equal(sameOrigin(post('http://gymeg.com')),false,'the insecure scheme is not accepted');
+  process.env.GYMEG_TRUSTED_ORIGINS='http://plain.example';
+  assert.equal(sameOrigin(post('http://plain.example')),false,'allowlist entries must be HTTPS');
+ }finally{
+  if(previous.origins===undefined)delete process.env.GYMEG_TRUSTED_ORIGINS;else process.env.GYMEG_TRUSTED_ORIGINS=previous.origins;
+  if(previous.site===undefined)delete process.env.NEXT_PUBLIC_SITE_URL;else process.env.NEXT_PUBLIC_SITE_URL=previous.site;
+ }
+});
