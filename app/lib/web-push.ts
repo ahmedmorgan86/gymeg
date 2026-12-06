@@ -1,3 +1,4 @@
+import {enqueueHelperAlert} from './helper-notifications.ts';
 import 'server-only';
 import webPush from 'web-push';
 import {withScope} from './database';
@@ -29,6 +30,7 @@ export async function clubPushTitle(owner:string):Promise<string>{
 export async function sendCommunityPush(owner:string,branch:string,recipient:PushRecipient,recipientId:string|null,url:'/member'|'/clubs',tag:string,original?:{title:string;body:string}){
  const title=!original||original.title==='GymEG'?await clubPushTitle(owner):original.title;
  const message={title,body:original?.body??(title==='GymEG'?DEFAULT_CLUB_BODY:`رسالة جديدة من ${title} / New message from ${title}`)};
+ if(recipient==='staff')await enqueueHelperAlert(owner,{branch,title:message.title,body:message.body,url});
  const webConfigured=webPushConfigured(),fcmConfigured=firebaseMessagingConfigured();
  if(!webConfigured&&!fcmConfigured)return {configured:false,sent:0,failed:0};
  const native=await sendCommunityFcm(owner,branch,recipient,recipientId,url,tag,message);
