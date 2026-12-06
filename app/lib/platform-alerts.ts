@@ -193,7 +193,7 @@ export async function requestNotificationPermission(branch?:string,audience?:'su
  }
  let response:Response;
  try{
-  response=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'subscribe',...(branch?{branch}:{}),subscription:subscription.toJSON()}),signal:AbortSignal.timeout(10000)});
+  response=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'subscribe',...(branch?{branch}:{}),app:(location.pathname==='/member'||location.pathname.startsWith('/member/'))?'member':'clubs',subscription:subscription.toJSON()}),signal:AbortSignal.timeout(10000)});
  }catch{return fail('post-network');}
  if(!response.ok){if(response.status===503)return{granted:true,native:false,prompted,remote:false,configured:false};return{granted:true,native:false,prompted,remote:false,configured:true,reason:'http-'+response.status,...(await readLicenseBlocked(response)?{licenseBlocked:true}:{})};}
  return{granted:true,native:false,prompted,remote:true,configured:true};
@@ -211,7 +211,7 @@ export async function disablePushNotifications(branch?:string,audience?:'support
   const registration=await navigator.serviceWorker.getRegistration(isMember?'/member':'/');
   const subscription=await registration?.pushManager.getSubscription();
   if(!subscription)return true;
-  const response=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'unsubscribe',...(branch?{branch}:{}),subscription:subscription.toJSON()}),signal:AbortSignal.timeout(10000)});
+  const response=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'unsubscribe',...(branch?{branch}:{}),app:isMember?'member':'clubs',subscription:subscription.toJSON()}),signal:AbortSignal.timeout(10000)});
   return response.ok;
  }catch{return false;}
 }

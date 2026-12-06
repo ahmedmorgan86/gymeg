@@ -58,3 +58,22 @@ test('web-push opt-out deletion is scoped to the authenticated recipient and end
  const del=globalThis.__pushQueries.find(x=>x.text.includes('DELETE FROM gymos.push_subscriptions'));
  assert.ok(del);assert.deepEqual(del.params.slice(0,4),['club-a','main','staff','manager-1']);
 });
+test('a leftover member session cannot turn a management-side test into a member test',async()=>{
+ setup();globalThis.__pushSent=[];
+ // The owner's browser keeps the member-portal cookie from testing the member app; without the
+ // app tag the route would treat his management test as his own member record's test.
+ globalThis.__pushIdentity={owner_id:'club-a',member_id:'member-1',branch:'main',pin_must_change:false};
+ globalThis.__pushContext={owner:'club-a',user:{userId:'manager-1'},role:'manager',branches:['main'],support:false};
+ const r=await POST(request({action:'test',branch:'main',app:'clubs'}));
+ assert.equal(r.status,200);
+ assert.equal(globalThis.__pushSent.length,1);
+ assert.deepEqual(globalThis.__pushSent[0].slice(0,4),['club-a','main','staff','manager-1']);
+});
+test('the member app still registers and tests as the member it names',async()=>{
+ setup();globalThis.__pushSent=[];
+ globalThis.__pushIdentity={owner_id:'club-a',member_id:'member-1',branch:'main',pin_must_change:false};
+ globalThis.__pushContext={owner:'club-a',user:{userId:'manager-1'},role:'manager',branches:['main'],support:false};
+ const r=await POST(request({action:'test',app:'member'}));
+ assert.equal(r.status,200);
+ assert.deepEqual(globalThis.__pushSent[0].slice(0,4),['club-a','main','member','member-1']);
+});

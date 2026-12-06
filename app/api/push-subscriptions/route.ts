@@ -13,7 +13,7 @@ import {setWebPushSubscription} from '../../lib/firestore-web-push';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const subscriptionSchema=z.object({endpoint:z.string().url().max(4096),expirationTime:z.number().nullable().optional(),keys:z.object({p256dh:z.string().regex(/^[A-Za-z0-9_-]{40,100}$/),auth:z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)}).strict()}).strict();
-const bodySchema=z.object({action:z.enum(['subscribe','unsubscribe','test']),branch:z.string().min(1).max(250).optional(),subscription:subscriptionSchema.optional()}).strict();
+const bodySchema=z.object({action:z.enum(['subscribe','unsubscribe','test']),branch:z.string().min(1).max(250).optional(),app:z.enum(['clubs','member']).optional(),subscription:subscriptionSchema.optional()}).strict();
 
 export async function GET(){return reply({configured:webPushConfigured(),publicKey:webPushPublicKey()||null});}
 
@@ -28,7 +28,10 @@ export async function POST(request:Request){
   if(body.action!=='test'&&!body.subscription)return reply({error:'invalid'},400);
   if(body.subscription&&!isAllowedWebPushEndpoint(body.subscription.endpoint))return reply({error:'invalid'},400);
   if(body.action==='subscribe'&&!webPushConfigured())return reply({error:'pushNotConfigured'},503);
-  const identity=await codeMemberIdentity(request);
+  // A browser that once signed in to the member portal still carries that member cookie, so a
+  // management-side call would otherwise be treated as a member's own test and report zero
+  // devices. The management app names itself, and that wins over a leftover member session.
+  const identity=body.app==='clubs'?null:await codeMemberIdentity(request);
   let owner:string,recipientType:'staff'|'member',recipientId:string,branch:string;
   if(identity){
    if(identity.pin_must_change)return reply({error:'pinChangeRequired'},403);
