@@ -363,3 +363,8 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .segment-filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .segment-filters button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
 .segment-filters button[aria-pressed="true"]{background:rgba(124,58,237,.22);border-color:#7c3aed}
+.segment-send{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface-soft)}
+.segment-send p{margin:0 0 10px}
+.segment-send .checkbox{display:flex;align-items:flex-start;gap:10px;margin:8px 0;font-size:calc(12px * var(--reading-scale,1));line-height:1.8}
+.segment-send .checkbox input{width:16px;height:16px;min-height:0;flex-shrink:0;margin-top:3px}
+.segment-send-actions{display:flex;flex-wrap:wrap;gap:10px}

@@ -16,7 +16,7 @@ function render(ar){
   {id:'a',name:'Has Number',phone:'01097905455',gender:'male',branch:'main',joined:'2026-01-01',expires:'2026-12-30',archived:false,demo:false},
   {id:'b',name:'No Number',phone:'',gender:'female',branch:'main',joined:'2026-01-01',expires:'2026-12-30',archived:false,demo:false},
  ];
- return renderToStaticMarkup(createElement(SegmentsPanel,{state:s,branch:'main',ar}));
+ return renderToStaticMarkup(createElement(SegmentsPanel,{state:s,branch:'main',ar,owner:'owner-1'}));
 }
 
 test('the segment table says WhatsApp is available for a member with a number and not for one without',()=>{
@@ -33,4 +33,13 @@ test('the same column reads clearly in English',()=>{
  const html=render(false);
  assert.match(html,/Available/);
  assert.match(html,/Not available/);
+});
+
+test('the segment send is offered as its own button and stays disabled until there is text',()=>{
+ const html=render(true);
+ assert.match(html,/ابعت للشريحة كلها/);
+ assert.match(html,/افتح واتساب للعضو الحالي/);
+ assert.match(html,/نسخ أرقام الشريحة/);
+ const sendButton=html.match(/<button[^>]*>ابعت للشريحة كلها<\/button>/)?.[0]??'';
+ assert.match(sendButton,/disabled/,'no text typed yet, so nothing can be sent');
 });
