@@ -17,19 +17,19 @@ const statusText:Record<string,[string,string]>={
  pending:['في الانتظار','Queued'],sending:['جاري الإرسال','Sending'],sent:['اتبعتت','Sent'],failed:['فشل الإرسال','Failed'],unknown:['غير مؤكد','Unconfirmed'],cancelled:['اتلغت','Cancelled'],
 };
 /** Send the invoice to the member over the club's WhatsApp, and resend it. The server enforces consent. */
-export default function InvoiceSend({branch,invoice,voided,ar}:{branch:string;invoice:string;voided:boolean;ar:boolean}){
+export default function InvoiceSend({branch,invoice,voided,ar,owner}:{branch:string;invoice:string;voided:boolean;ar:boolean;owner:string}){
  const t=(a:string,e:string)=>ar?a:e,[sends,setSends]=useState<Send[]|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState('');
  const [tick,setTick]=useState(0),reload=()=>setTick(n=>n+1);
  useEffect(()=>{
   let live=true;
-  fetch('/api/invoices/send?branch='+encodeURIComponent(branch)+'&invoice='+encodeURIComponent(invoice),{cache:'no-store'}).then(r=>r.ok?r.json():{sends:[]}).catch(()=>({sends:[]})).then(j=>{if(live)setSends(j.sends??[]);});
+  fetch('/api/invoices/send?branch='+encodeURIComponent(branch)+'&invoice='+encodeURIComponent(invoice),{cache:'no-store',headers:{'X-GymOS-Tenant':owner}}).then(r=>r.ok?r.json():{sends:[]}).catch(()=>({sends:[]})).then(j=>{if(live)setSends(j.sends??[]);});
   return()=>{live=false;};
- },[branch,invoice,tick]);
+ },[branch,invoice,owner,tick]);
  useEffect(()=>{if(!sends?.some(s=>s.status==='pending'||s.status==='sending'))return;const id=setTimeout(reload,4000);return()=>clearTimeout(id);},[sends]);
  async function send(){
   if(busy)return;setBusy(true);setNote('');
   try{
-   const r=await fetch('/api/invoices/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({branch,invoice,lang:ar?'ar':'en'})});
+   const r=await fetch('/api/invoices/send',{method:'POST',headers:{'content-type':'application/json','X-GymOS-Tenant':owner},body:JSON.stringify({branch,invoice,lang:ar?'ar':'en'})});
    const j=await r.json().catch(()=>({}));
    if(r.ok)setNote(t('اتحطت في طابور واتساب. هتوصل للعضو خلال لحظات.','Queued on WhatsApp. It reaches the member in a moment.'));
    else{const m=reasons[String(j.error)];setNote(m?m[ar?0:1]:t('ما اتبعتش. حاول تاني.','Not sent. Try again.'));}
