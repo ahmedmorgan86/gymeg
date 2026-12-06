@@ -54,7 +54,10 @@ $exe = Join-Path $appDir 'GymOS.exe'
 Assert (Test-Path -LiteralPath $exe) 'GymOS.exe was not installed'
 $version = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion
 Write-Host "Installed file version: $version"
-Assert ($version -like '1.1.29*') "Unexpected installed file version $version"
+$project = Join-Path $PSScriptRoot '..\GymOS.Windows.csproj'
+$expected = @(([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+Assert ($expected) 'Could not read the project version'
+Assert ($version -like "$expected*") "Unexpected installed file version $version (project says $expected)"
 
 $entry = Get-UninstallEntry
 Assert ($null -ne $entry) 'No Apps & features entry was created'
