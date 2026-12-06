@@ -22,7 +22,7 @@ const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInte
 const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?v:fail('dates');
 
 /** True when the operation belonged to the add-on catalogue. */
-export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,_now:string,newId:()=>string):boolean{
+export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,now:string,newId:()=>string):boolean{
  s.addons??=[];
  switch(op.type){
   case 'addon.save':{
@@ -44,8 +44,12 @@ export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:stri
    const member=s.members.find(m=>m.id===op.member&&m.branch===op.branch&&!m.archived)??fail('notFound');
    const paid=integer(op.paid,0,addon.minor);
    if(paid>0&&!['cash','card','transfer'].includes(String(op.method)))fail();
+   // A double press on the same sale is refused; a real second sale of the same extra is not.
+   const stamp=Date.parse(now);
+   const repeat=(s.invoices??[]).some(i=>!i.voided&&i.addon===addon.id&&i.member===member.id&&i.total===addon.minor&&i.allocations.reduce((n,a)=>n+a.minor,0)===paid&&i.at!==undefined&&Number.isFinite(stamp)&&Math.abs(stamp-Date.parse(String(i.at)))<=120000);
+   if(repeat)fail('duplicate');
    if((s.invoices?.length??0)>=10000)fail('limit');
-   const invoice:Invoice={id:newId(),member:member.id,title:addon.name,total:addon.minor,due:op.due?date(op.due):today,branch:op.branch,allocations:[],voided:false,addon:addon.id};
+   const invoice:Invoice={id:newId(),member:member.id,title:addon.name,total:addon.minor,due:op.due?date(op.due):today,branch:op.branch,allocations:[],voided:false,addon:addon.id,at:now};
    if(paid>0){
     const payment=newId();
     s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false});

@@ -40,6 +40,7 @@ export default function AddonsPanel({state:s,branch,ar,busy,today,mutate}:Props)
   try{
    const ok=await mutate({type:'addon.sell',id:f.get('addon'),member:f.get('member'),paid,method:f.get('method'),due:today});
    if(ok){form.reset();setNotice(t('تم إنشاء فاتورة مستقلة للإضافة.','A separate invoice for the extra was created.'));}
+   else setNotice(t('مفيش بيع جديد: نفس الإضافة اتباعت لنفس العضو بنفس المبلغ في آخر دقيقتين. لو ده بيع تاني فعلاً، استنى دقيقتين أو غيّر المبلغ.','No new sale: the same extra was sold to this member for the same amount in the last two minutes. If this is a real second sale, wait two minutes or change the amount.'));
   }finally{setWorking(false);}
  }
 
