@@ -6,6 +6,7 @@ import { memberSessionToken } from '../../lib/member-code';
 import { codeMemberIdentity } from '../../lib/member-code-session';
 import { createGatewayCheckout, decryptGatewaySecret, signPaymentIntent, type CheckoutIntent, type PaymentProvider } from '../../lib/payment-gateway';
 import { readMemberSpace, reply, sameOrigin } from '../../lib/server-workspace';
+import { siteOrigin } from '../../lib/seo';
 
 export async function POST(request: Request) {
   try {
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
         ? { secretKey: clubSecret, publicKey: gw.paymobPublicKey, integrationId: gw.paymobIntegrationId }
         : null;
 
-    const origin = new URL(request.url).origin;
+    const origin = siteOrigin();
     const checkout = await createGatewayCheckout({
       intent,
       token,
