@@ -38,12 +38,13 @@ const DB_LIMIT_BYTES=500*1024*1024;
 async function platformStats(client:PoolClient){
  const r=(await client.query(`SELECT pg_database_size(current_database())::bigint AS db_bytes,
   (SELECT count(*) FROM gymos.tenants WHERE name NOT LIKE '[deleted]%')::int AS clubs,
-  (SELECT count(DISTINCT user_id) FROM gymos.tenant_memberships WHERE role='owner' AND NOT revoked)::int AS owners,
-  (SELECT count(*) FROM gymos.trial_claims)::int AS trials,
+  (SELECT count(DISTINCT m.user_id) FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.role='owner' AND NOT m.revoked AND t.name NOT LIKE '[deleted]%')::int AS owners,
+  (SELECT count(*) FROM gymos.trial_claims c JOIN gymos.tenants t ON t.id=c.tenant_id WHERE t.name NOT LIKE '[deleted]%')::int AS trials,
+  (SELECT count(*) FROM gymos.trial_claims)::int AS trials_total,
   (SELECT count(*) FROM gymos.tenant_licenses WHERE status='active' AND mode IN ('monthly','annual','perpetual') AND plan_id<>'platform-owner-free')::int AS paid,
   (SELECT count(*) FROM gymos.activation_requests WHERE status IN ('quote_requested','awaiting_payment','pending_review'))::int AS open_orders,
   (SELECT count(*) FROM gymos.tenants WHERE name NOT LIKE '[deleted]%' AND created_at>now()-interval '7 days')::int AS new7`)).rows[0];
- return{dbBytes:Number(r.db_bytes),dbLimitBytes:DB_LIMIT_BYTES,clubs:r.clubs,owners:r.owners,trials:r.trials,paid:r.paid,openOrders:r.open_orders,newClubs7d:r.new7};
+ return{dbBytes:Number(r.db_bytes),dbLimitBytes:DB_LIMIT_BYTES,clubs:r.clubs,owners:r.owners,trials:r.trials,trialsTotal:r.trials_total,paid:r.paid,openOrders:r.open_orders,newClubs7d:r.new7};
 }
 export async function commercialDirectory(user:ChatGPTUser,platformView=false){if(isFirestorePersistence())return firebaseDirectory(user,platformView);return commercialTransaction(user,async(client,platform)=>{
  if(platformView&&!platform)throw new CommercialError('forbidden',403);

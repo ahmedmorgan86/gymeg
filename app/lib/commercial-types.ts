@@ -3,4 +3,4 @@ export type Plan={id:string;name:string;currency:string;monthly_minor:string|nul
 export type CommercialClub={members?:{user_id:string;name:string;role:string}[];id:string;name:string;role?:string;license?:{plan_id?:string;mode:string;status:string;ends_at:string|null;maintenance_until:string|null;revision?:number;limits?:{branches:number;members:number;staff:number}};requests?:Order[];mode?:string;status?:string;revision?:number;limits?:{branches:number;members:number;staff:number}};
 export type CommercialDirectory={account?:{name:string;email:string};trialUsed?:boolean;ownerComplimentary?:boolean;platform:boolean;clubs:CommercialClub[];plans:Plan[];settings?:{payload?:Record<string,string>;revision:number};orders:Order[];events:{id:string;action:string;at:string;actor:string}[];stats?:PlatformStats};
 
-export type PlatformStats={dbBytes:number;dbLimitBytes:number;clubs:number;owners:number;trials:number;paid:number;openOrders:number;newClubs7d:number};
+export type PlatformStats={dbBytes:number;dbLimitBytes:number;clubs:number;owners:number;trials:number;trialsTotal:number;paid:number;openOrders:number;newClubs7d:number};
