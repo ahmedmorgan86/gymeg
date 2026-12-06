@@ -21,6 +21,15 @@ function Get-UninstallEntry {
 
 function Assert($condition, $message) { if (-not $condition) { throw $message } }
 
+function Invoke-Silent([string]$FilePath, [string[]]$Arguments, [int]$TimeoutSeconds = 240) {
+  $process = Start-Process -FilePath $FilePath -ArgumentList $Arguments -PassThru
+  if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    throw "$([System.IO.Path]::GetFileName($FilePath)) did not finish within $TimeoutSeconds seconds"
+  }
+  return $process.ExitCode
+}
+
 function Stop-App {
   Get-Process -Name 'GymOS' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
@@ -28,8 +37,8 @@ function Stop-App {
 
 
 Write-Host "Installing $Installer silently"
-$install = Start-Process -FilePath $Installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
-Assert ($install.ExitCode -eq 0) "Installer exited with $($install.ExitCode)"
+$code = Invoke-Silent $Installer @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOLAUNCH=1')
+Assert ($code -eq 0) "Installer exited with $code"
 
 Stop-App
 $exe = Join-Path $appDir 'GymOS.exe'
@@ -51,16 +60,16 @@ Set-Content -LiteralPath $marker -Value 'keep me'
 
 Stop-App
 Write-Host 'Reinstalling over the existing install to prove the upgrade path'
-$upgrade = Start-Process -FilePath $Installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
-Assert ($upgrade.ExitCode -eq 0) "Reinstall exited with $($upgrade.ExitCode)"
+$code = Invoke-Silent $Installer @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOLAUNCH=1')
+Assert ($code -eq 0) "Reinstall exited with $code"
 $entries = @(Get-UninstallEntry)
 Assert ($entries.Count -eq 1) "Expected exactly one Apps & features entry after upgrade, found $($entries.Count)"
 
 Stop-App
 $uninstaller = Join-Path $appDir 'unins000.exe'
 Assert (Test-Path -LiteralPath $uninstaller) 'Uninstaller is missing'
-$uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
-Assert ($uninstall.ExitCode -eq 0) "Uninstaller exited with $($uninstall.ExitCode)"
+$code = Invoke-Silent $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+Assert ($code -eq 0) "Uninstaller exited with $code"
 
 Assert (-not (Test-Path -LiteralPath $exe)) 'GymOS.exe survived the uninstall'
 Assert (Test-Path -LiteralPath $marker) 'Uninstall removed the club user data in %LOCALAPPDATA%\GymOS'

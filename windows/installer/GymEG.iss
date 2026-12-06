@@ -62,7 +62,7 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing the Microsoft WebView2 runtime…"; Flags: runhidden waituntilterminated; Check: NeedsWebView2
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#StringChange(AppName,'&','&&')}}"; Flags: nowait postinstall skipifsilent
 ; A silent run is the in-app updater: the app exits, this reinstalls in place, then the app restarts.
-Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent
+Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent; Check: AllowLaunch
 
 ; User data lives in {localappdata}\GymOS, outside {app}, so uninstalling leaves clubs' local
 ; backups and settings untouched. Nothing is deleted outside the install folder.
@@ -70,6 +70,13 @@ Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent
 Type: filesandordirs; Name: "{app}\GymOS.exe.WebView2"
 
 [Code]
+// The silent run is the in-app updater, which wants the app back afterwards. The CI verification
+// passes /NOLAUNCH=1 so the installed app does not start during the install/uninstall checks.
+function AllowLaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:NOLAUNCH|0}') <> '1';
+end;
+
 function NeedsWebView2(): Boolean;
 var
   Version: String;
