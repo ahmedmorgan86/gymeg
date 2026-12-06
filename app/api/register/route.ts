@@ -1,4 +1,5 @@
 import { serverAuth } from '../../lib/auth';
+import { publicOrigin } from '../../lib/public-origin';
 import { loginCredentials } from '../../lib/login-errors';
 import { notifyOwnerTelegram } from '../../lib/owner-telegram';
 import { sameOrigin } from '../../lib/server-workspace';
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     if (limit.outage) { const response = reply({ error: 'connection' }, 503); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
     if (!limit.allowed) { const response = reply({ error: 'rate_limit' }, 429); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
     const auth = await serverAuth();
-    const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', request.url).href });
+    const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', publicOrigin(request)).href });
     if (result.error) return reply({ error: result.error.status === 503 ? 'connection' : 'auth_failed' }, result.error.status === 503 ? 503 : 400);
     await notifyOwnerTelegram('new account signup', { name: name.trim() });
     return reply({ ok: true }, 200);

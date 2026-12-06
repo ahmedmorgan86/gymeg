@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { serverAuth } from '../../../../lib/auth';
 import { authBackend } from '../../../../lib/auth-backend';
 import { isHandoffClient, createHandoff, handoffReturnPath } from '../../../../lib/mobile-handoff.ts';
+import { publicOrigin } from '../../../../lib/public-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ const fail = (origin: string, code: string) =>
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const origin = publicOrigin(request);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const store = await cookies();
@@ -22,9 +24,9 @@ export async function GET(request: Request) {
   // The flow cookies are consumed only after the callback proves it belongs
   // to the flow they guard: a stray or bogus callback must not destroy a
   // pending sign-in from this browser.
-  if (!code || !state || !saved || !savedNonce) return fail(url.origin, 'google_failed');
+  if (!code || !state || !saved || !savedNonce) return fail(origin, 'google_failed');
   const [savedState, savedTarget, savedClient, savedChallenge] = saved.split('.');
-  if (!savedState || savedState !== state) return fail(url.origin, 'google_failed');
+  if (!savedState || savedState !== state) return fail(origin, 'google_failed');
   store.delete('gymos_google_state');
   store.delete('gymos_google_nonce');
   const target = savedTarget === 'p' ? '/platform' : '/clubs';
@@ -33,12 +35,12 @@ export async function GET(request: Request) {
   // a partial or malformed pair is not a handoff flow.
   const handoff = savedClient !== undefined || savedChallenge !== undefined;
   const handoffClient = handoff && isHandoffClient(savedClient) && savedChallenge ? savedClient : null;
-  if (handoff && !handoffClient) return fail(url.origin, 'google_failed');
+  if (handoff && !handoffClient) return fail(origin, 'google_failed');
 
   const clientId = process.env.GYMEG_GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GYMEG_GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return fail(url.origin, 'google_unavailable');
-  const redirectUri = new URL('/api/auth/google/callback', url.origin).href;
+  if (!clientId || !clientSecret) return fail(origin, 'google_unavailable');
+  const redirectUri = new URL('/api/auth/google/callback', origin).href;
 
   try {
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
@@ -54,9 +56,9 @@ export async function GET(request: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
-    if (!tokenResponse.ok) return fail(url.origin, 'google_failed');
+    if (!tokenResponse.ok) return fail(origin, 'google_failed');
     const tokens = await tokenResponse.json() as { id_token?: string };
-    if (!tokens.id_token) return fail(url.origin, 'google_failed');
+    if (!tokens.id_token) return fail(origin, 'google_failed');
 
     // Supabase backend: the Google ID token is exchanged at the auth server
     // directly (id_token grant); no Firebase web API key is involved.
@@ -70,23 +72,23 @@ export async function GET(request: Request) {
         // code nor the session ever appears in logs.
         const result = await auth.auth.signInWithIdTokenForHandoff('google', tokens.id_token, savedNonce);
         if (result.error || !result.data.sessionValue) {
-          return fail(url.origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
+          return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
         }
         const code = await createHandoff(result.data.sessionValue, handoffClient, savedChallenge as string);
-        const handoffUrl = new URL(handoffReturnPath(handoffClient), url.origin);
+        const handoffUrl = new URL(handoffReturnPath(handoffClient), origin);
         handoffUrl.searchParams.set('client', handoffClient);
         handoffUrl.searchParams.set('code', code);
         return Response.redirect(handoffUrl, 303);
       }
       const result = await auth.auth.signInWithIdToken('google', tokens.id_token, savedNonce);
       if (result.error || !result.data.session) {
-        return fail(url.origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
+        return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
       }
-      return Response.redirect(new URL(target, url.origin), 303);
+      return Response.redirect(new URL(target, origin), 303);
     }
 
     const apiKey = process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (!apiKey) return fail(url.origin, 'google_unavailable');
+    if (!apiKey) return fail(origin, 'google_unavailable');
     const firebaseResponse = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + encodeURIComponent(apiKey), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -98,17 +100,17 @@ export async function GET(request: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
-    if (!firebaseResponse.ok) return fail(url.origin, 'google_failed');
+    if (!firebaseResponse.ok) return fail(origin, 'google_failed');
     const firebaseResult = await firebaseResponse.json() as { idToken?: string };
-    if (!firebaseResult.idToken) return fail(url.origin, 'google_failed');
+    if (!firebaseResult.idToken) return fail(origin, 'google_failed');
 
     const auth = await serverAuth();
     const result = await auth.auth.signInWithFirebaseToken(firebaseResult.idToken);
     if (result.error || !result.data.session) {
-      return fail(url.origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
+      return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
     }
-    return Response.redirect(new URL(target, url.origin), 303);
+    return Response.redirect(new URL(target, origin), 303);
   } catch {
-    return fail(url.origin, 'google_failed');
+    return fail(origin, 'google_failed');
   }
 }

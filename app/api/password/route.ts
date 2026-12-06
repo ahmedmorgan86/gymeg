@@ -1,4 +1,5 @@
 import {serverAuth} from '../../lib/auth';
+import { publicOrigin } from '../../lib/public-origin';
 import {authBackend} from '../../lib/auth-backend';
 import {sameOrigin} from '../../lib/server-workspace';
 import {consumeAuthRateLimit} from '../../lib/auth-rate-limit';
@@ -65,7 +66,7 @@ export async function POST(request:Request){
     if(!limit.allowed)return limited(limit.retryAfter);
     // Firebase emails the one-time code; the branded /auth/action handler
     // verifies it and updates the password (custom action URL).
-    const {error}=await auth.auth.resetPasswordForEmail(body.email.trim(),new URL('/auth/callback/recovery',request.url).href);
+    const {error}=await auth.auth.resetPasswordForEmail(body.email.trim(),new URL('/auth/callback/recovery',publicOrigin(request)).href);
     if(error?.status===429){const r=reply({error:'rate'},429);r.headers.set('Retry-After','60');return r;}
     if(error&&error.status&&error.status>=500)return reply({error:'unavailable'},503);
     return reply({ok:true});

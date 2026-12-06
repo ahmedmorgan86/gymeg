@@ -1,4 +1,5 @@
 import { serverAuth } from '../../../lib/auth';
+import { publicOrigin } from '../../../lib/public-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,8 @@ export const dynamic = 'force-dynamic';
 // recovery intent has to come from the redirect URL itself.
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const fail = () => Response.redirect(new URL('/sign-in?error=confirmation', url.origin), 303);
+  const origin = publicOrigin(request);
+  const fail = () => Response.redirect(new URL('/sign-in?error=confirmation', origin), 303);
   try {
     const auth = await serverAuth();
     const tokenHash = url.searchParams.get('token_hash');
@@ -17,7 +19,7 @@ export async function GET(request: Request) {
     if (tokenHash && type === 'recovery') {
       const { data, error } = await auth.auth.verifyEmailToken(tokenHash, type);
       if (!error && data.session) {
-        return Response.redirect(new URL('/auth/action?mode=resetPassword', url.origin), 303);
+        return Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303);
       }
       return fail();
     }
@@ -27,10 +29,10 @@ export async function GET(request: Request) {
       // recoverVerify), so the normal confirmed-session gate applies.
       const { data, error } = await auth.auth.exchangeCodeForSession(code);
       if (!error && data.session) {
-        return Response.redirect(new URL('/auth/action?mode=resetPassword', url.origin), 303);
+        return Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303);
       }
       if (error && 'code' in error && error.code === 'pkce_verifier_missing') {
-        return Response.redirect(new URL('/sign-in?error=confirmation_same_browser', url.origin), 303);
+        return Response.redirect(new URL('/sign-in?error=confirmation_same_browser', origin), 303);
       }
     }
   } catch {

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { createHash, randomBytes } from 'node:crypto';
 import { isHandoffClient, CHALLENGE_PATTERN } from '../../../lib/mobile-handoff.ts';
+import { publicOrigin } from '../../../lib/public-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,13 +19,16 @@ const fail = (origin: string, code: string) =>
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  // Every URL below is followed by the browser, so it carries the public origin
+  // rather than the internal address this request arrived on.
+  const origin = publicOrigin(request);
   const clientId = process.env.GYMEG_GOOGLE_CLIENT_ID;
-  if (!clientId || !process.env.GYMEG_GOOGLE_CLIENT_SECRET) return fail(url.origin, 'google_unavailable');
+  if (!clientId || !process.env.GYMEG_GOOGLE_CLIENT_SECRET) return fail(origin, 'google_unavailable');
   const target = url.searchParams.get('returnTo') === '/platform' ? '/platform' : '/clubs';
   const clientParam = url.searchParams.get('client');
   const challengeParam = url.searchParams.get('hc');
   if (clientParam !== null && (!isHandoffClient(clientParam) || !challengeParam || !CHALLENGE_PATTERN.test(challengeParam))) {
-    return fail(url.origin, 'google_failed');
+    return fail(origin, 'google_failed');
   }
   const state = randomBytes(24).toString('base64url');
   const store = await cookies();
@@ -46,7 +50,7 @@ export async function GET(request: Request) {
   });
   const authorize = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authorize.searchParams.set('client_id', clientId);
-  authorize.searchParams.set('redirect_uri', new URL('/api/auth/google/callback', url.origin).href);
+  authorize.searchParams.set('redirect_uri', new URL('/api/auth/google/callback', origin).href);
   authorize.searchParams.set('response_type', 'code');
   authorize.searchParams.set('scope', 'openid email profile');
   authorize.searchParams.set('state', state);
