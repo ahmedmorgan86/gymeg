@@ -5,11 +5,12 @@ globalThis.localStorage=dom.window.localStorage;globalThis.IS_REACT_ACT_ENVIRONM
 const React=await import('react'),{createRoot}=await import('react-dom/client'),{default:NotificationCenter}=await import('../app/notification-center.tsx');
 const h=React.createElement,root=createRoot(document.getElementById('root'));
 const props={scope:'s',branch:'north',ar:true,proposals:[],errors:[],onOpenPulse(){},onOpenCommunity(){}};
-test('notification center has no manual enable, disable or test buttons',async()=>{
+test('notification center has no manual enable or disable buttons, only the test button (approved by the owner, Dec 6)',async()=>{
  await React.act(async()=>root.render(h(NotificationCenter,props)));
  const bell=[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')?.includes('إشعار'));
  await React.act(async()=>bell.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true})));
  const text=document.body.textContent;
- assert.doesNotMatch(text,/تفعيل تنبيهات|إيقاف التنبيهات|إشعار تجريبي/);
+ assert.doesNotMatch(text,/تفعيل تنبيهات|إيقاف التنبيهات/);
  assert.ok([...document.querySelectorAll('button')].some(b=>b.textContent==='قراءة الكل'));
+ assert.ok([...document.querySelectorAll('button')].some(b=>b.textContent==='إشعار تجريبي'));
 });
