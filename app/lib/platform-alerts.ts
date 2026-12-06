@@ -215,3 +215,13 @@ export async function disablePushNotifications(branch?:string,audience?:'support
   return response.ok;
  }catch{return false;}
 }
+
+/** Reads the current browser's notification state so the UI can say plainly whether this
+ * browser can receive push alerts. Never prompts: the caller decides when to ask. */
+export async function browserPushState():Promise<{permission:'granted'|'denied'|'default'|'unsupported';subscribed:boolean}>{
+ if(typeof window==='undefined'||!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window))return{permission:'unsupported',subscribed:false};
+ let subscribed=false;
+ try{const registration=await navigator.serviceWorker.getRegistration();subscribed=Boolean(await registration?.pushManager.getSubscription());}catch{subscribed=false;}
+ const permission=Notification.permission==='granted'?'granted':Notification.permission==='denied'?'denied':'default';
+ return{permission,subscribed};
+}

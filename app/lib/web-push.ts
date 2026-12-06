@@ -2,7 +2,7 @@ import {enqueueHelperAlert} from './helper-notifications.ts';
 import 'server-only';
 import webPush from 'web-push';
 import {withScope} from './database';
-import {decryptPushSubscription,pushEncryptionConfigured} from './push-crypto';
+import {decryptPushSubscription,pushEncryptionConfigured,vapidPairMatches} from './push-crypto';
 import {sendCommunityFcm,firebaseMessagingConfigured} from './firebase-messaging';
 import {isFirestorePersistence} from './firestore-db.ts';
 import {eligibleWebPushSubscriptions} from './firestore-web-push';
@@ -12,7 +12,7 @@ const publicKey=()=>process.env.GYMEG_VAPID_PUBLIC_KEY?.trim()||'';
 const privateKey=()=>process.env.GYMEG_VAPID_PRIVATE_KEY?.trim()||'';
 export function webPushConfigured(){
  const publicBytes=Buffer.from(publicKey(),'base64url'),privateBytes=Buffer.from(privateKey(),'base64url');
- return Boolean(pushEncryptionConfigured()&&(subject().startsWith('mailto:')||subject().startsWith('https://'))&&publicBytes.length===65&&privateBytes.length===32);
+ return Boolean(pushEncryptionConfigured()&&(subject().startsWith('mailto:')||subject().startsWith('https://'))&&publicBytes.length===65&&privateBytes.length===32&&vapidPairMatches(publicKey(),privateKey()));
 }
 export function webPushPublicKey(){return publicKey();}
 
@@ -40,7 +40,14 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
   webPush.setVapidDetails(subject(),publicKey(),privateKey());
   let sent=0,failed=0;
   await Promise.all(rows.map(async row=>{
-   try{await webPush.sendNotification(decryptPushSubscription(row.subscription_ciphertext),JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;}
+   let subscription;
+   try{subscription=decryptPushSubscription(row.subscription_ciphertext);}
+   catch{
+    // A subscription written under a retired push key can never be delivered to again; drop it so it
+    // stops counting as a failure on every send.
+    failed++;await row.ref.delete().catch(()=>undefined);return;
+   }
+   try{await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;}
    catch(error){failed++;if([404,410].includes(Number((error as {statusCode?:unknown})?.statusCode)))await row.ref.delete();}
   }));
   return {configured:true,sent:sent+native.sent,failed:failed+native.failed};
@@ -63,11 +70,17 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
  webPush.setVapidDetails(subject(),publicKey(),privateKey());
  let sent=0,failed=0;
  await Promise.all(rows.map(async row=>{
-  try{
-   const subscription=decryptPushSubscription(String(row.subscription_ciphertext));
-   await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;
-  }catch(error){failed++;const status=Number((error as {statusCode?:unknown})?.statusCode);if(status===404||status===410){try{await withScope(owner,client=>client.query('DELETE FROM gymos.push_subscriptions WHERE owner_id=$1 AND subscription_id=$2',[owner,row.subscription_id]).then(()=>undefined));}catch{}}
+  const drop=()=>withScope(owner,client=>client.query('DELETE FROM gymos.push_subscriptions WHERE owner_id=$1 AND subscription_id=$2',[owner,row.subscription_id]).then(()=>undefined)).catch(()=>undefined);
+  let subscription:ReturnType<typeof decryptPushSubscription>;
+  try{subscription=decryptPushSubscription(String(row.subscription_ciphertext));}
+  catch{
+   // A subscription written under a retired push key can never be delivered to again; drop it so it
+   // stops counting as a failure on every send.
+   failed++;await drop();return;
   }
+  try{
+   await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;
+  }catch(error){failed++;const status=Number((error as {statusCode?:unknown})?.statusCode);if(status===404||status===410)await drop();}
  }));
  return {configured:true,sent:sent+native.sent,failed:failed+native.failed};
 }

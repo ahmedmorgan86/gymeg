@@ -8,7 +8,7 @@ registerHooks({
     if(url.endsWith('/app/lib/firestore-db.ts'))return{format:'module',shortCircuit:true,source:`export const isFirestorePersistence=()=>globalThis.__fs===true;`};
     if(url.endsWith('/app/lib/firebase-messaging.ts'))return{format:'module',shortCircuit:true,source:`export const firebaseMessagingConfigured=()=>true;export async function sendCommunityFcm(o,b,r,i,u,t,m){globalThis.__sent.push(m);return{configured:true,sent:1,failed:0};}`};
     if(url.endsWith('/app/lib/firestore-web-push.ts'))return{format:'module',shortCircuit:true,source:`export const eligibleWebPushSubscriptions=async()=>[];`};
-    if(url.endsWith('/app/lib/push-crypto.ts'))return{format:'module',shortCircuit:true,source:`export const decryptPushSubscription=x=>x;export const pushEncryptionConfigured=()=>false;`};
+    if(url.endsWith('/app/lib/push-crypto.ts'))return{format:'module',shortCircuit:true,source:`export const decryptPushSubscription=x=>x;export const pushEncryptionConfigured=()=>false;export const vapidPairMatches=()=>true;`};
     return next(url,ctx);
   }
 });
