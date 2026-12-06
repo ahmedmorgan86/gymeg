@@ -27,7 +27,8 @@ export default function NotificationCenter({
   onOpenPulse:()=>void;
   onOpenCommunity?:(memberId?:string)=>void;
 }){
- const [open,setOpen]=useState(false),[filter,setFilter]=useState('all'),[noPush,setNoPush]=useState(false);
+ const [open,setOpen]=useState(false),[filter,setFilter]=useState('all'),[noPush,setNoPush]=useState(false),[testMsg,setTestMsg]=useState(''),[testing,setTesting]=useState(false);
+ async function sendTest(){if(testing)return;setTesting(true);setTestMsg('');try{const r=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test',branch})});const d=await r.json().catch(()=>({})) as {configured?:boolean;sent?:number;failed?:number;error?:string};if(!r.ok)setTestMsg(ar?'تعذر إرسال الإشعار التجريبي.':'Could not send the test notification.');else if(d.configured===false)setTestMsg(ar?'الإشعارات غير مفعلة على السيرفر.':'Notifications are not configured on the server.');else if(!d.sent)setTestMsg(ar?`ما اتبعتش لأي جهاز${d.failed?` (فشل ${d.failed})`:' (مفيش جهاز مسجل)'}.`:`Not sent to any device${d.failed?` (${d.failed} failed)`:' (no registered device)'}.`);else setTestMsg(ar?`اتبعت لعدد ${d.sent} جهاز${d.failed?` وفشل ${d.failed}`:''}. أغلق التطبيق وتأكد إنه وصل.`:`Sent to ${d.sent} device(s)${d.failed?`, ${d.failed} failed`:''}. Close the app and check it arrived.`);}catch{setTestMsg(ar?'تعذر الاتصال.':'Connection failed.');}finally{setTesting(false);}}
  const [saved,setSaved]=usePreference<string>('gymos.notifications.read.'+scope,'[]');
  useAutoPushRegistration(branch,undefined,true,r=>{if(r.pushUnavailable)setNoPush(true);});
  let read:string[]=[];try{const value:unknown=JSON.parse(saved);if(Array.isArray(value))read=value.filter((v):v is string=>typeof v==='string').slice(-500);}catch{}
@@ -81,6 +82,7 @@ export default function NotificationCenter({
 
    </div>
    <p className="form-note">{ar?'قراءة الإشعار لا توافق على أي إجراء. الأخطاء محفوظة خلال الجلسة فقط؛ حالة القراءة على هذا الجهاز.':'Reading never approves an action. Errors last for this session; read status is stored on this device.'}</p>
+   <div className="form-note"><button type="button" className="button secondary" disabled={testing} onClick={()=>void sendTest()}>{ar?'إشعار تجريبي':'Send a test notification'}</button>{testMsg&&<span role="status"> {testMsg}</span>}</div>
    {noPush&&<p className="form-note" role="note">{ar?'هذا الجهاز لا يدعم إشعارات الدفع والتطبيق مغلق. التنبيهات تعمل أثناء فتح التطبيق فقط.':'This device cannot receive push notifications while the app is closed. Alerts appear only while the app is open.'}</p>}
    <div className="notification-list">
     {notices.filter(n=>(filter!=='unread'||!read.includes(n.id))&&(filter!=='errors'||(!n.pulse&&!n.isMessage))&&(filter!=='messages'||n.isMessage)).map(n=><article className={read.includes(n.id)?'notice read':'notice'} key={n.id}>
