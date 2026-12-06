@@ -73,7 +73,7 @@ jobs:
       - name: Upload installer to GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
-          GITHUB_REPOSITORY: ahmedmorgan86/gymeg-downloads
+          WINDOWS_RELEASE_REPOSITORY: ahmedmorgan86/gymeg-downloads
           GITHUB_SHA: ${{ github.sha }}
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
           WINDOWS_PACKAGE_PATH: ${{ steps.installer.outputs.package }}
