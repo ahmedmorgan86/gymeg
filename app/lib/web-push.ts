@@ -32,9 +32,9 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
  const message={title,body:original?.body??(title==='GymEG'?DEFAULT_CLUB_BODY:`رسالة جديدة من ${title} / New message from ${title}`)};
  if(recipient==='staff')await enqueueHelperAlert(owner,{branch,title:message.title,body:message.body,url});
  const webConfigured=webPushConfigured(),fcmConfigured=firebaseMessagingConfigured();
- if(!webConfigured&&!fcmConfigured)return {configured:false,sent:0,failed:0};
+ if(!webConfigured&&!fcmConfigured)return {configured:false,sent:0,failed:0,detail:{webConfigured,native:null}};
  const native=await sendCommunityFcm(owner,branch,recipient,recipientId,url,tag,message);
- if(!webConfigured)return native;
+ if(!webConfigured)return {...native,detail:{webConfigured,native}};
  if(isFirestorePersistence()){
   const rows=await eligibleWebPushSubscriptions(owner,branch,recipient,recipientId);
   webPush.setVapidDetails(subject(),publicKey(),privateKey());
@@ -50,7 +50,7 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
    try{await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;}
    catch(error){failed++;if([404,410].includes(Number((error as {statusCode?:unknown})?.statusCode)))await row.ref.delete();}
   }));
-  return {configured:true,sent:sent+native.sent,failed:failed+native.failed};
+  return {configured:true,sent:sent+native.sent,failed:failed+native.failed,detail:{webConfigured,web:{sent,failed},native}};
  }
  const rows=await withScope(owner,async client=>(await client.query(
   `SELECT p.subscription_id,p.subscription_ciphertext
@@ -82,5 +82,5 @@ export async function sendCommunityPush(owner:string,branch:string,recipient:Pus
    await webPush.sendNotification(subscription,JSON.stringify({title:message.title,body:message.body,url,tag:'club-message-'+tag.slice(0,24)}),{TTL:120,urgency:'high',timeout:8000});sent++;
   }catch(error){failed++;const status=Number((error as {statusCode?:unknown})?.statusCode);if(status===404||status===410)await drop();}
  }));
- return {configured:true,sent:sent+native.sent,failed:failed+native.failed};
+ return {configured:true,sent:sent+native.sent,failed:failed+native.failed,detail:{webConfigured,web:{sent,failed},native}};
 }
