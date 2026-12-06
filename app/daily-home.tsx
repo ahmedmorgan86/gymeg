@@ -2,10 +2,37 @@
 import {useState} from 'react';
 import {useTodayVisits,LAZY_STRICT,TODAY_ON} from './use-today-visits';
 import {addDays,type GymState,type Member} from './lib/domain';
+import {branchTotals,branchTotalsSum} from './lib/branch-totals';
+
+/** Every branch side by side, so an owner running more than one branch does not have to
+ *  switch the branch selector to see the club. Read-only: it aggregates the state the
+ *  workspace already loaded and never writes. Kept in this file because the home screen is
+ *  rendered by a test loader that only resolves .ts imports. */
+function BranchSummary({state:s,ar,today,onBranch}:{state:GymState;ar:boolean;today:string;onBranch?:(branch:string)=>void}){
+ const t=(a:string,e:string)=>ar?a:e;
+ const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
+ const rows=branchTotals(s,today),total=branchTotalsSum(rows);
+ return <section className="card"><h2>{t('كل الفروع','All branches')}</h2>
+  <p className="small">{t('أرقام كل فرع جنب بعضها: الأعضاء، الاشتراكات النشطة، اللي ينتهي خلال ٧ أيام، المتأخرات، والمحصّل اليوم. للقراءة فقط — للتحصيل أو التعديل افتح الفرع.','Every branch side by side: members, active memberships, ending within 7 days, outstanding dues and collected today. Read-only — open a branch to record anything.')}</p>
+  <div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
+   <table><thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('نشط','Active'),t('ينتهي خلال ٧ أيام','Ends in 7 days'),t('متأخرات','Outstanding'),t('محصّل اليوم','Collected today')].map(h=><th key={h}>{h}</th>)}</tr></thead>
+    <tbody>{rows.map(r=><tr key={r.id}>
+     <td>{onBranch?<button className="text-button" onClick={()=>onBranch(r.id)}>{r.name}</button>:r.name}</td>
+     <td>{r.members}</td>
+     <td>{r.active}</td>
+     <td className={r.expiring?'overdue':''}>{r.expiring}</td>
+     <td>{money(r.dues)}</td>
+     <td>{money(r.collected)}</td>
+    </tr>)}</tbody>
+    {rows.length>1&&<tfoot><tr><th>{t('الإجمالي','Total')}</th><th>{total.members}</th><th>{total.active}</th><th>{total.expiring}</th><th>{money(total.dues)}</th><th>{money(total.collected)}</th></tr></tfoot>}
+   </table>
+  </div>
+ </section>;
+}
 const normSearch=(s:string)=>s.normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670]/g,'').trim().toLocaleLowerCase();
 import type {Role} from './lib/access';
 type Task='add'|'renew'|'collect'|'checkin'|'members'|'reports'|'team'|'settings'|'classes'|'training';
-export default function DailyHome({state,branch,role,ar,today,canEdit,admin,onTask,onMember,owner}:{owner?:string;state:GymState;branch:string;role:Role;ar:boolean;today:string;canEdit:boolean;admin:boolean;onTask:(task:Task)=>void;onMember:(member:Member)=>void}){
+export default function DailyHome({state,branch,role,ar,today,canEdit,admin,onTask,onMember,owner,onBranch}:{owner?:string;state:GymState;branch:string;role:Role;ar:boolean;today:string;canEdit:boolean;admin:boolean;onTask:(task:Task)=>void;onMember:(member:Member)=>void;onBranch?:(branch:string)=>void}){
  const [query,setQuery]=useState('');
  const t=(a:string,e:string)=>ar?a:e;
  const members=state.members.filter(m=>m.branch===branch&&!m.archived&&!m.demo);const {data:todayData,failed:todayFailed,retry:todayRetry}=useTodayVisits(state,owner,branch,today),todayStrict=LAZY_STRICT&&TODAY_ON&&!todayData;
@@ -27,6 +54,7 @@ export default function DailyHome({state,branch,role,ar,today,canEdit,admin,onTa
  ];
  return <section className="daily-home"><div className="section-head"><div><span className="eyebrow">{t('مساحة النادي','CLUB WORKSPACE')}</span><h1>{role==='owner'?t('أهلًا، ابدأ إدارة ناديك','Welcome, manage your club'):role==='manager'?t('ابدأ تشغيل اليوم','Start today’s operations'):role==='coach'?t('مساحة المدرب','Coach workspace'):t('مساحة الموظف','Staff workspace')}</h1><p>{state.branches.find(b=>b.id===branch)?.name} · {role==='owner'?t('صاحب النادي','Club owner'):role==='manager'?t('مدير النادي','Club manager'):role==='coach'?t('مدرب — برامج وحصص أعضائك','Coach — your members’ programs and classes'):t('موظف استقبال — عرض فقط','Reception — read only')}</p></div></div>
  {!canEdit&&<p className="operation-notice">{role==='reception'?t('حسابك يعرض البيانات فقط. اطلب من المالك أو المدير تسجيل الحضور أو التحصيل.','Your account can view records. Ask an owner or manager to record attendance or payments.'):role==='coach'?t('تعديل برامج التدريب وتسجيل جلسات أعضائك متاح لك. بقية التعديلات للأدمن وصاحب النادي.','You can edit your members’ training programs and log their sessions. Other edits are for administrators and the owner.'):t('التعديل غير متاح حاليًا؛ يمكنك مراجعة البيانات.','Editing is currently unavailable; you can review records.')}</p>}
+ {state.branches.length>1&&(role==='owner'||role==='manager')&&<BranchSummary state={state} ar={ar} today={today} onBranch={onBranch}/>}
  <section className="card"><h2>{t('ماذا تريد أن تفعل؟','What would you like to do?')}</h2><div className="daily-actions">{tasks.map(task=><button className="daily-action" key={task.id} disabled={task.write&&!canEdit} onClick={()=>onTask(task.id)}><strong>{task.title}</strong><span>{task.detail}</span></button>)}</div></section>
  <section className="card"><h2>{t('ملف العضو في مكان واحد','One place for each member')}</h2><label>{t('ابحث بالاسم أو الهاتف أو رقم الكارت','Search by name, phone or card')}<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('اكتب بيانات العضو…','Enter member details…')}/></label><p>{t('افتح الملف لمراجعة الاشتراك والحضور والمدفوعات حسب صلاحيتك.','Open the profile for membership, visits and payments allowed by your role.')}</p>{query.trim()&&<div className="daily-results" aria-live="polite">{matches.length?matches.map(m=><button className="daily-action" key={m.id} onClick={()=>onMember(m)}><strong>{m.name}</strong><span>{m.phone} · {t('الاشتراك حتى: ','Valid through: ')}{m.expires}</span></button>):<p>{t('لا توجد نتائج في هذا الفرع.','No matches in this branch.')}</p>}</div>}</section>
  <div className="daily-columns">{role!=='coach'&&<section className="card"><h2>{t('يحتاج إلى متابعة','Needs attention')} · {renewals.length}</h2><p>{t('اشتراك لم يُفعّل، أو انتهت صلاحيته، أو ينتهي خلال ٧ أيام.','Awaiting subscription, expired, or expiring within 7 days.')}</p>{renewals.slice(0,5).map(m=><button className="daily-action" key={m.id} onClick={()=>onMember(m)}><strong>{m.name}</strong><span>{m.awaitingSubscription?t('بانتظار اختيار باقة','Awaiting package'):m.expires}</span></button>)}{!renewals.length&&<p>{t('لا توجد اشتراكات تحتاج متابعة الآن.','No memberships need attention now.')}</p>}</section>}<section className="card"><h2>{t('ملخص اليوم','Today at a glance')}</h2><p>{t('أعضاء الفرع الحقيقيون: ','Real branch members: ')}<b>{members.length}</b></p><p>{t('زيارات اليوم الحقيقية: ','Today’s real member visits: ')}<b>{todayStrict?'—':(todayData?todayData.count:state.visits.filter(v=>v.branch===branch&&v.day===today&&members.some(m=>m.id===v.member)).length)}</b>{todayStrict&&todayFailed&&<> <button className="button secondary" onClick={todayRetry}>{t('إعادة المحاولة','Retry')}</button></>}</p>{role!=='reception'&&role!=='coach'&&<button className="button secondary" onClick={()=>onTask('reports')}>{t('عرض التقارير التفصيلية','View detailed reports')}</button>}{admin&&<div className="head-actions"><button className="button secondary" onClick={()=>onTask('team')}>{t('صلاحيات المدير والموظفين','Manager & staff permissions')}</button><button className="text-button" onClick={()=>onTask('settings')}>{t('إعداد النادي','Set up club')}</button></div>}</section></div>
