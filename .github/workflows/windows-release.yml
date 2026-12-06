@@ -64,13 +64,20 @@ jobs:
         run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.installer.outputs.package }}"
 
       - name: Prove the installed app actually opens a window
+        timeout-minutes: 5
         shell: pwsh
         run: |
           # Files and shortcuts are not proof that the app runs. Install it silently on this clean
           # runner, start it, and fail the build if it exits during startup or never shows a window.
+          # A silent install launches the app itself (the installer's [Run] entry), and
+          # Start-Process -Wait waits for that child too, so the step waited on an app that was
+          # already open and never returned. Wait on the installer process alone, with a deadline,
+          # then start our own instance and watch that one.
           $setup = "${{ steps.installer.outputs.package }}"
-          $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
+          $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -PassThru
+          if (-not $install.WaitForExit(180000)) { throw 'The installer did not finish within three minutes.' }
           if ($install.ExitCode -ne 0) { throw "Installer failed with exit code $($install.ExitCode)." }
+          Get-Process GymOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\GymEG\GymOS.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw 'Installed executable is missing after a silent install.' }
           $process = Start-Process -FilePath $exe -PassThru
