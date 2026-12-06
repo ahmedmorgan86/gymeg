@@ -21,11 +21,11 @@ function Get-UninstallEntry {
     'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
     'HKCU:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
   )
+  $found = @()
   foreach ($path in $paths) {
-    Get-ItemProperty $path -ErrorAction SilentlyContinue |
-      Where-Object { $_.DisplayName -eq 'GymEG' } |
-      Select-Object -First 1
+    $found += @(Get-ItemProperty $path -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'GymEG' })
   }
+  $found | Select-Object -First 1
 }
 
 function Assert($condition, $message) { if (-not $condition) { Write-Diagnostics; throw $message } }
@@ -58,7 +58,8 @@ Assert ($version -like '1.1.29*') "Unexpected installed file version $version"
 
 $entry = Get-UninstallEntry
 Assert ($null -ne $entry) 'No Apps & features entry was created'
-Assert (Test-Path -LiteralPath $entry.UninstallString.Trim('"') -ErrorAction SilentlyContinue -or $entry.UninstallString -match 'unins') "Uninstall entry does not point at an uninstaller: $($entry.UninstallString)"
+$uninstallCommand = [string]$entry.UninstallString
+Assert ($uninstallCommand -match 'unins') "Uninstall entry does not point at an uninstaller: $uninstallCommand"
 
 $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GymEG.lnk'
 Assert (Test-Path -LiteralPath $startMenu) 'Start menu shortcut was not created'
