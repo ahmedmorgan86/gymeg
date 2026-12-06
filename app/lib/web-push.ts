@@ -2,7 +2,7 @@ import {enqueueHelperAlert} from './helper-notifications.ts';
 import 'server-only';
 import webPush from 'web-push';
 import {withScope} from './database';
-import {decryptPushSubscription,pushEncryptionConfigured} from './push-crypto';
+import {decryptPushSubscription,pushEncryptionConfigured,vapidPairMatches} from './push-crypto';
 import {sendCommunityFcm,firebaseMessagingConfigured} from './firebase-messaging';
 import {isFirestorePersistence} from './firestore-db.ts';
 import {eligibleWebPushSubscriptions} from './firestore-web-push';
@@ -12,7 +12,7 @@ const publicKey=()=>process.env.GYMEG_VAPID_PUBLIC_KEY?.trim()||'';
 const privateKey=()=>process.env.GYMEG_VAPID_PRIVATE_KEY?.trim()||'';
 export function webPushConfigured(){
  const publicBytes=Buffer.from(publicKey(),'base64url'),privateBytes=Buffer.from(privateKey(),'base64url');
- return Boolean(pushEncryptionConfigured()&&(subject().startsWith('mailto:')||subject().startsWith('https://'))&&publicBytes.length===65&&privateBytes.length===32);
+ return Boolean(pushEncryptionConfigured()&&(subject().startsWith('mailto:')||subject().startsWith('https://'))&&publicBytes.length===65&&privateBytes.length===32&&vapidPairMatches(publicKey(),privateKey()));
 }
 export function webPushPublicKey(){return publicKey();}
 

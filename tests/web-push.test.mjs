@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decryptPushSubscription,encryptPushSubscription,endpointDigest,isAllowedWebPushEndpoint,pushEncryptionConfigured} from '../app/lib/push-crypto.ts';
+import {createECDH} from 'node:crypto';
+import {decryptPushSubscription,encryptPushSubscription,endpointDigest,isAllowedWebPushEndpoint,pushEncryptionConfigured,vapidPairMatches} from '../app/lib/push-crypto.ts';
 
 const subscription={endpoint:'https://push.example.invalid/subscription/token',expirationTime:null,keys:{p256dh:'A'.repeat(65),auth:'B'.repeat(22)}};
 test('push subscriptions are encrypted with authenticated encryption and round-trip',()=>{
@@ -19,4 +20,13 @@ test('push endpoints are restricted to browser push providers and subscription e
  process.env.GYMEG_PUSH_SUBSCRIPTION_KEY=Buffer.alloc(31).toString('base64');assert.equal(pushEncryptionConfigured(),false);
  process.env.GYMEG_PUSH_SUBSCRIPTION_KEY=Buffer.alloc(32).toString('base64');assert.equal(pushEncryptionConfigured(),true);
  if(old===undefined)delete process.env.GYMEG_PUSH_SUBSCRIPTION_KEY;else process.env.GYMEG_PUSH_SUBSCRIPTION_KEY=old;
+});
+
+test('a VAPID public key must be the public half of the private key',()=>{
+ const mine=createECDH('prime256v1');mine.generateKeys();
+ const pub=mine.getPublicKey().toString('base64url'),priv=mine.getPrivateKey().toString('base64url');
+ assert.equal(vapidPairMatches(pub,priv),true);
+ const other=createECDH('prime256v1');other.generateKeys();
+ assert.equal(vapidPairMatches(other.getPublicKey().toString('base64url'),priv),false);
+ assert.equal(vapidPairMatches(pub,'not-a-key'),false);
 });
