@@ -1,4 +1,5 @@
-import {RuleError,type GymState,type Invoice} from './domain.ts';
+import {RuleError,type GymState} from './domain.ts';
+import type {Invoice} from './extensions.ts';
 
 /** A priced extra the club sells beside the membership: pool, sauna, nutrition plan,
  *  rehab session or anything else it prices itself. Kept in its own catalogue so the
