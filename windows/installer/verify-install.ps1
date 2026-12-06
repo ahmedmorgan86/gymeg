@@ -21,10 +21,17 @@ function Get-UninstallEntry {
 
 function Assert($condition, $message) { if (-not $condition) { throw $message } }
 
+function Stop-App {
+  Get-Process -Name 'GymOS' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+}
+
+
 Write-Host "Installing $Installer silently"
 $install = Start-Process -FilePath $Installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
 Assert ($install.ExitCode -eq 0) "Installer exited with $($install.ExitCode)"
 
+Stop-App
 $exe = Join-Path $appDir 'GymOS.exe'
 Assert (Test-Path -LiteralPath $exe) 'GymOS.exe was not installed'
 $version = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion
@@ -42,12 +49,14 @@ Assert (-not (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('D
 New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
 Set-Content -LiteralPath $marker -Value 'keep me'
 
+Stop-App
 Write-Host 'Reinstalling over the existing install to prove the upgrade path'
 $upgrade = Start-Process -FilePath $Installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
 Assert ($upgrade.ExitCode -eq 0) "Reinstall exited with $($upgrade.ExitCode)"
 $entries = @(Get-UninstallEntry)
 Assert ($entries.Count -eq 1) "Expected exactly one Apps & features entry after upgrade, found $($entries.Count)"
 
+Stop-App
 $uninstaller = Join-Path $appDir 'unins000.exe'
 Assert (Test-Path -LiteralPath $uninstaller) 'Uninstaller is missing'
 $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
@@ -58,5 +67,6 @@ Assert (Test-Path -LiteralPath $marker) 'Uninstall removed the club user data in
 $entry = Get-UninstallEntry
 Assert ($null -eq $entry) 'Apps & features entry survived the uninstall'
 
+Stop-App
 Remove-Item -LiteralPath $dataDir -Recurse -Force
 Write-Host 'Install, upgrade, uninstall and user-data retention all verified on this runner.'
