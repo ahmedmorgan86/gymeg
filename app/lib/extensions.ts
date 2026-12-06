@@ -6,10 +6,10 @@ import {renumberMemberships} from './membership-number.ts';
 import {RuleError,addDays,days,type GymState,type Member,type Operation} from './domain.ts';
 export type Plan={quotaMode?:'days'|'sessions';id:string;name:string;days:number;visits:number|null;minor:number;branch:string;archived:boolean};
 export type Promotion={id:string;branch:string;code:string;name:string;kind:'percent'|'fixed';value:number;from:string;to:string;maxUses:number|null;uses:number;appliesTo:'sale'|'renewal'|'both';archived:boolean};
-export type Invoice={pricing?:ReturnType<typeof discountTotal>&{promo?:{id:string;code:string;name:string}};category?:'coaching';id:string;member:string;title:string;total:number;due:string;branch:string;allocations:{payment:string;minor:number}[];voided:boolean};
+export type Invoice={pricing?:ReturnType<typeof discountTotal>&{promo?:{id:string;code:string;name:string}};category?:'coaching';addon?:string;id:string;member:string;title:string;total:number;due:string;branch:string;allocations:{payment:string;minor:number}[];voided:boolean};
 export type FollowUp={id:string;pulse:string;member:string;day:string;outcome:'contacted'|'no-answer'|'renewed'|'returned';note:string;branch:string};
 export type Freeze={from:string;to:string;cancelled?:boolean};
-export function normalize(s:GymState):GymState {s.cashClosures??=[];s.suppliers??=[];s.announcements??=[];s.products??=[];s.stockLots??=[];s.shopSales??=[];s.plans??=[];s.promotions??=[];s.invoices??=[];s.followUps??=[];s.programs??=[];s.trainingAssignments??=[];s.trainingSessions??=[];return s;}
+export function normalize(s:GymState):GymState {s.cashClosures??=[];s.suppliers??=[];s.announcements??=[];s.products??=[];s.stockLots??=[];s.shopSales??=[];s.plans??=[];s.promotions??=[];s.invoices??=[];s.followUps??=[];s.addons??=[];s.programs??=[];s.trainingAssignments??=[];s.trainingSessions??=[];return s;}
 const fail=(code='invalid'):never=>{throw new RuleError(code);};
 const str=(v:unknown,max=150)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max?v.trim():fail();
 const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max?v:fail('amount');
