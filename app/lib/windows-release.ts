@@ -1,7 +1,7 @@
 /** Version of the published Windows installer that the site links to. Bump with the Windows project version. */
-export const windowsSourceVersion='1.1.30';
+export const windowsSourceVersion='1.1.29';
 /** Version of the previous published package, used only as the fallback link. */
-export const windowsPreviousVersion='1.1.29';
+export const windowsPreviousVersion='1.1.28';
 /** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
 export const windowsVersion=windowsSourceVersion;
 const releaseRepository='ahmedmorgan86/gymeg-downloads';
