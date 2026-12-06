@@ -14,5 +14,9 @@ test('Windows app enforces single instance, wakes tray window, and reports assem
   assert.doesNotMatch(mainSource, /version="1\.1\.22"/);
   assert.match(mainSource, /version=AppVersion/);
   assert.match(mainSource, /0x800700AA/);
-  assert.match(mainSource, /StartsWith\("GymEG",StringComparison\.OrdinalIgnoreCase\)/);
+  assert.match(mainSource, /static readonly string AppVersion=AppInfo\.Version;/);
+  // Shortcuts belong to the installer now; the app must not create them through WScript.Shell.
+  assert.doesNotMatch(mainSource, /WScript\.Shell/);
+  const appInfo = readFileSync(new URL('../windows/AppInfo.cs', import.meta.url), 'utf8');
+  assert.match(appInfo, /Assembly\.GetName\(\)\.Version/);
 });
