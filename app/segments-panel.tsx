@@ -16,7 +16,8 @@ export default function SegmentsPanel({state:s,branch,ar}:{state:GymState;branch
  const members=s.members.filter(m=>m.branch===branch&&!m.archived&&!m.demo);
  const counts=segmentCounts(members);
  const chosen=segmentMembers(members,segment);
- const reachable=chosen.filter(m=>(m.phone??'').replace(/[^0-9]/g,'').length>=8);
+ const hasNumber=(m:{phone?:string})=>(m.phone??'').replace(/[^0-9]/g,'').length>=8;
+ const reachable=chosen.filter(hasNumber);
  const position=Math.min(index,Math.max(reachable.length-1,0));
  const current=reachable[position];
  function pick(next:Segment){setSegment(next);setIndex(0);setNotice('');}
@@ -52,8 +53,8 @@ export default function SegmentsPanel({state:s,branch,ar}:{state:GymState;branch
    ? <p>{t('الشريحة فيها','Segment has')} <b>{chosen.length}</b> {t('عضو، منهم','members, of whom')} <b>{reachable.length}</b> {t('لهم رقم واتساب. العضو الحالي:','have a WhatsApp number. Current member:')} <b>{current?.name}</b> ({position+1}/{reachable.length})</p>
    : <p className="muted small">{t('مفيش أعضاء بأرقام في الشريحة دي.','No members with numbers in this segment.')}</p>}
   <div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
-   <table><thead><tr><th>{t('العضو','Member')}</th><th>{t('الهاتف','Phone')}</th><th>{t('الحالة','Status')}</th></tr></thead>
-    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td>{m.name}</td><td dir="ltr">{m.phone||'—'}</td><td>{(m.phone??'').replace(/[^0-9]/g,'').length>=8?t('له رقم','Has number'):t('بدون رقم','No number')}</td></tr>)}</tbody>
+   <table><thead><tr><th>{t('العضو','Member')}</th><th>{t('الهاتف','Phone')}</th><th>{t('واتساب','WhatsApp')}</th></tr></thead>
+    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td>{m.name}</td><td dir="ltr">{m.phone||'—'}</td><td>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>
    </table>
   </div>
  </section>;
