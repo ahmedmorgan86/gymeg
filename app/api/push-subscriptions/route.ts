@@ -47,7 +47,7 @@ export async function POST(request:Request){
    const {state}=await readSpaceCore(owner);if(!state.branches.some(b=>b.id===branch))return reply({error:'notFound'},404);
   }
   if(body.action==='test'){
-   const result=await sendCommunityPush(owner,branch,recipientType,recipientId,recipientType==='member'?'/member':'/clubs','test',{title:'GymEG',body:'إشعار تجريبي من GymEG — التنبيهات تعمل على هذا الجهاز. / GymEG test notification — alerts work on this device.'});
+   const result=await sendCommunityPush(owner,branch,recipientType,recipientId,recipientType==='member'?'/member':'/clubs',`test-${Date.now().toString(36)}`,{title:'GymEG',body:'إشعار تجريبي من GymEG — التنبيهات تعمل على هذا الجهاز. / GymEG test notification — alerts work on this device.'});
    return reply({ok:true,...result});
   }
   const subscription=body.subscription as WebPushSubscription;
