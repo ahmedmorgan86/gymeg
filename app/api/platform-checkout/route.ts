@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { publicOrigin } from '../../lib/public-origin';
 import { getChatGPTUser } from '../../chatgpt-auth';
 import { getPool } from '../../lib/database';
 import { createGatewayCheckout, signPaymentIntent, type CheckoutIntent } from '../../lib/payment-gateway';
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
           }
         : null;
 
-    const origin = new URL(request.url).origin;
+    const origin = publicOrigin(request);
     const checkout = await createGatewayCheckout({
       intent,
       token,
