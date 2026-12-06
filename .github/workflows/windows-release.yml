@@ -63,6 +63,29 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.installer.outputs.package }}"
 
+      - name: Prove the installed app actually opens a window
+        shell: pwsh
+        run: |
+          # Files and shortcuts are not proof that the app runs. Install it silently on this clean
+          # runner, start it, and fail the build if it exits during startup or never shows a window.
+          $setup = "${{ steps.installer.outputs.package }}"
+          $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer failed with exit code $($install.ExitCode)." }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\GymEG\GymOS.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw 'Installed executable is missing after a silent install.' }
+          $process = Start-Process -FilePath $exe -PassThru
+          $deadline = (Get-Date).AddSeconds(60)
+          $opened = $false
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 500
+            $process.Refresh()
+            if ($process.HasExited) { throw "The installed app exited during startup with code $($process.ExitCode)." }
+            if ($process.MainWindowHandle -ne 0) { $opened = $true; break }
+          }
+          if (-not $opened) { throw 'The installed app started but never opened a window.' }
+          Write-Host "Window opened: $($process.MainWindowTitle)"
+          Stop-Process -Id $process.Id -Force
+
       - name: Keep installer as workflow artifact
         uses: actions/upload-artifact@v4
         with:
