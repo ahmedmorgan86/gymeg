@@ -53,7 +53,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
 const scriptPath=process.argv[1]?path.resolve(process.argv[1]):'';
 if(scriptPath===fileURLToPath(import.meta.url)){
  try{
-  const result=await publishWindowsRelease({token:process.env.GITHUB_TOKEN,repository:process.env.GITHUB_REPOSITORY,version:process.env.WINDOWS_VERSION,commit:process.env.GITHUB_SHA,file:process.env.WINDOWS_PACKAGE_PATH});
+  const result=await publishWindowsRelease({token:process.env.GITHUB_TOKEN,repository:process.env.WINDOWS_RELEASE_REPOSITORY,version:process.env.WINDOWS_VERSION,commit:process.env.GITHUB_SHA,file:process.env.WINDOWS_PACKAGE_PATH});
   console.log(JSON.stringify(result));
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Windows release published\n\n- Version: ${process.env.WINDOWS_VERSION}\n- File: ${result.asset}\n- Size: ${result.size} bytes\n- SHA-256: \`${result.digest}\`\n- Download: ${result.url}\n`);
  }catch(error){console.error(error.message);process.exitCode=1;}
