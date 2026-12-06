@@ -38,7 +38,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
  const api=`https://api.github.com/repos/${owner}/${repo}`;
  let release;
  try{release=await jsonRequest(`${api}/releases/tags/${tag}`,{token});}
- catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:commit,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`,draft:true,prerelease:false}});}
+ catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:"main",name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`,draft:true,prerelease:false}});}
  const existing=(release.assets??[]).find(item=>item.name===asset);
  if(existing){
   const existingDigest=existing.digest?.replace(/^sha256:/,'');
