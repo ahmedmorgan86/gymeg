@@ -14,18 +14,27 @@ function BranchSummary({state:s,ar,today,onBranch}:{state:GymState;ar:boolean;to
  const rows=branchTotals(s,today),total=branchTotalsSum(rows);
  return <section className="card"><h2>{t('كل الفروع','All branches')}</h2>
   <p className="small">{t('أرقام كل فرع جنب بعضها: الأعضاء، الاشتراكات النشطة، اللي ينتهي خلال ٧ أيام، المتأخرات، والمحصّل اليوم. للقراءة فقط — للتحصيل أو التعديل افتح الفرع.','Every branch side by side: members, active memberships, ending within 7 days, outstanding dues and collected today. Read-only — open a branch to record anything.')}</p>
-  <div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
-   <table><thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('نشط','Active'),t('ينتهي خلال ٧ أيام','Ends in 7 days'),t('متأخرات','Outstanding'),t('محصّل اليوم','Collected today')].map(h=><th key={h}>{h}</th>)}</tr></thead>
-    <tbody>{rows.map(r=><tr key={r.id}>
-     <td>{onBranch?<button className="text-button" onClick={()=>onBranch(r.id)}>{r.name}</button>:r.name}</td>
-     <td>{r.members}</td>
-     <td>{r.active}</td>
-     <td className={r.expiring?'overdue':''}>{r.expiring}</td>
-     <td>{money(r.dues)}</td>
-     <td>{money(r.collected)}</td>
-    </tr>)}</tbody>
-    {rows.length>1&&<tfoot><tr><th>{t('الإجمالي','Total')}</th><th>{total.members}</th><th>{total.active}</th><th>{total.expiring}</th><th>{money(total.dues)}</th><th>{money(total.collected)}</th></tr></tfoot>}
-   </table>
+  <div className="branch-summary">
+   {rows.map(r=><div className="branch-row" key={r.id}>
+    <div className="branch-head">{onBranch?<button className="text-button" onClick={()=>onBranch(r.id)}>{r.name}</button>:<b>{r.name}</b>}</div>
+    <dl className="branch-figures">
+     <div><dt>{t('الأعضاء','Members')}</dt><dd>{r.members}</dd></div>
+     <div><dt>{t('نشط','Active')}</dt><dd>{r.active}</dd></div>
+     <div><dt>{t('ينتهي خلال ٧ أيام','Ends in 7 days')}</dt><dd className={r.expiring?'overdue':''}>{r.expiring}</dd></div>
+     <div><dt>{t('متأخرات','Outstanding')}</dt><dd>{money(r.dues)}</dd></div>
+     <div><dt>{t('محصّل اليوم','Collected today')}</dt><dd>{money(r.collected)}</dd></div>
+    </dl>
+   </div>)}
+   {rows.length>1&&<div className="branch-row branch-total">
+    <div className="branch-head"><b>{t('الإجمالي','Total')}</b></div>
+    <dl className="branch-figures">
+     <div><dt>{t('الأعضاء','Members')}</dt><dd>{total.members}</dd></div>
+     <div><dt>{t('نشط','Active')}</dt><dd>{total.active}</dd></div>
+     <div><dt>{t('ينتهي خلال ٧ أيام','Ends in 7 days')}</dt><dd>{total.expiring}</dd></div>
+     <div><dt>{t('متأخرات','Outstanding')}</dt><dd>{money(total.dues)}</dd></div>
+     <div><dt>{t('محصّل اليوم','Collected today')}</dt><dd>{money(total.collected)}</dd></div>
+    </dl>
+   </div>}
   </div>
  </section>;
 }
