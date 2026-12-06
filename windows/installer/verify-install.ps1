@@ -3,9 +3,18 @@
 param([Parameter(Mandatory = $true)][string]$Installer)
 
 $ErrorActionPreference = 'Stop'
+trap { Write-Host "VERIFY FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; exit 1 }
 $appDir = Join-Path $env:LOCALAPPDATA 'Programs\GymEG'
 $dataDir = Join-Path $env:LOCALAPPDATA 'GymOS'
 $marker = Join-Path $dataDir 'verify-user-data.txt'
+
+function Write-Diagnostics {
+  Write-Host 'Diagnostics:'
+  Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+    ForEach-Object { $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue; Write-Host ("  key {0} DisplayName={1}" -f $_.PSChildName, $p.DisplayName) }
+  Write-Host ("  start menu exists: " + (Test-Path -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GymEG.lnk')))
+  Write-Host ("  app dir exists: " + (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\GymEG')))
+}
 
 function Get-UninstallEntry {
   $paths = @(
@@ -19,7 +28,7 @@ function Get-UninstallEntry {
   }
 }
 
-function Assert($condition, $message) { if (-not $condition) { throw $message } }
+function Assert($condition, $message) { if (-not $condition) { Write-Diagnostics; throw $message } }
 
 function Invoke-Silent([string]$FilePath, [string[]]$Arguments, [int]$TimeoutSeconds = 240) {
   $process = Start-Process -FilePath $FilePath -ArgumentList $Arguments -PassThru
