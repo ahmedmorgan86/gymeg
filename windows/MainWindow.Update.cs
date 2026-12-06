@@ -46,7 +46,7 @@ public partial class MainWindow {
   }catch(Exception){
    UpdateBusy=false;
    UpdateAction.IsEnabled=true;
-   UpdateBanner.Text="تعذر التحديث التلقائي. نزّل النسخة الجديدة من gymeg.com/downloads/windows";
+   UpdateBannerText.Text="تعذر التحديث التلقائي. نزّل النسخة الجديدة من gymeg.com/downloads/windows";
   }
  }
 }
