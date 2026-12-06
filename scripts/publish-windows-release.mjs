@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 export function releaseMetadata(version){
  if(typeof version!=='string'||!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))throw new Error('Invalid Windows release version.');
- return {tag:`windows-${version}`,name:`GymEG Windows x64 ${version}`,asset:`GymEG-Windows-x64-${version}.exe`};
+ return {tag:`windows-${version}`,name:`GymEG Windows x64 ${version}`,asset:`GymEG-Setup-${version}.exe`};
 }
 
 function apiHeaders(token){return{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};}
@@ -38,7 +38,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
  const api=`https://api.github.com/repos/${owner}/${repo}`;
  let release;
  try{release=await jsonRequest(`${api}/releases/tags/${tag}`,{token});}
- catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:commit,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows executable is not signed with a trusted publisher certificate.`,draft:true,prerelease:false}});}
+ catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:commit,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`,draft:true,prerelease:false}});}
  const existing=(release.assets??[]).find(item=>item.name===asset);
  if(existing){
   const existingDigest=existing.digest?.replace(/^sha256:/,'');
@@ -46,7 +46,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
  }else{
   await uploadAsset(release.upload_url,file,asset,token,size);
  }
- if(release.draft){release=await jsonRequest(`${api}/releases/${release.id}`,{token,method:'PATCH',body:{draft:false,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows executable is not signed with a trusted publisher certificate.`}});}
+ if(release.draft){release=await jsonRequest(`${api}/releases/${release.id}`,{token,method:'PATCH',body:{draft:false,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`}});}
  return {tag,asset,size,digest,url:`https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}`,release:release.html_url};
 }
 

@@ -14,7 +14,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -26,33 +26,55 @@ jobs:
         with:
           node-version: 24
 
-      - name: Build Windows package
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows payload
         id: build
         shell: pwsh
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
           $version = [string]$project.Project.PropertyGroup.Version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Windows package version.' }
-          $output = Join-Path $env:RUNNER_TEMP "gymeg-windows-$version"
-          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=true -o $output
+          $payload = Join-Path $env:RUNNER_TEMP "gymeg-payload-$version"
+          # No single-file compression: the installer compresses the payload, and a compressed
+          # self-extracting bundle is one of the traits antivirus heuristics flag.
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -o $payload
           if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
-          $package = Join-Path $output 'GymOS.exe'
-          if (-not (Test-Path -LiteralPath $package)) { throw 'Published Windows executable is missing.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $payload 'GymOS.exe'))) { throw 'Published Windows executable is missing.' }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "payload=$payload" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build installer
+        id: installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup compiler not found.' }
+          $out = Join-Path $env:RUNNER_TEMP 'gymeg-installer'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & $iscc "/DAppVersion=${{ steps.build.outputs.version }}" "/DPayloadDir=${{ steps.build.outputs.payload }}" "/DOutputDir=$out" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          $package = Join-Path $out "GymEG-Setup-${{ steps.build.outputs.version }}.exe"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
           "package=$package" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Keep package as workflow artifact
+      - name: Verify install, upgrade and uninstall on this runner
+        shell: pwsh
+        run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.installer.outputs.package }}"
+
+      - name: Keep installer as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: gymeg-windows-${{ steps.build.outputs.version }}
-          path: ${{ steps.build.outputs.package }}
+          path: ${{ steps.installer.outputs.package }}
           retention-days: 14
 
-      - name: Upload package to GitHub Release
+      - name: Upload installer to GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
           GITHUB_REPOSITORY: ahmedmorgan86/gymeg-downloads
           GITHUB_SHA: ${{ github.sha }}
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
-          WINDOWS_PACKAGE_PATH: ${{ steps.build.outputs.package }}
+          WINDOWS_PACKAGE_PATH: ${{ steps.installer.outputs.package }}
         run: node scripts/publish-windows-release.mjs

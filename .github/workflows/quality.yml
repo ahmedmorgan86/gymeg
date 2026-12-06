@@ -41,7 +41,7 @@ jobs:
       - run: npm run build
   windows-devices:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -54,7 +54,27 @@ jobs:
       - name: Windows desktop build
         run: dotnet build windows/GymOS.Windows.csproj -c Release
       - name: Publish GYMEG Windows package
-        run: dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=true -o windows/gymeg-release
+        run: dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -o windows/gymeg-release
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build the Windows installer
+        id: installer
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup compiler not found.' }
+          $out = Join-Path $env:RUNNER_TEMP 'gymeg-installer'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & $iscc "/DAppVersion=$version" "/DPayloadDir=${{ github.workspace }}\windows\gymeg-release" "/DOutputDir=$out" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          $package = Join-Path $out "GymEG-Setup-$version.exe"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
+          "package=$package" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Verify install, upgrade and uninstall on this runner
+        shell: pwsh
+        run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.installer.outputs.package }}"
       # PRs still build the Windows app, but the 60+ MB package is only kept for
       # main releases or an explicit manual run to avoid exhausting artifact storage.
       - name: Upload Windows package (storage may be recalculating)
