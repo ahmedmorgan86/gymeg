@@ -57,12 +57,15 @@ export function guestsOperation(s:GymState,op:{type:string;branch:string;[k:stri
   case 'company.assign':{
    const company=s.companies.find(c=>c.id===op.id&&c.branch===op.branch&&!c.archived)??fail('notFound');
    const member=s.members.find(m=>m.id===op.member&&m.branch===op.branch&&!m.archived)??fail('notFound');
-   if(!company.members.includes(member.id))company.members.push(member.id);
    const paid=integer(op.paid,0,company.minor);
+   const due=op.due?date(op.due):today;
+   // Repeating the same request must never bill twice: one member, one company, one due date.
+   if(company.minor>0&&(s.invoices??[]).some(i=>i.branch===op.branch&&i.member===member.id&&i.company===company.id&&!i.voided&&i.due===due))fail('duplicate');
+   if(company.minor>0&&paid>0&&!['cash','card','transfer'].includes(String(op.method)))fail();
+   if(company.minor>0&&(s.invoices?.length??0)>=10000)fail('limit');
+   if(!company.members.includes(member.id))company.members.push(member.id);
    if(company.minor>0){
-    if(paid>0&&!['cash','card','transfer'].includes(String(op.method)))fail();
-    if((s.invoices?.length??0)>=10000)fail('limit');
-    const invoice:Invoice={id:newId(),member:member.id,title:`${company.name}`,total:company.minor,due:op.due?date(op.due):today,branch:op.branch,allocations:[],voided:false,company:company.id};
+    const invoice:Invoice={id:newId(),member:member.id,title:`${company.name}`,total:company.minor,due,branch:op.branch,allocations:[],voided:false,company:company.id};
     if(paid>0){
      const payment=newId();
      s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false});

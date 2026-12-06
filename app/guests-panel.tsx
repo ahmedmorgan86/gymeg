@@ -52,6 +52,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
   try{
    const ok=await mutate({type:'company.assign',id:String(f.get('company')??''),member:String(f.get('member')??''),paid:Math.round(Number(f.get('paid')??0)*100),method:String(f.get('method')??'cash'),due:today});
    if(ok)setNotice(t('تم ربط العضو بالشركة وإصدار فاتورة بسعر الشركة.','Member linked to the company and invoiced at the company price.'));
+   else setNotice(t('مفيش فاتورة جديدة: العضو مربوط بالشركة وفاتورة النهاردة بنفس الشركة موجودة بالفعل.','No new invoice: the member is already linked and this company already has an invoice for that due date.'));
   }finally{setWorking(false);}
  }
 

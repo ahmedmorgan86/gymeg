@@ -75,3 +75,36 @@ test('a company with no agreed price links the member without inventing an invoi
  assert.equal(s.invoices.length,0);
  assert.deepEqual(s.companies[0].members,[member]);
 });
+
+test('pressing link-and-invoice twice for the same member and company bills once',()=>{
+ let {s,member}=withMember();
+ s=op(s,'company.save',{name:'Nile Logistics',seats:10,minor:60000});
+ const id=s.companies[0].id;
+ const request={id,member,paid:20000,method:'cash'};
+ s=op(s,'company.assign',request);
+ assert.equal(s.invoices.length,1);
+ assert.equal(s.payments.length,1);
+ assert.equal(s.companies[0].members.length,1);
+ assert.throws(()=>op(s,'company.assign',request),/duplicate/);
+ assert.equal(s.invoices.length,1);
+ assert.equal(s.payments.length,1);
+ assert.equal(s.companies[0].members.length,1);
+ assert.throws(()=>op(s,'company.assign',{...request,paid:0}),/duplicate/);
+ assert.equal(s.invoices.length,1);
+ assert.equal(s.payments.length,1);
+ const nextMonth=op(s,'company.assign',{...request,due:'2027-01-06'});
+ assert.equal(nextMonth.invoices.length,2);
+ assert.equal(nextMonth.payments.length,2);
+ assert.equal(nextMonth.companies[0].members.length,1);
+});
+
+test('a company with no price can be linked twice without duplicating the member',()=>{
+ let {s,member}=withMember();
+ s=op(s,'company.save',{name:'Startup',seats:3,minor:0});
+ const id=s.companies[0].id;
+ s=op(s,'company.assign',{id,member,paid:0});
+ s=op(s,'company.assign',{id,member,paid:0});
+ assert.deepEqual(s.companies[0].members,[member]);
+ assert.equal(s.invoices.length,0);
+ assert.equal(s.payments.length,0);
+});
