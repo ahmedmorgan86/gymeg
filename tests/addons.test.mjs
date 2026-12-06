@@ -46,3 +46,23 @@ test('an archived extra, a foreign member and an overpayment are all refused',()
  assert.throws(()=>op(s,'addon.sell',{id:addon,member,paid:0}));
  assert.equal(s.invoices.length,0);
 });
+
+const opAt=(s,type,data,stamp)=>applyOperation(s,{type,branch:'main',...data},stamp,'QA',randomUUID);
+
+test('an accidental double press of the same extra sells once, and a real second sale still sells',()=>{
+ let s=op(emptyState(),'member.save',{name:'Synthetic Member',joined:'2026-12-01',expires:'2027-01-01'});
+ const member=s.members[0].id;
+ s=op(s,'addon.save',{name:'حمام سباحة — دخول',category:'pool',minor:7500});
+ const addon=s.addons[0].id;
+ const sale={id:addon,member,paid:7500,method:'cash'};
+ s=opAt(s,'addon.sell',sale,'2026-12-06T10:00:00Z');
+ assert.equal(s.invoices.length,1);assert.equal(s.payments.length,1);
+ assert.throws(()=>opAt(s,'addon.sell',sale,'2026-12-06T10:00:40Z'),/duplicate/);
+ assert.equal(s.invoices.length,1);assert.equal(s.payments.length,1);
+ s=opAt(s,'addon.sell',{...sale,paid:0},'2026-12-06T10:01:00Z');
+ assert.equal(s.invoices.length,2);
+ s=opAt(s,'addon.sell',sale,'2026-12-06T10:05:00Z');
+ assert.equal(s.invoices.length,3);
+ assert.equal(s.payments.length,2);
+ assert.doesNotThrow(()=>validateBackup(s));
+});

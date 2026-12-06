@@ -350,3 +350,16 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .plan-confirm p{font-size:12px;line-height:1.8;color:var(--muted);margin:0}
 .plan-confirm p b{color:var(--text)}
 .plan-confirm .button{margin-top:4px}
+
+/* All-branches summary: per-branch figure cards that stay readable on a 320px phone */
+.branch-summary{display:grid;gap:10px}
+.branch-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.branch-head{font-weight:600}
+.branch-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:0}
+.branch-figures>div{display:flex;flex-direction:column;gap:2px}
+.branch-figures dt{font-size:11px;color:var(--muted)}
+.branch-figures dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.branch-total{background:rgba(255,255,255,.04)}
+.segment-filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.segment-filters button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.segment-filters button[aria-pressed="true"]{background:rgba(124,58,237,.22);border-color:#7c3aed}
