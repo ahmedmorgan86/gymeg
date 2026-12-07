@@ -389,4 +389,8 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
  .commercial-terms-title{flex:1 1 100%;min-width:0;line-height:1.35}
  .commercial-terms-hint{font-size:12px;white-space:nowrap;opacity:.6}
  .commercial-terms-content{padding:0 14px 14px;font-size:14px}
+ .commercial-shell{padding:12px 16px}
+ .commercial-support-link{margin-top:0;padding:0 0 2px}
+ .commercial-support-link a{font-size:12px;padding:2px 0}
+ .commercial-shell header{padding-top:4px}
 }
