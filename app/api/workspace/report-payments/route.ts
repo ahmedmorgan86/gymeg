@@ -12,7 +12,7 @@ export const dynamic='force-dynamic';
 /** Default-off (GYMOS_REPORT_PAYMENTS=1). ?branch=&from=&to= [&after=day&afterPos=&afterId=&ver=] : the branch's payments of a day range with allocation breakdown and member name, in keyset pages.
  * Same role and branch scope as the packet: needs payments, invoices and members in packetQueries (reception without a payment grant gets 403). */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_REPORT_PAYMENTS!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_REPORT_PAYMENTS==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const be=sliceBackend();if(!be.supportsOpen||!await isEntityLayout(be,ctx.owner))return reply({error:'unsupported'},501);
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'';

@@ -12,7 +12,7 @@ import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_OPEN_VISITS=1). ?branch= : the open visits of the branch (at most one per member). Same role and branch scope as the packet (needs visits and members). */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_OPEN_VISITS!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_OPEN_VISITS==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const be=sliceBackend();if(!be.supportsOpen||!await isEntityLayout(be,ctx.owner))return reply({error:"unsupported"},501);
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'';

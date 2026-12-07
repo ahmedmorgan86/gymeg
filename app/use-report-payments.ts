@@ -5,7 +5,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {REFETCH_DEBOUNCE_MS,LAZY_STRICT} from './use-attendance';
 import type {GymState} from './lib/domain';
-export const REPORT_PAYMENTS_ON=process.env.NEXT_PUBLIC_GYMOS_REPORT_PAYMENTS==='1';
+export const REPORT_PAYMENTS_ON=process.env.NEXT_PUBLIC_GYMOS_REPORT_PAYMENTS!=='0';
 export type ReportPaymentRow={payment:{id:string;day:string;member:string;method:string;voided:boolean};name:string|null;breakdown:{membership:number;coaching:number;credit:number}};
 type Cur={day:string;pos:number;id:string};
 type Got={owner:string;branch:string;from:string;to:string;forState:GymState;rows:ReportPaymentRow[];version:string};

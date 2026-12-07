@@ -5,7 +5,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {LAZY_STRICT} from './use-attendance';
 import type {GymState} from './lib/domain';
 export const REFETCH_DEBOUNCE_MS=400; // collapses bursts of state changes into one read (judgment)
-export const TODAY_ON=process.env.NEXT_PUBLIC_GYMOS_TODAY_VISITS==='1';
+export const TODAY_ON=process.env.NEXT_PUBLIC_GYMOS_TODAY_VISITS!=='0';
 export type TodayData={count:number;latest:{id:string;member:string;at:string;activeAt?:string;name:string|null}[]};
 type Got={owner:string;branch:string;day:string;forState:GymState;data:TodayData};
 export function chooseToday(on:boolean,got:Got|null,state:GymState,owner:string,branch:string,day:string):TodayData|null{

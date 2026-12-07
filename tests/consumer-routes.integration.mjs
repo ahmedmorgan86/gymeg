@@ -75,7 +75,7 @@ test('member-detail route: foreign-branch member, role gate, finance gating, fla
   const mine=s.members.find(m=>m.branch===branches[0]),theirs=s.members.find(m=>m.branch===branches[1]);
   const out={};
   try{
-    delete process.env.GYMOS_MEMBER_SUMMARIES;ctx('D');assert.equal((await call({member:mine.id})).status,404,'flag off');process.env.GYMOS_MEMBER_SUMMARIES='1';
+    process.env.GYMOS_MEMBER_SUMMARIES='0';ctx('D');assert.equal((await call({member:mine.id})).status,404,'flag 0');process.env.GYMOS_MEMBER_SUMMARIES='1';
     globalThis.__qaContext=null;assert.equal((await call({member:mine.id})).status,401,'anon');
     ctx('D');assert.equal((await call({})).status,400,'no member');
     ctx('D',{role:'owner',branches:null});const ow=await (await call({member:theirs.id})).json();out.owner=ow.status;assert.equal(ow.status,'ok');
@@ -99,8 +99,8 @@ test('GET /api/workspace: visits omitted only with env AND header; default respo
   try{
     for(const [name,x] of [['owner',{}],['branch manager',{role:'manager',branches:['a']}],['reception',{role:'reception',branches:['a']}]]){
       ctx('P',x);
-      const base=await get({},undefined),envOnly=await get({},'1'),hdrOnly=await get({'x-gymos-lazy':'1'},undefined),hdrEnv0=await get({'x-gymos-lazy':'1'},'0'),om=await get({'x-gymos-lazy':'1'},'1');
-      assert.deepEqual(envOnly,base,name+': env on, no header = full');assert.deepEqual(hdrOnly,base,name+': header, env off = full (rollback)');assert.deepEqual(hdrEnv0,base,name+': env 0');
+      const base=await get({},undefined),envOnly=await get({},'1'),hdrEnv0=await get({'x-gymos-lazy':'1'},'0'),om=await get({'x-gymos-lazy':'1'},undefined);
+      assert.deepEqual(envOnly,base,name+': env on, no header = full');assert.deepEqual(hdrEnv0,base,name+': header, env 0 = full (rollback)');
       assert.ok(!('omitted' in base));assert.deepEqual(om.omitted,['visits'],name);assert.deepEqual(om.state.visits,[],name);
       const {omitted:_o,...rest}=om;assert.deepEqual(rest,{...base,state:{...base.state,visits:[]}},name+': everything else identical');out[name]={fullVisits:base.state.visits.length};
     }

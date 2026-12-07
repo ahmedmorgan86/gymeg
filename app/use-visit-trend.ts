@@ -4,7 +4,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {REFETCH_DEBOUNCE_MS,LAZY_STRICT} from './use-attendance';
 import type {GymState} from './lib/domain';
-export const VISIT_TREND_ON=process.env.NEXT_PUBLIC_GYMOS_VISIT_TREND==='1';
+export const VISIT_TREND_ON=process.env.NEXT_PUBLIC_GYMOS_VISIT_TREND!=='0';
 type Got={owner:string;branch:string;today:string;period:number;forState:GymState;days:Record<string,number>};
 export function chooseVisitTrend(on:boolean,got:Got|null,state:GymState,owner:string,branch:string,today:string,period:number):Record<string,number>|null{
   return on&&got&&got.owner===owner&&got.branch===branch&&got.today===today&&got.period===period&&got.forState===state?got.days:null;

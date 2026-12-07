@@ -5,7 +5,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {GymState} from './lib/domain';
 import {REFETCH_DEBOUNCE_MS} from './use-attendance';
-export const DUES_ON=process.env.NEXT_PUBLIC_GYMOS_DUES==='1';
+export const DUES_ON=process.env.NEXT_PUBLIC_GYMOS_DUES!=='0';
 export type DueRow={invoice:{id:string;member:string;title:string;total:number;due:string;branch:string;voided:boolean;allocations:{payment:string;minor:number}[]};outstanding:number;name:string|null;allocations:{payment:string;found:boolean;day:string|null;method:string|null;voided:boolean|null}[]};
 type Cur={pos:number;id:string};
 export type DuesView={total:number;rows:DueRow[];hasMore:boolean};

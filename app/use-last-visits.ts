@@ -4,7 +4,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {REFETCH_DEBOUNCE_MS,LAZY_STRICT} from './use-attendance';
 import type {GymState} from './lib/domain';
-export const LAST_VISITS_ON=process.env.NEXT_PUBLIC_GYMOS_LAST_VISITS==='1';
+export const LAST_VISITS_ON=process.env.NEXT_PUBLIC_GYMOS_LAST_VISITS!=='0';
 type Got={owner:string;branch:string;today:string;forState:GymState;last:Map<string,string>};
 export function chooseLastVisits(on:boolean,got:Got|null,state:GymState,owner:string,branch:string,today:string):Map<string,string>|null{
   return on&&got&&got.owner===owner&&got.branch===branch&&got.today===today&&got.forState===state?got.last:null;

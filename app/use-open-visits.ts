@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 // OFF (default): the check-in profile popup keeps comparing the packet's visits (checkinProfile). ON (NEXT_PUBLIC_GYMOS_OPEN_VISITS=1): setPacket also asks the server for the branch's open visits
 // and compares them with the previous read of the same owner and branch (same selection rule). null = no usable answer (the packet comparison stays the only source).
-export const OPEN_ON=process.env.NEXT_PUBLIC_GYMOS_OPEN_VISITS==='1';
+export const OPEN_ON=process.env.NEXT_PUBLIC_GYMOS_OPEN_VISITS!=='0';
 export type OpenVisit={id:string;member:string;at:string;activeAt?:string};
 export async function fetchPresentVisits(owner:string,branch:string):Promise<OpenVisit[]|null>{
   try{
