@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {registerHooks} from 'node:module';
 registerHooks({resolve(s,c,n){try{return n(s,c);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&s.startsWith('.')&&!/\.[a-z]+$/i.test(s))return n(s+'.ts',c);throw e;}}});
-const {visitStillPresent}=await import('../app/lib/presence-rule.ts');const {presentVisits,memberView}=await import('../app/lib/member-view.ts');const {memberDashboard}=await import('../app/lib/member-dashboard.ts');const {currentAttendance}=await import('../app/lib/attendance-presence.ts');const {emptyState}=await import('../app/lib/domain.ts');const {passCode}=await import('../app/lib/pass-code.ts');
+const {visitStillPresent}=await import('../app/lib/presence-rule.ts');const {presentVisits,memberView}=await import('../app/lib/member-view.ts');const {memberDashboard}=await import('../app/lib/member-dashboard.ts');const {currentAttendance}=await import('../app/lib/attendance-presence.ts');const {emptyState,applyOperation}=await import('../app/lib/domain.ts');const {passCode}=await import('../app/lib/pass-code.ts');
 const T=h=>Date.parse('2026-03-15T'+h+':00.000Z');
 test('shared presence rule: open, started, inside the window',()=>{
  const v={at:'2026-03-15T10:00:00.000Z'};
@@ -24,4 +24,23 @@ test('pass code: one normalized source; pass and card components use it for QR, 
  assert.equal(passCode({card:' am-12345 '}),'AM-12345');assert.equal(passCode({}),'');
  for(const f of ['../app/member/member-digital-pass.tsx','../app/cards.tsx']){const src=readFileSync(new URL(f,import.meta.url),'utf8');assert.match(src,/passCode\(member\)/);}
  assert.doesNotMatch(readFileSync(new URL('../app/member/member-digital-pass.tsx',import.meta.url),'utf8'),/member\.card/);
+});
+
+test('check-in after an expired visit opens a new session, never reopens the closed one, and the club counts one present',()=>{
+ const s=emptyState(),b=s.branches[0].id;
+ s.settings.reception={...s.settings.reception,autoExitMinutes:120};
+ s.members=[{id:'m1',branch:b,name:'M',phone:'0',joined:'2026-01-01',expires:'2026-12-27',card:'C1'}];
+ s.visits.push({id:'v1',member:'m1',branch:b,day:'2026-03-15',at:'2026-03-15T09:00:00.000Z',leftAt:'2026-03-15T11:00:00.000Z',exitType:'automatic'});
+ const now='2026-03-15T13:00:00.000Z';
+ const next=applyOperation(s,{type:'visit.add',id:'m1',branch:b},now,'tester',()=>'v2');
+ const row=next.visits.find(v=>v.member==='m1');
+ assert.equal(row.leftAt,undefined,'the member is open again');
+ assert.equal(row.activeAt,now,'the new session starts now');
+ assert.deepEqual(row.sessions,[{at:'2026-03-15T09:00:00.000Z',leftAt:'2026-03-15T11:00:00.000Z',exitType:'automatic'}],'the closed session is archived untouched');
+ assert.equal(visitStillPresent(row,Date.parse(now),120),true);
+ const present=currentAttendance(next,b,now).filter(x=>x.member.id==='m1');
+ assert.equal(present.length,1,'the attendance list shows the member once');
+ assert.equal(present[0].timing.currentArrival,now,'the row shows the new session start, not the day first arrival');
+ assert.equal(present[0].timing.expired,false);
+ assert.equal(memberView(next,'m1',b,now).occupancy,1,'the club counts one present');
 });
