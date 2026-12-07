@@ -61,7 +61,7 @@ test('Mobile member cards retain explicit labels, sortable headings and detail a
  const seed=emptyState();seed.settings.name='UI test club';const state=completeDemo(seed,12,'2026-10-29T12:00:00.000Z');globalThis.fetch=memberDetailStub(state,'2026-10-29T12:00:00.000Z');
  await React.act(async()=>root.render(h(MemberConsole,{...props,state,serverNow:Date.parse('2026-10-29T12:00:00.000Z')})));
  const row=document.querySelector('#console-members-table tbody tr');
- for(const label of ['العضو','الباركود','الهاتف','حالة الاشتراك','الانتهاء','المتبقي','إجراءات'])assert.ok(Array.from(row.querySelectorAll('td')).some(td=>td.dataset.label===label),label);
+ for(const label of ['العضو','الباركود','آخر زيارة','الاشتراك حتى','الحالة','المتبقي','إجراءات'])assert.ok(Array.from(row.querySelectorAll('td')).some(td=>td.dataset.label===label),label);
  assert.ok(document.querySelector('#console-members-table th button'));assert.ok(Array.from(row.querySelectorAll('button')).some(b=>b.textContent==='عرض التفاصيل'));
 });
 
