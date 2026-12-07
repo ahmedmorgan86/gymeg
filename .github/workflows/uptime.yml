@@ -51,6 +51,36 @@ jobs:
           cat /tmp/alert.json 2>/dev/null || true
           echo "::error::gymeg.vercel.app/api/health is $state (last: $code, ${secs}s)"
           exit 1
+      - name: Check the domain serves the build main is at
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          # The standby is the primary origin and rebuilds from main every 10 minutes, so
+          # the domain legitimately serves the previous commit for a while after a merge.
+          # More than 25 minutes behind means the refresh has stopped, and the domain would
+          # go on serving an old build with no error and nobody told.
+          build=$(curl -sS --max-time 20 https://gymeg.com/api/version | jq -r '.build // empty')
+          main_json=$(curl -sS --max-time 20 -H "Authorization: Bearer ${GH_TOKEN:-}" \
+            -H 'Accept: application/vnd.github+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/main")
+          main=$(jq -r '.sha // empty' <<<"$main_json")
+          committed=$(jq -r '.commit.committer.date // empty' <<<"$main_json")
+          if [ -z "$build" ] || [ -z "$main" ] || [ -z "$committed" ]; then
+            echo "::warning::could not read the domain build (${build:-none}) or main (${main:-none}); drift check skipped"
+            exit 0
+          fi
+          if [ "$build" = "$main" ]; then
+            echo "gymeg.com serves $build, which is main"
+            exit 0
+          fi
+          age=$(( ( $(date -u +%s) - $(date -u -d "$committed" +%s) ) / 60 ))
+          echo "gymeg.com serves $build; main is $main, committed ${age}m ago"
+          if [ "$age" -gt 25 ]; then
+            echo "::error::gymeg.com has served $build while main is $main for ${age}m: the standby refresh has stopped (check standby-refresh.timer and /opt/gymeg-app/refresh.log on VM2)"
+            exit 1
+          fi
+          echo "inside one refresh window plus slack; not an error"
       - name: Backup alert on Telegram (skipped until the bot secrets exist)
         if: failure() || github.event.inputs.test == 'true'
         env:
