@@ -62,7 +62,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  // nothing, so the page keeps no dead gap.
  useEffect(()=>{
   const sync=()=>{const bar=bottomBar.current,area=scrollArea.current;if(!bar||!area)return;
-   const style=getComputedStyle(bar);
+   const style=window.getComputedStyle(bar);
    if(style.position!=='fixed'&&style.position!=='absolute'){area.style.paddingBottom='';return;}
    const rect=bar.getBoundingClientRect();
    area.style.paddingBottom=bottomBarReserve(window.innerHeight,rect.top)+'px';};
