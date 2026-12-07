@@ -18,7 +18,7 @@ export async function readPortalOccupancy(scope:Scope,q:{owner:string;branch:str
   const open=(await c.query(`SELECT v.payload->'member' AS member,m.payload->'id' AS id,m.payload->'branch' AS branch,m.payload->'demo' AS demo,m.payload->'archived' AS archived FROM gymos.gym_entities v JOIN gymos.gym_entities m ON m.owner_id=v.owner_id AND m.collection='members' AND m.entity_id=v.payload->>'member' AND m.branch=$2 WHERE v.owner_id=$1 AND v.collection='visits' AND v.branch=$2 AND v.payload->>'leftAt' IS NULL ORDER BY v.position,v.entity_id LIMIT ${PORTAL_OPEN_CAP+1}`,[q.owner,q.branch])).rows as {member:unknown;id:unknown;branch:unknown;demo:unknown;archived:unknown}[];
   if(open.length>PORTAL_OPEN_CAP)return{status:'unavailable',reason:'open-cap'} as const;
   if(open.some(r=>typeof r.member!=='string'||r.id!==r.member||r.branch!==q.branch))return{status:'unavailable',reason:'member-shape'} as const;
-  const ids=[...new Set(open.filter(r=>!r.demo&&!r.archived).map(r=>r.member as string))];
+  const ids=[...new Set(open.filter(r=>!r.archived).map(r=>r.member as string))];
   // Do not order the inner probe by entity_id. The index already gives clock +
   // position; equal first-two clock/positions are refused below regardless of
   // their id order, avoiding an unbounded sort of malformed duplicate ties.

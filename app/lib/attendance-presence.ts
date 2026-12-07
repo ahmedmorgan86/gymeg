@@ -1,6 +1,6 @@
 import {receptionPolicy} from './member-console.ts';
 import type {GymState,Visit} from './domain.ts';
-import {presentVisits} from './member-view.ts';
+import {latestPresentVisits,presentMemberIds} from './presence-rule.ts';
 
 /** Visits store previous completed sessions plus the current/last session. */
 export function visitTiming(visit:Visit,now:string,maxMinutes=120){
@@ -11,8 +11,8 @@ export function visitTiming(visit:Visit,now:string,maxMinutes=120){
  return{arrival:visit.at,currentArrival:currentStart,departure:visit.leftAt??null,expired:!visit.leftAt&&stamp-Date.parse(currentStart)>=MAX_OPEN_MS,durationMs:previous+elapsed(Date.parse(currentStart),end)};
 }
 export function currentAttendance(state:GymState,branch:string,now:string){
- const members=new Map(state.members.filter(m=>m.branch===branch&&!m.archived&&!m.demo).map(m=>[m.id,m]));
- return presentVisits(state,branch,now).filter(v=>members.has(v.member)).sort((a,b)=>(b.activeAt??b.at).localeCompare(a.activeAt??a.at)).map(visit=>({visit,member:members.get(visit.member)!,timing:visitTiming(visit,now,receptionPolicy(state).autoExitMinutes)}));
+ const minutes=receptionPolicy(state).autoExitMinutes,members=new Map(state.members.filter(m=>m.branch===branch&&!m.archived).map(m=>[m.id,m])),present=presentMemberIds(state,branch,now,minutes);
+ return latestPresentVisits(state,branch,now,minutes).filter(v=>present.has(v.member)).sort((a,b)=>(b.activeAt??b.at).localeCompare(a.activeAt??a.at)).map(visit=>({visit,member:members.get(visit.member)!,timing:visitTiming(visit,now,minutes)}));
 }
 export type PresenceCheck={scope:string;checkedAt:number;asOf:string;connected:boolean};
 export function resolveAttendanceNow(owner:string,branch:string,check:PresenceCheck|null,elapsedTick:number,fallbackServerNow?:number,fallbackCheckedAt?:number){
