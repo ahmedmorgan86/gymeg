@@ -9,11 +9,28 @@ same commit, the same `runtime.env`, and the same Supabase database as productio
 | --- | --- | --- |
 | `gymeg-app` (VM1) | existing mirror, also runs the WhatsApp worker | 130.61.74.84 |
 | `gymeg-app-fallback` (VM2) | standby | 130.61.109.106 (private 10.0.0.7) |
-| `gymeg.com` | production | Cloudflare → Vercel |
+| `gymeg.com` | production | Cloudflare Worker `gymeg-failover` → VM2 (primary origin); Vercel is the fallback |
 | `mirror.gymeg.com` | mirror hostname | DNS-only A record → VM1 |
 | `mirror2.gymeg.com` | standby hostname | DNS-only A record → VM2 |
 
 SSH to VM2 hops through VM1: the key is `~/oci-hunter/vm_key` on VM1.
+
+## How gymeg.com is routed (current design, 6 December 2026)
+
+`gymeg.com` and `www.gymeg.com` do **not** go to Vercel first. A Cloudflare Worker,
+`gymeg-failover`, is the origin switch for the whole zone: its primary host is this Oracle
+standby and Vercel is the fallback. That direction is a code constant in the Worker, set on
+6 December on Ahmed's own instruction; there is no stored flag to clear and no automatic
+return. This is why a normal `curl -sD- https://gymeg.com/api/version` answers with
+`x-served-by: mirror`, and why the domain reports the standby's commit rather than Vercel's.
+
+The standby therefore carries production. `standby-refresh.timer` rebuilds it from
+`origin/main` every 10 minutes, so for up to one refresh window after a merge the domain
+still serves the previous commit. That is expected and not an outage. A standby that stops
+refreshing is different: the domain then serves an older build with no error and no alert.
+The build-drift step in `.github/workflows/uptime.yml` compares the commit the domain
+reports against `main` and fails the job (which notifies the repository owner) once the
+domain is more than 25 minutes behind.
 
 ## What runs on VM2
 
@@ -78,6 +95,11 @@ Vercel or an external uptime service.
 
 ## Switch traffic to the standby, and back
 
+> **Superseded on 6 December.** The live route is the `gymeg-failover` Worker described
+> above. Do not flip these DNS records to move traffic; the records still point at Vercel's
+> CNAME, but the Worker decides which origin answers. The commands below are kept only as a
+> manual escape hatch for a day when the Worker itself is broken.
+
 Cloudflare zone `gymeg.com` (zone id `3fbb7266c14e3bb465d9bced91a3db91`).
 
 ```bash
@@ -133,4 +155,6 @@ check still restores Vercel.
   name resolves to VM2, so the drill has to point DNS there first and wait for issuance.
 - `runtime.env` is a copy of VM1's, so `VERCEL_GIT_COMMIT_SHA` has to be updated by hand
   on every rebuild or `/api/version` reports whatever commit the file was copied from.
-- Nothing schedules a rebuild of the standby when `main` moves; it is updated by hand.
+- A refresh that keeps failing leaves the standby on an older commit silently: the failing
+  commit is marked `.failed` and skipped, so read `/opt/gymeg-app/refresh.log` when the
+  nightly build check reports drift.
