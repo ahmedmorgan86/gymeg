@@ -78,17 +78,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
           Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
           Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
-          $server = @'
-import functools, http.server, ssl, sys
-root, cert, key = sys.argv[1], sys.argv[2], sys.argv[3]
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
-context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(cert, key)
-httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 443), handler)
-httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
-httpd.serve_forever()
-'@
-          [System.IO.File]::WriteAllText("$tls\serve.py", $server)
+          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
           Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden
           Start-Sleep -Seconds 4
           $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest'
