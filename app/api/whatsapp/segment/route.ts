@@ -9,7 +9,7 @@ import {whatsappOptedOut,whatsappPhoneDigest} from '../../../lib/whatsapp-server
 import {wakeWppWorker} from '../../../lib/wppconnect';
 import {dayAt} from '../../../lib/domain';
 import {segmentMessage} from '../../../lib/segments';
-import {SEGMENT_SEND_MAX,SEGMENT_SEND_TEXT_MAX,segmentBatchKey,segmentDailyRemaining,segmentOutboxId,segmentRecipients,segmentSendDecision,segmentSendText} from '../../../lib/segment-send';
+import {SEGMENT_OUTBOX_INSERT,SEGMENT_SEND_MAX,SEGMENT_SEND_TEXT_MAX,segmentBatchKey,segmentDailyRemaining,segmentOutboxId,segmentOutboxParams,segmentRecipients,segmentSendDecision,segmentSendText} from '../../../lib/segment-send';
 
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -31,7 +31,13 @@ async function access(request:Request,branch:string){
  return {ctx,state};
 }
 
-const fail=(e:unknown)=>reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'invalid'},e instanceof Error&&e.message==='forbidden'?403:400);
+/** A failure the club can act on keeps its code; anything else is logged here with its
+ *  reason so a thrown statement stays diagnosable instead of collapsing into one generic banner. */
+const fail=(e:unknown)=>{
+ const forbidden=e instanceof Error&&e.message==='forbidden';
+ if(!forbidden)console.error('segment-send failed:',e instanceof Error?e.message:String(e));
+ return reply({error:forbidden?'forbidden':'invalid'},forbidden?403:400);
+};
 
 /** Progress of one segment send: how many messages are queued, out, sent or failed.
  *  Status only. No phone numbers, no provider errors. */
@@ -103,13 +109,7 @@ export async function POST(request:Request){
    text:segmentMessage(text,{name:r.name}),
   }));
   const queued=await withScope(ctx.owner,async c=>{
-   const res=await c.query(
-    `INSERT INTO gymos.whatsapp_outbox(owner_id,id,branch,member_id,rule_id,occurrence,status,provider,session_id,message_type,payload)
-     SELECT $1,r.id,$3,r.member_id,$4,$5,'pending','wppconnect',$6,'segment',jsonb_build_object('to',r.phone,'text',r.text,'kind','segment','batch',$4)
-     FROM unnest($7::text[],$8::text[],$9::text[],$10::text[]) AS r(id,member_id,phone,text)
-     ON CONFLICT DO NOTHING`,
-    [ctx.owner,rows.length,body.branch,'segment:'+batch,today,connection.session_id,rows.map(r=>r.id),rows.map(r=>r.memberId),rows.map(r=>r.phone),rows.map(r=>r.text)]
-   );
+   const res=await c.query(SEGMENT_OUTBOX_INSERT,segmentOutboxParams({owner:ctx.owner,branch:body.branch,batch,day:today,sessionId:connection.session_id??null,rows}));
    return res.rowCount??0;
   });
   if(queued>0)wakeWppWorker('segmentSend');

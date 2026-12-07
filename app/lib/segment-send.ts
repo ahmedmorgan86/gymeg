@@ -53,6 +53,30 @@ export function segmentOutboxId(batchKey:string,memberId:string):string{
  return createHash('sha256').update(JSON.stringify(['segment-send-row',batchKey,memberId])).digest('hex');
 }
 
+/** The outbox insert for one segment send, kept next to its parameters so a test can run
+ *  the real statement against a PostgreSQL engine. Every parameter is cast: PostgreSQL
+ *  refuses a statement whose parameter type it cannot infer, and that refusal used to
+ *  surface in the club as one generic "could not prepare the send" banner. */
+export const SEGMENT_OUTBOX_INSERT=`INSERT INTO gymos.whatsapp_outbox(owner_id,id,branch,member_id,rule_id,occurrence,status,provider,session_id,message_type,payload)
+ SELECT $1::text,r.id,$2::text,r.member_id,$3::text,$4::text,'pending','wppconnect',$5::text,'segment',jsonb_build_object('to',r.phone,'text',r.text,'kind','segment','batch',$3::text)
+ FROM unnest($6::text[],$7::text[],$8::text[],$9::text[]) AS r(id,member_id,phone,text)
+ ON CONFLICT DO NOTHING`;
+
+/** Parameters of SEGMENT_OUTBOX_INSERT, in the order the statement numbers them. */
+export function segmentOutboxParams(input:{owner:string;branch:string;batch:string;day:string;sessionId:string|null;rows:{id:string;memberId:string;phone:string;text:string}[]}):unknown[]{
+ return [
+  input.owner,
+  input.branch,
+  'segment:'+input.batch,
+  input.day,
+  input.sessionId,
+  input.rows.map(r=>r.id),
+  input.rows.map(r=>r.memberId),
+  input.rows.map(r=>r.phone),
+  input.rows.map(r=>r.text),
+ ];
+}
+
 export type SegmentSendDecision='ok'|'noRecipients'|'tooMany'|'confirmLarge'|'dailyLimit';
 
 export function segmentSendDecision(input:{recipients:number;remaining:number;confirmed:boolean}):SegmentSendDecision{
