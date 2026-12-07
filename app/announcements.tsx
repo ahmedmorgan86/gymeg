@@ -1800,7 +1800,7 @@ export default function Announcements({
                     <td style={{ padding: '0.5rem' }}>{log.date}</td>
                     <td style={{ padding: '0.5rem' }}>{log.scheduledTime}</td>
                     <td style={{ padding: '0.5rem' }}>
-                      {log.actualStartTime ? new Date(log.actualStartTime).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB') : '-'}
+                      {log.actualStartTime ? new Date(log.actualStartTime).toLocaleTimeString(ar ? 'ar-EG-u-nu-latn' : 'en-US',{hour:'numeric',minute:'2-digit',hour12:true}) : '-'}
                     </td>
                     <td style={{ padding: '0.5rem' }}>
                       <span

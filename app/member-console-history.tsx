@@ -2,8 +2,9 @@
 // Member console attendance history, paged. Same rows and order as the legacy `visits.filter(member).reverse()` (position descending), 25 per page.
 import {useCallback,useEffect,useRef,useState} from 'react';
 import styles from './member-console.module.css';
+import {displayDate,displayTime} from './lib/display-date';
 type Visit={id:string;at:string;leftAt?:string;exitType?:string;sessions?:{at:string;leftAt:string}[]};
-export default function MemberConsoleHistory({member,owner,t,fallback,pageSize=25}:{member:string;owner:string;t:(a:string,b:string)=>string;/** already-loaded visits, used only when the paged route is unavailable (404/501) */fallback?:Visit[];pageSize?:number}){
+export default function MemberConsoleHistory({member,owner,t,fallback,ar,timezone,pageSize=25}:{member:string;owner:string;t:(a:string,b:string)=>string;ar?:boolean;timezone?:string;/** already-loaded visits, used only when the paged route is unavailable (404/501) */fallback?:Visit[];pageSize?:number}){
  const [rows,setRows]=useState<Visit[]>([]),[next,setNext]=useState<number|null>(null),[state,setState]=useState<'loading'|'ok'|'error'|'unavailable'>('loading'),started=useRef(0);
  const key=member+'|'+owner+'|'+pageSize,[dataKey,setDataKey]=useState(key); // rows/state below belong to dataKey; a new member/owner/pageSize renders loading until its own commit lands, never the previous member's rows
  const load=useCallback(async(before?:number)=>{const ticket=++started.current;setState('loading');
@@ -21,7 +22,7 @@ export default function MemberConsoleHistory({member,owner,t,fallback,pageSize=2
  useEffect(()=>{started.current++;const id=setTimeout(()=>void load(),0);return()=>{clearTimeout(id);};},[load]);
  const stale=dataKey!==key,effState=stale?'loading':state,effRows=stale?[]:rows;
  const list=effState==='unavailable'&&fallback?fallback.slice().reverse():effRows;
- return <div data-testid="console-visit-history">{list.map(v=><article key={v.id} className={styles.history}><p>{t('الدخول:','Check-in:')} {v.at} · {t('المغادرة:','Check-out:')} {v.leftAt??t('جلسة مفتوحة','Open session')} · {v.exitType==='automatic'?t('خروج إداري تلقائي','Automatic administrative exit'):v.exitType==='device'?t('خروج من الجهاز','Device exit'):t('خروج يدوي / سجل سابق','Manual exit / earlier record')}</p>{v.sessions?.map((a,i)=><p key={i}>{a.at} ← {a.leftAt}</p>)}</article>)}
+ return <div data-testid="console-visit-history">{list.map(v=><article key={v.id} className={styles.history}><p>{t('الدخول:','Check-in:')} {displayDate(v.at)} {displayTime(v.at,!!ar,timezone)} · {t('المغادرة:','Check-out:')} {v.leftAt?displayDate(v.leftAt)+' '+displayTime(v.leftAt,!!ar,timezone):t('جلسة مفتوحة','Open session')} · {v.exitType==='automatic'?t('خروج إداري تلقائي','Automatic administrative exit'):v.exitType==='device'?t('خروج من الجهاز','Device exit'):t('خروج يدوي / سجل سابق','Manual exit / earlier record')}</p>{v.sessions?.map((a,i)=><p key={i}>{displayDate(a.at)} {displayTime(a.at,!!ar,timezone)} ← {displayDate(a.leftAt)} {displayTime(a.leftAt,!!ar,timezone)}</p>)}</article>)}
   {effState==='unavailable'&&!fallback&&<p role="alert">{t('سجل الحضور غير متاح حاليا.','Attendance history is unavailable right now.')}</p>}
   {effState==='error'&&<p role="alert">{t('تعذر تحميل السجل.','Could not load the history.')} <button type="button" onClick={()=>void load()}>{t('إعادة المحاولة','Retry')}</button></p>}
   {effState==='loading'&&<p aria-busy="true">{t('جار التحميل…','Loading…')}</p>}

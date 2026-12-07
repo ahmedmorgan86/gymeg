@@ -181,7 +181,7 @@ export default function CommunityPage({
                   </div>
                   <div style={{textAlign:ar?'left':'right',flexShrink:0}}>
                     {stat?.lastMessage&&<small style={{fontSize:'0.75rem',opacity:.65}}>
-                      {dayAt(stat.lastMessage.at,state.settings.timezone)===today?new Date(stat.lastMessage.at).toLocaleTimeString(ar?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(stat.lastMessage.at).toLocaleDateString(ar?'ar-EG':'en-GB',{day:'2-digit',month:'2-digit',timeZone:state.settings.timezone})}
+                      {dayAt(stat.lastMessage.at,state.settings.timezone)===today?new Date(stat.lastMessage.at).toLocaleTimeString(ar?'ar-EG-u-nu-latn':'en-US',{hour:'numeric',minute:'2-digit',hour12:true}):new Date(stat.lastMessage.at).toLocaleDateString(ar?'ar-EG':'en-GB',{day:'2-digit',month:'2-digit',timeZone:state.settings.timezone})}
                     </small>}
                   </div>
                 </div>;
