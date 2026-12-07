@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import {displayDate} from './display-date.ts';
 import { z } from 'zod';
 
 export const WPP_SESSION_STATES = [
@@ -112,7 +113,7 @@ export function renderWhatsAppText(template: string, vars: TemplateVars): string
     .replaceAll('{name}', vars.name ?? '')
     .replaceAll('{gym}', vars.gym ?? '')
     .replaceAll('{branch}', vars.branch ?? '')
-    .replaceAll('{expires}', vars.expires ?? '')
+    .replaceAll('{expires}', displayDate(vars.expires ?? ''))
     .replaceAll('{balance}', vars.balance ?? '')
     .replaceAll('{date}', vars.date ?? '')
     .replaceAll('{occasion}', vars.occasion ?? '');

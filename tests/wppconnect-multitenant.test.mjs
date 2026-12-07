@@ -68,7 +68,7 @@ test('Template rendering and rule-based auto-reply handle keywords, hours, coold
     expires: '2026-12-30',
     balance: '150 EGP',
   });
-  assert.equal(rendered, 'أهلاً أحمد في Morgan Club (المعادي)، ينتهي في 2026-12-30، رصيد 150 EGP');
+  assert.equal(rendered, 'أهلاً أحمد في Morgan Club (المعادي)، ينتهي في 30/12/2026، رصيد 150 EGP');
 
   const rules = [
     {

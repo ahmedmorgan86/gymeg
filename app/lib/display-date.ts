@@ -1,0 +1,1 @@
+export function displayDate(value:string|undefined){const raw=(value??'').trim();const iso=/^(\d{4})-(\d{2})-(\d{2})/.exec(raw);if(iso)return `${iso[3]}/${iso[2]}/${iso[1]}`;const dmy=/^(\d{2})-(\d{2})-(\d{4})$/.exec(raw);if(dmy)return `${dmy[1]}/${dmy[2]}/${dmy[3]}`;return raw;}

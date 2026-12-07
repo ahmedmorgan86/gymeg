@@ -1,5 +1,6 @@
 "use client";
 import {useDeviceScope} from './device-scope';
+import {displayDate} from './lib/display-date';
 import useManagedCamera from './use-managed-camera';
 import {validBrandLogo} from './lib/branding';
 import Image from "next/image";
@@ -19,7 +20,7 @@ export function Card({member,gym,logo,ar,theme,design}:{member:Member;gym:string
  const name=member.name.split(" / ")[ar?0:member.name.split(" / ").length-1];
  return <article className={'attendance-card'+(design?.memberImage?' has-member-cover':'')} dir={ar?"rtl":"ltr"} style={themeStyle}>
   <header className="pass-header"><span className="pass-logo-frame"><Image src={validBrandLogo(logo)?logo:'/icons/icon-192.png?v=20261029-gymeg'} alt="" unoptimized width={256} height={256} loading="eager"/></span><b title={gym}>{gym}</b><span className="pass-type">{ar?'كارت عضوية':'MEMBER PASS'}</span></header>
-  <div className="pass-body">{member.photo?<Image className="pass-photo" src={member.photo} alt={ar?"صورة العضو":"Member photo"} width={64} height={64} unoptimized loading="eager"/>:<span className="pass-avatar" aria-hidden="true">{name.trim().slice(0,1)}</span>}<div className="pass-identity"><small>{member.demo?(ar?"كارت تجريبي":"DEMO PASS"):(ar?'بطاقة دخول النادي':'GYM ACCESS')}</small><h3 title={name}>{name}</h3><p><span>{ar?"صالح حتى":"VALID THROUGH"}</span> <bdi>{member.expires}</bdi></p></div>{qr&&<span className="pass-qr-frame"><Image className="pass-qr" src={qr} alt={ar?'رمز QR للحضور':'Attendance QR code'} unoptimized width={256} height={256} loading="eager"/></span>}</div>
+  <div className="pass-body">{member.photo?<Image className="pass-photo" src={member.photo} alt={ar?"صورة العضو":"Member photo"} width={64} height={64} unoptimized loading="eager"/>:<span className="pass-avatar" aria-hidden="true">{name.trim().slice(0,1)}</span>}<div className="pass-identity"><small>{member.demo?(ar?"كارت تجريبي":"DEMO PASS"):(ar?'بطاقة دخول النادي':'GYM ACCESS')}</small><h3 title={name}>{name}</h3><p><span>{ar?"صالح حتى":"VALID THROUGH"}</span> <bdi>{displayDate(member.expires)}</bdi></p></div>{qr&&<span className="pass-qr-frame"><Image className="pass-qr" src={qr} alt={ar?'رمز QR للحضور':'Attendance QR code'} unoptimized width={256} height={256} loading="eager"/></span>}</div>
   <div className="pass-code-block"><svg ref={barcode} className="pass-barcode" role="img" aria-label={ar?'باركود Code 128':'Code 128 barcode'}/><small className="pass-code" dir="ltr">{code}</small></div>
  </article>;
 }
