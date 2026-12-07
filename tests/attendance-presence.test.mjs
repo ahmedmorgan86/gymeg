@@ -32,4 +32,5 @@ test('visit record badge reflects the visit state, not a fixed label', () => {
   assert.equal(visitRecordState({expired:true}), 'expired');
   assert.equal(visitRecordState({departure:'2026-12-07T15:00:00.000Z'}), 'checkedOut');
   assert.equal(visitRecordState({departure:'2026-12-07T15:00:00.000Z',expired:true}), 'checkedOut');
+  assert.equal(visitRecordState({departure:'2026-12-07T15:00:00.000Z'},'automatic'), 'expired');
 });

@@ -11,7 +11,8 @@ export function visitTiming(visit:Visit,now:string,maxMinutes=120){
  return{arrival:visit.at,currentArrival:currentStart,departure:visit.leftAt??null,expired:!visit.leftAt&&stamp-Date.parse(currentStart)>=MAX_OPEN_MS,durationMs:previous+elapsed(Date.parse(currentStart),end)};
 }
 export type VisitRecordState='inside'|'checkedOut'|'expired';
-export function visitRecordState(timing:{departure?:string|null;expired?:boolean}):VisitRecordState{
+export function visitRecordState(timing:{departure?:string|null;expired?:boolean},exitType?:string):VisitRecordState{
+ if(exitType==='automatic')return 'expired';
  return timing.departure?'checkedOut':timing.expired?'expired':'inside';
 }
 export function currentAttendance(state:GymState,branch:string,now:string){
