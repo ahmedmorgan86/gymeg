@@ -1,4 +1,5 @@
 "use client";
+import DateField from './date-field';
 import ManualWhatsApp from './manual-whatsapp';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
@@ -444,7 +445,7 @@ function AutomaticWhatsAppPanel({
               <label>{t('الحدث', 'Trigger')}<select name="kind" defaultValue={edit?.kind ?? 'welcome'}>{Object.entries(kinds).map(([key, label]) => <option key={key} value={key}>{label[ar ? 0 : 1]}</option>)}</select></label>
               <label>{t('أيام الغياب / قبل الانتهاء', 'Gap / offset days')}<input name="offset" type="number" min={1} max={90} defaultValue={edit?.offset ?? 7} required /></label>
               <label>{t('وقت الإرسال', 'Send time')}<input name="time" type="time" defaultValue={edit?.time ?? '09:00'} required /></label>
-              <label>{t('تاريخ المناسبة فقط', 'Occasion date')}<input name="date" type="date" defaultValue={edit?.date} /></label>
+              <label>{t('تاريخ المناسبة فقط', 'Occasion date')}<DateField ar={ar} name="date" defaultValue={edit?.date} /></label>
               <label>{t('اسم قالب Meta', 'Meta template name')}<input name="template" pattern="[a-z0-9_]+" defaultValue={edit?.template ?? 'club_notice'} required /></label>
               <label>{t('لغة القالب', 'Language')}<select name="language" defaultValue={edit?.language ?? 'ar'}>{['ar', 'en', 'en_US', 'en_GB'].map((x) => <option key={x}>{x}</option>)}</select></label>
               <label>{t('متغيرات Meta (سطر لكل متغير)', 'Meta parameters')}<textarea name="parameters" defaultValue={edit?.parameters.join('\n') ?? '{name}\n{gym}'} maxLength={5000} /></label>
