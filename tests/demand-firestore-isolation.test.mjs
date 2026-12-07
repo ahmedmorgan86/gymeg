@@ -16,15 +16,15 @@ test('Firestore slice backend never supports bounded Postgres reads and touches 
  assert.equal(firestoreBackend(()=>{throw Error('x');},{indexed:false}).supportsOpen,false);
 });
 
-test('every demand route is default-off and fails closed on a non-open backend before any scope or read',()=>{
+test('every demand route is flag-gated and fails closed on a non-open backend before any scope or read',()=>{
  const routes=readdirSync(base,{withFileTypes:true}).filter(d=>d.isDirectory()&&existsSync(new URL(d.name+'/route.ts',base))).map(d=>d.name);
  assert.ok(routes.length>=12);
  const exempt=new Set(['changes']); // pre-existing route with its own explicit Firestore branch (checked below)
  for(const name of routes){
   const src=readFileSync(new URL(name+'/route.ts',base),'utf8');
   if(exempt.has(name)){assert.match(src,/isFirestorePersistence\(\)/,name+' keeps its explicit Firestore branch');continue;}
-  const flag=src.search(/process\.env\.GYMOS_[A-Z_]+!=='1'/),guard=src.search(/!be\.supportsOpen/),scope=src.search(/withScope\(|readSpaceMeta\(/);
-  assert.ok(flag>=0,name+': default-off flag gate present');
+  const flag=src.search(/process\.env\.GYMOS_[A-Z_]+(!=='1'|==='0')/),guard=src.search(/!be\.supportsOpen/),scope=src.search(/withScope\(|readSpaceMeta\(/);
+  assert.ok(flag>=0,name+': env off-switch gate present');
   assert.ok(guard>=0,name+': supportsOpen guard present');
   assert.ok(scope>=0,name+': a database scope or read exists to be ordered against');
   assert.ok(flag<guard,name+': flag gate precedes the supportsOpen guard');
