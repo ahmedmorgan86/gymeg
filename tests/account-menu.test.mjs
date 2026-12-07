@@ -93,3 +93,20 @@ test('the avatar initial is centred in its badge, not pushed to the bottom',()=>
  assert.match(rule,/padding:0/,'button padding must not squeeze the letter out of the badge');
  assert.match(rule,/line-height:1/);
 });
+
+test('the avatar upload is capped and only takes real images',()=>{
+ const route=read('api/account/avatar/route.ts');
+ assert.match(route,/const MAX_BYTES = 32 \* 1024/,'the 32KB cap must be enforced server side');
+ assert.match(route,/data:image\\\/\(jpeg\|png\|webp\);base64/,'only jpeg, png and webp data URLs are accepted');
+ assert.match(route,/Buffer\.from\(match\[2\], 'base64'\)\.length > MAX_BYTES/,'the decoded size is what is measured');
+ assert.match(route,/export async function DELETE/,'removing the photo is its own method');
+});
+
+test('the uploaded photo lives in auth metadata, not a second copy of the Google one',()=>{
+ const supabase=read('lib/supabase-server-auth.ts');
+ assert.match(supabase,/gymos_avatar/,'the upload is stored under its own metadata key');
+ const user=read('lib/verified-user.ts');
+ assert.match(user,/const own=uploaded\(meta\.gymos_avatar\)/);
+ assert.match(user,/const google=https\(meta\.picture\)\?\?https\(meta\.avatar_url\)/,'the Google photo is read, never stored');
+ assert.match(user,/avatarUrl:own\?\?google/,'an upload wins over the provider photo');
+});

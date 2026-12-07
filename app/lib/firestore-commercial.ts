@@ -53,7 +53,7 @@ export async function firebaseDirectory(user: ChatGPTUser, platformView = false)
     platformView ? database().collection('activation_requests').orderBy('created_at', 'desc').limit(200).get() : null,
     platformView ? database().collection('commercial_audit').orderBy('at', 'desc').limit(100).get() : null,
   ]);
-  return { account: { name: user.displayName, email: user.email }, platform, ownerComplimentary: platform, clubs, plans: (planDocs?.docs.map(doc => doc.data()) || []) as Plan[], settings: (settings.data() || { payload: { company: '', support: '', paymentInstructions: '', terms: '', privacy: '' }, revision: 0 }) as CommercialDirectory['settings'], orders: (orderDocs?.docs.map(doc => doc.data()) || []) as Order[], events: (eventDocs?.docs.map(doc => doc.data()) || []) as CommercialDirectory['events'], trialUsed: trial.exists };
+  return { account: { name: user.displayName, email: user.email, avatarUrl: user.avatarUrl, uploadedAvatar: user.uploadedAvatar }, platform, ownerComplimentary: platform, clubs, plans: (planDocs?.docs.map(doc => doc.data()) || []) as Plan[], settings: (settings.data() || { payload: { company: '', support: '', paymentInstructions: '', terms: '', privacy: '' }, revision: 0 }) as CommercialDirectory['settings'], orders: (orderDocs?.docs.map(doc => doc.data()) || []) as Order[], events: (eventDocs?.docs.map(doc => doc.data()) || []) as CommercialDirectory['events'], trialUsed: trial.exists };
 }
 
 export async function firebaseAction(user: ChatGPTUser, body: Record<string, unknown>) {
