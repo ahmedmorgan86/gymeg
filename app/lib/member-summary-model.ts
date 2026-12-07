@@ -6,6 +6,7 @@
 // nothing reads this in production yet.
 import {dayAt,days,type GymState,type Member} from './domain.ts';
 import {membershipPeriod,membershipPeriods} from './membership-periods.ts';
+import {visitStillPresent} from './presence-rule.ts';
 import {debt,receptionPolicy} from './member-console.ts';
 import {invoiceOutstanding} from './member-ledger.ts';
 
@@ -89,7 +90,10 @@ export function deriveSummary(stored:StoredSummary,m:Member,settings:GymState['s
   if(stored.v!==2||today<stored.horizon)return null;
   const totals=period?stored.periods[period.id]:undefined;
   if(period&&!totals)return null;
-  const current=stored.open.find(v=>Date.parse(v.activeAt??v.at)+policy.autoExitMinutes*60000>Date.parse(now));
+  // Same rule as memberSummary(): the latest started visit that has no check-out and is inside the
+  // auto-exit window. A visit that starts after the clock is not a presence yet, so it is skipped.
+  const stamp=Date.parse(now);
+  const current=(()=>{let best:(typeof stored.open)[number]|undefined;for(const v of stored.open){const clock=Date.parse(v.activeAt??v.at);if(!(clock<=stamp))continue;if(!best||clock>Date.parse(best.activeAt??best.at))best=v;}return best&&visitStillPresent(best,stamp,policy.autoExitMinutes)?best:undefined;})();
   const sessions=!!period&&period.quotaMode==='sessions';
   const units=(t:UsageTuple)=>sessions?t[2]:1; // sessions mode counts every session, otherwise one per visit
   const inPeriod=(t:UsageTuple)=>t[1]?t[1]===period!.id:t[0]>=period!.start&&t[0]<=period!.end;

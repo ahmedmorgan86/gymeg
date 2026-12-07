@@ -1,6 +1,7 @@
 "use client";
 import AutoPushRegistration from '../auto-push-registration';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
+import {bottomBarReserve} from '../lib/member-bottom-space.ts';
 import Image from 'next/image';
 import {clubDesignStyle} from '../lib/club-design';
 import type {CSSProperties} from 'react';
@@ -34,7 +35,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);
  const refreshing=useRef<AbortController|null>(null);
  const seenMessageIds=useRef<Set<string>|null>(null);
- const pass=useRef<HTMLElement>(null),content=useRef<HTMLElement>(null),sequence=useRef(0);
+ const pass=useRef<HTMLElement>(null),content=useRef<HTMLElement>(null),sequence=useRef(0),scrollArea=useRef<HTMLDivElement>(null),bottomBar=useRef<HTMLElement>(null);
  const t=(a:string,e:string)=>ar?a:e;
  async function load(club=''){
   if(preview||refreshing.current)return false;const controller=new AbortController();refreshing.current=controller;
@@ -54,6 +55,22 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  useEffect(()=>{const initTimer=setTimeout(()=>void init(),0),loginFallback=setTimeout(()=>revealLogin(),4000);return()=>{clearTimeout(initTimer);clearTimeout(loginFallback);};},[]);
  const selectedClub=data?.selected;
  const poll=useEffectEvent(()=>{if(!busy&&navigator.onLine)void load(selectedClub??'');});
+ const hasData=Boolean(data);
+ // The bar is a real footer row in the current layout, so the page never paints
+ // under it. Older shells still float it over the content, so reserve exactly the
+ // space it covers, measured, plus the Android system bar inset. A static bar adds
+ // nothing, so the page keeps no dead gap.
+ useEffect(()=>{
+  const sync=()=>{const bar=bottomBar.current,area=scrollArea.current;if(!bar||!area)return;
+   const style=window.getComputedStyle(bar);
+   if(style.position!=='fixed'&&style.position!=='absolute'){area.style.paddingBottom='';return;}
+   const rect=bar.getBoundingClientRect();
+   area.style.paddingBottom=bottomBarReserve(window.innerHeight,rect.top)+'px';};
+  sync();
+  window.addEventListener('resize',sync);
+  window.addEventListener('orientationchange',sync);
+  return()=>{window.removeEventListener('resize',sync);window.removeEventListener('orientationchange',sync);};
+ },[tab,hasData]);
  useEffect(()=>{if(preview||!selectedClub)return;const onFocus=()=>{if(document.visibilityState==='visible')poll();};const timer=setInterval(()=>{const notificationsGranted='Notification'in window&&Notification.permission==='granted';if(document.visibilityState==='visible'||notificationsGranted)poll();},15000);window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);document.addEventListener('visibilitychange',onFocus);return()=>{clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);document.removeEventListener('visibilitychange',onFocus);};},[preview,selectedClub]);
  async function signOut(){setBusy(true);try{const r=await fetch('/api/member-session',{method:'DELETE'});if(!r.ok)throw Error();if(typeof localStorage!=='undefined'){try{localStorage.removeItem('gymos.member-last-view');}catch{}}sequence.current++;refreshing.current?.abort();refreshing.current=null;seenMessageIds.current=null;setMustChangePin(false);setShowPinForm(false);setData(null);setShowPass(false);setMessage('');setLoginMessage('');}catch{setMessage(t('تعذر تسجيل الخروج. أعد المحاولة.','Sign-out failed. Please retry.'));}finally{setBusy(false);}}
  function pinChanged(){refreshing.current?.abort();refreshing.current=null;sequence.current++;setMustChangePin(false);setShowPinForm(false);void load();}
@@ -63,7 +80,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const names={profile:t('بياناتي','My profile'),health:t('قياساتي','Measurements'),attendance:t('حضوري','Attendance'),training:t('تدريبي','Training'),payments:t('مدفوعاتي','Payments'),messages:t('رسائلي','Messages')};
  const navNames={profile:t('بياناتي','Profile'),training:t('تدريبي','Train'),attendance:t('حضوري','Visits'),health:t('قياساتي','Health'),payments:t('مدفوعاتي','Wallet'),messages:t('رسائلي','Chat')};
  return <main className={"member-mobile-app feature-panel "+(data?.gym.design?"club-custom-design":"")} data-color-mode={memberTheme} style={{...clubDesignStyle(data?.gym.design),'--ink':'var(--pt-text)','--text':'var(--pt-text)','--sub':'var(--pt-muted)','--muted':'var(--pt-muted)','--bg':'var(--pt-background)','--background':'var(--pt-background)','--surface':'var(--pt-panel)','--surface-soft':'var(--pt-panel-raised)','--line':'var(--pt-line)'} as CSSProperties & Record<`--${string}`,string|number>} data-club-motion={data?.gym.design?.motion===false?"off":undefined} dir={ar?'rtl':'ltr'}>
-  <div className="member-app-scroll" role="region" aria-label={t('محتوى حساب العضو','Member account content')}>
+  <div ref={scrollArea} className="member-app-scroll" role="region" aria-label={t('محتوى حساب العضو','Member account content')}>
   <header className="member-topbar"><div className="member-brand"><span className="member-mark">{data?.gym.logo?<Image src={data.gym.logo} width={42} height={42} unoptimized alt=""/>:<Image src="/icons/brand-members.svg?v=20261029-gymeg" width={42} height={42} alt=""/>}</span><div><small>{t('مساحة العضو','MEMBER EXPERIENCE')}</small><h1>{data?.gym.name??'GymEG'}</h1></div></div><div className="member-display-controls"><button type="button" className="button secondary" aria-label={t(memberTheme==='dark'?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي',memberTheme==='dark'?'Switch to day mode':'Switch to night mode')} aria-pressed={memberTheme==='dark'} onClick={()=>setMemberTheme(memberTheme==='dark'?'light':'dark')}>{memberTheme==='dark'?'☀':'☾'} {t(memberTheme==='dark'?'نهاري':'ليلي',memberTheme==='dark'?'Day':'Night')}</button><button aria-label={t('تغيير اللغة','Change language')} className="button secondary" onClick={()=>setAr(!ar)}><Globe size={16}/>{ar?'English':'العربية'}</button></div></header>
   {preview&&<section className="member-preview-notice" role="note"><b>{t('معاينة تطبيق العضو — بيانات وهمية','Member app preview — fictional data')}</b><p>{t('معاينة للشكل فقط. الكارت والأعداد للتوضيح ولا يسجلان حضورًا.','Visual preview only. The pass and counts are illustrative and cannot check in.')}</p><a href="/member">{t('الدخول ببياناتك الحقيقية','Sign in to your real records')}</a></section>}
   {staffMode&&<section className="member-preview-notice" role="note"><b>{t('عرض إداري لبيانات العضو الحقيقية — للقراءة فقط','Administrative view of real member records — read only')}</b><p>{t('هذا العرض يستخدم صلاحياتك الإدارية، ولا يربط حسابك بالعضو.','This view uses your staff permissions and does not link your account to the member.')}</p><Link href="/?workspace=1">{t('العودة لإدارة النادي','Back to club management')}</Link></section>}
@@ -85,7 +102,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
   {data&&<>
    <div className="member-intro"><span>{t('مساحتك. تقدمك. كل يوم.','YOUR SPACE. YOUR PROGRESS.')}</span><h2>{t('جاهز لتمرينتك؟','Ready for your next session?')}</h2><p>{t('كل تفاصيل رحلتك في مكان واحد.','Your entire fitness journey, in one place.')}</p></div>
    <section className="member-hero"><div className="member-hero-label"><span className="member-status"><ShieldCheck size={15}/>{data.membership.issue===null?t('العضوية سارية','MEMBERSHIP ACTIVE'):data.membership.issue==='frozen'?t('العضوية مجمدة','MEMBERSHIP FROZEN'):data.membership.issue==='quota'?t('اكتملت الزيارات المتاحة','VISIT LIMIT REACHED'):t('راجع حالة الاشتراك','CHECK MEMBERSHIP')}</span><span>GymEG</span></div><p className="member-greeting">{t('أهلًا بك،','Welcome back,')}</p><div className="member-identity">{data.member.photo&&<Image src={data.member.photo} width={64} height={64} unoptimized alt={t('صورتك الشخصية','Your profile photo')}/>}<h2>{trainingText(data.member.name,ar)}</h2></div><p className="member-branch">{trainingText(data.branch?.name??'',ar)}</p><div className="member-hero-bottom"><div><small>{t('الاشتراك حتى','VALID THROUGH')}</small><b dir="ltr">{data.member.awaitingSubscription?t('بانتظار باقة','Awaiting package'):data.member.expires}</b></div><button className="member-pass-button" aria-expanded={showPass} onClick={()=>{setShowPass(!showPass);if(!showPass)requestAnimationFrame(()=>pass.current?.scrollIntoView({block:"start",behavior:"instant"}));}}><QrCode size={22}/>{showPass?t('إخفاء الكارت','Hide pass'):t('كارت الدخول','Open my pass')}<ArrowUpRight size={19}/></button></div></section>
-   <div className="member-overview"><div><span className="member-stat-icon"><Users size={21}/></span><div><small>{t('تقدير المتواجدين بفرعك','ESTIMATED IN YOUR BRANCH')}</small><strong>{data.occupancy}<small>{t('عضو',data.occupancy===1?'member':'members')}</small></strong></div></div><div><span className="member-stat-icon"><CalendarDays size={21}/></span><div><small>{t('زيارات مسجلة','RECORDED VISITS')}</small><strong>{data.visits.length}<small>{t('زيارة',data.visits.length===1?'visit':'visits')}</small></strong></div></div></div>
+   <div className="member-overview"><div><span className="member-stat-icon"><Users size={21}/></span><div><small>{t('تقدير المتواجدين بفرعك','ESTIMATED IN YOUR BRANCH')}</small><strong>{data.occupancy}<small>{t('شخص',data.occupancy===1?'person':'people')}</small></strong></div></div><div><span className="member-stat-icon"><CalendarDays size={21}/></span><div><small>{t('زيارات مسجلة','RECORDED VISITS')}</small><strong>{data.visits.length}<small>{t('زيارة',data.visits.length===1?'visit':'visits')}</small></strong></div></div></div>
    <p className="member-live-note"><span/>{preview?t('أعداد توضيحية في المعاينة','Illustrative counts in this preview'):t(`تحديث كل ٥ ثوانٍ · يُحتسب العضو حاضراً حتى ${data.autoExitMinutes??120} دقيقة من آخر دخول أو حتى تسجيل خروجه`,`Updates every 5 seconds · a member counts as present until checked out or ${data.autoExitMinutes??120} minutes after check-in`)}</p>
    <MemberDashboard data={data} ar={ar} onPass={()=>{setShowPass(true);requestAnimationFrame(()=>pass.current?.scrollIntoView({block:'start',behavior:'instant'}));}} onNavigate={navigate}/>
    {!preview&&<div className="member-sync-status"><small>{t('آخر تحديث','Last updated')}: {dateTime(data.occupancyAsOf)}</small><button className="text-button" disabled={busy} onClick={()=>void load(data.selected)}><RefreshCw size={15}/>{t('تحديث','Refresh')}</button></div>}
@@ -107,6 +124,6 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
 
  </div>
  {data&&!preview&&!staffMode&&<AutoPushRegistration/>}
- {data&&(<nav className="member-bottom-nav" aria-label={t('أقسام حساب العضو','Member sections')}>{sections.map(x=>{const Icon={profile:UserRound,health:Activity,attendance:CalendarDays,training:Dumbbell,payments:WalletCards,messages:MessageCircle}[x];const staffMsgs=x==='messages'?(data.messages??[]).filter(m=>m.side==='staff').length:0;return <button key={x} aria-label={names[x]} onClick={()=>navigate(x)} aria-current={tab===x?'page':undefined} className={tab===x?'selected':''} style={{position:'relative'}}><Icon size={22} strokeWidth={2}/><span>{navNames[x]}</span>{x==='messages'&&staffMsgs>0&&tab!=='messages'&&<span aria-hidden="true" style={{position:'absolute',top:'4px',insetInlineEnd:'14px',width:'8px',height:'8px',borderRadius:'999px',background:'#a855f7'}}/>}</button>;})}</nav>)}
+ {data&&(<nav ref={bottomBar} className="member-bottom-nav" aria-label={t('أقسام حساب العضو','Member sections')}>{sections.map(x=>{const Icon={profile:UserRound,health:Activity,attendance:CalendarDays,training:Dumbbell,payments:WalletCards,messages:MessageCircle}[x];const staffMsgs=x==='messages'?(data.messages??[]).filter(m=>m.side==='staff').length:0;return <button key={x} aria-label={names[x]} onClick={()=>navigate(x)} aria-current={tab===x?'page':undefined} className={tab===x?'selected':''} style={{position:'relative'}}><Icon size={22} strokeWidth={2}/><span>{navNames[x]}</span>{x==='messages'&&staffMsgs>0&&tab!=='messages'&&<span aria-hidden="true" style={{position:'absolute',top:'4px',insetInlineEnd:'14px',width:'8px',height:'8px',borderRadius:'999px',background:'#a855f7'}}/>}</button>;})}</nav>)}
  </main>;
 }

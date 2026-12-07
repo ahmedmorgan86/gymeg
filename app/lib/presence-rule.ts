@@ -11,3 +11,16 @@ export function visitStillPresent(visit:PresenceVisit,stamp:number,autoExitMinut
  const start=Date.parse(visitClock(visit));
  return !visit.leftAt&&Number.isFinite(start)&&start<=stamp&&stamp-start<autoExitMinutes*60000;
 }
+
+export type PresenceState<V extends PresenceVisit&{member:string;branch:string}>={members:{id:string;branch:string;archived?:boolean}[];visits:V[]};
+/** The latest started visit per member that is still open and inside the auto-exit window. */
+export function latestPresentVisits<V extends PresenceVisit&{member:string;branch:string}>(state:PresenceState<V>,branch:string,now:string,autoExitMinutes:number):V[]{
+ const stamp=Date.parse(now),latest=new Map<string,V>();
+ for(const visit of state.visits){if(visit.branch!==branch)continue;const clock=Date.parse(visitClock(visit));if(!(clock<=stamp))continue;const previous=latest.get(visit.member);if(!previous||clock>Date.parse(visitClock(previous)))latest.set(visit.member,visit);}
+ return [...latest.values()].filter(v=>visitStillPresent(v,stamp,autoExitMinutes));
+}
+/** Members present in a branch. Demo/test entries count (a checked-in person is there); archived members never do. */
+export function presentMemberIds<V extends PresenceVisit&{member:string;branch:string}>(state:PresenceState<V>,branch:string,now:string,autoExitMinutes:number){
+ const present=new Set(latestPresentVisits(state,branch,now,autoExitMinutes).map(v=>v.member));
+ return new Set(state.members.filter(m=>m.branch===branch&&!m.archived&&present.has(m.id)).map(m=>m.id));
+}
