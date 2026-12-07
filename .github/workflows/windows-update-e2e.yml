@@ -69,6 +69,7 @@ jobs:
 
       - name: Serve the feed over local HTTPS with a trusted test certificate
         shell: pwsh
+        timeout-minutes: 8
         run: |
           $openssl = 'C:\Program Files\Git\usr\bin\openssl.exe'
           if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl from Git for Windows is missing.' }
@@ -79,9 +80,20 @@ jobs:
           Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
           Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
           Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
-          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden
-          Start-Sleep -Seconds 4
-          $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest'
+          # The server's own output goes to files: a child process holding this step's stdout keeps the
+          # log stream open and the step never finishes, which is how the first attempt hung.
+          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          $probe = $null
+          foreach ($attempt in 1..15) {
+            Start-Sleep -Seconds 2
+            try { $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest' -TimeoutSec 10; break }
+            catch { Write-Host "feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
+          }
+          if (-not $probe) {
+            Get-Content "$tls\feed.out.log" -ErrorAction SilentlyContinue
+            Get-Content "$tls\feed.err.log" -ErrorAction SilentlyContinue
+            throw 'The local feed never answered.'
+          }
           Write-Host "feed answers with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
 
