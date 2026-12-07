@@ -36,8 +36,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
+      - name: Install the tools the proof needs
+        run: choco install innosetup openssl.light --no-progress -y
 
       - name: Build the newer installer the feed offers
         id: build
@@ -71,14 +71,19 @@ jobs:
         shell: pwsh
         timeout-minutes: 8
         run: |
-          $openssl = 'C:\Program Files\Git\usr\bin\openssl.exe'
-          if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl from Git for Windows is missing.' }
+          # Not Git's openssl: run outside Git's own environment it cannot find its msys DLLs and pops a Windows
+          # error box, which blocks the step with no output until it times out. This one is a plain build.
+          $openssl = 'C:\Program Files\OpenSSL-Win64\bin\openssl.exe'
+          if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl is missing.' }
+          Write-Host 'creating the test certificate'
           $tls = Join-Path $env:RUNNER_TEMP 'tls'
           New-Item -ItemType Directory -Force -Path $tls | Out-Null
           & $openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls\key.pem" -out "$tls\cert.pem" -days 2 -subj '/CN=gymeg-update.test' -addext 'subjectAltName=DNS:gymeg-update.test'
           if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
+          Write-Host 'trusting the test certificate for this machine'
           Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
           Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
+          Write-Host 'starting the feed server'
           Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
           # The server's own output goes to files: a child process holding this step's stdout keeps the
           # log stream open and the step never finishes, which is how the first attempt hung.
