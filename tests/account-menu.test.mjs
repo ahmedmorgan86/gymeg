@@ -92,6 +92,11 @@ test('the avatar initial is centred in its badge, not pushed to the bottom',()=>
  assert.match(rule,/justify-content:center/);
  assert.match(rule,/padding:0/,'button padding must not squeeze the letter out of the badge');
  assert.match(rule,/line-height:1/);
+ // The commercial shell has its own button padding (.commercial-shell button is one
+ // class and one element, so it beat .user-avatar and squeezed the badge to a zero-width
+ // content box: the letter survived, an uploaded photo rendered 0px wide and vanished).
+ const commercial=css.match(/\.commercial-shell \.user-avatar\{[^}]*\}/)?.[0]??'';
+ assert.match(commercial,/padding:0/,'the shell button padding must not squeeze the photo out of the badge');
 });
 
 test('the avatar upload is capped and only takes real images',()=>{
