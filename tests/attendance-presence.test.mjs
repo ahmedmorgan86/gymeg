@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {currentAttendance,visitTiming,durationLabel,resolveAttendanceNow} from '../app/lib/attendance-presence.ts';
+import {currentAttendance, visitTiming, durationLabel, resolveAttendanceNow, visitRecordState} from '../app/lib/attendance-presence.ts';
 import {emptyState} from '../app/lib/domain.ts';
 const now='2026-10-26T10:00:00Z';
 const visit={id:'v',member:'a',branch:'main',day:'2026-10-26',at:'2026-10-26T08:00:00Z'};
@@ -24,4 +24,12 @@ test('Attendance clock anchors to server asOf or fallbackServerNow, ignoring dev
  assert.equal(resolveAttendanceNow('o','main',check,7000,serverMs,1000),'2026-11-25T10:05:05.000Z');
  // Mismatched scope falls back to fallbackServerNow rather than stale branch check
  assert.equal(resolveAttendanceNow('o','other',check,3000,serverMs,1000),'2026-11-25T10:00:02.000Z');
+});
+
+test('visit record badge reflects the visit state, not a fixed label', () => {
+  assert.equal(visitRecordState({}), 'inside');
+  assert.equal(visitRecordState({departure:null,expired:false}), 'inside');
+  assert.equal(visitRecordState({expired:true}), 'expired');
+  assert.equal(visitRecordState({departure:'2026-12-07T15:00:00.000Z'}), 'checkedOut');
+  assert.equal(visitRecordState({departure:'2026-12-07T15:00:00.000Z',expired:true}), 'checkedOut');
 });
