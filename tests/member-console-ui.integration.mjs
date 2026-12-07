@@ -3,21 +3,7 @@ const dom=new JSDOM('<!doctype html><div id="root"></div>',{url:'https://gymos.t
 Object.defineProperty(globalThis,'window',{value:dom.window,configurable:true});Object.defineProperty(globalThis,'document',{value:dom.window.document,configurable:true});Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});globalThis.HTMLElement=dom.window.HTMLElement;globalThis.Event=dom.window.Event;globalThis.CustomEvent=dom.window.CustomEvent;globalThis.FormData=dom.window.FormData;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const React=await import('react'),{createRoot}=await import('react-dom/client'),{MemberForm}=await import('../app/member-console.tsx'),{emptyState}=await import('../app/lib/domain.ts');
 globalThis.localStorage=dom.window.localStorage;globalThis.location=dom.window.location;globalThis.requestAnimationFrame=dom.window.requestAnimationFrame.bind(dom.window);globalThis.cancelAnimationFrame=dom.window.cancelAnimationFrame.bind(dom.window);dom.window.scrollTo=()=>{};
-// The console loads a member's file lazily from /api/workspace/member-detail (on-demand default).
-// These stubs answer it the way the route does, from the same state, so the dialog is exercised
-// against a real summary instead of being handed a whole workspace packet.
-const {computeStoredSummary,publicStored}=await import('../app/lib/member-summary-model.ts');
-function memberDetailPayload(state,id,asOf){
- const m=(state.members??[]).find(x=>x.id===id);
- if(!m)return{ok:false,status:404,json:async()=>({error:'notFound'})};
- const mine=a=>(a??[]).filter(x=>x.member===m.id);
- const mini={settings:state.settings,members:[m],visits:mine(state.visits),payments:mine(state.payments),invoices:mine(state.invoices),plans:[]};
- // the summary must be derived at the clock the screen runs on, or the hook rejects it and keeps asking
- const stored=computeStoredSummary(mini,m,asOf||new Date().toISOString(),{allBranches:true});
- return{ok:true,json:async()=>({status:'ok',stored:publicStored(stored),invoices:mine(state.invoices).filter(i=>!i.voided),payments:mine(state.payments)})};
-}
-const memberDetailBranch=(state,url,clock)=>{const u=new URL(String(url),'https://gymos.test');return u.pathname==='/api/workspace/member-detail'?memberDetailPayload(state,u.searchParams.get('member'),u.searchParams.get('asOf')||clock):null;};
-function memberDetailStub(state,clock){return async url=>memberDetailBranch(state,url,clock)??{ok:false,status:404,json:async()=>({error:'notFound'})};}
+import {memberDetailBranch,memberDetailStub} from './helpers/member-detail-stub.mjs';
 const h=React.createElement,root=createRoot(document.getElementById('root'));let calls=[];
 const props={state:emptyState(),branch:'main',owner:'owner',actor:'admin',role:'owner',busy:false,mutate:async o=>{calls.push(o);return true;},reload:async()=>{},done(){}};
 const field=text=>Array.from(document.querySelectorAll('label')).find(e=>e.textContent.startsWith(text))?.querySelector('input');
