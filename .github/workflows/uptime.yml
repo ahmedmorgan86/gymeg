@@ -30,7 +30,10 @@ jobs:
             [ "$code" = 200 ] && grep -q '"sent":true' /tmp/alert.json
             exit $?
           fi
-          url=https://gymeg.vercel.app/api/health
+          # The domain is what people actually open: the Worker's primary origin is the
+          # Oracle standby, and Vercel is its fallback. Checking gymeg.vercel.app only
+          # proved the fallback was alive while the domain could be down.
+          url=https://gymeg.com/api/health
           state=down; secs=0
           for try in 1 2 3; do
             out=$(curl -sS -o /tmp/h.json -w '%{http_code} %{time_total}' --max-time 20 "$url") || out="000 20"
@@ -49,7 +52,7 @@ jobs:
             -d "{\"state\":\"$state\",\"seconds\":$secs}" \
             https://gymeg.vercel.app/api/internal/uptime-alert || true
           cat /tmp/alert.json 2>/dev/null || true
-          echo "::error::gymeg.vercel.app/api/health is $state (last: $code, ${secs}s)"
+          echo "::error::gymeg.com/api/health is $state (last: $code, ${secs}s)"
           exit 1
       - name: Check the domain serves the build main is at
         env:
@@ -90,7 +93,7 @@ jobs:
         run: |
           set -uo pipefail
           if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ]; then echo "Telegram secrets not set, skipping"; exit 0; fi
-          if [ "$TEST" = "true" ]; then text="GymEG: Telegram backup alert test. No outage."; else text="GymEG alert: gymeg.vercel.app/api/health failed the uptime check. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+          if [ "$TEST" = "true" ]; then text="GymEG: Telegram backup alert test. No outage."; else text="GymEG alert: gymeg.com/api/health failed the uptime check. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
           code=$(curl -sS --max-time 20 -o /tmp/tg.json -w '%{http_code}' "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${text}" || echo 000)
           echo "telegram http $code"
           [ "$code" = 200 ] || exit 0
