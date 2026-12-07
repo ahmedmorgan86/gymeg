@@ -90,9 +90,9 @@ function TemplateEditor({
       name:ar?'أحمد محمد':'Ahmed Mohamed',
       gym:gymName||'GymEG',
       branch:branchName||(ar?'الفرع الرئيسي':'Main Branch'),
-      expires:'2026-11-30',
+      expires:displayDate('2026-11-30'),
       balance:'0.00 '+currency,
-      date:new Date().toISOString().slice(0,10),
+      date:displayDate(new Date().toISOString().slice(0,10)),
       occasion:edit?.name||(ar?'عيد الفطر المبارك':'Eid Mubarak')
     };
     return raw.replace(/\{(name|gym|branch|expires|balance|date|occasion)\}/g,(_,k)=>(sample as Record<string,string>)[k]??'');
