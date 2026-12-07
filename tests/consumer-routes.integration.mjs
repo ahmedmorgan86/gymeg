@@ -14,7 +14,8 @@ async function seed(owner,{legacy=false}={}){
   if(!legacy)for(const e of entities)await real.query('INSERT INTO gymos.gym_entities(owner_id,collection,entity_id,position,branch,payload) VALUES($1,$2,$3,$4,$5,$6)',[owner,e.collection,e.entity_id,e.position,e.branch,JSON.stringify(e.payload)]);
   return s;
 }
-// route, flag, query for branch B, required collections (as the route checks them), extra owner-only rule
+// route, flag, query for branch B, required collections (as the route checks them), extra owner-only rule,
+// defaultOn (true = the read route is served when the flag is unset, the on-demand default; false = a feature gate that stays off until set)
 const R=[
  ['attendance','GYMOS_ATTENDANCE',b=>({branch:b,day:'2026-03-05'}),['visits','members'],false],
  ['today-visits','GYMOS_TODAY_VISITS',b=>({branch:b,day:'2026-03-05'}),['visits','members'],false],
@@ -22,8 +23,8 @@ const R=[
  ['visit-trend','GYMOS_VISIT_TREND',b=>({branch:b,today:new Date().toISOString().slice(0,10),period:'7'}),['visits','members'],false],
  ['open-visits','GYMOS_OPEN_VISITS',b=>({branch:b}),['visits','members'],false],
  ['quota-issues','GYMOS_QUOTA_ISSUES',b=>({branch:b}),['visits','members'],false],
- ['payments','GYMOS_PAYMENTS',b=>({branch:b,mode:'summary',today:'2026-03-05',period:'30'}),['payments','members'],false],
- ['payments','GYMOS_PAYMENTS',b=>({branch:b,mode:'export'}),['payments','members'],false],
+ ['payments','GYMOS_PAYMENTS',b=>({branch:b,mode:'summary',today:'2026-03-05',period:'30'}),['payments','members'],false,false],
+ ['payments','GYMOS_PAYMENTS',b=>({branch:b,mode:'export'}),['payments','members'],false,false],
  ['dues','GYMOS_DUES',b=>({branch:b}),['invoices','payments','members'],true],
  ['report-payments','GYMOS_REPORT_PAYMENTS',b=>({branch:b,from:'2026-03-01',to:'2026-03-31'}),['payments','invoices','members'],false],
 ];
@@ -31,9 +32,10 @@ test('consumer routes: flag, auth, params, branch scope, role gate (packetQuerie
   const s=await seed('A');await seed('L',{legacy:true});
   const call=async(name,owner,q)=>(await import(`../app/api/workspace/${name}/route.ts`)).GET(new Request('https://example.test/api/workspace/'+name+'?'+new URLSearchParams(q),{headers:{'X-GymOS-Tenant':'t-'+owner}}));
   const seen={};
-  for(const [name,flag,q,cols,ownerOnly] of R){
+  for(const [name,flag,q,cols,ownerOnly,defaultOn=true] of R){
     const tag=name+JSON.stringify(q('a'));
-    delete process.env[flag];ctx('A');assert.equal((await call(name,'A',q('a'))).status,404,tag+' flag off');
+    delete process.env[flag];ctx('A');assert.equal((await call(name,'A',q('a'))).status,defaultOn?200:404,tag+(defaultOn?' on by default (flag unset)':' feature off until set'));
+    process.env[flag]=defaultOn?'0':'1';ctx('A');assert.equal((await call(name,'A',q('a'))).status,defaultOn?404:200,tag+(defaultOn?' flag off (explicit 0)':' feature on when set'));
     process.env[flag]='1';
     try{
       globalThis.__qaContext=null;assert.equal((await call(name,'A',q('a'))).status,401,tag+' anonymous');
