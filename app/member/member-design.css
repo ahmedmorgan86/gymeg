@@ -103,4 +103,4 @@
 .member-mobile-app .member-pass-panel{padding-bottom:24px}
 .member-mobile-app .digital-member-pass{margin-bottom:24px;overflow:visible}
 .member-mobile-app .digital-member-pass footer{border-radius:0 0 26px 26px;min-height:64px}
-.member-mobile-app .member-bottom-nav{padding-bottom:calc(8px + min(env(safe-area-inset-bottom),12px))}
+.member-mobile-app .member-bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
