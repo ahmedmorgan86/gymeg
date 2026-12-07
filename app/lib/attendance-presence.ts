@@ -10,6 +10,10 @@ export function visitTiming(visit:Visit,now:string,maxMinutes=120){
  const end=visit.leftAt?Date.parse(visit.leftAt):Math.min(stamp,Date.parse(currentStart)+MAX_OPEN_MS);
  return{arrival:visit.at,currentArrival:currentStart,departure:visit.leftAt??null,expired:!visit.leftAt&&stamp-Date.parse(currentStart)>=MAX_OPEN_MS,durationMs:previous+elapsed(Date.parse(currentStart),end)};
 }
+export type VisitRecordState='inside'|'checkedOut'|'expired';
+export function visitRecordState(timing:{departure?:string|null;expired?:boolean}):VisitRecordState{
+ return timing.departure?'checkedOut':timing.expired?'expired':'inside';
+}
 export function currentAttendance(state:GymState,branch:string,now:string){
  const minutes=receptionPolicy(state).autoExitMinutes,members=new Map(state.members.filter(m=>m.branch===branch&&!m.archived).map(m=>[m.id,m])),present=presentMemberIds(state,branch,now,minutes);
  return latestPresentVisits(state,branch,now,minutes).filter(v=>present.has(v.member)).sort((a,b)=>(b.activeAt??b.at).localeCompare(a.activeAt??a.at)).map(visit=>({visit,member:members.get(visit.member)!,timing:visitTiming(visit,now,minutes)}));
