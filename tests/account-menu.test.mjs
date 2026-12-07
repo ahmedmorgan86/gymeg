@@ -75,3 +75,12 @@ test('the shells reach the account card without leaving the app',()=>{
 test('sign out never navigates by window.location',()=>{
  for(const shell of ['club-hub.tsx','commercial-panel.tsx'])assert.doesNotMatch(read(shell),/window\.location\.assign/);
 });
+
+test('the sign-out screen speaks one language and offers a way back',()=>{
+ const page=read('sign-out/page.tsx');
+ assert.doesNotMatch(page,/تسجيل الخروج \/ Sign out/,'the heading must not print both languages at once');
+ assert.match(page,/usePreference<'ar'\|'en'>/,'the screen follows the reader language');
+ assert.match(page,/href="\/clubs"/,'cancel returns to the clubs screen');
+ assert.match(page,/role="alert"/,'a failed sign-out must say so');
+ assert.match(page,/signout-confirm/,'the destructive action is its own control');
+});

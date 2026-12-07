@@ -405,3 +405,26 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .account-signout-row:hover{background:#fdf1f3;color:#8c2638}
 .theme-dark .account-signout-row{border-color:#5a2b34;color:#ff9aa8;background:transparent}
 .theme-dark .account-signout-row:hover{background:#2a1b22;color:#ffb3bd}
+
+/* The account menu sits inside the commercial shell, whose button rules fill every
+   button. The menu rows are rows, not buttons: no fill, and the sign-out row reads
+   red on the menu surface rather than red on purple. */
+.commercial-shell .account-menu-item{background:transparent;border:0;box-shadow:none;color:var(--text);font-weight:700}
+.commercial-shell .account-menu-item:hover{background:var(--purple-soft);color:var(--purple)}
+.commercial-shell .account-menu-item.signout-item{background:transparent;color:#ad3346}
+.commercial-shell .account-menu-item.signout-item:hover{background:#fdf1f3;color:#8c2638}
+.theme-dark .commercial-shell .account-menu-item.signout-item{background:transparent;color:#ff9aa8}
+.theme-dark .commercial-shell .account-menu-item.signout-item:hover{background:#2a1b22;color:#ffb3bd}
+
+/* A long email belongs on its own line at phone widths instead of breaking at the @. */
+@media(max-width:560px){.account-facts div{flex-direction:column;align-items:flex-start;gap:2px}.account-facts dd{text-align:start}}
+
+.signout-card{max-width:420px}
+.signout-card h1{margin:0 0 10px;font-size:calc(20px * var(--reading-scale,1))}
+.signout-card p{margin:0 0 18px;color:var(--muted);line-height:1.6}
+.signout-error{color:#ad3346;font-weight:700}
+.signout-actions{display:flex;flex-direction:column;gap:10px}
+.signout-confirm{min-height:48px;border-radius:12px;background:#ad3346;color:#fff;font-weight:800;font-size:calc(14px * var(--reading-scale,1))}
+.signout-confirm:hover{background:#8c2638}
+.signout-confirm:disabled{opacity:.65}
+.signout-cancel{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:12px;font-weight:700;color:var(--text)}
