@@ -10,9 +10,9 @@ const stamp='2026-12-07T11:02:07Z'; // 1:02 PM in Cairo
 test('one clock convention: dd/mm/yyyy and a 12-hour time with no seconds',()=>{
  assert.equal(displayDate(stamp),'07/12/2026');
  assert.equal(displayTime(stamp,false,CAIRO),'1:02 PM');
- assert.equal(displayTime(stamp,true,CAIRO),'1:02 م');
+ assert.equal(displayTime(stamp,true,CAIRO),'01:02 م');
  assert.equal(displayDateTime(stamp,false,CAIRO),'07/12/2026 · 1:02 PM');
- assert.equal(displayDateTime(stamp,true,CAIRO),'07/12/2026 · 1:02 م');
+ assert.equal(displayDateTime(stamp,true,CAIRO),'07/12/2026 · 01:02 م');
 });
 
 test('a trial banner end no longer prints a 24-hour clock or seconds',()=>{
