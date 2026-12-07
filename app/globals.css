@@ -433,7 +433,7 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
    commercial shell gave it 12px of padding and a 27px line-height inside a 33px
    box, so the initial was pushed to the bottom edge and clipped. */
 .user-avatar{display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;box-sizing:border-box;overflow:hidden}
-.commercial-shell .user-avatar{width:36px;height:36px;font-size:calc(14px * var(--reading-scale,1));border-radius:12px}
+.commercial-shell .user-avatar{width:36px;height:36px;font-size:calc(14px * var(--reading-scale,1));border-radius:12px;padding:0}
 
 /* Account photo: the badge in the header and the larger one on the account card. */
 .user-avatar-photo{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
