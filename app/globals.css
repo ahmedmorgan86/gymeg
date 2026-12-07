@@ -417,7 +417,7 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .theme-dark .commercial-shell .account-menu-item.signout-item:hover{background:#2a1b22;color:#ffb3bd}
 
 /* A long email belongs on its own line at phone widths instead of breaking at the @. */
-@media(max-width:560px){.account-facts div{flex-direction:column;align-items:flex-start;gap:2px}.account-facts dd{text-align:start}}
+@media(max-width:560px){.account-facts div{flex-direction:column;align-items:flex-start;gap:2px}.account-facts dd{text-align:start;font-size:calc(12px * var(--reading-scale,1))}}
 
 .signout-card{max-width:420px}
 .signout-card h1{margin:0 0 10px;font-size:calc(20px * var(--reading-scale,1))}
@@ -428,3 +428,19 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .signout-confirm:hover{background:#8c2638}
 .signout-confirm:disabled{opacity:.65}
 .signout-cancel{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:12px;font-weight:700;color:var(--text)}
+
+/* The avatar is one letter in a fixed badge. The generic button rules in the
+   commercial shell gave it 12px of padding and a 27px line-height inside a 33px
+   box, so the initial was pushed to the bottom edge and clipped. */
+.user-avatar{display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;box-sizing:border-box;overflow:hidden}
+.commercial-shell .user-avatar{width:36px;height:36px;font-size:calc(14px * var(--reading-scale,1));border-radius:12px}
+
+/* Account photo: the badge in the header and the larger one on the account card. */
+.user-avatar-photo{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
+.account-photo-row{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.account-photo{display:inline-flex;align-items:center;justify-content:center;flex:none;width:64px;height:64px;border-radius:16px;overflow:hidden;background:#7c3aed;color:#fff;font-weight:800;font-size:calc(24px * var(--reading-scale,1))}
+.account-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.account-photo-actions{display:flex;flex-direction:column;gap:6px;min-width:0}
+.account-photo-button,.account-photo-remove{min-height:40px;padding:0 14px;border-radius:10px;font-size:calc(13px * var(--reading-scale,1));font-weight:700}
+.account-photo-button{border:1px solid var(--line);color:var(--text);background:transparent}
+.account-photo-remove{border:1px solid #e7c4ca;color:#ad3346;background:transparent}
