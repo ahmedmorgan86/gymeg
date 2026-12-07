@@ -1,5 +1,6 @@
 'use client';
 
+import DateField from './date-field';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Pause,
@@ -1532,22 +1533,12 @@ export default function Announcements({
 
               <label style={{ flex: 1, minWidth: '200px' }}>
                 {t('تاريخ البداية:', 'Start date:')}
-                <input
-                  type="date"
-                  value={editing.startDate}
-                  onChange={e => handleUpdateEditing('startDate', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-                />
+                <DateField ar={ar} value={editing.startDate} onChange={v => handleUpdateEditing('startDate', v)} />
               </label>
 
               <label style={{ flex: 1, minWidth: '200px' }}>
                 {t('تاريخ النهاية (اختياري):', 'End date (optional):')}
-                <input
-                  type="date"
-                  value={editing.endDate ?? ''}
-                  onChange={e => handleUpdateEditing('endDate', e.target.value || undefined)}
-                  style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-                />
+                <DateField ar={ar} value={editing.endDate ?? ''} onChange={v => handleUpdateEditing('endDate', v || undefined)} />
               </label>
             </div>
 
@@ -1580,12 +1571,7 @@ export default function Announcements({
               <div style={{ margin: '1rem 0' }}>
                 <label>
                   {t('تاريخ التشغيل:', 'Play date:')}
-                  <input
-                    type="date"
-                    value={editing.date ?? editing.startDate}
-                    onChange={e => handleUpdateEditing('date', e.target.value)}
-                    style={{ padding: '0.5rem', marginRight: '0.5rem' }}
-                  />
+                  <DateField ar={ar} value={editing.date ?? editing.startDate} onChange={v => handleUpdateEditing('date', v)} />
                 </label>
               </div>
             )}

@@ -44,8 +44,9 @@ export function parseDay(text:string):string|null{
 }
 
 export default function DateField(p:{
- value:string;
- onChange:(value:string)=>void;
+ value?:string;
+ defaultValue?:string;
+ onChange?:(value:string)=>void;
  name?:string;
  max?:string;
  min?:string;
@@ -57,31 +58,37 @@ export default function DateField(p:{
  id?:string;
 }){
  const errorId=useId();
- const picker=useRef<HTMLInputElement>(null);
- const [text,setText]=useState(()=>displayDay(p.value));
+ const picker=useRef<HTMLInputElement>(null),visible=useRef<HTMLInputElement>(null);
+ const [iso,setIso]=useState(()=>p.value??p.defaultValue??'');
+ const [text,setText]=useState(()=>displayDay(p.value??p.defaultValue??''));
  const [invalid,setInvalid]=useState(false);
- const [synced,setSynced]=useState(p.value);
+ const [synced,setSynced]=useState(p.value??'');
  const [emitted,setEmitted]=useState<string|null>(null);
  // Follow the value when someone else changes it, but never overwrite what is being typed: our own
  // emitted value coming back through the parent is not an outside change.
- if(p.value!==synced){
+ if(p.value!==undefined&&p.value!==synced){
   setSynced(p.value);
-  if(p.value!==emitted){setText(displayDay(p.value));setInvalid(false);setEmitted(null);}
+  if(p.value!==emitted){setIso(p.value);setText(displayDay(p.value));setInvalid(false);setEmitted(null);}
  }
- function emit(value:string){setEmitted(value);p.onChange(value);}
+ function emit(value:string){setIso(value);setEmitted(value);p.onChange?.(value);}
+ function guard(bad:boolean){
+  // A date the form must not accept still blocks the browser's own submit, in the page's language.
+  visible.current?.setCustomValidity(bad?(p.ar?'التاريخ غير صحيح. اكتبه يوم/شهر/سنة، مثال 31/12/1990.':'That date is not valid. Write it as dd/mm/yyyy, for example 31/12/1990.'):'');
+ }
  function apply(raw:string){
   const masked=maskDay(raw);
   setText(masked);
-  if(!masked){setInvalid(false);emit('');return;}
+  if(!masked){setInvalid(false);guard(false);emit('');return;}
   const iso=parseDay(masked);
   if(!iso){
    const complete=masked.replace(/\D/g,'').length===8;
    setInvalid(complete);
+   guard(complete);
    emit(complete?masked:'');
    return;
   }
-  if((p.max&&iso>p.max)||(p.min&&iso<p.min)){setInvalid(true);emit(masked);return;}
-  setInvalid(false);emit(iso);
+  if((p.max&&iso>p.max)||(p.min&&iso<p.min)){setInvalid(true);guard(true);emit(masked);return;}
+  setInvalid(false);guard(false);emit(iso);
  }
  function openPicker(){
   const element=picker.current;
@@ -94,6 +101,7 @@ export default function DateField(p:{
   <>
    <span style={{display:'flex',gap:6,alignItems:'center'}}>
     <input
+     ref={visible}
      id={p.id}
      dir="ltr"
      inputMode="numeric"
@@ -117,7 +125,7 @@ export default function DateField(p:{
      >📅</button>
     )}
    </span>
-   {p.name&&<input type="hidden" name={p.name} value={p.value}/>}
+   {p.name&&<input type="hidden" name={p.name} value={iso}/>}
    <input
     ref={picker}
     type="date"
@@ -125,8 +133,8 @@ export default function DateField(p:{
     aria-hidden="true"
     max={p.max}
     min={p.min}
-    value={isDay(p.value)?p.value:''}
-    onChange={event=>{const iso=event.target.value;if(!iso){apply('');return;}setText(displayDay(iso));setInvalid(false);emit(iso);}}
+    value={isDay(iso)?iso:''}
+    onChange={event=>{const picked=event.target.value;if(!picked){apply('');return;}setIso(picked);setText(displayDay(picked));setInvalid(false);emit(picked);}}
     style={{position:'absolute',width:1,height:1,opacity:0,pointerEvents:'none'}}
    />
    {invalid&&(
