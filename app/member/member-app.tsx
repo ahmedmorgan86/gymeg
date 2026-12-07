@@ -6,7 +6,7 @@ import Image from 'next/image';
 import {clubDesignStyle} from '../lib/club-design';
 import type {CSSProperties} from 'react';
 import Link from 'next/link';
-import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight,Globe,ShieldCheck,Users,MessageCircle,RefreshCw} from 'lucide-react';
+import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight,Globe,ShieldCheck,Users,MessageCircle,RefreshCw,Eye,EyeOff} from 'lucide-react';
 import type {memberView} from '../lib/member-view';
 import {trainingText} from '../lib/training';
 import {useNetworkStatus,usePreference} from '../use-preference';
@@ -32,7 +32,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const [data,setData]=useState<View|null>(previewData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(!preview),[tab,setTab]=useState<Section>('profile'),[showPass,setShowPass]=useState(false);
  const [phone,setPhone]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]),[loginMessage,setLoginMessage]=useState('');
  const [selectedBranch,setSelectedBranch]=useState('');
- const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);
+ const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);const [showLoginPin,setShowLoginPin]=useState(false);
  const refreshing=useRef<AbortController|null>(null);
  const seenMessageIds=useRef<Set<string>|null>(null);
  const pass=useRef<HTMLElement>(null),content=useRef<HTMLElement>(null),sequence=useRef(0),scrollArea=useRef<HTMLDivElement>(null),bottomBar=useRef<HTMLElement>(null);
@@ -89,7 +89,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
   {!preview&&!loading&&!data&&!mustChangePin&&<section className="card member-login"><span className="member-login-icon"><QrCode size={32}/></span><small>{t('ناديك. مساحتك.','YOUR CLUB. YOUR SPACE.')}</small><h2>{staffMode?t('الدخول الإداري مطلوب','Staff access required'):t('كل تمرينة، بداية جديدة.','Every session. A fresh start.')}</h2><p>{staffMode?t('سجل الدخول بحساب إدارة النادي لعرض العضو.','Sign in with your staff account to view this member.'):t('ادخل رقم موبايلك والرقم السري لفتح عضويتك وتدريبك وتقدمك.','Enter your mobile number and PIN to open your membership, training and progress.')}</p>
    {staffMode?<>{message&&!data&&<p role="alert" className="member-login-error">{message}</p>}<Link className="button primary" href="/sign-in">{t('دخول إدارة النادي','Staff sign-in')}</Link></>:<form method="post" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void phoneSignIn(String(f.get('phone')),String(f.get('pin')),String(f.get('account')??''));}}>
     <label>{t('رقم الموبايل','Mobile number')}<input name="phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={e=>{setPhone(e.target.value);setChoices([]);setSelectedBranch('');setLoginMessage('');}} maxLength={50} placeholder="01… / +20…" required/></label>
-    <label>{t('الرقم السري / كلمة المرور','PIN / Password')}<input name="pin" type="password" dir="ltr" inputMode="numeric" autoComplete="current-password" minLength={6} maxLength={6} pattern="[0-9٠-٩۰-۹]{6}" placeholder="••••••" required/></label>
+    <label>{t('الرقم السري / كلمة المرور','PIN / Password')}<span className="member-field-with-toggle"><input name="pin" type={showLoginPin?'text':'password'} dir="ltr" inputMode="numeric" autoComplete="current-password" minLength={6} maxLength={6} pattern="[0-9٠-٩۰-۹]{6}" placeholder="••••••" required/><button type="button" className="member-field-toggle" onClick={()=>setShowLoginPin(!showLoginPin)} aria-label={showLoginPin?t('إخفاء كلمة المرور','Hide password'):t('إظهار كلمة المرور','Show password')} aria-pressed={showLoginPin}>{showLoginPin?<EyeOff size={19}/>:<Eye size={19}/>}</button></span></label>
     {choices.length>0&&<label>{t('اختيار النادي','Choose your club')}<select name="account" value={selectedBranch} onChange={e=>{setSelectedBranch(e.target.value);setLoginMessage('');}} required><option value="">{t('اختر النادي','Choose your club')}</option>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {loginMessage&&<p role="alert" className="member-login-error">{loginMessage}</p>}<button className="button primary" disabled={busy}>{busy?t('جارٍ الدخول…','Signing in…'):choices.length>0?t('تأكيد النادي والدخول','Confirm club and sign in'):t('افتح مساحتك','Open your space')}<ArrowUpRight size={20}/></button>
    </form>}
