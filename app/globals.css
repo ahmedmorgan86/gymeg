@@ -387,7 +387,8 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
  .commercial-hero>p{font-size:14px;line-height:1.6}
  .commercial-terms-summary{flex-wrap:wrap;gap:2px 10px;padding:12px 14px;align-items:flex-start}
  .commercial-terms-title{flex:1 1 100%;min-width:0;line-height:1.35}
- .commercial-terms-hint{font-size:12px;white-space:nowrap;opacity:.6}
+ .commercial-terms-hint{display:none}
+ .commercial-terms-title::after{content:' \25BE';opacity:.6;font-size:12px}
  .commercial-terms-content{padding:0 14px 14px;font-size:14px}
  .commercial-shell{padding:12px 16px}
  .commercial-support-link{margin-top:0;padding:0 0 2px}
