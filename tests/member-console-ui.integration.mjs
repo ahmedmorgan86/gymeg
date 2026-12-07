@@ -71,6 +71,37 @@ test('A malformed phone and a future birth date are each reported on their own f
 
 test('Birth date stays optional: a past date is saved, and an empty one still registers',async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({code:'BIRTH0001'})});calls=[];await React.act(async()=>root.render(h(MemberForm,{...props,key:'birth-past'})));await change(field('الاسم الكامل'),'عضو اختبار جديد');await change(field('الهاتف الأساسي'),'01000000001');await change(field('تاريخ الميلاد'),'01/01/1990');await React.act(async()=>document.querySelector('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));assert.equal(calls.length,1);assert.equal(calls[0].birthDate,'1990-01-01');calls=[];await React.act(async()=>root.render(h(MemberForm,{...props,key:'birth-empty'})));await change(field('الاسم الكامل'),'عضو اختبار ثان');await change(field('الهاتف الأساسي'),'01000000002');await React.act(async()=>document.querySelector('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));assert.equal(calls.length,1);assert.equal(calls[0].birthDate,'');});
 
+test('Typing a date one character at a time reaches the year and reports an impossible day',async()=>{
+ calls=[];await React.act(async()=>root.render(h(MemberForm,{...props,key:'typed-date'})));
+ const birth=field('تاريخ الميلاد');
+ for(const ch of '31021991')await change(birth,birth.value+ch);
+ assert.equal(birth.value,'31/02/1991');
+ assert.equal(birth.getAttribute('aria-invalid'),'true');
+ assert.match(document.body.textContent,/التاريخ غير صحيح/);
+ await change(birth,'');
+ assert.equal(birth.value,'');
+ for(const ch of '31121990')await change(birth,birth.value+ch);
+ assert.equal(birth.value,'31/12/1990');
+ assert.equal(birth.getAttribute('aria-invalid'),null);
+});
+
+test('A date field used inside a plain form posts the day it holds as ISO, and refuses a day that does not exist',async()=>{
+ const {default:DateField}=await import('../app/date-field.tsx');
+ await React.act(async()=>root.render(h('form',null,h(DateField,{ar:true,name:'day',defaultValue:'1990-12-31'}))));
+ const form=document.querySelector('form');
+ const visible=form.querySelector('input[inputmode="numeric"]');
+ assert.equal(new dom.window.FormData(form).get('day'),'1990-12-31');
+ assert.equal(visible.value,'31/12/1990');
+ await change(visible,'31/12/1991');
+ assert.equal(new dom.window.FormData(form).get('day'),'1991-12-31');
+ await change(visible,'31/02/1991');
+ assert.equal(visible.getAttribute('aria-invalid'),'true');
+ assert.notEqual(visible.validationMessage,'');
+ await change(visible,'01/03/1991');
+ assert.equal(new dom.window.FormData(form).get('day'),'1991-03-01');
+ assert.equal(visible.validationMessage,'');
+});
+
 test('Dates read and accept day/month/year regardless of the browser language, and impossible days are refused',async()=>{
  const {parseDay,displayDay,maskDay}=await import('../app/date-field.tsx');
  assert.equal(displayDay('1990-12-31'),'31/12/1990');

@@ -1,4 +1,5 @@
 'use client';
+import DateField from './date-field';
 import {useState,type FormEvent} from 'react';
 import type {GymState,Operation} from './lib/domain';
 import type {Promotion} from './lib/extensions';
@@ -19,8 +20,8 @@ export default function PromotionsPanel({state:s,branch,ar,busy,today,mutate}:Pr
   <div className="form-row"><label>{t('الكود','Code')}<input name="code" defaultValue={edited?.code} required maxLength={40} dir="ltr"/></label>
   <label>{t('نوع الخصم','Discount type')}<select name="kind" value={kind} onChange={e=>setKind(e.target.value==='fixed'?'fixed':'percent')}><option value="percent">{t('نسبة مئوية','Percentage')}</option><option value="fixed">{t('مبلغ ثابت','Fixed amount')}</option></select></label>
   <label>{t('القيمة','Value')}<input name="value" type="number" step="0.01" min="0.01" max={kind==='percent'?100:undefined} defaultValue={edited?(edited.kind==='fixed'?edited.value/100:edited.value):undefined} required/></label></div>
-  <div className="form-row"><label>{t('من','From')}<input name="from" type="date" defaultValue={edited?.from??today} required/></label>
-  <label>{t('إلى','To')}<input name="to" type="date" defaultValue={edited?.to} required/></label>
+  <div className="form-row"><label>{t('من','From')}<DateField ar={ar} name="from" defaultValue={edited?.from??today} required/></label>
+  <label>{t('إلى','To')}<DateField ar={ar} name="to" defaultValue={edited?.to} required/></label>
   <label>{t('حد الاستخدام — فارغ = مفتوح','Usage limit — empty = unlimited')}<input name="maxUses" type="number" min={1} defaultValue={edited?.maxUses??''}/></label></div>
   <label>{t('يُطبَّق على','Applies to')}<select name="appliesTo" defaultValue={edited?.appliesTo??'both'}><option value="both">{t('الاشتراك الجديد والتجديد','New subscriptions and renewals')}</option><option value="sale">{t('الاشتراك الجديد فقط','New subscriptions only')}</option><option value="renewal">{t('التجديد فقط','Renewals only')}</option></select></label>
   <button className="button primary" disabled={busy||working}>{t('حفظ العرض','Save promotion')}</button>

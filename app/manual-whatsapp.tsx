@@ -1,4 +1,5 @@
 'use client';
+import DateField from './date-field';
 import {useState,useRef,useMemo,useEffect} from 'react';
 import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
@@ -221,7 +222,7 @@ function TemplateEditor({
 
     {templateKind==='occasion'&&(
       <label>{t('تاريخ المناسبة','Occasion date')}
-        <input name="date" type="date" defaultValue={edit?.date??dayAt(new Date().toISOString(),'Africa/Cairo')} required/>
+        <DateField ar={ar} name="date" defaultValue={edit?.date??dayAt(new Date().toISOString(),'Africa/Cairo')} required/>
       </label>
     )}
 
