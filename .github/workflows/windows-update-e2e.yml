@@ -1,0 +1,107 @@
+name: Prove Windows in-app update (local feed)
+
+# Proves the desktop app's own update path end to end on a real Windows machine without publishing
+# a build to real users: the published build users already have is installed, pointed at a local
+# HTTPS deployment origin that offers a newer installer, and the app must find the update, show its
+# banner, install it through its own button, and come back running the newer version.
+# The live site manifest is proven separately, at a real release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_version:
+        description: Installed version to start from (the published build users have)
+        required: true
+        default: '1.1.31'
+      to_version:
+        description: Version the local feed offers
+        required: true
+        default: '1.1.32'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gymeg-windows-update-e2e
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the newer installer the feed offers
+        id: build
+        shell: pwsh
+        run: |
+          $version = '${{ inputs.to_version }}'
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid test version.' }
+          $payload = Join-Path $env:RUNNER_TEMP "gymeg-payload-$version"
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -p:Version=$version -o $payload
+          if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $payload 'GymOS.exe'))) { throw 'Published executable is missing.' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup compiler not found.' }
+          $feed = Join-Path $env:RUNNER_TEMP 'gymeg-feed'
+          New-Item -ItemType Directory -Force -Path $feed | Out-Null
+          & $iscc "/DAppVersion=$version" "/DPayloadDir=$payload" "/DOutputDir=$feed" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          $package = Join-Path $feed "GymEG-Setup-$version.exe"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
+          $digest = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item -LiteralPath $package).Length
+          $manifest = @{ version = $version; url = "https://gymeg-update.test/GymEG-Setup-$version.exe"; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          $apiDir = Join-Path $feed 'api\windows'
+          New-Item -ItemType Directory -Force -Path $apiDir | Out-Null
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $manifest)
+          [System.IO.File]::WriteAllText((Join-Path $feed 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG test feed</title><p>test feed</p>')
+          Write-Host "manifest: $manifest"
+          "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Serve the feed over local HTTPS with a trusted test certificate
+        shell: pwsh
+        run: |
+          $openssl = 'C:\Program Files\Git\usr\bin\openssl.exe'
+          if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl from Git for Windows is missing.' }
+          $tls = Join-Path $env:RUNNER_TEMP 'tls'
+          New-Item -ItemType Directory -Force -Path $tls | Out-Null
+          & $openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls\key.pem" -out "$tls\cert.pem" -days 2 -subj '/CN=gymeg-update.test' -addext 'subjectAltName=DNS:gymeg-update.test'
+          if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
+          Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+          Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
+          $server = @'
+import functools, http.server, ssl, sys
+root, cert, key = sys.argv[1], sys.argv[2], sys.argv[3]
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain(cert, key)
+httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 443), handler)
+httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+httpd.serve_forever()
+'@
+          [System.IO.File]::WriteAllText("$tls\serve.py", $server)
+          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden
+          Start-Sleep -Seconds 4
+          $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest'
+          Write-Host "feed answers with version $($probe.version), size $($probe.size)"
+          if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
+
+      - name: Prove the installed app updates itself
+        shell: pwsh
+        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl 'https://gymeg-update.test'
+
+      - name: Stop the test feed
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process GymOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
