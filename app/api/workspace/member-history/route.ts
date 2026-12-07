@@ -6,7 +6,7 @@ import {HISTORY_COLLECTIONS,isEntityLayout,HISTORY_PAGE_MAX,historyScope,readMem
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_MEMBER_HISTORY=1). Paged, newest-first member history. Same role and branch scope as the packet. */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_MEMBER_HISTORY!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_MEMBER_HISTORY==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const url=new URL(request.url),member=url.searchParams.get('member')??'',collection=url.searchParams.get('collection') as HistoryCollection;
  const num=(k:string)=>{const v=url.searchParams.get(k);if(v===null)return undefined;if(!/^\d{1,12}$/.test(v))throw new RangeError(k);return Number(v);};

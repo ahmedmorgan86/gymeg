@@ -5,7 +5,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {REFETCH_DEBOUNCE_MS,LAZY_STRICT} from './use-attendance';
 import type {GymState} from './lib/domain';
 import {quotaSignature} from './lib/quota-compose';
-export const QUOTA_ISSUES_ON=process.env.NEXT_PUBLIC_GYMOS_QUOTA_ISSUES==='1';
+export const QUOTA_ISSUES_ON=process.env.NEXT_PUBLIC_GYMOS_QUOTA_ISSUES!=='0';
 type Got={owner:string;branch:string;day:string;forState:string;quota:Set<string>};
 export function chooseQuotaIssues(on:boolean,got:Got|null,state:string,owner:string,branch:string,day:string):Set<string>|null{
   return on&&got&&got.owner===owner&&got.branch===branch&&got.day===day&&got.forState===state?got.quota:null;

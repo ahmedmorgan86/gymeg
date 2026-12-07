@@ -11,7 +11,7 @@ import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_DUES=1). Branch invoices with outstanding balances for the Operations dues tab (headline total plus keyset pages). Same role and branch scope as the packet. */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_DUES!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_DUES==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const be=sliceBackend();if(!be.supportsOpen||!await isEntityLayout(be,ctx.owner))return reply({error:'unsupported'},501); // bounded reads need the Postgres entity layout: fail closed before any DB read
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'';

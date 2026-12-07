@@ -5,7 +5,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {GymState} from './lib/domain';
 import {consoleIndex} from './lib/member-console';
 import {CandidateCache,consoleIndexFromCandidates,type ConsoleCandidate} from './lib/member-console-candidates';
-export const SUMMARIES_ON=process.env.NEXT_PUBLIC_GYMOS_MEMBER_SUMMARIES==='1';
+export const SUMMARIES_ON=process.env.NEXT_PUBLIC_GYMOS_MEMBER_SUMMARIES!=='0';
 type Row=ReturnType<typeof consoleIndex>[number];
 export function useConsoleIndex(state:GymState,branch:string,owner:string,permission:string,financial:boolean,stamp:number):{rows:Row[];source:'legacy'|'candidates'}{
  const cache=useRef(new CandidateCache());

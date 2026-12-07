@@ -30,9 +30,10 @@ test('packetQueries: default is the unchanged role-gate oracle; omit only drops 
 test('packetOmit: omits only when env AND header; every other combination keeps the full packet',()=>{
   const req=h=>new Request('https://x.test/api/workspace',{headers:h});
   assert.deepEqual(packetOmit(req({'x-gymos-lazy':'1'}),{GYMOS_PACKET_OMIT_VISITS:'1'}),['visits']);
-  for(const [r,e] of [[req({'x-gymos-lazy':'1'}),{}],[req({'x-gymos-lazy':'1'}),{GYMOS_PACKET_OMIT_VISITS:'0'}],[req({}),{GYMOS_PACKET_OMIT_VISITS:'1'}],[req({'x-gymos-lazy':'0'}),{GYMOS_PACKET_OMIT_VISITS:'1'}],[req({'x-gymos-lazy':'true'}),{GYMOS_PACKET_OMIT_VISITS:'1'}],[undefined,{GYMOS_PACKET_OMIT_VISITS:'1'}]])assert.deepEqual(packetOmit(r,e),[]);
+  assert.deepEqual(packetOmit(req({'x-gymos-lazy':'1'}),{}),['visits'],'default on: header alone omits');
+  for(const [r,e] of [[req({'x-gymos-lazy':'1'}),{GYMOS_PACKET_OMIT_VISITS:'0'}],[req({}),{GYMOS_PACKET_OMIT_VISITS:'0'}],[req({}),{}],[req({'x-gymos-lazy':'0'}),{}],[req({'x-gymos-lazy':'true'}),{}],[undefined,{}]])assert.deepEqual(packetOmit(r,e),[]);
   // env off + header on: the packet is identical to a request without the header (rollback during a session)
-  const on=packetOmit(req({'x-gymos-lazy':'1'}),{}),off=packetOmit(req({}),{});assert.deepEqual(strip(packet(cur(),ctx(),undefined,on)),strip(packet(cur(),ctx(),undefined,off)));
+  const off=packetOmit(req({'x-gymos-lazy':'1'}),{GYMOS_PACKET_OMIT_VISITS:'0'}),full=packetOmit(req({}),{});assert.deepEqual(strip(packet(cur(),ctx(),undefined,off)),strip(packet(cur(),ctx(),undefined,full)));
 });
 test('realtime deltas never turn an omitted visits list into a partial one; other collections still apply; a normal packet is unchanged',async()=>{
   const {applyWorkspaceDeltas}=await import('../app/lib/workspace-sync.ts');
@@ -53,7 +54,7 @@ test('capability is impossible while readers are incomplete or any reader flag i
   const all={a:true,b:true},some={a:true,b:false};
   assert.equal(omitCapable(all,true,true,true),true);
   for(const args of [[all,false,true,true],[all,true,false,true],[all,true,true,false],[some,true,true,true]])assert.equal(omitCapable(...args),false);
-  assert.equal(OMIT_READERS_COMPLETE,true);assert.equal(OMIT_CAPABLE,false,'no env: capability stays off');
+  assert.equal(OMIT_READERS_COMPLETE,true);assert.equal(OMIT_CAPABLE,true,'default on: a build with no env is capable');
 });
 test('static contract: every full-packet fetch of /api/workspace sends the capability header and every packet parse is validated',async()=>{
   const fs=await import('node:fs');

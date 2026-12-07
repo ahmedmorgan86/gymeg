@@ -369,3 +369,29 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .segment-send .checkbox input{width:16px;height:16px;min-height:0;flex-shrink:0;margin-top:3px}
 .segment-send-actions{display:flex;flex-wrap:wrap;gap:10px}
 .account-menu-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0}.account-menu{position:absolute;top:calc(100% + 10px);inset-inline-end:0;min-width:196px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px #27204d1f;z-index:70;display:flex;flex-direction:column;gap:2px}.account-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;min-height:44px;border-radius:9px;font-size:calc(13px * var(--reading-scale,1));font-weight:700;color:var(--text);text-align:start;white-space:nowrap}.account-menu-item svg{flex-shrink:0}.account-menu-item:hover{background:var(--purple-soft);color:var(--purple)}.account-menu-item.signout-item{color:#ad3346}.account-menu-item.signout-item:hover{background:var(--surface-soft);color:#8c2638}.theme-dark .account-menu-item.signout-item{color:#ff9aa8}.theme-dark .account-menu-item.signout-item:hover{background:#2a1b22;color:#ffb3bd}
+
+/* Owner portal at phone widths. The header used to break into three stacked bands (support link,
+   wordmark, language) because every child wrapped; the hero name broke a long account name across
+   lines; and the terms strip squeezed its title and hint until the chevron sat alone on a line.
+   One row for the wordmark and the language switch, the nav wraps inside itself if it must, the
+   hero name shrinks and balances, and the dot pairs never leave their dot at a line start. */
+.nowrap{white-space:nowrap}
+@media(max-width:560px){
+ .commercial-shell header{flex-wrap:nowrap;gap:10px;align-items:center}
+ .commercial-shell header>a:first-child{flex:0 0 auto}
+ .commercial-shell header>nav{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:flex-end;min-width:0}
+ .commercial-shell header>nav>a,.commercial-shell header>nav>button{font-size:13px;white-space:nowrap;padding:6px 10px}
+ .commercial-hero{padding:26px 0 18px}
+ .commercial-hero>span{font-size:11px;letter-spacing:.08em}
+ .commercial-hero h1{font-size:clamp(21px,6.6vw,28px);line-height:1.28;overflow-wrap:anywhere;text-wrap:balance}
+ .commercial-hero>p{font-size:14px;line-height:1.6}
+ .commercial-terms-summary{flex-wrap:wrap;gap:2px 10px;padding:12px 14px;align-items:flex-start}
+ .commercial-terms-title{flex:1 1 100%;min-width:0;line-height:1.35}
+ .commercial-terms-hint{display:none}
+ .commercial-terms-title::after{content:' \25BE';opacity:.6;font-size:12px}
+ .commercial-terms-content{padding:0 14px 14px;font-size:14px}
+ .commercial-shell{padding:12px 16px}
+ .commercial-support-link{margin-top:0;padding:0 0 2px}
+ .commercial-support-link a{font-size:12px;padding:2px 0}
+ .commercial-shell header{padding-top:4px}
+}

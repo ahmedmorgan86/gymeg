@@ -12,7 +12,7 @@ import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_VISIT_TREND=1). ?branch=&today=&period= : visits per day over [today+1-2*period, today]. Same role and branch scope as the packet (needs visits and members). */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_VISIT_TREND!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_VISIT_TREND==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const be=sliceBackend();if(!be.supportsOpen||!await isEntityLayout(be,ctx.owner))return reply({error:"unsupported"},501);
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'';

@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {displayDateTime} from './lib/display-date'
 /** Flag-gated (NEXT_PUBLIC_GYMOS_MEMBER_HISTORY=1) paged visit list for the member profile. Reads GET /api/workspace/member-history. */
-export const memberHistoryClientEnabled=()=>process.env.NEXT_PUBLIC_GYMOS_MEMBER_HISTORY==='1';
+export const memberHistoryClientEnabled=()=>process.env.NEXT_PUBLIC_GYMOS_MEMBER_HISTORY!=='0';
 type Row={id?:string;at?:string};
 type RowAt=Row&{at:string};
 export default function MemberVisitPager({member,owner,ar,timeZone,pageSize=25,fallback}:{member:string;owner:string;/** The caller's already-loaded visits for this member, used only when the server has no exact paged order (HTTP 501). Absent in a lazy bootstrap: no club-wide refetch. */fallback?:Row[];ar:boolean;timeZone:string;pageSize?:number}){

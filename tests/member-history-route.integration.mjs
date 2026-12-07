@@ -19,6 +19,8 @@ const get=(owner,q)=>GET(new Request('https://example.test/api/workspace/member-
 test('GET member-history: flag, auth, params, role and branch scope, paging, legacy layout',async()=>{
   const s=await seed('A');const m=s.members.find(x=>s.visits.filter(v=>v.member===x.id).length>2)||s.members[0];
   delete process.env.GYMOS_MEMBER_HISTORY;ctx('A');
+  assert.equal((await get('A',{member:m.id,collection:'visits'})).status,200,'served when the flag is unset');
+  process.env.GYMOS_MEMBER_HISTORY='0';ctx('A');
   assert.equal((await get('A',{member:m.id,collection:'visits'})).status,404,'flag off: not found');
   process.env.GYMOS_MEMBER_HISTORY='1';
   try{

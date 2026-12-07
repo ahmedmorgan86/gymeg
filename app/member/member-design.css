@@ -98,9 +98,18 @@
 .member-mobile-app .digital-member-pass.has-member-cover footer>span{color:var(--pass-accent-text)}
 .member-mobile-app .digital-member-pass.has-member-cover .digital-pass-avatar,.member-mobile-app .digital-member-pass.has-member-cover .digital-pass-brand>span{color:#fff;background:#ffffff24;border-color:#ffffff66}
 
-/* Entry pass: keep the "valid through" footer fully above the bottom navigation, and stop the Android WebView safe-area inset from doubling the nav height. */
-.member-mobile-app .member-app-scroll{padding-bottom:48px;scroll-padding-bottom:48px}
+/* Entry pass: keep the "valid through" footer fully above the bottom navigation. The Android WebView safe-area inset LIFTS the fixed bar (bottom) instead of thickening it (padding-bottom), which is what made the bar tall with a dead band under the icons; the scroll area reserves the same inset so the last row still clears the lifted bar. */
+.member-mobile-app .member-app-scroll{padding-bottom:calc(48px + env(safe-area-inset-bottom));scroll-padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 .member-mobile-app .member-pass-panel{padding-bottom:24px}
 .member-mobile-app .digital-member-pass{margin-bottom:24px;overflow:visible}
 .member-mobile-app .digital-member-pass footer{border-radius:0 0 26px 26px;min-height:64px}
-.member-mobile-app .member-bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.member-mobile-app .member-bottom-nav{bottom:calc(18px + env(safe-area-inset-bottom));padding-bottom:8px}
+
+
+/* Member login: the show/hide control sits inside the PIN field, matching the console login's
+   show-password behaviour without pushing the field wider or breaking the label rhythm. */
+.member-field-with-toggle{position:relative;display:block}
+.member-field-with-toggle input{padding-inline-end:46px}
+.member-field-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:var(--sub);cursor:pointer}
+.member-field-toggle:hover{color:var(--text)}
+.member-field-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

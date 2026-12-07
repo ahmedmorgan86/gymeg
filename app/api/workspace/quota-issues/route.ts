@@ -10,7 +10,7 @@ import type {Scope} from '../../../lib/member-console-source';
 export const dynamic='force-dynamic';
 /** Default-off (GYMOS_QUOTA_ISSUES=1). ?branch=&since= : the members of the branch with a quota issue now (server clock). 'fallback' (HTTP 200) = unknown, keep the legacy path. Issue classification only. */
 export async function GET(request:Request){try{
- if(process.env.GYMOS_QUOTA_ISSUES!=='1')return reply({error:'notFound'},404);
+ if(process.env.GYMOS_QUOTA_ISSUES==='0')return reply({error:'notFound'},404);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
  const be=sliceBackend();if(!be.supportsOpen||!await isEntityLayout(be,ctx.owner))return reply({error:'unsupported'},501);
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'',since=url.searchParams.get('since');

@@ -7,8 +7,8 @@
 import {useCallback,useEffect,useState} from 'react';
 import type {GymState,Visit} from './lib/domain';
 export const REFETCH_DEBOUNCE_MS=400; // collapses bursts of state changes into one read (judgment)
-export const ATTENDANCE_ON=process.env.NEXT_PUBLIC_GYMOS_ATTENDANCE==='1';
-export const LAZY_STRICT=process.env.NEXT_PUBLIC_GYMOS_LAZY_STRICT==='1';
+export const ATTENDANCE_ON=process.env.NEXT_PUBLIC_GYMOS_ATTENDANCE!=='0';
+export const LAZY_STRICT=process.env.NEXT_PUBLIC_GYMOS_LAZY_STRICT!=='0';
 export type AttendanceView={todayCount:number;rows:Visit[]};
 type Got={owner:string;branch:string;day:string;forState:GymState;data:AttendanceView};
 export function chooseAttendance(on:boolean,got:Got|null,state:GymState,owner:string,branch:string,day:string):AttendanceView|null{
