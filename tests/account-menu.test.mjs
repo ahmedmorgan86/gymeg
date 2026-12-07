@@ -42,3 +42,36 @@ test('sign out is the item that calls the sign-out handler, not the settings one
  assert.match(signOutItem,/onSignOut\(\)/,'the sign-out item must call the sign-out handler');
  assert.doesNotMatch(signOutItem,/onSettings\(\)/);
 });
+
+// The management and support apps open straight into the commercial shell (/clubs
+// and /platform), which had no account surface at all: on a phone there was no way
+// to sign out of either app. Both shells now mount the same avatar menu, and the
+// account card carries the sign-out row.
+const read=(name)=>readFileSync(new URL('../app/'+name,import.meta.url),'utf8');
+
+test('both commercial shells mount the account menu',()=>{
+ for(const shell of ['club-hub.tsx','commercial-panel.tsx']){
+  const source=read(shell);
+  assert.match(source,/import AccountMenu from '\.\/account-menu'/,shell+' must import the avatar menu');
+  assert.match(source,/<AccountMenu[\s\S]{0,300}?onSignOut=/,shell+' must wire the menu sign-out');
+ }
+});
+
+test('the account card sends sign out through the one sign-out page',()=>{
+ const card=read('account-card.tsx');
+ assert.match(card,/href="\/sign-out"/,'sign-out must go to /sign-out, the single place that revokes');
+ assert.match(card,/تسجيل الخروج من الحساب/);
+ assert.match(card,/Sign out of this account/);
+});
+
+test('the shells reach the account card without leaving the app',()=>{
+ assert.match(read('club-hub.tsx'),/\['account',/, 'the owner hub needs a tab that shows the account card');
+ assert.match(read('club-hub.tsx'),/section==='account'&&<AccountCard/);
+ const panel=read('commercial-panel.tsx');
+ assert.match(panel,/onSettings=\{\(\)=>setPlatformTab\('settings'\)\}/,'the platform menu opens the settings tab');
+ assert.match(panel,/hidden=\{platformTab!=='settings'\}><AccountCard/,'the account card lives in the settings tab');
+});
+
+test('sign out never navigates by window.location',()=>{
+ for(const shell of ['club-hub.tsx','commercial-panel.tsx'])assert.doesNotMatch(read(shell),/window\.location\.assign/);
+});

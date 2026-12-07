@@ -395,3 +395,13 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
  .commercial-support-link a{font-size:12px;padding:2px 0}
  .commercial-shell header{padding-top:4px}
 }
+
+/* Account card in the commercial shell: who is signed in, and the way out. */
+.account-facts{display:grid;gap:0;margin:0 0 12px}
+.account-facts div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.account-facts dt{font-size:calc(12px * var(--reading-scale,1));font-weight:700;color:var(--muted)}
+.account-facts dd{margin:0;font-weight:700;overflow-wrap:anywhere;text-align:end}
+.account-signout-row{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin-top:12px;padding:0 16px;border:1px solid #e7c4ca;border-radius:12px;font-size:calc(13px * var(--reading-scale,1));font-weight:800;color:#ad3346;background:var(--surface)}
+.account-signout-row:hover{background:#fdf1f3;color:#8c2638}
+.theme-dark .account-signout-row{border-color:#5a2b34;color:#ff9aa8;background:transparent}
+.theme-dark .account-signout-row:hover{background:#2a1b22;color:#ffb3bd}
