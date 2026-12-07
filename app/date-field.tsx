@@ -13,17 +13,13 @@ const isDay=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value);
 /** ISO yyyy-mm-dd as dd/mm/yyyy; anything else becomes an empty string. */
 export function displayDay(iso:string){return isDay(iso)?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';}
 
-/** Group what has been typed so far into dd/mm/yyyy, keeping any separators the typist wrote. */
+/** Group what has been typed so far into dd/mm/yyyy, keeping a separator the typist just typed. */
 export function maskDay(text:string){
- const parts=text.split(/[^\d]+/);
- if(parts.length>1){
-  const clean=[parts[0]??'',parts[1]??'',parts[2]??''].map(part=>part.replace(/\D/g,''));
-  const out=[clean[0].slice(0,2),clean[1].slice(0,2),clean[2].slice(0,4)];
-  while(out.length>1&&out[out.length-1]==='')out.pop();
-  return out.join('/');
- }
  const digits=text.replace(/\D/g,'').slice(0,8);
- return [digits.slice(0,2),digits.slice(2,4),digits.slice(4,8)].filter(part=>part.length>0).join('/');
+ const out=[digits.slice(0,2),digits.slice(2,4),digits.slice(4,8)];
+ while(out.length>1&&out[out.length-1]==='')out.pop();
+ const grouped=out.join('/');
+ return /\D$/.test(text)&&!grouped.endsWith('/')?grouped+'/':grouped;
 }
 
 /** dd/mm/yyyy (or d/m/yyyy, any separator) as ISO yyyy-mm-dd, or null when it is not a real day. */
