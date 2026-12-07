@@ -1,5 +1,6 @@
 'use client';
 import DateField from './date-field';
+import {displayDate} from './lib/display-date';
 import {useState,useRef,useMemo,useEffect} from 'react';
 import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
@@ -625,7 +626,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                   <small style={{direction:'ltr',opacity:.75,fontWeight:600}}><bdi>{m.phone}</bdi></small>
                 </div>
                 <div style={{fontSize:'0.84rem',opacity:.8,display:'flex',gap:'12px',flexWrap:'wrap'}}>
-                  <span>{t('ينتهي: ','Expires: ')}<b dir="ltr">{m.expires}</b></span>
+                  <span>{t('ينتهي: ','Expires: ')}<b dir="ltr">{displayDate(m.expires)}</b></span>
                   {m.health?.birthDate&&x.kind==='birthday'&&<span>{t('الميلاد: ','Birthday: ')}<b>{m.health.birthDate}</b></span>}
                 </div>
                 {templateObj&&<details style={{marginTop:'8px'}}>
@@ -713,7 +714,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               <div style={{flex:'1 1 220px',minWidth:0}}>
                 <b>{m.name}</b>
                 <small style={{display:'block',opacity:.75,direction:'ltr'}}><bdi>{phone}</bdi></small>
-                <small style={{fontSize:'0.75rem',color:'var(--muted)'}}>{t('تاريخ الانتهاء: ','Expires: ')}{m.expires}</small>
+                <small style={{fontSize:'0.75rem',color:'var(--muted)'}}>{t('تاريخ الانتهاء: ','Expires: ')}{displayDate(m.expires)}</small>
               </div>
               <button
                 type="button"

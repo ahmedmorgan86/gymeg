@@ -1,5 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
+import {displayDate} from './lib/display-date';
 import type {GymState,Operation} from './lib/domain';
 
 type Props={state:GymState;branch:string;ar:boolean;busy:boolean;today:string;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>};
@@ -74,7 +75,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
     <button className="button primary" disabled={busy||working}>{t('تسجيل الضيف ودعوته','Register and invite guest')}</button>
    </form>
    <div className="plan-list">{guests.slice().reverse().map(g=>{const m=members.find(x=>x.id===g.member);return <div className="preference-row" key={g.id}>
-    <span><b>{m?m.name:t('عضو محذوف','Removed member')}</b><small>{g.days} {t('يوم','days')} · {t('حتى','until')} {g.expires} · {g.note||t('بدون ملاحظة','no note')}{g.revoked?` · ${t('ملغاة','revoked')}`:''}</small></span>
+    <span><b>{m?m.name:t('عضو محذوف','Removed member')}</b><small>{g.days} {t('يوم','days')} · {t('حتى','until')} {displayDate(g.expires)} · {g.note||t('بدون ملاحظة','no note')}{g.revoked?` · ${t('ملغاة','revoked')}`:''}</small></span>
     {!g.revoked&&<button className="text-button" disabled={busy||working} onClick={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</button>}
    </div>;})}</div>
    {!guests.length&&<p className="muted small">{t('مفيش دعوات ضيوف لسه.','No guest invitations yet.')}</p>}
