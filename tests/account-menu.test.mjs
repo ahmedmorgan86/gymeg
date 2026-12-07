@@ -84,3 +84,12 @@ test('the sign-out screen speaks one language and offers a way back',()=>{
  assert.match(page,/role="alert"/,'a failed sign-out must say so');
  assert.match(page,/signout-confirm/,'the destructive action is its own control');
 });
+
+test('the avatar initial is centred in its badge, not pushed to the bottom',()=>{
+ const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+ const rule=css.match(/\.user-avatar\{display:inline-flex[^}]*\}/)?.[0]??'';
+ assert.match(rule,/align-items:center/,'the initial must be centred vertically');
+ assert.match(rule,/justify-content:center/);
+ assert.match(rule,/padding:0/,'button padding must not squeeze the letter out of the badge');
+ assert.match(rule,/line-height:1/);
+});

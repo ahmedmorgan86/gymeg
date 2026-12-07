@@ -428,3 +428,9 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .signout-confirm:hover{background:#8c2638}
 .signout-confirm:disabled{opacity:.65}
 .signout-cancel{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:12px;font-weight:700;color:var(--text)}
+
+/* The avatar is one letter in a fixed badge. The generic button rules in the
+   commercial shell gave it 12px of padding and a 27px line-height inside a 33px
+   box, so the initial was pushed to the bottom edge and clipped. */
+.user-avatar{display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;box-sizing:border-box;overflow:hidden}
+.commercial-shell .user-avatar{width:36px;height:36px;font-size:calc(14px * var(--reading-scale,1));border-radius:12px}
