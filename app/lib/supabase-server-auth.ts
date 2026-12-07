@@ -349,6 +349,23 @@ export function supabaseServerAuth(store: CookieStore) {
         }
         return { data: { user: user.data.user }, error: null };
       },
+      // The avatar lives in auth metadata: a 128px data URL capped at 32KB, written
+      // by /api/account/avatar. It must not go through updateUser, which revokes every
+      // session on this account.
+      async updateAvatar(dataUrl: string | null) {
+        const user = await this.getUser();
+        if (!user.data.user) return { error: { message: 'Unauthorized', status: 401 } };
+        const config = supabaseConfig();
+        const { tokens } = readSession();
+        const token = tokens?.a ?? readMobileToken();
+        if (!config || !token) return { error: { message: 'Update failed', status: 503 } };
+        const result = await gotrue(config, '/user', { method: 'PUT', token, body: { data: { gymos_avatar: dataUrl ?? '' } } });
+        if (!result.ok) {
+          logAuthDiagnostic('update-avatar', result.status, result.code);
+          return { error: { message: 'Update failed', status: result.status >= 500 || result.status === 0 ? 503 : 400 } };
+        }
+        return { error: null };
+      },
 
       // Email confirmation / recovery links. Only explicit supported types
       // are accepted; anything else is rejected. The auth server confirms

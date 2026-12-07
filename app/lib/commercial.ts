@@ -58,7 +58,7 @@ export async function commercialDirectory(user:ChatGPTUser,platformView=false){i
  const orders=platformView?(await client.query('SELECT r.*,r.transfer_day::text AS transfer_day,t.name AS club_name FROM gymos.activation_requests r JOIN gymos.tenants t ON t.id=r.tenant_id ORDER BY r.created_at DESC LIMIT 200')).rows:[];
  const events=platformView?(await client.query('SELECT * FROM gymos.commercial_audit ORDER BY at DESC LIMIT 100')).rows:[];
  const stats=platformView?await platformStats(client):undefined;
- const trialUsed=(await client.query('SELECT owner_id FROM gymos.trial_claims WHERE owner_id=$1',[user.userId])).rowCount!==0;return{account:{name:user.displayName,email:user.email},platform,ownerComplimentary:ownerComplimentary(platform,user.userId),clubs,plans,settings,orders,events,trialUsed,stats};
+ const trialUsed=(await client.query('SELECT owner_id FROM gymos.trial_claims WHERE owner_id=$1',[user.userId])).rowCount!==0;return{account:{name:user.displayName,email:user.email,avatarUrl:user.avatarUrl,uploadedAvatar:user.uploadedAvatar},platform,ownerComplimentary:ownerComplimentary(platform,user.userId),clubs,plans,settings,orders,events,trialUsed,stats};
  });}
 export async function commercialAction(user:ChatGPTUser,body:Record<string,unknown>){if(isFirestorePersistence())return firebaseAction(user,body);return commercialTransaction(user,(client,platform)=>commercialWork(client,platform,user,body));}
 export async function commercialWork(client:PoolClient,platform:boolean,user:ChatGPTUser,body:Record<string,unknown>){

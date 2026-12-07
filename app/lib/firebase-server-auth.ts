@@ -257,6 +257,12 @@ export function firebaseServerAuth(store: CookieStore) {
         }
       },
 
+      // Firebase has no small per-user slot for a 32KB image, so uploads are refused
+      // here and the UI falls back to the Google photo or the letter.
+      async updateAvatar(_dataUrl: string | null) {
+        return { error: { message: 'Avatar upload is not supported on this backend', status: 501 } };
+      },
+
       async updateUser(data: { password?: string }) {
         const user = await this.getUser();
         if (!user.data.user || !data.password || !isFirebaseConfigured()) return { data: { user: null }, error: { message: 'Unauthorized', status: 401 } };
