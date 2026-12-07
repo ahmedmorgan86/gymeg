@@ -44,3 +44,10 @@ test('check-in after an expired visit opens a new session, never reopens the clo
  assert.equal(present[0].timing.expired,false);
  assert.equal(memberView(next,'m1',b,now).occupancy,1,'the club counts one present');
 });
+
+test('attendance panel and the rows beside it read one source',()=>{
+ const panel=readFileSync(new URL('../app/attendance-presence.tsx',import.meta.url),'utf8');
+ assert.match(panel,/visits\?\{\.\.\.state,visits\}:state/,'the panel prefers the server rows when they are present');
+ const page=readFileSync(new URL('../app/workspace.tsx',import.meta.url),'utf8');
+ assert.match(page,/<AttendancePresence state=\{s!\} visits=\{att\?\.rows\}/,'the attendance page hands the panel the same rows the table renders');
+});
