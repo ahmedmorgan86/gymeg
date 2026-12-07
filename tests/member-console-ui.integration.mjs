@@ -7,16 +7,17 @@ globalThis.localStorage=dom.window.localStorage;globalThis.location=dom.window.l
 // These stubs answer it the way the route does, from the same state, so the dialog is exercised
 // against a real summary instead of being handed a whole workspace packet.
 const {computeStoredSummary,publicStored}=await import('../app/lib/member-summary-model.ts');
-function memberDetailPayload(state,id){
+function memberDetailPayload(state,id,asOf){
  const m=(state.members??[]).find(x=>x.id===id);
  if(!m)return{ok:false,status:404,json:async()=>({error:'notFound'})};
  const mine=a=>(a??[]).filter(x=>x.member===m.id);
  const mini={settings:state.settings,members:[m],visits:mine(state.visits),payments:mine(state.payments),invoices:mine(state.invoices),plans:[]};
- const stored=computeStoredSummary(mini,m,new Date().toISOString(),{allBranches:true});
+ // the summary must be derived at the clock the screen runs on, or the hook rejects it and keeps asking
+ const stored=computeStoredSummary(mini,m,asOf||new Date().toISOString(),{allBranches:true});
  return{ok:true,json:async()=>({status:'ok',stored:publicStored(stored),invoices:mine(state.invoices).filter(i=>!i.voided),payments:mine(state.payments)})};
 }
-const memberDetailBranch=(state,url)=>String(url).startsWith('/api/workspace/member-detail')?memberDetailPayload(state,new URL(String(url),'https://gymos.test').searchParams.get('member')):null;
-function memberDetailStub(state){return async url=>memberDetailBranch(state,url)??{ok:false,status:404,json:async()=>({error:'notFound'})};}
+const memberDetailBranch=(state,url,clock)=>{const u=new URL(String(url),'https://gymos.test');return u.pathname==='/api/workspace/member-detail'?memberDetailPayload(state,u.searchParams.get('member'),u.searchParams.get('asOf')||clock):null;};
+function memberDetailStub(state,clock){return async url=>memberDetailBranch(state,url,clock)??{ok:false,status:404,json:async()=>({error:'notFound'})};}
 const h=React.createElement,root=createRoot(document.getElementById('root'));let calls=[];
 const props={state:emptyState(),branch:'main',owner:'owner',actor:'admin',role:'owner',busy:false,mutate:async o=>{calls.push(o);return true;},reload:async()=>{},done(){}};
 const field=text=>Array.from(document.querySelectorAll('label')).find(e=>e.textContent.startsWith(text))?.querySelector('input');
@@ -58,9 +59,9 @@ test('Workspace retry clears the old error while a fresh read is pending and ope
 test('Member action disclosures open renewal and edit forms with focus on their heading',async()=>{
  const {MemberConsoleDetails,ConsoleDialog}=await import('../app/member-console.tsx');
  const {completeDemo}=await import('../app/lib/complete-demo.ts');
- const seed=emptyState();seed.settings.name='UI test club';const state=completeDemo(seed,12,'2026-10-29T12:00:00.000Z');globalThis.fetch=memberDetailStub(state);
+ const seed=emptyState();seed.settings.name='UI test club';const state=completeDemo(seed,12,'2026-10-29T12:00:00.000Z');globalThis.fetch=memberDetailStub(state,'2026-10-29T12:00:00.000Z');
  await React.act(async()=>root.render(h(ConsoleDialog,{title:'ملف العضو الكامل',close(){}},h(MemberConsoleDetails,{...props,state,member:state.members[0],serverNow:Date.parse('2026-10-29T12:00:00.000Z')}))));
- await React.act(async()=>{await new Promise(r=>setTimeout(r,30));});
+ for(let n=0;n<6;n++)await React.act(async()=>{await new Promise(r=>setTimeout(r,25));}); // the file loads on demand, then refetches at the screen clock
  const button=text=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent===text);
  await React.act(async()=>button('تجديد الاشتراك').click());
  assert.equal(document.activeElement.textContent,'تجديد الاشتراك');
@@ -71,7 +72,7 @@ test('Member action disclosures open renewal and edit forms with focus on their 
 });
 test('Mobile member cards retain explicit labels, sortable headings and detail actions',async()=>{
  const {default:MemberConsole}=await import('../app/member-console.tsx');const {completeDemo}=await import('../app/lib/complete-demo.ts');
- const seed=emptyState();seed.settings.name='UI test club';const state=completeDemo(seed,12,'2026-10-29T12:00:00.000Z');globalThis.fetch=memberDetailStub(state);
+ const seed=emptyState();seed.settings.name='UI test club';const state=completeDemo(seed,12,'2026-10-29T12:00:00.000Z');globalThis.fetch=memberDetailStub(state,'2026-10-29T12:00:00.000Z');
  await React.act(async()=>root.render(h(MemberConsole,{...props,state,serverNow:Date.parse('2026-10-29T12:00:00.000Z')})));
  const row=document.querySelector('#console-members-table tbody tr');
  for(const label of ['العضو','الباركود','الهاتف','حالة الاشتراك','الانتهاء','المتبقي','إجراءات'])assert.ok(Array.from(row.querySelectorAll('td')).some(td=>td.dataset.label===label),label);
