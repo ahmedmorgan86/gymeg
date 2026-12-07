@@ -30,15 +30,15 @@ test('an empty or unreadable value stays empty instead of printing Invalid Date'
  assert.equal(displayDateTime('not a date',false,CAIRO),'not a date');
 });
 
-// Guard: console screens must format dates and times through app/lib/display-date,
-// because a raw toLocale* call drops hour12 and prints seconds.
-// app/member/ is the member-facing portal, not the console.
+// Guard: every screen, the member portal included, formats dates and times through
+// app/lib/display-date, because a raw toLocale* call drops hour12 and prints seconds
+// and a bare ISO day prints yyyy-mm-dd instead of dd/mm/yyyy.
 // classes-calendar and announcements already render 12-hour times without seconds.
 const ALLOW=new Set(['app/classes-calendar.tsx','app/announcements.tsx']);
 function walk(dir){
  return readdirSync(dir).flatMap(name=>{
   const path=join(dir,name);
-  if(statSync(path).isDirectory())return name==='member'?[]:walk(path);
+  if(statSync(path).isDirectory())return walk(path);
   return /\.(tsx|ts)$/.test(name)?[path]:[];
  });
 }
@@ -48,4 +48,17 @@ test('no console screen formats a Date with toLocale* directly',()=>{
   return /new Date\([^)]*\)\.toLocale(String|TimeString|DateString)/.test(readFileSync(path,'utf8'));
  });
  assert.deepEqual(offenders,[],'use displayDate / displayTime / displayDateTime instead');
+});
+
+test('the member app formats its dates and times through display-date too',()=>{
+ const member=readdirSync('app/member').filter(n=>/\.tsx$/.test(n)).map(n=>'app/member/'+n);
+ assert.ok(member.length>0,'the member app files are found');
+ const offenders=member.filter(path=>{
+  const text=readFileSync(path,'utf8');
+  return /new Date\([^)]*\)\.toLocale(String|TimeString|DateString)/.test(text)
+   || /\{(data\.)?member\.(expires|joined)\}/.test(text)
+   || /(?<!key=)\{v\.day\}/.test(text)
+   || /\{a\.(date|start)\}/.test(text);
+ });
+ assert.deepEqual(offenders,[],'use displayDate / displayTime / displayDateTime instead of printing the stored value');
 });
