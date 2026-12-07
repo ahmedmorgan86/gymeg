@@ -81,3 +81,12 @@
 @media(max-width:640px){.detailTabs{flex-wrap:nowrap;overflow-x:auto}}
 .detailTabs button:hover{background:var(--purple-soft);border-color:var(--accent,var(--purple,#7c3aed))}
 .detailTabs button.activeTab{background:var(--accent,var(--purple,#7c3aed))!important;color:#fff!important;border-color:var(--accent,var(--purple,#7c3aed))!important;box-shadow:0 3px 12px rgba(124,58,237,0.35)}
+
+/* Narrow screens: the scan row stacks so the field and the Check in button stay inside the card. */
+@media(max-width:560px){
+.quickScanBar{padding:10px 12px}
+.scanForm{flex-direction:column;align-items:stretch;gap:10px}
+.scanInputWrapper{min-width:0;width:100%}
+.scanInputWrapper input{min-width:0}
+.scanForm button{width:100%}
+}
