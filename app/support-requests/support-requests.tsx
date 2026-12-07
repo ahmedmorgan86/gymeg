@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { canAccessSupportRequest, type SupportRequest } from '../lib/support-requests';
+import {displayDateTime} from '../lib/display-date'
 
 type Ticket = SupportRequest & { id: string };
 type Thread = { request: Ticket; messages: { id: string; author: string; text: string; at: string }[] };
@@ -159,7 +160,7 @@ export default function SupportRequests({ platform, userId, available }: { platf
       <ol style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:'10px'}}>{current.messages.map(item => <li key={item.id} style={{padding:'10px 12px',borderRadius:'10px',background:'rgba(124,58,237,0.08)'}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:'8px',marginBottom:'4px'}}>
          <b>{item.author === userId ? 'أنت' : item.author === current.request.requester ? 'صاحب الطلب' : 'الدعم'}</b>
-         <small style={{opacity:0.75}}>{new Date(item.at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</small>
+         <small style={{opacity:0.75}}>{displayDateTime(item.at,true,'Africa/Cairo')}</small>
         </div>
         <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin:0 }}>{item.text}</p>
       </li>)}</ol>

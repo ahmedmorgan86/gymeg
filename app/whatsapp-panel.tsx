@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
+import {displayDateTime} from './lib/display-date'
 
 const kinds = {
   welcome: ['ترحيب بالأعضاء الجدد', 'Welcome new members'],
@@ -228,7 +229,7 @@ function AutomaticWhatsAppPanel({
                 {wpp?.connected_phone && <> · <bdi>{wpp.connected_phone}</bdi></>}
               </p>
               {wpp?.last_connected_at && (
-                <p className="small muted">{t('آخر اتصال:', 'Last connected:')} <bdi dir="ltr">{new Date(wpp.last_connected_at).toLocaleString(ar ? 'ar-EG' : 'en-GB')}</bdi></p>
+                <p className="small muted">{t('آخر اتصال:', 'Last connected:')} <bdi dir="ltr">{displayDateTime(wpp.last_connected_at, ar)}</bdi></p>
               )}
               {wpp?.last_error && (
                 <p role="alert" className="operation-notice">{t('آخر خطأ:', 'Last error:')} {wpp.last_error}</p>
