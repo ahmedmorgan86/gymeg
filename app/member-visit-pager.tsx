@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {displayDateTime} from './lib/display-date'
 /** Flag-gated (NEXT_PUBLIC_GYMOS_MEMBER_HISTORY=1) paged visit list for the member profile. Reads GET /api/workspace/member-history. */
 export const memberHistoryClientEnabled=()=>process.env.NEXT_PUBLIC_GYMOS_MEMBER_HISTORY==='1';
 type Row={id?:string;at?:string};
@@ -23,8 +24,8 @@ export default function MemberVisitPager({member,owner,ar,timeZone,pageSize=25,f
  const t=(a:string,e:string)=>ar?a:e;
  const stale=dataKey!==key,effState=stale?'loading':state,effRows=stale?[]:rows;
  const legacy=effState==='unsupported'&&fallback?[...fallback].sort((a,b)=>String((b as RowAt).at).localeCompare(String((a as RowAt).at))):null;
- if(legacy)return <div data-testid="visit-pager" data-mode="legacy">{legacy.map((v,i)=><p key={v.id??i}>{new Date(String(v.at)).toLocaleString(ar?'ar-EG':'en-GB',{timeZone})}</p>)}{!legacy.length&&<p>{t('لا توجد زيارات بعد.','No visits yet.')}</p>}</div>;
- return <div data-testid="visit-pager">{effState==='unsupported'&&<p role="alert">{t('لا يمكن عرض ترتيب الزيارات لهذا العضو حاليا.','The visit order for this member cannot be shown yet.')}</p>}{effRows.map((v,i)=><p key={v.id??i}>{new Date(String(v.at)).toLocaleString(ar?'ar-EG':'en-GB',{timeZone})}</p>)}
+ if(legacy)return <div data-testid="visit-pager" data-mode="legacy">{legacy.map((v,i)=><p key={v.id??i}>{displayDateTime(String(v.at),ar,timeZone)}</p>)}{!legacy.length&&<p>{t('لا توجد زيارات بعد.','No visits yet.')}</p>}</div>;
+ return <div data-testid="visit-pager">{effState==='unsupported'&&<p role="alert">{t('لا يمكن عرض ترتيب الزيارات لهذا العضو حاليا.','The visit order for this member cannot be shown yet.')}</p>}{effRows.map((v,i)=><p key={v.id??i}>{displayDateTime(String(v.at),ar,timeZone)}</p>)}
   {effState==='ok'&&!effRows.length&&<p>{t('لا توجد زيارات بعد.','No visits yet.')}</p>}
   {effState==='error'&&<p role="alert">{t('تعذر تحميل الزيارات.','Could not load visits.')} <button type="button" onClick={()=>void load()}>{t('إعادة المحاولة','Retry')}</button></p>}
   {effState==='loading'&&<p aria-busy="true">{t('جار التحميل…','Loading…')}</p>}

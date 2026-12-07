@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {displayDateTime} from './lib/display-date'
 
 type Send={status:string;updated_at:string};
 const reasons:Record<string,[string,string]>={
@@ -39,7 +40,7 @@ export default function InvoiceSend({branch,invoice,voided,ar,owner}:{branch:str
  const last=sends?.[0];
  return <div className="invoice-send" style={{display:'grid',gap:6,margin:'8px 0'}}>
   <button type="button" className="button secondary" disabled={busy||voided} onClick={()=>void send()}>{busy?t('جاري الإرسال…','Sending…'):last?t('إعادة إرسال الفاتورة بواتساب','Resend invoice on WhatsApp'):t('إرسال الفاتورة للعضو بواتساب','Send invoice to member on WhatsApp')}</button>
-  {last&&<small>{t('آخر إرسال: ','Last send: ')}{(statusText[last.status]??[last.status,last.status])[ar?0:1]} · {new Date(last.updated_at).toLocaleString(ar?'ar-EG':'en-GB')}</small>}
+  {last&&<small>{t('آخر إرسال: ','Last send: ')}{(statusText[last.status]??[last.status,last.status])[ar?0:1]} · {displayDateTime(last.updated_at,ar)}</small>}
   {note&&<small role="status">{note}</small>}
  </div>;
 }

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
+import {displayDateTime} from './lib/display-date'
 type View={configured:boolean;usernameHint?:string;updatedAt?:string;lastTestAt?:string|null;lastTestOk?:boolean|null;testsLeft:number;enabled?:boolean;source?:'server'};
 const MESSAGES:Record<string,[string,string]>={
  badCredentials:['اسم المستخدم أو كلمة المرور غير صحيحين. انسخهما من الشاشة الرئيسية للتطبيق.','Username or password is wrong. Copy them from the app Home tab.'],
@@ -26,7 +27,7 @@ export default function SmsSettingsCard({owner,branch,ar}:{owner:string;branch:s
  <p>{view.configured?t('الحساب مرتبط: ','Account connected: ')+(view.usernameHint??''):t('لم يُربط حساب بعد. أدخل بيانات تطبيق SMS Gateway من هاتف النادي.','No account yet. Enter the SMS Gateway app details from the club phone.')}</p>
  <form method="post" onSubmit={e=>void save(e)} autoComplete="off"><label>{t('اسم المستخدم','Username')}<input name="username" required minLength={3} maxLength={64} autoComplete="off" spellCheck={false}/></label><label>{t('كلمة المرور','Password')}<input name="password" type="password" required minLength={6} maxLength={100} autoComplete="new-password"/></label><button className="button primary" disabled={busy}>{view.configured?t('استبدال وحفظ','Replace and save'):t('تحقق وحفظ','Verify and save')}</button></form>
  {view.configured&&<><form method="post" onSubmit={e=>void test(e)}><label>{t('رقمك لاختبار الإرسال','Your number for a test message')}<input name="to" type="tel" required inputMode="tel" placeholder="2010xxxxxxxx" autoComplete="off"/></label><button className="button secondary" disabled={busy||view.testsLeft<1}>{t('إرسال رسالة اختبار','Send a test message')}</button></form>
- <p className="form-note">{view.lastTestAt?t('آخر اختبار: ','Last test: ')+new Date(view.lastTestAt).toLocaleString(ar?'ar-EG':'en-GB')+(view.lastTestOk?t(' (أُرسلت)',' (sent)'):t(' (فشلت)',' (failed)'))+' · ':''}{t('متبقي اليوم: ','Left today: ')+view.testsLeft}</p>
+ <p className="form-note">{view.lastTestAt?t('آخر اختبار: ','Last test: ')+displayDateTime(view.lastTestAt,ar)+(view.lastTestOk?t(' (أُرسلت)',' (sent)'):t(' (فشلت)',' (failed)'))+' · ':''}{t('متبقي اليوم: ','Left today: ')+view.testsLeft}</p>
  <button type="button" className="text-button" disabled={busy} onClick={()=>void remove()}>{t('حذف الحساب','Remove account')}</button></>}
  {view.enabled===false&&<p className="form-note">{t('إرسال SMS غير مفعّل على الخادم بعد: يمكنك الحفظ الآن وسيعمل الاختبار بعد التفعيل.','Server-side SMS sending is not enabled yet: you can save now; the test works after it is enabled.')}</p>}
  {note&&<p role="status" className="form-note">{note}</p>}</section>;
