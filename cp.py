@@ -1,7 +1,0 @@
-s = open('app/commercial-panel.tsx', encoding='utf-8').read()
-i = s.find('AccountCard')
-print('--- around AccountCard ---')
-print(s[max(0, i - 2600):i + 600])
-j = s.find('GymEG')
-print('--- around GymEG ---')
-print(s[max(0, j - 1800):j + 900])
