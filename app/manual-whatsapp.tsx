@@ -6,7 +6,7 @@ import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
 import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
-import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone, Sparkles, User, Zap} from 'lucide-react';
+import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone, Sparkles, User, Zap, Globe, X, Pencil} from 'lucide-react';
 
 const labels={
   welcome:['ترحيب بعضو جديد','Welcome new member'],
@@ -650,7 +650,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                     onClick={()=>void sendViaWpp(m,x.kind,whatsAppText(state,m,tmpl,now,mar),x.template)}
                     style={{display:'flex',alignItems:'center',gap:'6px'}}
                   >
-                    <span>⚡</span>
+                    <span><Zap size={16}/></span>
                     <span>{sentKeys[`${m.id}|${x.template}`]?t('تمت الجدولة ✓','Queued ✓'):t('إرسال آلي','Auto-Send')}</span>
                   </button>
                 )}
@@ -660,7 +660,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                   onClick={()=>openComposer(m,x.kind,x.template)}
                   style={{display:'flex',alignItems:'center',gap:'6px'}}
                 >
-                  <span>📲</span>
+                  <span><Smartphone size={16}/></span>
                   <span>{t('إرسال وتجهيز','Compose & Send')}</span>
                 </button>
               </div>
@@ -724,7 +724,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>openComposer(m,kind,templateId||undefined)}
                 style={{display:'flex',alignItems:'center',gap:'6px'}}
               >
-                <span>💬</span>
+                <span><MessageCircle size={16}/></span>
                 <span>{t('فتح الرسالة والخيارات','Open Message')}</span>
               </button>
             </article>;
@@ -759,7 +759,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </div>
         </div>
 
-        <h2 style={{marginTop:0}}>{edit?t('✏️ تعديل قالب واتساب','✏️ Edit WhatsApp Template'):t('⚙️ إعداد وتخصيص قوالب الرسائل والمناسبات','⚙️ Configure & Customize Templates')}</h2>
+        <h2 style={{marginTop:0}}>{edit?<Pencil size={16}/>:<Settings size={16}/>} {edit?t('تعديل قالب واتساب','Edit WhatsApp Template'):t('إعداد وتخصيص قوالب الرسائل والمناسبات','Configure & Customize Templates')}</h2>
         <TemplateEditor
           key={(edit?.id??'new')+'|'+templateKind+'|'+ar}
           edit={edit}
@@ -815,7 +815,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               {t('إرسال رسالة واتساب إلى: ','Send WhatsApp message to: ')}
               <span style={{color:'var(--purple,#7c3aed)'}}>{modalState.member.name}</span>
             </h2>
-            <button type="button" className="button secondary" onClick={()=>setModalState(null)} style={{padding:'4px 10px'}}>✕</button>
+            <button type="button" className="button secondary" onClick={()=>setModalState(null)} style={{padding:'4px 10px'}} aria-label={t('إغلاق','Close')}><X size={16}/></button>
           </div>
 
           <div style={{display:'flex',gap:'10px',marginBlock:'10px 16px',alignItems:'center',flexWrap:'wrap'}}>
@@ -865,7 +865,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>void sendViaWpp(modalState.member,modalState.kind,modalState.customText,modalState.templateId)}
                 style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
               >
-                <span>⚡</span>
+                <span><Zap size={16}/></span>
                 <span>{t('إرسال آلي (WPPConnect)','Auto-Send (WPPConnect)')}</span>
               </button>
             )}
@@ -875,7 +875,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               onClick={()=>launchWhatsApp(modalState.member.phone,modalState.customText,'app')}
               style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
             >
-              <span>📲</span>
+              <span><Smartphone size={16}/></span>
               <span>{t('فتح برنامج واتساب (المثبت)','Open WhatsApp App')}</span>
             </button>
 
@@ -885,7 +885,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               onClick={()=>launchWhatsApp(modalState.member.phone,modalState.customText,'web')}
               style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
             >
-              <span>🌐</span>
+              <span><Globe size={16}/></span>
               <span>{t('فتح واتساب ويب (المتصفح)','Open WhatsApp Web')}</span>
             </button>
           </div>
