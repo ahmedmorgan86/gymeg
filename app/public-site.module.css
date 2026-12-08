@@ -96,3 +96,12 @@
 
 /* Hallmark audit: balanced headlines. */
 .site h1,.site h2{text-wrap:balance}
+
+/* Hero: frosted chips and a gentle pointer tilt on screens that have a real pointer. No script. Motion is already switched off by data-motion=off and prefers-reduced-motion. */
+@supports (backdrop-filter:blur(1px)){
+.visualTag{background:color-mix(in srgb,var(--surface) 70%,transparent);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);border-color:color-mix(in srgb,#8b5cf6 25%,var(--border))}
+}
+@media(prefers-reduced-transparency:reduce){.visualTag{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}}
+@media(hover:hover) and (pointer:fine) and (min-width:1001px) and (prefers-reduced-motion:no-preference){
+.site:not([data-motion=off]) .productVisual:hover .productWindow{animation-play-state:paused;transform:rotateY(0deg) rotateX(0deg) translateZ(14px);transition:transform .45s ease}
+}
