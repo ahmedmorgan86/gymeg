@@ -105,3 +105,15 @@
 @media(hover:hover) and (pointer:fine) and (min-width:1001px) and (prefers-reduced-motion:no-preference){
 .site:not([data-motion=off]) .productVisual:hover .productWindow{animation-play-state:paused;transform:rotateY(0deg) rotateX(0deg) translateZ(14px);transition:transform .45s ease}
 }
+
+.bento{max-width:1320px;margin:auto;padding:35px 25px}.bento>h2{font-size:28px;margin-bottom:20px;font-weight:800;text-wrap:balance}
+.bentoGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.bentoGrid article{grid-column:span 1;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px;border:1px solid var(--border);border-radius:20px;background:var(--soft);transition:transform var(--t-mid) var(--ease),border-color var(--t-mid)}
+.bentoGrid article.bentoWide{grid-column:span 2;background:linear-gradient(135deg,var(--surface),var(--purple-soft,#f0ebff))}
+.bentoGrid svg{color:var(--landing-accent);flex-shrink:0}
+.bentoGrid h3{margin:0;font-size:18px;font-weight:800}
+.bentoGrid p{margin:0;font-size:14px;line-height:1.9;color:var(--landing-sub);text-wrap:pretty}
+@media(hover:hover){.bentoGrid article:hover{transform:translateY(-2px);border-color:#9870dc66}}
+@media(max-width:900px){.bentoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.bento{padding:28px 20px}.bentoGrid{grid-template-columns:1fr}.bentoGrid article.bentoWide{grid-column:span 1}}
+@media(prefers-reduced-motion:reduce){.bentoGrid article{transition:none}}
