@@ -22,6 +22,15 @@ function accessTokenExpiry(access: string): number | null {
   }
 }
 
+// Refresh tokens the provider has answered 'refresh_token_not_found' for. The cookie is deliberately kept
+// (see below), so without this memory every request carrying a dead cookie repeats the same doomed call to
+// the auth provider (seen in prod logs: hundreds of 400s a day plus provider 429s). Skipping the call for a
+// few minutes changes nothing the user sees: the plan stays 'keep'. Process-local, bounded, never persisted.
+const DEAD_REFRESH_TTL_MS = 10 * 60_000;
+const DEAD_REFRESH_MAX = 500;
+const deadRefresh = new Map<string, number>();
+export function resetDeadRefreshMemory() { deadRefresh.clear(); }
+
 // Pure refresh plan for the writable middleware boundary. Never consumes the
 // refresh token unless the access token is actually near expiry. Only two
 // outcomes write anything: a successful rotation (set) and a locally
@@ -51,6 +60,12 @@ export async function planSupabaseSessionRefresh(args: {
   const now = Math.floor((args.now ?? Date.now()) / 1000);
   const exp = accessTokenExpiry(session.a);
   if (exp !== null && exp - now > 60) return { action: 'keep' };
+  const clock = args.now ?? Date.now();
+  const deadUntil = deadRefresh.get(session.r);
+  if (deadUntil !== undefined) {
+    if (deadUntil > clock) return { action: 'keep' };
+    deadRefresh.delete(session.r);
+  }
   try {
     const response = await fetch(url.replace(/\/+$/, '') + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
@@ -61,7 +76,12 @@ export async function planSupabaseSessionRefresh(args: {
     });
     const json = (await response.json().catch(() => null)) as { access_token?: unknown; refresh_token?: unknown } | null;
     if (!response.ok) {
-      logAuthDiagnostic('middleware-refresh', response.status, typeof json === 'object' && json && 'error_code' in json ? String((json as { error_code?: unknown }).error_code) : null);
+      const code = typeof json === 'object' && json && 'error_code' in json ? String((json as { error_code?: unknown }).error_code) : null;
+      logAuthDiagnostic('middleware-refresh', response.status, code);
+      if (response.status === 400 && code === 'refresh_token_not_found') {
+        if (deadRefresh.size >= DEAD_REFRESH_MAX) deadRefresh.delete(deadRefresh.keys().next().value as string);
+        deadRefresh.set(session.r, clock + DEAD_REFRESH_TTL_MS);
+      }
       return { action: 'keep' };
     }
     if (typeof json?.access_token !== 'string' || typeof json?.refresh_token !== 'string') return { action: 'keep' };
