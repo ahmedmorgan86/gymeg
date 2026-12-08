@@ -12,6 +12,7 @@ import type {memberView} from '../lib/member-view';
 import {trainingText} from '../lib/training';
 import {useNetworkStatus,usePreference} from '../use-preference';
 import MemberDashboard from './member-dashboard';
+import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
 import MemberPinForm from './member-pin-form';
 import MemberDigitalPass from './member-digital-pass';
@@ -101,6 +102,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
   </section>}
   {mustChangePin&&!staffMode&&<><MemberPinForm ar={ar} mandatory onChanged={pinChanged}/><button className="button secondary" disabled={busy} onClick={()=>void signOut()}>{t('تسجيل الخروج','Sign out')}</button></>}
   {data&&<>
+   <MemberPresence data={data} ar={ar}/>
    <section className="member-hero"><div className="member-hero-label"><span className="member-status"><ShieldCheck size={15}/>{data.membership.issue===null?t('العضوية سارية','MEMBERSHIP ACTIVE'):data.membership.issue==='frozen'?t('العضوية مجمدة','MEMBERSHIP FROZEN'):data.membership.issue==='quota'?t('اكتملت الزيارات المتاحة','VISIT LIMIT REACHED'):t('راجع حالة الاشتراك','CHECK MEMBERSHIP')}</span><span>GymEG</span></div><p className="member-greeting">{t('أهلًا بك،','Welcome back,')}</p><div className="member-identity">{data.member.photo&&<Image src={data.member.photo} width={64} height={64} unoptimized alt={t('صورتك الشخصية','Your profile photo')}/>}<h2>{trainingText(data.member.name,ar)}</h2></div><p className="member-branch">{trainingText(data.branch?.name??'',ar)}</p><div className="member-hero-bottom"><div><small>{t('الاشتراك حتى','VALID THROUGH')}</small><b dir="ltr">{data.member.awaitingSubscription?t('بانتظار باقة','Awaiting package'):displayDate(data.member.expires)}</b></div><button className="member-pass-button" aria-expanded={showPass} onClick={()=>{setShowPass(!showPass);if(!showPass)requestAnimationFrame(()=>pass.current?.scrollIntoView({block:"start",behavior:"instant"}));}}><QrCode size={22}/>{showPass?t('إخفاء الكارت','Hide pass'):t('كارت الدخول','Open my pass')}<ArrowUpRight size={19}/></button></div></section>
    <div className="member-overview"><div><span className="member-stat-icon"><Users size={21}/></span><div><small>{t('تقدير المتواجدين بفرعك','ESTIMATED IN YOUR BRANCH')}</small><strong>{data.occupancy}<small>{t('شخص',data.occupancy===1?'person':'people')}</small></strong></div></div><div><span className="member-stat-icon"><CalendarDays size={21}/></span><div><small>{t('زيارات مسجلة','RECORDED VISITS')}</small><strong>{data.visits.length}<small>{t('زيارة',data.visits.length===1?'visit':'visits')}</small></strong></div></div></div>
    <p className="member-live-note"><span/>{preview?t('أعداد توضيحية في المعاينة','Illustrative counts in this preview'):t(`تحديث كل ٥ ثوانٍ · يُحتسب العضو حاضراً حتى ${data.autoExitMinutes??120} دقيقة من آخر دخول أو حتى تسجيل خروجه`,`Updates every 5 seconds · a member counts as present until checked out or ${data.autoExitMinutes??120} minutes after check-in`)}</p>
