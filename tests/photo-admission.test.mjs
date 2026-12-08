@@ -10,8 +10,8 @@ const fake = () => { const b = Buffer.alloc(30); b.write('RIFF', 0); b.writeUInt
 const JPEG = 'data:image/jpeg;base64,/9j/AAAA';
 const on = async (fn) => { process.env.NEXT_PUBLIC_PHOTO_WEBP = '1'; try { return await fn(); } finally { delete process.env.NEXT_PUBLIC_PHOTO_WEBP; } };
 
-test('flag OFF: every entry point is a no-op', async () => {
-  delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+test('escape hatch OFF: every entry point is a no-op', async () => {
+  process.env.NEXT_PUBLIC_PHOTO_WEBP = '0';
   assert.equal(await webpOperationOk({type: 'member.photo', photo: fake()}), true);
   assert.equal(await webpStateOk({members: [{photo: fake()}]}, restoreBudgetFor({members:[{}],products:[]})), true);
   assert.equal(await webpPhotoEntryOk(fake(), restoreBudgetFor({members:[{}],products:[]})), true);

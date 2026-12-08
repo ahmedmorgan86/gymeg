@@ -23,8 +23,8 @@ const op = (photo) => ({type: 'member.save', branch: 'main', name: 'S', phone: '
 const NOW = '2026-11-22T10:00:00Z';
 const JPEG = 'data:image/jpeg;base64,' + (await sharp({create: {width: 32, height: 32, channels: 3, background: '#468'}}).jpeg().toBuffer()).toString('base64');
 
-test('flag OFF (default): WebP is rejected by EVERY validator, JPEG unchanged', async () => {
-  delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+test('escape hatch OFF (NEXT_PUBLIC_PHOTO_WEBP=0): WebP is rejected by EVERY validator, JPEG unchanged', async () => {
+  process.env.NEXT_PUBLIC_PHOTO_WEBP = '0';
   const w = durl(await realWebp());
   assert.equal(photoDataUrlKind(w, 96000, 320), null);
   assert.throws(() => applyOperation(emptyState(), op(w), NOW, 'T', randomUUID));
@@ -81,3 +81,15 @@ for (const script of ['scripts/compress-images.mjs', 'scripts/reduce-demo.mjs'])
     assert.equal(readFileSync(f, 'utf8'), body, 'input untouched after every refusal');
   });
 }
+
+test('default ON: WebP is accepted by every validator and JPEG still is', async () => {
+  delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+  const w = durl(await realWebp());
+  assert.equal(photoDataUrlKind(w, 96000, 320), 'webp');
+  assert.equal(applyOperation(emptyState(), op(w), NOW, 'T', randomUUID).members[0].photo, w);
+  assert.equal(applyOperation(emptyState(), op(JPEG), NOW, 'T', randomUUID).members[0].photo, JPEG);
+  const st = applyOperation(emptyState(), op(), NOW, 'T', randomUUID); st.members[0].photo = w;
+  assert.ok(validateBackup(JSON.parse(JSON.stringify(st))));
+  assert.ok(clubDesignSchema.safeParse({...defaultClubDesign(), backgroundImage: w}).success);
+  assert.equal(await decodedPhotoKind(w, 96000, 320), 'webp');
+});

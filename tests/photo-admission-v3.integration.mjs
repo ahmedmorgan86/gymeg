@@ -67,8 +67,8 @@ test('REAL v3 session + PGlite commit: flag ON restores real WebP portraits byte
     await assert.rejects(async()=>commitRestoreV3(owner,actor,session,manifest,await current(owner)),(e)=>e instanceof TransferError);
     assert.equal(await photoCount(owner),3);
     assert.equal(globalThis.__imageDecodeCalls,beforeBadCount,'invalid manifest count rejected before decoder');
-    // Flag OFF: the same real WebP restore is refused by the legacy JPEG-only predicate inside the commit, rolled back.
-    delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+    // Escape hatch OFF: the same real WebP restore is refused by the legacy JPEG-only predicate inside the commit, rolled back.
+    process.env.NEXT_PUBLIC_PHOTO_WEBP='0';
     ({session,manifest}=await restoreOf(owner,actor,[a]));
     await assert.rejects(async()=>commitRestoreV3(owner,actor,session,manifest,await current(owner)),(e)=>e instanceof TransferError);
     assert.equal(await photoCount(owner),3,'rolled back');
