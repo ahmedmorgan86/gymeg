@@ -11,7 +11,7 @@ import {branchTotals,branchTotalsSum} from './lib/branch-totals';
  *  rendered by a test loader that only resolves .ts imports. */
 function BranchSummary({state:s,ar,today,onBranch}:{state:GymState;ar:boolean;today:string;onBranch?:(branch:string)=>void}){
  const t=(a:string,e:string)=>ar?a:e;
- const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
+ const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
  const rows=branchTotals(s,today),total=branchTotalsSum(rows);
  return <section className="card"><h2>{t('كل الفروع','All branches')}</h2>
   <p className="small">{t('أرقام كل فرع جنب بعضها: الأعضاء، الاشتراكات النشطة، اللي ينتهي خلال ٧ أيام، المتأخرات، والمحصّل اليوم. للقراءة فقط — للتحصيل أو التعديل افتح الفرع.','Every branch side by side: members, active memberships, ending within 7 days, outstanding dues and collected today. Read-only — open a branch to record anything.')}</p>

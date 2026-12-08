@@ -14,7 +14,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
  const t=(a:string,e:string)=>ar?a:e;
  const [working,setWorking]=useState(false);
  const [notice,setNotice]=useState('');
- const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
+ const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
  const members=s.members.filter(m=>m.branch===branch&&!m.archived);
  const guests=(s.guests??[]).filter(g=>g.branch===branch);
  const companies=(s.companies??[]).filter(c=>c.branch===branch);

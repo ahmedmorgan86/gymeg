@@ -16,7 +16,7 @@ export default function AddonsPanel({state:s,branch,ar,busy,today,mutate}:Props)
  const addons=(s.addons??[]).filter(a=>a.branch===branch);
  const edited=addons.find(a=>a.id===editing);
  const members=s.members.filter(m=>m.branch===branch&&!m.archived);
- const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
+ const money=(v:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency:s.settings.currency}).format(v/100);
  const sold=(s.invoices??[]).filter(i=>i.branch===branch&&i.addon&&!i.voided);
  const soldTotal=sold.reduce((n,i)=>n+i.total,0);
 

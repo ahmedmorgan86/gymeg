@@ -115,7 +115,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
  }
 
  const minorFromInput=(value:unknown)=>{const n=Number(String(value??''));return value===''||value===undefined||!Number.isFinite(n)?null:Math.round(n*100);};
- const money=(value:string|null,currency:string)=>value===null?t('بانتظار عرض السعر','Awaiting quotation'):new Intl.NumberFormat(ar?'ar-EG':'en-GB',{style:'currency',currency}).format(Number(value)/100);
+ const money=(value:string|null,currency:string)=>value===null?t('بانتظار عرض السعر','Awaiting quotation'):new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency}).format(Number(value)/100);
  const statuses:Record<string,string>={quote_requested:t('طلب عرض سعر','Quote requested'),awaiting_payment:t('بانتظار التحويل','Awaiting transfer'),pending_review:t('التحويل قيد المراجعة','Transfer under review'),approved:t('معتمد','Approved'),rejected:t('مرفوض','Rejected'),cancelled:t('ملغى','Cancelled'),active:t('نشط','Active'),pending:t('بانتظار التفعيل','Pending activation'),suspended:t('موقوف','Suspended')};
  const field=(name:string,label:string,value='',type='text',required=true)=><label>{label}<input name={name} defaultValue={value} type={type} required={required} maxLength={type==='text'?200:undefined} min={type==='number'?'0':undefined} step={type==='number'?'0.01':undefined}/></label>;
 
