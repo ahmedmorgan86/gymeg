@@ -15,7 +15,7 @@ import {receptionPermitted} from '../../lib/access';
 import {coachLink,coachScope} from '../../lib/coach-scope';
 import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
 import {clubAllows} from '../../lib/plan-features';
-import {administrator,context,readSpace,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
+import {administrator,context,readSpace,readSpaceForWrite,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
 import {after} from 'next/server';
@@ -32,7 +32,7 @@ export async function POST(request:Request){try{
  const body=JSON.parse(raw) as{revision:number;requestId:string;operation:Operation};if(!body||!Number.isSafeInteger(body.revision)||typeof body.requestId!=='string'||!/^[-a-zA-Z0-9]{16,80}$/.test(body.requestId)||!body.operation||typeof body.operation.type!=='string')return reply({error:'invalid'},400);
  const deltaMode=request.headers.get('x-gymos-sync-mode')==='delta'||new URL(request.url).searchParams.get('delta')==='1';
  if(!ctx.support){const hotDigest=await hash(JSON.stringify(body.operation));const hot=await tryHotOperation(sliceBackend(),{owner:ctx.owner,userId:ctx.user.userId,displayName:ctx.user.displayName,role:ctx.role,branches:ctx.branches,requestId:body.requestId,digest:hotDigest,revision:body.revision,operation:body.operation,deltaMode});if(hot)return reply({ok:true,revision:hot.revision});}
- const current=await readSpace(ctx.owner);
+ const current=deltaMode?await readSpaceForWrite(ctx.owner):await readSpace(ctx.owner); // delta replies never echo photos, so their bodies are not fetched
 const coachId=ctx.role==='coach'?coachLink(current.state,ctx.user.userId):undefined;
 if(ctx.role==='coach'&&!coachId)return reply({error:'forbidden'},403);
 if(!receptionPermitted(ctx.role,body.operation.type,current.state.settings.receptionGrants?.[ctx.user.userId])||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);

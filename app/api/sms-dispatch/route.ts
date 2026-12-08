@@ -1,5 +1,5 @@
 import {dayAt} from '../../lib/domain';
-import {context,readSpace,reply,sameOrigin} from '../../lib/server-workspace';
+import {context,readSpaceForWrite,reply,sameOrigin} from '../../lib/server-workspace';
 import {clubAllows} from '../../lib/plan-features';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {licenseState} from '../../lib/licensing';
@@ -18,7 +18,7 @@ export async function POST(request:Request){
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
   const raw=await request.text();if(raw.length>2048)return reply({error:'limit'},413);
   const body=JSON.parse(raw);if(typeof body.id!=='string'||body.id.length>250||!Number.isSafeInteger(body.revision))return reply({error:'invalid'},400);
-  const current=await readSpace(ctx.owner);if(current.revision!==body.revision)return reply({error:'conflict'},409);
+  const current=await readSpaceForWrite(ctx.owner);if(current.revision!==body.revision)return reply({error:'conflict'},409);
   const next=structuredClone(current.state);const row=next.engagement?.sms.find(x=>x.id===body.id);if(!row||ctx.branches&&!ctx.branches.includes(row.branch))return reply({error:'forbidden'},403);
   if(row.status!=='approved')return reply({error:'transition'},409);
   const m=current.state.members.find(m=>m.id===row.member&&m.branch===row.branch&&!m.archived&&!m.demo);
@@ -30,7 +30,7 @@ export async function POST(request:Request){
   let result:{providerId:string;status:'submitted'}|undefined;
   try{result=await submitSms(config,row.to,row.text);}catch{/* Unknown outcome: never retry automatically. */}
   for(let attempt=0;attempt<3;attempt++){
-   const latest=await readSpace(ctx.owner),after=structuredClone(latest.state),saved=after.engagement?.sms.find(x=>x.id===row.id);
+   const latest=await readSpaceForWrite(ctx.owner),after=structuredClone(latest.state),saved=after.engagement?.sms.find(x=>x.id===row.id);
    if(!saved||saved.status!=='dispatching')break;
    saved.status=result?'submitted':'uncertain';if(result)saved.providerId=result.providerId;
    if(await persistSpace(ctx.owner,latest,after))return reply({ok:Boolean(result),status:saved.status},result?200:502);
