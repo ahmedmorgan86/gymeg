@@ -51,6 +51,7 @@ const testSuites = [
   { name: 'POST /api/workspace hot path vs full path over a real entity-layout club (PGlite)', file: 'tests/workspace-post.integration.mjs', loader: './tests/workspace-post-loader.mjs' },
   { name: 'Barcode API over a real entity-layout club (slice backend, no state alias)', file: 'tests/barcode-entity.integration.mjs', loader: './tests/barcode-entity-loader.mjs' },
   { name: 'Report API timezone and scope contract', file: 'tests/report-api.integration.mjs', loader: './tests/report-api-loader.mjs' },
+  { name: 'Writes never fetch photo bodies: placeholders on the write path, placeholders never stored (PGlite)', file: 'tests/write-read-no-photo-bytes.integration.mjs' },
 ];
 
 // Previously orphaned suites. They are registered explicitly, but a skipped
