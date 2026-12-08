@@ -518,3 +518,9 @@ table th{font-size:12px;font-weight:600}
 .brand-image-fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;font-weight:800}
 
 .brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+
+/* Sidebar: soft hover and active change. Colour only, no layout shift; the global reduced-motion rule above removes the transition. */
+.sidebar nav button{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+.sidebar nav button:hover:not(.active){box-shadow:inset 2px 0 0 color-mix(in srgb,var(--purple) 45%,transparent)}
+.app-shell[dir=rtl] .sidebar nav button:hover:not(.active){box-shadow:inset -2px 0 0 color-mix(in srgb,var(--purple) 45%,transparent)}
+.sidebar nav button.active:before{transition:opacity .16s ease}
