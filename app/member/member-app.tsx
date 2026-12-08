@@ -25,7 +25,7 @@ type View=ReturnType<typeof memberView>&{selected:string;clubs:{id:string}[];sta
 const sections=['profile','training','attendance','health','payments','messages'] as const;
 type Section=typeof sections[number];
 export default function MemberApp({previewData,staffRequest}:{previewData?:View;staffRequest?:{member:string;club:string}}){
- const [savedTheme,setMemberTheme]=usePreference<'light'|'dark'>('gymos.member-theme','dark');
+ const [savedTheme,setMemberTheme]=usePreference<'light'|'dark'>('gymos.member-theme','light');
  const memberTheme=savedTheme==='light'?'light':'dark';
  const preview=Boolean(previewData),staffMode=Boolean(staffRequest),online=useNetworkStatus();
  const [savedLang,setSavedLang]=usePreference<'ar'|'en'>('gymos.language','ar');
