@@ -32,7 +32,7 @@ export default function MemberOnlineCheckout({
 
   if (!plans.length || readOnly) return null;
   const formatMoney = (minor: number) =>
-    new Intl.NumberFormat(ar ? 'ar-EG' : 'en-GB', { style: 'currency', currency }).format(minor / 100);
+    new Intl.NumberFormat(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { style: 'currency', currency }).format(minor / 100);
 
   async function startCheckout() {
     if (!planId || busy) return;
