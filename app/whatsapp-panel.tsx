@@ -357,7 +357,7 @@ function AutomaticWhatsAppPanel({
       {tab === 'inbox' && (
         <section className="card">
           <h2>{t('صندوق المحادثات', 'Club Inbox')}</h2>
-          <input type="search" value={inboxSearch} onChange={(e) => setInboxSearch(e.target.value)} placeholder={t('بحث بالاسم أو الهاتف…', 'Search name or phone...')} />
+          <input type="search" aria-label={t('بحث في صندوق المحادثات','Search the club inbox')} value={inboxSearch} onChange={(e) => setInboxSearch(e.target.value)} placeholder={t('بحث بالاسم أو الهاتف…', 'Search name or phone...')} />
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 1fr) 2fr', gap: 12, marginTop: 12 }}>
             <div>
               {!filteredInbox.length && <p className="muted">{t('لا توجد محادثات بعد.', 'No conversations yet.')}</p>}
@@ -394,7 +394,7 @@ function AutomaticWhatsAppPanel({
                       }
                     }}
                   >
-                    <input value={replyText} onChange={(e) => setReplyText(e.target.value)} maxLength={2000} placeholder={t('اكتب رداً…', 'Write a reply...')} />
+                    <input aria-label={t('نص الرد','Reply text')} value={replyText} onChange={(e) => setReplyText(e.target.value)} maxLength={2000} placeholder={t('اكتب رداً…', 'Write a reply...')} />
                     <button className="button primary" disabled={busy || !replyText.trim()}>{t('إرسال رد', 'Send reply')}</button>
                   </form>
                 </>

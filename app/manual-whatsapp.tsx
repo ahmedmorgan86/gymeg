@@ -540,6 +540,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
       <div style={{marginBottom:'16px'}}>
         <input
           type="search"
+          aria-label={t('بحث عن عضو','Search members')}
           value={search}
           onChange={e=>setSearch(e.target.value)}
           placeholder={t('🔍 ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع…','🔍 Search member by name or phone...')}

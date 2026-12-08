@@ -120,7 +120,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
         <div style={{ marginTop: '0.85rem', display: 'grid', gap: '0.75rem' }}>
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-              <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>{t('نص النداء الصوتي', 'Announcement script')}</label>
+              <label htmlFor="vox-script-text" style={{ fontWeight: 600, fontSize: '0.85rem' }}>{t('نص النداء الصوتي', 'Announcement script')}</label>
               {language === 'ar' && (
                 <button type="button" className="text-button" disabled={tashkeelBusy || busy || !text.trim()} onClick={() => void handleTashkeel()} style={{ fontSize: '0.8rem' }}>
                   {tashkeelBusy ? t('جاري التشكيل…', 'Diacritizing…') : t('✨ تشكيل تلقائي', '✨ Auto diacritics')}
@@ -128,6 +128,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
               )}
             </div>
             <textarea
+              id="vox-script-text"
               value={text}
               onChange={e => setText(e.target.value)}
               maxLength={1500}
