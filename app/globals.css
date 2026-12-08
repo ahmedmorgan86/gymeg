@@ -455,3 +455,10 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .nav-group>summary::marker{color:var(--muted)}
 .sync-status span{font-size:13px;font-weight:600}
 table th{font-size:12px;font-weight:600}
+
+/* Dashboard header: title on its own line, the club controls in one compact toolbar row beneath it. */
+.section-head.stacked{flex-direction:column;align-items:stretch;gap:13px}
+.section-head.stacked>.head-actions{width:100%;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.section-head.stacked>.head-actions .button{font-size:calc(11px * var(--reading-scale,1));padding:7px 11px;min-height:33px}
+.section-head.stacked>.head-actions .button svg{width:14px;height:14px}
+@media(max-width:720px){.section-head.stacked>.head-actions .button{font-size:calc(11px * var(--reading-scale,1));padding:7px 9px}}
