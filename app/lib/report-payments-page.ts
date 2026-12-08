@@ -37,7 +37,12 @@ export async function readReportPayments(scope:Scope,q:{owner:string;branch:stri
     for(const r of page)if(typeof r.payload.id!=='string')return{status:'unavailable',reason:'payment-id'} as const;
     const ids=[...new Set(page.map(r=>r.payload.id))],keyOf=(id:string)=>createHash('md5').update(q.owner+'|'+id).digest('hex');
     const keys=ids.map(keyOf);
-    const cand=ids.length===0?[]:(await c.query(REPORT_CAND_SQL,[q.owner,bl,keys,ids])).rows as {eid:string;position:number;voided:unknown;category:unknown;hits:string[];al:Record<string,unknown[]>|null}[];
+    // A database older than migration 20261122030000 has no gymos.invoice_alloc_keys (production, 2026-12-08).
+    // Undefined function (42883) there means the per-payment invoice detail cannot be read: the payments, their member
+    // names and their totals still return, with an empty invoice list per payment, instead of failing the whole report.
+    type CandRow={eid:string;position:number;voided:unknown;category:unknown;hits:string[];al:Record<string,unknown[]>|null};
+    let cand:CandRow[]=[];
+    if(ids.length)try{cand=(await c.query(REPORT_CAND_SQL,[q.owner,bl,keys,ids])).rows as CandRow[];}catch(error){if((error as {code?:string}).code!=='42883')throw error;}
     for(const r of page)(r as {invoices:unknown[]}).invoices=cand.filter(x=>x.hits.includes(keyOf(r.payload.id))).map(x=>({voided:x.voided,category:x.category,allocations:(x.al&&Object.prototype.hasOwnProperty.call(x.al,r.payload.id)?x.al[r.payload.id]:[])}));
     const out:ReportPaymentRow[]=[];
     for(const r of page){
