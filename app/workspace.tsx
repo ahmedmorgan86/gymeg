@@ -85,7 +85,7 @@ type Modal={type:"offline"|"member"|"renew"|"payment"|"checkin"|"class"|"booking
 const palette=["purple","orange","blue","pink","green"];
 export function activityKindLabel(kind:string,ar:boolean){const t=(a:string,b:string)=>ar?a:b;const values:Record<string,string>={"invoice.allocate":t("تخصيص تحصيل لفاتورة","Existing collection allocated"),"plan.assign":t("حجز فترة اشتراك","Membership term booked"),"member.freeze":t("تجميد اشتراك","Membership frozen"),"member.unfreeze":t("فك تجميد اشتراك","Membership unfrozen"),"coach.enroll":t("اشتراك مع مدرب","Coaching enrolled"),"coach.payout":t("تسوية مدرب","Coach settlement"),"visit.exit":t("تسجيل خروج","Member checked out"),"demo.complete":t("إضافة بيانات تجربة شاملة","Complete demo dataset added"),"member.photo":t("تحديث صورة عضو","Member photo updated"),"card.serial":t("اعتماد سيريال كارت","Card serial assigned"),"announcement.save":t("جدولة رسالة صوتية","Voice announcement scheduled"),"announcement.remove":t("حذف جدولة صوتية","Voice schedule removed"),"shop.product.save":t("حفظ منتج","Product saved"),"shop.stock.receive":t("استلام مخزون","Stock received"),"shop.sale.add":t("بيع مكملات","Supplement sale"),"shop.sale.void":t("إلغاء بيع وإرجاع المخزون","Sale voided and stock restored"),"training.save":t("حفظ برنامج تدريب","Training program saved"),"training.assign":t("ربط برنامج بعضو","Training program assigned"),"training.archive":t("تغيير أرشفة برنامج","Training program archive changed"),"training.stop":t("إنهاء برنامج عضو","Training assignment ended"),"training.complete":t("تسجيل إكمال يوم تدريب","Training day completed"),"demo.seed":t("إضافة بيانات تجريبية","Sample data added"),"demo.clear":t("مسح البيانات التجريبية","Sample data cleared"),"member.save":t("حفظ بيانات عضو","Member saved"),"member.renew":t("تجديد اشتراك","Membership renewed"),"member.archive":t("تغيير أرشفة عضو","Member archive updated"),"visit.add":t("تسجيل حضور","Member checked in"),"payment.add":t("تسجيل تحصيل","Collection recorded"),"payment.void":t("إلغاء تحصيل","Collection voided"),"class.add":t("إضافة حصة","Class created"),"class.book":t("تحديث حجز حصة","Class booking updated"),"class.cancel":t("إلغاء حصة","Class cancelled"),"pulse.evaluate":t("تحليل GymEG Pulse","GymEG Pulse evaluated"),"pulse.decide":t("مراجعة مقترح Pulse","Pulse proposal reviewed"),"pulse.complete":t("إتمام متابعة Pulse","Pulse review completed"),"settings.save":t("تحديث إعدادات النادي","Gym settings updated"),"logo.set":t("تحديث هوية النادي","Gym logo updated"),"branch.add":t("إضافة فرع","Branch added"),"backup.restore":t("استعادة نسخة احتياطية","Backup restored"),"community.member.message":t("رسالة من عضو عبر التطبيق","Member app message received"),"demo.business":t("إضافة بيانات تجريبية للأعمال","Demo business data added"),"demo.scenarios":t("إضافة سيناريوهات تجريبية","Demo scenarios added"),"demo.showcase":t("إضافة عرض تجريبي اصطناعي","Synthetic showcase added"),"sms.dispatch":t("إرسال رسالة SMS","SMS dispatched")};return values[kind]??t("نشاط مسجل","Recorded activity");}
 export default function Workspace(){
- const [packet,storePacket]=useState<Packet|null>(null),[error,setError]=useState(""),[lang,setLang]=usePreference<"ar"|"en">("gymos.language","ar"),[page,setPage]=useState<Page>("memberConsole"),[operationTab,setOperationTab]=useState('reception'),[renewalMember,setRenewalMember]=useState(''),[communityMember,setCommunityMember]=useState(''),[branch,setBranch]=useState("main"),[mobile,setMobile]=useState(false),[mobileSearch,setMobileSearch]=useState(false),[sectionSearch,setSectionSearch]=useState(""),[globalSearch,setGlobalSearch]=useState(""),[searchOpen,setSearchOpen]=useState(false),searchContainerRef=useRef<HTMLDivElement>(null),[search,setSearch]=useState(""),[profileId,setProfileId]=useState<string|null>(null),[filter,setFilter]=useState("all"),[pulseFilter,setPulseFilter]=useState("proposed"),[period,setPeriod]=useState(7),[tablePage,setTablePage]=useState(1),[busy,setBusy]=useState(false),[modal,setModal]=useState<Modal|null>(null),[toast,setToast]=useState<{text:string;error:boolean}|null>(null),[memberActionAnchor,setMemberActionAnchor]=useState<{ member: Member, top: number, left: number } | null>(null);
+ const [packet,storePacket]=useState<Packet|null>(null),[error,setError]=useState(""),[lang,setLang]=usePreference<"ar"|"en">("gymos.language","ar"),[page,setPage]=useState<Page>("memberConsole"),[operationTab,setOperationTab]=useState('reception'),[renewalMember,setRenewalMember]=useState(''),[communityMember,setCommunityMember]=useState(''),[branch,setBranch]=useState("main"),[mobile,setMobile]=useState(false),[mobileSearch,setMobileSearch]=useState(false),[sectionSearch,setSectionSearch]=useState(""),[globalSearch,setGlobalSearch]=useState(""),[searchOpen,setSearchOpen]=useState(false),searchContainerRef=useRef<HTMLDivElement>(null),[search,setSearch]=useState(""),[profileId,setProfileId]=useState<string|null>(null),[filter,setFilter]=useState("all"),[pulseFilter,setPulseFilter]=useState("proposed"),[period,setPeriod]=useState(7),[tablePage,setTablePage]=useState(1),[memberPlan,setMemberPlan]=useState("all"),[memberSort,setMemberSort]=useState<"expiry"|"name">("expiry"),[busy,setBusy]=useState(false),[modal,setModal]=useState<Modal|null>(null),[toast,setToast]=useState<{text:string;error:boolean}|null>(null),[memberActionAnchor,setMemberActionAnchor]=useState<{ member: Member, top: number, left: number } | null>(null);
  const [legacyProfile,setLegacyProfile]=useState(false);  const [legacyTab,setLegacyTab]=useState('summary');
  const [presenceCheck,setPresenceCheck]=useState<PresenceCheck|null>(null);
  const presencePending=useRef(false);
@@ -201,7 +201,7 @@ export default function Workspace(){
         .replace(/ى/g, 'ي')
         .replace(/[\u064B-\u065F]/g, '');
 
-    const results = members.filter(m => {
+    let results = members.filter(m => {
       if (filter !== 'all' && status(m) !== filter) return false;
       if (!search.trim()) return true;
       const q = normalizeSearch(search.trim());
@@ -212,6 +212,8 @@ export default function Workspace(){
         v => typeof v === 'string' && normalizeSearch(v).includes(q)
       );
     });
+    if (memberPlan !== 'all') results = results.filter(m => m.contract?.plan === memberPlan);
+    results = [...results].sort((x, y) => memberSort === 'name' ? label(x).localeCompare(label(y), 'ar') : x.expires.localeCompare(y.expires));
 
     const pages = Math.max(1, Math.ceil(results.length / 25));
     const slice = results.slice((Math.min(tablePage, pages) - 1) * 25, Math.min(tablePage, pages) * 25);
@@ -235,11 +237,15 @@ export default function Workspace(){
                 key={value}
                 onClick={() => { setFilter(value); setTablePage(1); setMemberActionAnchor(null); }}
               >
-                {value === 'all' ? t('كل الأعضاء', 'All members') : statusText(value)}
+                {value === 'all' ? t('كل الأعضاء', 'All members') : statusText(value)}<span>{value === 'all' ? members.length : members.filter(m => status(m) === value).length}</span>
               </button>
             ))}
           </div>
           {quotaUnknown&&filter!=='all'&&filter!=='archived'&&quotaNotice()}
+          <div className="member-filters">
+            <label>{t('الباقة', 'Plan')}<select value={memberPlan} onChange={e => { setMemberPlan(e.target.value); setTablePage(1); }}><option value="all">{t('كل الباقات', 'All plans')}</option>{(s?.plans ?? []).filter(p => !p.archived).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label>{t('الترتيب', 'Sort')}<select value={memberSort} onChange={e => setMemberSort(e.target.value as 'expiry' | 'name')}><option value="expiry">{t('الأقرب انتهاءً', 'Nearest expiry')}</option><option value="name">{t('الاسم', 'Name')}</option></select></label>
+          </div>
           <div className="inline-search">
             <Search size={16}/>
             <input
