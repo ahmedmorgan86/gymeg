@@ -12,6 +12,11 @@ export const MEMBER_PHOTO_SIZE=320;
 /** Default OFF (same flag as server admission, NEXT_PUBLIC_PHOTO_WEBP). Servers must accept WebP (photo-data-url.ts) before clients may emit it: an older server rejects a WebP photo with 'invalid'. */
 export function memberPhotoPreferWebp(){return photoWebpEnabled();}
 const MEMBER_PHOTO_QUALITIES=[.85,.75,.65] as const;
+/** WebP starts a rung HIGHER than JPEG: measured in Chrome on real photo content at 320px, WebP q0.90 is still
+ * smaller than the JPEG q0.85 we ship today (24.7 KB vs 25.3 KB on a photo crop, 5.5 KB vs 8.7 KB on a product
+ * shot) while carrying 2.2-3.6 dB more signal. WebP q0.95 was 21% larger overall than JPEG q0.85, so 0.90 is the
+ * ceiling that keeps the promise: better quality than today at fewer bytes. The cap is unchanged. */
+const MEMBER_PHOTO_WEBP_QUALITIES=[.9,.8,.7] as const;
 /** Shared encoder for both capture and upload: same size, same ladder, same cap.
  * Tries the approved quality first, degrades only when the result would exceed
  * the cap, and throws photoSize when even the last rung is too large. */
@@ -19,7 +24,7 @@ export function encodeMemberPhoto(draw:(ctx:CanvasRenderingContext2D,size:number
  const canvas=document.createElement('canvas');canvas.width=MEMBER_PHOTO_SIZE;canvas.height=MEMBER_PHOTO_SIZE;const ctx=canvas.getContext('2d');if(!ctx)throw Error('photoDecode');
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,MEMBER_PHOTO_SIZE,MEMBER_PHOTO_SIZE);draw(ctx,MEMBER_PHOTO_SIZE);
  if(memberPhotoPreferWebp()){// Opt-in: only once every server and restore path accepts WebP. Browsers that cannot encode WebP return PNG, which fails the byte check and falls through to the JPEG ladder.
-  for(const quality of MEMBER_PHOTO_QUALITIES){const value=canvas.toDataURL('image/webp',quality);if(photoDataUrlKind(value,MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE)==='webp')return value;}
+  for(const quality of MEMBER_PHOTO_WEBP_QUALITIES){const value=canvas.toDataURL('image/webp',quality);if(photoDataUrlKind(value,MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE)==='webp')return value;}
  }
  for(const quality of MEMBER_PHOTO_QUALITIES){const value=canvas.toDataURL('image/jpeg',quality);if(/^data:image\/jpeg;base64,\/9j\//.test(value)&&value.length<=MEMBER_PHOTO_MAX)return value;}
  throw Error('photoSize');
