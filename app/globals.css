@@ -524,3 +524,12 @@ table th{font-size:12px;font-weight:600}
 .sidebar nav button:hover:not(.active){box-shadow:inset 2px 0 0 color-mix(in srgb,var(--purple) 45%,transparent)}
 .app-shell[dir=rtl] .sidebar nav button:hover:not(.active){box-shadow:inset -2px 0 0 color-mix(in srgb,var(--purple) 45%,transparent)}
 .sidebar nav button.active:before{transition:opacity .16s ease}
+
+/* Dashboard Bento: layout only. Actionable cards (attention, today's check-ins) lead; .stats-grid stays unchanged for other pages. */
+.stats-bento{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense}
+.stats-bento .stat-pink{grid-column:1/span 2;grid-row:1/span 2;display:flex;flex-direction:column;justify-content:center;padding:26px 28px}
+.stats-bento .stat-pink strong{font-size:clamp(38px,5vw,56px);line-height:1.1}
+.stats-bento .stat-green{grid-column:3;grid-row:1}
+.stats-bento .stat-purple{grid-column:4;grid-row:1}
+.stats-bento .stat-orange{grid-column:3/span 2;grid-row:2}
+@media(max-width:720px){.stats-bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-bento .stat-pink{grid-column:1/span 2;grid-row:auto;order:-1;padding:20px}.stats-bento .stat-green{grid-column:1;grid-row:auto}.stats-bento .stat-purple{grid-column:2;grid-row:auto}.stats-bento .stat-orange{grid-column:1/span 2;grid-row:auto}}
