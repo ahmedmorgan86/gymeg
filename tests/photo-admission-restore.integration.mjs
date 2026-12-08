@@ -26,7 +26,7 @@ test('REAL v2 restore route: flag ON admits real WebP slots, rejects fakes, acce
     setup(); assert.equal((await restore((s) => members(s, [webp, fake()]))).status, 400, 'one fabricated WebP fails the whole restore');
     assert.equal(globalThis.__qaSpace.state.members.length, 0, 'nothing written');
     setup(); assert.equal((await restore((s) => { s.settings.name = 'data:image/webp club'; return s; })).status, 200, 'club name with the prefix is not a photo slot');
-    delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+    process.env.NEXT_PUBLIC_PHOTO_WEBP = '0';
     setup(); assert.ok((await restore((s) => members(s, [webp]))).status >= 400, 'flag OFF: WebP rejected');
   } finally { delete process.env.NEXT_PUBLIC_PHOTO_WEBP; }
 });
