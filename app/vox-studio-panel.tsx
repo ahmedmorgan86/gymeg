@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Mic, Sparkles, Sliders } from 'lucide-react';
+import {ICON} from './lib/icon-size';
 import {
   VOX_ARABIC_DIALECTS,
   VOX_ENGLISH_DIALECTS,
@@ -112,7 +113,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
           <Sparkles size={16} /> {t('استوديو توليد الصوت بالذكاء الاصطناعي (VoxArabic)', 'AI Voice Generator (VoxArabic Studio)')}
         </span>
         <button type="button" className="button secondary" onClick={() => setOpen(v => !v)} style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}>
-          {open ? t('إخفاء الاستوديو', 'Hide studio') : <><Mic size={14}/> {t('توليد صوت من نص', 'Generate from text')}</>}
+          {open ? t('إخفاء الاستوديو', 'Hide studio') : <><Mic size={ICON.sm}/> {t('توليد صوت من نص', 'Generate from text')}</>}
         </button>
       </div>
 
@@ -218,7 +219,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" className="button primary" disabled={busy || !text.trim()} onClick={() => void handleGenerate()}>
-              <Mic size={16} /> {busy ? t('جاري توليد الصوت…', 'Generating audio…') : t('توليد الصوت وتعيينه للنداء', 'Generate & attach audio')}
+              <Mic size={ICON.md} /> {busy ? t('جاري توليد الصوت…', 'Generating audio…') : t('توليد الصوت وتعيينه للنداء', 'Generate & attach audio')}
             </button>
           </div>
         </div>

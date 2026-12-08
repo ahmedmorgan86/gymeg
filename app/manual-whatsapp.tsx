@@ -7,6 +7,7 @@ import {dayAt} from './lib/domain';
 import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
 import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone, Sparkles, User, Zap, Globe, X, Pencil} from 'lucide-react';
+import {ICON} from './lib/icon-size';
 
 const labels={
   welcome:['ترحيب بعضو جديد','Welcome new member'],
@@ -103,7 +104,7 @@ function TemplateEditor({
     {!edit&&(
       <div style={{background:'var(--surface-soft,#f8fafc)',border:'1px solid var(--line)',borderRadius:10,padding:'12px 14px',marginBottom:'14px'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px',marginBottom:'8px'}}>
-          <b style={{fontSize:'0.92rem'}}><BookOpen size={16}/> {t('مكتبة القوالب الجاهزة (اضغط لاختيار قالب وتعديله)','Ready-made Template Library (Click to load)')}</b>
+          <b style={{fontSize:'0.92rem'}}><BookOpen size={ICON.md}/> {t('مكتبة القوالب الجاهزة (اضغط لاختيار قالب وتعديله)','Ready-made Template Library (Click to load)')}</b>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
             {([
               ['all',t('الكل','All')],
@@ -200,7 +201,7 @@ function TemplateEditor({
 
     <div style={{background:'var(--surface-soft,#f8fafc)',border:'1px solid var(--line)',borderRadius:10,padding:'12px 16px',marginBlock:'12px'}}>
       <small style={{fontWeight:700,display:'block',marginBottom:6,color:'var(--purple,#7c3aed)'}}>
-        <Smartphone size={16}/> {t('معاينة حية لشكل الرسالة في واتساب:','Live WhatsApp Preview:')}
+        <Smartphone size={ICON.md}/> {t('معاينة حية لشكل الرسالة في واتساب:','Live WhatsApp Preview:')}
       </small>
       <div style={{
         background:'#dcf8c6',
@@ -475,7 +476,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
     {/* Header banner */}
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'12px',marginBottom:'16px'}}>
       <div>
-        <h1 style={{margin:0}}><MessageCircle size={16}/> {t('واتساب الأعضاء والمناسبات والتذكير الذكي','Member & Occasion WhatsApp Studio')}</h1>
+        <h1 style={{margin:0}}><MessageCircle size={ICON.md}/> {t('واتساب الأعضاء والمناسبات والتذكير الذكي','Member & Occasion WhatsApp Studio')}</h1>
         <p style={{margin:'4px 0 0',opacity:.8,fontSize:'0.9rem'}}>
           {t('إرسال فوري ومباشر لرسائل الترحيب، التجديد، الغياب، والأعياد مع إمكانية الفتح في برنامج واتساب المكتبي أو واتساب ويب بنقرة واحدة.','Instant WhatsApp dispatch for welcome, renewals, absences & birthdays with 1-click launch in desktop app or web.')}
         </p>
@@ -487,7 +488,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
       </div>
     </div>
 
-    {notice&&<p role="status" className="operation-notice"><CheckCircle2 size={16}/> {notice}</p>}
+    {notice&&<p role="status" className="operation-notice"><CheckCircle2 size={ICON.md}/> {notice}</p>}
 
     {/* Quick stats & status banner */}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'12px',marginBottom:'20px'}}>
@@ -513,7 +514,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         onClick={()=>setActiveTab('due')}
         style={{display:'flex',alignItems:'center',gap:'8px'}}
       >
-        <span><Zap size={16}/> {t('التذكيرات والمناسبات المستحقة','Due Follow-ups & Reminders')}</span>
+        <span><Zap size={ICON.md}/> {t('التذكيرات والمناسبات المستحقة','Due Follow-ups & Reminders')}</span>
         <span style={{background:activeTab==='due'?'rgba(255,255,255,0.3)':'var(--purple-soft,#ede9fe)',color:activeTab==='due'?'#fff':'var(--purple,#7c3aed)',padding:'2px 7px',borderRadius:10,fontSize:'0.75rem',fontWeight:700}}>
           {due.length}
         </span>
@@ -524,7 +525,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         className={`button ${activeTab==='direct'?'primary':'secondary'}`}
         onClick={()=>setActiveTab('direct')}
       >
-        <User size={16}/> {t('محادثة عضو مباشر وبحث مخصص','Direct Member Chat')}
+        <User size={ICON.md}/> {t('محادثة عضو مباشر وبحث مخصص','Direct Member Chat')}
       </button>
 
       <button
@@ -532,7 +533,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         className={`button ${activeTab==='templates'?'primary':'secondary'}`}
         onClick={()=>setActiveTab('templates')}
       >
-        <Settings size={16}/> {t('إعداد وتخصيص القوالب','Template Studio')}
+        <Settings size={ICON.md}/> {t('إعداد وتخصيص القوالب','Template Studio')}
       </button>
     </div>
 
@@ -557,10 +558,10 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         {(['welcome','renewal','expired','absence','birthday'] as const).some(k=>!templates.some(x=>x.kind===k&&x.enabled))&&(
           <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:'10px',padding:'10px 14px',borderRadius:10,background:'rgba(245,158,11,0.1)',border:'1px solid rgba(245,158,11,0.35)',marginBottom:'14px'}}>
             <small style={{fontWeight:600,lineHeight:'1.5'}}>
-              <Lightbulb size={16}/> {t('بعض حالات الأعضاء (قرب الانتهاء، المنتهي، الغياب، عيد الميلاد) لا تظهر لأن قوالبها غير مفعلة لهذا الفرع بعد.','Some member statuses (renewal, expired, absence, birthday) are hidden because their templates are not enabled for this branch yet.')}
+              <Lightbulb size={ICON.md}/> {t('بعض حالات الأعضاء (قرب الانتهاء، المنتهي، الغياب، عيد الميلاد) لا تظهر لأن قوالبها غير مفعلة لهذا الفرع بعد.','Some member statuses (renewal, expired, absence, birthday) are hidden because their templates are not enabled for this branch yet.')}
             </small>
             <button type="button" className="button primary" disabled={busy} onClick={()=>void upgradeAllTemplatesToRecommended()} style={{padding:'6px 12px',fontSize:'0.82rem',margin:0}}>
-              <Sparkles size={16}/> {t('تفعيل قوالب جميع الحالات الآن','Enable All Status Templates')}
+              <Sparkles size={ICON.md}/> {t('تفعيل قوالب جميع الحالات الآن','Enable All Status Templates')}
             </button>
           </div>
         )}
@@ -569,7 +570,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
             <h2 style={{margin:0}}>{t('قائمة المتابعات والتذكيرات المستحقة اليوم','Due Follow-ups & Reminders')}</h2>
             {wppConnected&&(
               <small style={{display:'inline-block',marginTop:4,color:'#16a34a',fontWeight:700}}>
-                <Bot size={16}/> {t('الإرسال التلقائي عبر WPPConnect مفعّل ومتصل — يتم إرسال التذكيرات المستحقة تلقائياً كل 5 دقائق','Automatic WPPConnect sending active — due reminders auto-dispatch every 5 minutes')}
+                <Bot size={ICON.md}/> {t('الإرسال التلقائي عبر WPPConnect مفعّل ومتصل — يتم إرسال التذكيرات المستحقة تلقائياً كل 5 دقائق','Automatic WPPConnect sending active — due reminders auto-dispatch every 5 minutes')}
               </small>
             )}
           </div>
@@ -582,7 +583,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>void runAllDueViaWpp()}
                 style={{padding:'6px 12px',fontSize:'0.82rem',margin:0}}
               >
-                <Zap size={16}/> {t('إرسال كل المستحقات آلياً','Auto-Send All Due')}
+                <Zap size={ICON.md}/> {t('إرسال كل المستحقات آلياً','Auto-Send All Due')}
               </button>
             )}
           {/* Filter Pills */}
@@ -633,7 +634,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 </div>
                 {templateObj&&<details style={{marginTop:'8px'}}>
                   <summary style={{fontSize:'0.82rem',cursor:'pointer',color:'var(--purple,#7c3aed)',fontWeight:600}}>
-                    <Eye size={16}/> {t('معاينة نص الرسالة المجهزة','Preview message text')}
+                    <Eye size={ICON.md}/> {t('معاينة نص الرسالة المجهزة','Preview message text')}
                   </summary>
                   <p style={{fontSize:'0.85rem',whiteSpace:'pre-wrap',margin:'8px 0',background:'var(--surface-soft,#f8fafc)',padding:'10px 14px',borderRadius:8,border:'1px solid var(--line)',lineHeight:'1.6'}}>
                     {whatsAppText(state,m,tmpl,now,mar)}
@@ -650,7 +651,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                     onClick={()=>void sendViaWpp(m,x.kind,whatsAppText(state,m,tmpl,now,mar),x.template)}
                     style={{display:'flex',alignItems:'center',gap:'6px'}}
                   >
-                    <span><Zap size={16}/></span>
+                    <span><Zap size={ICON.md}/></span>
                     <span>{sentKeys[`${m.id}|${x.template}`]?t('تمت الجدولة ✓','Queued ✓'):t('إرسال آلي','Auto-Send')}</span>
                   </button>
                 )}
@@ -660,7 +661,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                   onClick={()=>openComposer(m,x.kind,x.template)}
                   style={{display:'flex',alignItems:'center',gap:'6px'}}
                 >
-                  <span><Smartphone size={16}/></span>
+                  <span><Smartphone size={ICON.md}/></span>
                   <span>{t('إرسال وتجهيز','Compose & Send')}</span>
                 </button>
               </div>
@@ -669,7 +670,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
           {!filteredDue.length&&(
             <div style={{textAlign:'center',padding:'30px 15px',background:'var(--surface-soft,#f8fafc)',borderRadius:12}}>
-              <p style={{fontSize:'1.05rem',margin:0,fontWeight:600}}><PartyPopper size={16}/> {t('لا توجد تذكيرات مستحقة حالياً لهذه الفئة!','No due follow-ups for this category!')}</p>
+              <p style={{fontSize:'1.05rem',margin:0,fontWeight:600}}><PartyPopper size={ICON.md}/> {t('لا توجد تذكيرات مستحقة حالياً لهذه الفئة!','No due follow-ups for this category!')}</p>
               <small style={{display:'block',opacity:.7,marginTop:'6px'}}>{t('يتم رصد حالات الغياب، قرب انتهاء الاشتراكات، وأعياد الميلاد تلقائياً بحسب فترات القوالب المحددة.','Renewals, attendance gaps and birthdays are tracked automatically based on template offsets.')}</small>
             </div>
           )}
@@ -693,7 +694,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </label>
           <label style={{margin:0}}>{t('القالب المستخدم','Template')}
             <select value={templateId} onChange={e=>setTemplateId(e.target.value)}>
-              <option value=""><Sparkles size={16}/> {t('القالب النموذجي المخصص للحالة: ','Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
+              <option value=""><Sparkles size={ICON.md}/> {t('القالب النموذجي المخصص للحالة: ','Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
               {templates.filter(x=>x.enabled&&x.kind===kind).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>
@@ -702,7 +703,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         {/* Live Scenario Preview Banner */}
         <div style={{background:'var(--surface-soft,#f8fafc)',padding:'12px 16px',borderRadius:10,marginBottom:'16px',border:'1px solid var(--line)'}}>
           <small style={{fontWeight:700,display:'block',color:'var(--purple,#7c3aed)',marginBottom:'4px'}}>
-            <Pin size={16}/> {t('نص الرسالة النموذجي المعتمد لحالة (','Current default message for: ')}{labels[kind][ar?0:1]}{t('):',')')}
+            <Pin size={ICON.md}/> {t('نص الرسالة النموذجي المعتمد لحالة (','Current default message for: ')}{labels[kind][ar?0:1]}{t('):',')')}
           </small>
           <p style={{margin:0,fontSize:'0.9rem',opacity:.9,whiteSpace:'pre-wrap',lineHeight:'1.6'}}>
             {defaultWhatsApp(kind,ar)}
@@ -724,7 +725,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>openComposer(m,kind,templateId||undefined)}
                 style={{display:'flex',alignItems:'center',gap:'6px'}}
               >
-                <span><MessageCircle size={16}/></span>
+                <span><MessageCircle size={ICON.md}/></span>
                 <span>{t('فتح الرسالة والخيارات','Open Message')}</span>
               </button>
             </article>;
@@ -746,20 +747,20 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </div>
           <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
             <button type="button" className="button primary" disabled={busy} onClick={upgradeAllTemplatesToRecommended} style={{fontSize:'0.85rem'}}>
-              <RefreshCw size={16}/> {t('تحديث وضبط جميع قوالب الحالات','Reset & Upgrade Status Templates')}
+              <RefreshCw size={ICON.md}/> {t('تحديث وضبط جميع قوالب الحالات','Reset & Upgrade Status Templates')}
             </button>
             <button type="button" className="button secondary" disabled={busy} onClick={()=>void importOccasionAndOfferPresets()} style={{fontSize:'0.85rem'}}>
-              <Gift size={16}/> {t('إضافة قوالب الأعياد الدينية والعروض','Add Religious, Holiday & Offer Presets')}
+              <Gift size={ICON.md}/> {t('إضافة قوالب الأعياد الدينية والعروض','Add Religious, Holiday & Offer Presets')}
             </button>
             {templates.some(x=>!x.enabled)&&(
               <button type="button" className="button primary" disabled={busy} onClick={()=>void enableAllTemplates()} style={{fontSize:'0.85rem'}}>
-                <CheckCircle2 size={16}/> {t('تفعيل جميع القوالب','Enable All Templates')}
+                <CheckCircle2 size={ICON.md}/> {t('تفعيل جميع القوالب','Enable All Templates')}
               </button>
             )}
           </div>
         </div>
 
-        <h2 style={{marginTop:0}}>{edit?<Pencil size={16}/>:<Settings size={16}/>} {edit?t('تعديل قالب واتساب','Edit WhatsApp Template'):t('إعداد وتخصيص قوالب الرسائل والمناسبات','Configure & Customize Templates')}</h2>
+        <h2 style={{marginTop:0}}>{edit?<Pencil size={ICON.md}/>:<Settings size={ICON.md}/>} {edit?t('تعديل قالب واتساب','Edit WhatsApp Template'):t('إعداد وتخصيص قوالب الرسائل والمناسبات','Configure & Customize Templates')}</h2>
         <TemplateEditor
           key={(edit?.id??'new')+'|'+templateKind+'|'+ar}
           edit={edit}
@@ -815,7 +816,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               {t('إرسال رسالة واتساب إلى: ','Send WhatsApp message to: ')}
               <span style={{color:'var(--purple,#7c3aed)'}}>{modalState.member.name}</span>
             </h2>
-            <button type="button" className="button secondary" onClick={()=>setModalState(null)} style={{padding:'4px 10px'}} aria-label={t('إغلاق','Close')}><X size={16}/></button>
+            <button type="button" className="button secondary" onClick={()=>setModalState(null)} style={{padding:'4px 10px'}} aria-label={t('إغلاق','Close')}><X size={ICON.md}/></button>
           </div>
 
           <div style={{display:'flex',gap:'10px',marginBlock:'10px 16px',alignItems:'center',flexWrap:'wrap'}}>
@@ -839,7 +840,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           {/* Realistic Chat Bubble Preview */}
           <div style={{background:'var(--surface-soft,#f8fafc)',padding:'12px',borderRadius:10,marginBlock:'12px',border:'1px solid var(--line)'}}>
             <small style={{fontWeight:700,display:'block',marginBottom:'6px',color:'var(--muted)'}}>
-              <Smartphone size={16}/> {t('معاينة الرسالة كما ستصل للعضو:','Message Bubble Preview:')}
+              <Smartphone size={ICON.md}/> {t('معاينة الرسالة كما ستصل للعضو:','Message Bubble Preview:')}
             </small>
             <div style={{
               background:'#dcf8c6',
@@ -865,7 +866,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>void sendViaWpp(modalState.member,modalState.kind,modalState.customText,modalState.templateId)}
                 style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
               >
-                <span><Zap size={16}/></span>
+                <span><Zap size={ICON.md}/></span>
                 <span>{t('إرسال آلي (WPPConnect)','Auto-Send (WPPConnect)')}</span>
               </button>
             )}
@@ -875,7 +876,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               onClick={()=>launchWhatsApp(modalState.member.phone,modalState.customText,'app')}
               style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
             >
-              <span><Smartphone size={16}/></span>
+              <span><Smartphone size={ICON.md}/></span>
               <span>{t('فتح برنامج واتساب (المثبت)','Open WhatsApp App')}</span>
             </button>
 
@@ -885,7 +886,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               onClick={()=>launchWhatsApp(modalState.member.phone,modalState.customText,'web')}
               style={{flex:'1 1 160px',padding:'12px',fontSize:'0.92rem',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}
             >
-              <span><Globe size={16}/></span>
+              <span><Globe size={ICON.md}/></span>
               <span>{t('فتح واتساب ويب (المتصفح)','Open WhatsApp Web')}</span>
             </button>
           </div>

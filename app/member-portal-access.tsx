@@ -1,6 +1,7 @@
 "use client";
 import {useState, useEffect, useEffectEvent} from 'react';
 import {AlertTriangle, Ban, CheckCircle2, Clock3, Copy, Eye, Info, Lock, MessageCircle, Pencil, RefreshCw, Save, ShieldCheck, Smartphone} from 'lucide-react';
+import {ICON} from './lib/icon-size';
 import {useConfirmDialog} from '../components/ui/use-confirm-dialog';
 
 type AccessProps = {member: string; owner: string; ar: boolean; busy: boolean; autoLoad?: boolean};
@@ -128,23 +129,23 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
 
   return (
     <section aria-busy={pending} className="card member-access-panel" style={{display: 'grid', gap: 14, border: '1px solid var(--line)', padding: 16, borderRadius: 12}}>
-      {pending && !credentials && <p role="status" style={{margin: 0, padding: '10px 12px', borderRadius: 10, background: 'var(--purple-soft)', fontWeight: 700}}><Clock3 size={15} style={{verticalAlign:"-2px"}}/> {t('جارٍ تحميل بيانات دخول العضو... قد يستغرق بضع ثوانٍ.', 'Loading the member sign-in details... this can take a few seconds.')}</p>}
+      {pending && !credentials && <p role="status" style={{margin: 0, padding: '10px 12px', borderRadius: 10, background: 'var(--purple-soft)', fontWeight: 700}}><Clock3 size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('جارٍ تحميل بيانات دخول العضو... قد يستغرق بضع ثوانٍ.', 'Loading the member sign-in details... this can take a few seconds.')}</p>}
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <h3 style={{margin: 0, fontSize: 16, fontWeight: 800}}>
-            <Smartphone size={15} style={{verticalAlign:"-2px"}}/> {t('تطبيق الموبايل — الدخول وكلمة المرور', 'Member App — Sign-in & PIN')}
+            <Smartphone size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('تطبيق الموبايل — الدخول وكلمة المرور', 'Member App — Sign-in & PIN')}
           </h3>
           {pending && <small style={{color: 'var(--muted)', fontSize: 12}}>({t('جارٍ التحميل…', 'Loading...')})</small>}
         </div>
 
         {credentials?.pin && !credentials.pinChanged && (
           <span style={{background: '#10b98124', color: '#10b981', border: '1px solid #10b98144', padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 700}}>
-            <Lock size={15} style={{verticalAlign:"-2px"}}/> {t('كلمة مرور مؤقتة قابلة للتغيير', 'Changeable Temporary PIN')}
+            <Lock size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('كلمة مرور مؤقتة قابلة للتغيير', 'Changeable Temporary PIN')}
           </span>
         )}
         {credentials?.pinChanged && (
           <span style={{background: '#8b5cf624', color: '#a78bfa', border: '1px solid #8b5cf644', padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 700}}>
-            <ShieldCheck size={15} style={{verticalAlign:"-2px"}}/> {t('الرقم السري مأمّن ومغيّر بواسطة العضو', 'PIN Changed & Secured by Member')}
+            <ShieldCheck size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('الرقم السري مأمّن ومغيّر بواسطة العضو', 'PIN Changed & Secured by Member')}
           </span>
         )}
       </div>
@@ -158,13 +159,13 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
 
       {message && (
         <p role="status" style={{fontWeight: 700, margin: 0, padding: '8px 12px', borderRadius: 8, background: 'var(--purple-soft, #7c3aed18)', fontSize: 13, color: 'var(--pt-electric, #a855f7)'}}>
-          <Info size={15} style={{verticalAlign:"-2px"}}/> {message}
+          <Info size={ICON.md} style={{verticalAlign:"-2px"}}/> {message}
         </p>
       )}
 
       {revoked && (
         <div style={{background: '#ef44441a', border: '1px solid #ef444440', padding: '10px 14px', borderRadius: 8, color: '#ef4444', fontSize: 13, fontWeight: 700}}>
-          <AlertTriangle size={15} style={{verticalAlign:"-2px"}}/> {t('دخول هذا العضو لتطبيق الموبايل موقوف حاليًا. أعد تعيين رقم سري لتفعيل الدخول مجددًا.', 'Mobile access for this member is currently disabled. Reset PIN to re-enable.')}
+          <AlertTriangle size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('دخول هذا العضو لتطبيق الموبايل موقوف حاليًا. أعد تعيين رقم سري لتفعيل الدخول مجددًا.', 'Mobile access for this member is currently disabled. Reset PIN to re-enable.')}
         </div>
       )}
 
@@ -172,7 +173,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '14px 18px', background: 'var(--surface-soft, #22222f)', border: '1px solid var(--line, #38384a)', borderRadius: 10}}>
           <div>
             <b style={{fontSize: 14, color: 'var(--text, #f0edf9)', display: 'block'}}>
-              <Smartphone size={15} style={{verticalAlign:"-2px"}}/> {t('بيانات الدخول لتطبيق الموبايل', 'Member app sign-in credentials')}
+              <Smartphone size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('بيانات الدخول لتطبيق الموبايل', 'Member app sign-in credentials')}
             </b>
             <span style={{fontSize: 12, color: 'var(--muted, #9a96ae)'}}>
               {t('انقر لعرض رقم الموبايل المسجل وكلمة المرور المؤقتة ومشاركتها عبر واتساب.', 'Click to view registered mobile, temporary PIN, and share via WhatsApp.')}
@@ -198,7 +199,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
             disabled={busy || pending}
             onClick={() => void action('read')}
           >
-            <Eye size={15} style={{verticalAlign:"-2px"}}/> {pending ? t('جارٍ التحميل…', 'Loading...') : t('عرض بيانات دخول العضو', 'Show Member Sign-in Details')}
+            <Eye size={ICON.md} style={{verticalAlign:"-2px"}}/> {pending ? t('جارٍ التحميل…', 'Loading...') : t('عرض بيانات دخول العضو', 'Show Member Sign-in Details')}
           </button>
         </div>
       )}
@@ -253,7 +254,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
                 style={{color: '#ffffff', background: '#25D366', border: 'none', fontWeight: 700, padding: '9px 16px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer'}}
                 onClick={shareWhatsApp}
               >
-                <MessageCircle size={15} style={{verticalAlign:"-2px"}}/> {t('إرسال عبر واتساب', 'Send via WhatsApp')}
+                <MessageCircle size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('إرسال عبر واتساب', 'Send via WhatsApp')}
               </button>
             )}
 
@@ -263,7 +264,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
               style={btnSecondaryStyle}
               onClick={copyCredentials}
             >
-              <Copy size={15} style={{verticalAlign:"-2px"}}/> {t('نسخ بيانات الدخول', 'Copy details')}
+              <Copy size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('نسخ بيانات الدخول', 'Copy details')}
             </button>
 
             <button
@@ -272,7 +273,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
               style={btnSecondaryStyle}
               onClick={() => setShowCustomPin(v => !v)}
             >
-              <Pencil size={15} style={{verticalAlign:"-2px"}}/> {showCustomPin ? t('إلغاء التخصيص', 'Cancel custom') : t('تخصيص رقم سري محدد', 'Set custom PIN')}
+              <Pencil size={ICON.md} style={{verticalAlign:"-2px"}}/> {showCustomPin ? t('إلغاء التخصيص', 'Cancel custom') : t('تخصيص رقم سري محدد', 'Set custom PIN')}
             </button>
 
             <a
@@ -282,7 +283,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Smartphone size={15} style={{verticalAlign:"-2px"}}/> {t('معاينة تطبيق العضو', 'Preview Member App')}
+              <Smartphone size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('معاينة تطبيق العضو', 'Preview Member App')}
             </a>
           </div>
 
@@ -308,7 +309,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
                 disabled={busy || pending || customPin.length !== 6}
                 onClick={() => void action('setPin', customPin)}
               >
-                <Save size={15} style={{verticalAlign:"-2px"}}/> {t('حفظ كرقم مؤقت للعضو', 'Save as temporary PIN')}
+                <Save size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('حفظ كرقم مؤقت للعضو', 'Save as temporary PIN')}
               </button>
             </div>
           )}
@@ -330,7 +331,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
             }
           }}
         >
-          <RefreshCw size={15} style={{verticalAlign:"-2px"}}/> {t('إعادة تعيين رقم سري عشوائي', 'Reset Random PIN')}
+          <RefreshCw size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('إعادة تعيين رقم سري عشوائي', 'Reset Random PIN')}
         </button>
 
         <button
@@ -347,7 +348,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
             }
           }}
         >
-          <Lock size={15} style={{verticalAlign:"-2px"}}/> {t('إلزام التغيير عند الدخول القادم', 'Require PIN change at next sign-in')}
+          <Lock size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('إلزام التغيير عند الدخول القادم', 'Require PIN change at next sign-in')}
         </button>
 
         <button
@@ -372,7 +373,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
             }
           }}
         >
-          {revoked ? <><CheckCircle2 size={15}/> {t('إعادة تفعيل الدخول', 'Enable access')}</> : <><Ban size={15}/> {t('إيقاف الدخول', 'Disable access')}</>}
+          {revoked ? <><CheckCircle2 size={ICON.md}/> {t('إعادة تفعيل الدخول', 'Enable access')}</> : <><Ban size={ICON.md}/> {t('إيقاف الدخول', 'Disable access')}</>}
         </button>
 
         <button
@@ -382,7 +383,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
           disabled={busy || pending}
           onClick={() => void action('read')}
         >
-          <RefreshCw size={15} style={{verticalAlign:"-2px"}}/> {t('تحديث البيانات', 'Refresh')}
+          <RefreshCw size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('تحديث البيانات', 'Refresh')}
         </button>
       </div>
 
