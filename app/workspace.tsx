@@ -41,7 +41,7 @@ import {planFeatureSet} from './lib/plan-flags';
 import Image from "next/image";
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent,type CSSProperties,type ReactNode} from "react";
 import {createPortal} from "react-dom";
-import {Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarDays,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,CreditCard,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon} from "lucide-react";
+import {Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarDays,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon} from "lucide-react";
 import {addDays,dayAt,days,newPulseInsights,type GymState,type Member,type Operation,type Pulse,type GymClass} from "./lib/domain";
 import {useLastVisits,LAST_VISITS_ON} from "./use-last-visits";
 import {useQuotaIssues,QUOTA_ISSUES_ON} from "./use-quota-issues";
@@ -55,7 +55,6 @@ import {messageNotificationBody,unseenIncomingMessages} from './lib/message-noti
 import useClubBrand from './use-club-brand';
 import {WorkspaceSyncManager} from './lib/workspace-sync';
 import {getBrowserSupabase} from './lib/auth-client';
-import LogoPicker from './logo-picker';
 import {usePreference} from './use-preference';
 import ClassesCalendar from './classes-calendar';
 const MemberProfile=dynamic(()=>import('./member-profile'),{ssr:false,loading:dynamicFallback});
