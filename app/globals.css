@@ -449,3 +449,9 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
    approved direction is no letter-spacing in Arabic at all, so this sits last and
    clears every tracked style for RTL without touching the Latin side. */
 [dir="rtl"] *{letter-spacing:normal!important}
+
+/* Light pass corrections: one active nav item per page, and legible marks at small sizes. */
+.nav-group>summary{color:var(--muted)!important}
+.nav-group>summary::marker{color:var(--muted)}
+.sync-status span{font-size:13px;font-weight:600}
+table th{font-size:12px;font-weight:600}
