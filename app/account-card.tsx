@@ -1,5 +1,6 @@
 'use client';
 import {useRef,useState} from 'react';
+import BrandImage from './brand-image';
 import Link from 'next/link';
 import {resizeAvatar} from './lib/resize-image';
 
@@ -40,7 +41,7 @@ export default function AccountCard({name,email,ar,photo=null,uploaded=false,onP
  return <section className="commercial-card account-card">
   <h2>{t('الحساب','Account')}</h2>
   <div className="account-photo-row">
-   <span className="account-photo">{photo?<>{/* eslint-disable-next-line @next/next/no-img-element -- a data URL has nothing to optimise */}<img src={photo} alt=""/></>:<span>{((name||email||'?').trim()[0]||'?').toUpperCase()}</span>}</span>
+   <span className="account-photo"><BrandImage src={photo} label={name||email}/></span>
    <div className="account-photo-actions">
     <button type="button" className="account-photo-button" disabled={busy} onClick={()=>input.current?.click()}>{busy?t('جارٍ الحفظ…','Saving…'):t('تغيير الصورة','Change photo')}</button>
     {uploaded&&<button type="button" className="account-photo-remove" disabled={busy} onClick={remove}>{t('إزالة الصورة','Remove photo')}</button>}
