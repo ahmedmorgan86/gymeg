@@ -7,6 +7,7 @@ import { codeMemberIdentity } from '../../lib/member-code-session';
 import { createGatewayCheckout, decryptGatewaySecret, signPaymentIntent, type CheckoutIntent, type PaymentProvider } from '../../lib/payment-gateway';
 import { readMemberSpace, reply, sameOrigin } from '../../lib/server-workspace';
 import { siteOrigin } from '../../lib/seo';
+import { singleFlight } from '../../lib/single-flight';
 
 export async function POST(request: Request) {
   try {
@@ -74,52 +75,55 @@ export async function POST(request: Request) {
         ? body.provider
         : gw.provider;
 
-    const reference = `GYM-${randomUUID().slice(0, 12).toUpperCase()}`;
-    const intent: CheckoutIntent = {
-      kind: 'member_subscription',
-      owner,
-      memberId,
-      branch,
-      planId: plan.id,
-      amountMinor: plan.minor,
-      currency: state.settings.currency || 'EGP',
-      provider,
-      reference,
-      exp: Date.now() + 30 * 60 * 1000,
-    };
-    const token = signPaymentIntent(intent);
+    const result = await singleFlight(`${owner}|${memberId}|${plan.id}|${provider}`, 20_000, async () => {
+      const reference = `GYM-${randomUUID().slice(0, 12).toUpperCase()}`;
+      const intent: CheckoutIntent = {
+        kind: 'member_subscription',
+        owner,
+        memberId,
+        branch,
+        planId: plan.id,
+        amountMinor: plan.minor,
+        currency: state.settings.currency || 'EGP',
+        provider,
+        reference,
+        exp: Date.now() + 30 * 60 * 1000,
+      };
+      const token = signPaymentIntent(intent);
 
-    // Strictly use THIS club's own Paymob keys (never fallback to platform's Paymob account)
-    const clubSecret = decryptGatewaySecret(gw.paymobSecretKeyEnc);
-    const clubPaymobKeys =
-      clubSecret && gw.paymobPublicKey && gw.paymobIntegrationId
-        ? { secretKey: clubSecret, publicKey: gw.paymobPublicKey, integrationId: gw.paymobIntegrationId }
-        : null;
+      // Strictly use THIS club's own Paymob keys (never fallback to platform's Paymob account)
+      const clubSecret = decryptGatewaySecret(gw.paymobSecretKeyEnc);
+      const clubPaymobKeys =
+        clubSecret && gw.paymobPublicKey && gw.paymobIntegrationId
+          ? { secretKey: clubSecret, publicKey: gw.paymobPublicKey, integrationId: gw.paymobIntegrationId }
+          : null;
 
-    const origin = siteOrigin();
-    const checkout = await createGatewayCheckout({
-      intent,
-      token,
-      buyerName: member.name,
-      buyerPhone: member.phone,
-      itemName: plan.name,
-      instapayAddress: gw.instapayAddress,
-      notificationUrl: `${origin}/api/payments/webhook`,
-      redirectionUrl: `${origin}/`,
-      paymobKeys: clubPaymobKeys,
+      const origin = siteOrigin();
+      const checkout = await createGatewayCheckout({
+        intent,
+        token,
+        buyerName: member.name,
+        buyerPhone: member.phone,
+        itemName: plan.name,
+        instapayAddress: gw.instapayAddress,
+        notificationUrl: `${origin}/api/payments/webhook`,
+        redirectionUrl: `${origin}/`,
+        paymobKeys: clubPaymobKeys,
+      });
+
+      return {
+        ok: true,
+        reference,
+        provider,
+        amountMinor: plan.minor,
+        currency: intent.currency,
+        mode: checkout.mode,
+        checkoutUrl: checkout.checkoutUrl,
+        instapayAddress: gw.instapayAddress ?? null,
+        walletNumber: gw.walletNumber ?? null,
+      };
     });
-
-    return reply({
-      ok: true,
-      reference,
-      provider,
-      amountMinor: plan.minor,
-      currency: intent.currency,
-      mode: checkout.mode,
-      checkoutUrl: checkout.checkoutUrl,
-      instapayAddress: gw.instapayAddress ?? null,
-      walletNumber: gw.walletNumber ?? null,
-    });
+    return reply(result);
   } catch {
     return reply({ error: 'unavailable' }, 503);
   }
