@@ -48,10 +48,10 @@ test('WebP carrying animation, alpha or metadata (VP8X) is refused', async () =>
   assert.equal(K(url('image/webp', alpha)), null);
 });
 test('dimension and cap bounds', async () => {
-  assert.equal(K(await webp(321, 320)), null);
-  assert.equal(K(await webp(320, 321)), null);
+  assert.equal(K(await webp(513, 512)), null);
+  assert.equal(K(await webp(512, 513)), null);
   assert.equal(K(await webp(100, 100)), 'webp', 'smaller than the contract side is fine');
-  const w = await webp(320, 320);
+  const w = await webp(512, 512);
   assert.equal(K(w, w.length - 1), null, 'cap is a hard limit');
   assert.equal(K(w, w.length), 'webp');
 });

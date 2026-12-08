@@ -10,7 +10,7 @@ test('Shared encoder: 320px canvas, q85 first, falls back under cap, photoSize b
  const ok=await run([MEMBER_PHOTO_MAX,999]);assert.deepEqual(ok.calls,[.85]);assert.equal(ok.result.length,MEMBER_PHOTO_MAX);
  const fell=await run([MEMBER_PHOTO_MAX+1,MEMBER_PHOTO_MAX-9,1]);assert.deepEqual(fell.calls,[.85,.75]);assert.equal(fell.result.length,MEMBER_PHOTO_MAX-9);
  await assert.rejects(()=>run([MEMBER_PHOTO_MAX+1,MEMBER_PHOTO_MAX+1,MEMBER_PHOTO_MAX+1]),/photoSize/);
- assert.equal(MEMBER_PHOTO_SIZE,320);
+ assert.equal(MEMBER_PHOTO_SIZE,512);
 });
 
 test('Shared encoder with WebP on (default): asks for image/webp at q0.90 first, and still lands on a capped JPEG when the browser cannot encode WebP',async()=>{

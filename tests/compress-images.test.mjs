@@ -23,7 +23,7 @@ const envelope = (photos) => {
 const exec = (f, ...a) => { try { return {status: 0, out: execFileSync('node', ['--experimental-strip-types', 'scripts/compress-images.mjs', f, ...a], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']})}; } catch (e) { return {status: e.status, out: String(e.stdout) + String(e.stderr)}; } };
 test('compress-images: converts only when valid and smaller, keeps others byte-identical, output passes the app validator and a fresh digest', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ci-')), f = join(dir, 'b.json'), o = join(dir, 'o.json');
-  const big = await img(320, 320, 90), tiny = await img(16, 16, 50), over = await img(400, 400, 95);
+  const big = await img(320, 320, 90), tiny = await img(16, 16, 50), over = await img(700, 700, 95);
   const doc = envelope([big, tiny, null, null]); doc.state.members[3].photo = over; doc.digest = createHash('sha256').update(JSON.stringify(doc.state)).digest('hex'); writeFileSync(f, JSON.stringify(doc));
   const before = readFileSync(f, 'utf8');
   const dry = JSON.parse(exec(f).out);
@@ -33,13 +33,13 @@ test('compress-images: converts only when valid and smaller, keeps others byte-i
   assert.equal(by[big.length].converted, true);
   assert.ok(by[big.length].after < big.length * 0.85);
   assert.equal(by[over.length].converted, true, 'oversized side is downscaled: ' + JSON.stringify(by[over.length]));
-  assert.deepEqual(by[over.length].dims.after, [320, 320]);
+  assert.deepEqual(by[over.length].dims.after, [512, 512]);
   for (const e of dry.detail) if (e.converted) assert.ok(e.after <= e.before * 0.85);
   assert.equal(JSON.parse(exec(f, '--min-gain', '0.99').out).converted, 0);
   assert.equal(exec(f, '--write', o).status, 0);
   const w = JSON.parse(readFileSync(o, 'utf8'));
-  assert.equal(photoDataUrlKind(w.state.members[0].photo, 96000, 320), 'webp');
-  assert.equal(photoDataUrlKind(w.state.members[3].photo, 96000, 320), 'webp');
+  assert.equal(photoDataUrlKind(w.state.members[0].photo, 96000, 512), 'webp');
+  assert.equal(photoDataUrlKind(w.state.members[3].photo, 96000, 512), 'webp');
   assert.equal(w.state.members[2].photo, undefined);
   assert.equal(w.digest, createHash('sha256').update(JSON.stringify(w.state)).digest('hex'));
   assert.equal(readFileSync(f, 'utf8'), before, 'input byte-identical after the write');
@@ -69,9 +69,9 @@ test('compress-images: downscales above-target photos with aspect ratio and EXIF
   assert.equal(exec(f, '--write', o).status, 0);
   const w = JSON.parse(readFileSync(o, 'utf8'));
   const dim = async (u) => { const m = await sharp(Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')).metadata(); return [m.width, m.height]; };
-  assert.deepEqual(await dim(w.state.members[0].photo), [320, 160]);
-  assert.deepEqual(await dim(w.state.members[1].photo), [160, 320], 'orientation 6 landscape becomes upright portrait');
+  assert.deepEqual(await dim(w.state.members[0].photo), [512, 256]);
+  assert.deepEqual(await dim(w.state.members[1].photo), [256, 512], 'orientation 6 landscape becomes upright portrait');
   assert.ok((await dim(w.state.members[2].photo))[0] <= 200, 'never upscaled');
-  for (const m of w.state.members) assert.equal(photoDataUrlKind(m.photo, 96000, 320), 'webp');
+  for (const m of w.state.members) assert.equal(photoDataUrlKind(m.photo, 96000, 512), 'webp');
   assert.equal(w.digest, createHash('sha256').update(JSON.stringify(w.state)).digest('hex'));
 });
