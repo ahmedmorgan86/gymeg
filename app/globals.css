@@ -475,3 +475,10 @@ table th{font-size:12px;font-weight:600}
 .member-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .member-filters label{display:flex;align-items:center;gap:6px;font-size:calc(11px * var(--reading-scale,1));color:var(--muted)}
 .member-filters select{min-height:35px;padding:0 9px;font-size:calc(11px * var(--reading-scale,1))}
+
+/* Reports page: the club identity sits on the normal light surface instead of a dark block.
+   The print header keeps its own dark treatment; this only changes the on-screen page header. */
+.screen-report-brand .print-brand-header{background:var(--surface);color:var(--text);border:1px solid var(--line);border-bottom:3px solid var(--report-accent,var(--pt-primary));border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:none}
+.screen-report-brand .print-brand-header h2{color:var(--text);font-size:calc(20px * var(--reading-scale,1))}
+.screen-report-brand .print-brand-header p,.screen-report-brand .print-brand-header small{color:var(--muted)}
+.screen-report-brand .print-brand-logo img{width:52px;height:52px;border-radius:12px}
