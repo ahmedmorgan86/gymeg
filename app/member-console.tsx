@@ -24,6 +24,8 @@ import MemberPortalAccess from './member-portal-access';
 import MemberMeasurementsPanel from './member-measurements-panel';
 import DateField from './date-field';
 import styles from './member-console.module.css';
+import {BarChart3,Ruler,Smartphone,CreditCard,Banknote,QrCode,Clock3,Pencil} from 'lucide-react';
+const tabIcon=(key:string)=>({summary:<BarChart3 size={15}/>,measurements:<Ruler size={15}/>,portal:<Smartphone size={15}/>,renew:<CreditCard size={15}/>,pay:<Banknote size={15}/>,cards:<QrCode size={15}/>,visits:<Clock3 size={15}/>,edit:<Pencil size={15}/>} as Record<string,React.ReactNode>)[key]??null;
 type AlertDialogModule=typeof import('../components/ui/alert-dialog');
 export type ConsoleProps={state:GymState;branch:string;owner:string;actor:string;role:Role;busy:boolean;readOnly?:boolean;serverNow?:number;lastVisits?:Map<string,string>|null;lastVisitsFailed?:boolean;onRetryLastVisits?:()=>void;ar?:boolean;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>;reload:()=>Promise<void>};
 function useConsoleLanguage(p:{ar?:boolean}){const[lang]=usePreference<'ar'|'en'>('gymos.language','ar');const ar=p.ar??lang==='ar';return[ar,(a:string,e:string)=>ar?a:e] as const;}
@@ -137,15 +139,15 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member}){const [ar,t
  return <div className={styles.details} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}><div className={styles.identity}><Photo member={m} size={112}/><div><h2>{m.name}</h2><p><bdi>{m.phone}</bdi></p><p className={styles.identifier}>{t('العضوية:','Membership:')} <bdi>{m.membershipNumber??m.cards?.[0]?.code??m.card??t('غير مسجل','Not recorded')}</bdi><br/>{t('الباركود:','Barcode:')} <bdi>{m.card??t('لا يوجد كارت نشط','No active card')}</bdi></p><SubscriptionBadge x={x} t={t}/><p className={styles.daysLeft}>{t('الأيام المتبقية:','Days remaining:')} {Math.max(0,x.remaining)}</p></div></div>
  <ScrollFadeNav className={styles.detailTabs} label={t('أقسام ملف العضو','Member profile sections')}>
   {[
-   ['summary',t('📊 ملخص العضوية','📊 Summary')],
-   ...(p.role!=='reception'?[['measurements',t('📏 القياسات و InBody','📏 Measurements & InBody')]]:[]),
-   ['portal',t('📱 تطبيق الموبايل والـ PIN','📱 Mobile App & PIN')],
-   ['renew',t('💳 تجديد الاشتراك','💳 Renew')],
-   ...(financial?[['pay',t('💵 تسجيل دفعة','💵 Payment')]]:[]),
-   ['cards',t('🎫 الكروت والباركود','🎫 Cards & Barcode')],
-   ['visits',t('⏱️ سجل الحضور','⏱️ Attendance')],
-   ['edit',t('✏️ تعديل البيانات','✏️ Edit')]
-  ].map(([key,label])=><button key={key} type="button" className={mode===key?styles.activeTab:undefined} onClick={()=>setMode(key)}>{label}</button>)}
+   ['summary',t('ملخص العضوية','Summary')],
+   ...(p.role!=='reception'?[['measurements',t('القياسات و InBody','Measurements & InBody')]]:[]),
+   ['portal',t('تطبيق الموبايل والـ PIN','Mobile App & PIN')],
+   ['renew',t('تجديد الاشتراك','Renew')],
+   ...(financial?[['pay',t('تسجيل دفعة','Payment')]]:[]),
+   ['cards',t('الكروت والباركود','Cards & Barcode')],
+   ['visits',t('سجل الحضور','Attendance')],
+   ['edit',t('تعديل البيانات','Edit')]
+  ].map(([key,label])=><button key={key} type="button" className={mode===key?styles.activeTab:undefined} onClick={()=>setMode(key)}>{tabIcon(key)}{label}</button>)}
  </ScrollFadeNav>
  {x.issue&&<p role="alert" className={styles[x.remaining<0?'red':'neutral']}>{x.issue==='quota'?t('نفدت الحصص — الدخول غير متاح','Sessions exhausted — entry is unavailable'):x.remaining<0?t('انتهى الاشتراك — جدّد الاشتراك للسماح بالدخول','Subscription expired — renew it to allow entry'):t('الاشتراك غير متاح للدخول؛ راجع تفاصيل الباقة والحالة.','Subscription unavailable for entry; check the plan details and status.')}</p>}
  <dl className={styles.summaryFacts}>{Object.entries({'الباقة':x.plan?.name??t('دون باقة','No plan'),'نهاية الاشتراك':displayDate(x.period?.end??m.expires),...(financial?{'المدفوع':money(p.state,x.paid,ar),'المتبقي':money(p.state,x.debt,ar)}:{}),'حالة الحضور':x.current?t('داخل النادي حسب السجل','In the club per records'):t('خارج النادي حسب السجل','Out of the club per records'),...(x.current?{'وقت الدخول':displayTime(p.state,x.current.activeAt??x.current.at,ar),'مدة البقاء':durationClock(visitTiming(x.current,now,receptionPolicy(p.state).autoExitMinutes).durationMs)}:{})}).map(([k,v])=><div key={k}><dt>{factLabel(k,t)}</dt><dd dir={k==='مدة البقاء'?'ltr':undefined}>{v}</dd></div>)}</dl>

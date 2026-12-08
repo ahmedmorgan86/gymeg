@@ -6,6 +6,7 @@ import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
 import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
+import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone, Sparkles, User, Zap} from 'lucide-react';
 
 const labels={
   welcome:['ترحيب بعضو جديد','Welcome new member'],
@@ -102,7 +103,7 @@ function TemplateEditor({
     {!edit&&(
       <div style={{background:'var(--surface-soft,#f8fafc)',border:'1px solid var(--line)',borderRadius:10,padding:'12px 14px',marginBottom:'14px'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px',marginBottom:'8px'}}>
-          <b style={{fontSize:'0.92rem'}}>{t('📚 مكتبة القوالب الجاهزة (اضغط لاختيار قالب وتعديله)','📚 Ready-made Template Library (Click to load)')}</b>
+          <b style={{fontSize:'0.92rem'}}><BookOpen size={16}/> {t('مكتبة القوالب الجاهزة (اضغط لاختيار قالب وتعديله)','Ready-made Template Library (Click to load)')}</b>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
             {([
               ['all',t('الكل','All')],
@@ -199,7 +200,7 @@ function TemplateEditor({
 
     <div style={{background:'var(--surface-soft,#f8fafc)',border:'1px solid var(--line)',borderRadius:10,padding:'12px 16px',marginBlock:'12px'}}>
       <small style={{fontWeight:700,display:'block',marginBottom:6,color:'var(--purple,#7c3aed)'}}>
-        {t('📱 معاينة حية لشكل الرسالة في واتساب:','📱 Live WhatsApp Preview:')}
+        <Smartphone size={16}/> {t('معاينة حية لشكل الرسالة في واتساب:','Live WhatsApp Preview:')}
       </small>
       <div style={{
         background:'#dcf8c6',
@@ -337,7 +338,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         });
         if(ok)added++;
       }
-      setNotice(t(`تمت إضافة ${added} قالب للمناسبات الدينية والأعياد والعروض إلى مكتبة الفرع! 🎉`,`Added ${added} holiday, religious & offer template(s) to this branch! 🎉`));
+      setNotice(t(`تمت إضافة ${added} قالب للمناسبات الدينية والأعياد والعروض إلى مكتبة الفرع`,`Added ${added} holiday, religious & offer template(s) to this branch`));
     }finally{setBusy(false);}
   }
 
@@ -356,7 +357,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           offset:existing?.offset??7
         });
       }
-      setNotice(t('تم تحديث وتخصيص جميع قوالب الفرع إلى النصوص النموذجية المعتمدة لكل حالة بنجاح! 💪','All branch templates upgraded to dedicated scenario texts successfully! 💪'));
+      setNotice(t('تم تحديث وتخصيص جميع قوالب الفرع إلى النصوص النموذجية المعتمدة لكل حالة بنجاح','All branch templates upgraded to dedicated scenario texts successfully'));
     }finally{setBusy(false);}
   }
 
@@ -397,7 +398,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           ...(raw.date?{date:raw.date}:{})
         }))count++;
       }
-      setNotice(t(`تم تفعيل ${count} قالب بنجاح ✅`,`Enabled ${count} template(s) successfully ✅`));
+      setNotice(t(`تم تفعيل ${count} قالب بنجاح`,`Enabled ${count} template(s) successfully`));
     }finally{setBusy(false);}
   }
 
@@ -474,7 +475,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
     {/* Header banner */}
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'12px',marginBottom:'16px'}}>
       <div>
-        <h1 style={{margin:0}}>{t('💬 واتساب الأعضاء والمناسبات والتذكير الذكي','💬 Member & Occasion WhatsApp Studio')}</h1>
+        <h1 style={{margin:0}}><MessageCircle size={16}/> {t('واتساب الأعضاء والمناسبات والتذكير الذكي','Member & Occasion WhatsApp Studio')}</h1>
         <p style={{margin:'4px 0 0',opacity:.8,fontSize:'0.9rem'}}>
           {t('إرسال فوري ومباشر لرسائل الترحيب، التجديد، الغياب، والأعياد مع إمكانية الفتح في برنامج واتساب المكتبي أو واتساب ويب بنقرة واحدة.','Instant WhatsApp dispatch for welcome, renewals, absences & birthdays with 1-click launch in desktop app or web.')}
         </p>
@@ -486,7 +487,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
       </div>
     </div>
 
-    {notice&&<p role="status" className="operation-notice">{notice}</p>}
+    {notice&&<p role="status" className="operation-notice"><CheckCircle2 size={16}/> {notice}</p>}
 
     {/* Quick stats & status banner */}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'12px',marginBottom:'20px'}}>
@@ -512,7 +513,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         onClick={()=>setActiveTab('due')}
         style={{display:'flex',alignItems:'center',gap:'8px'}}
       >
-        <span>{t('⚡ التذكيرات والمناسبات المستحقة','⚡ Due Follow-ups & Reminders')}</span>
+        <span><Zap size={16}/> {t('التذكيرات والمناسبات المستحقة','Due Follow-ups & Reminders')}</span>
         <span style={{background:activeTab==='due'?'rgba(255,255,255,0.3)':'var(--purple-soft,#ede9fe)',color:activeTab==='due'?'#fff':'var(--purple,#7c3aed)',padding:'2px 7px',borderRadius:10,fontSize:'0.75rem',fontWeight:700}}>
           {due.length}
         </span>
@@ -523,7 +524,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         className={`button ${activeTab==='direct'?'primary':'secondary'}`}
         onClick={()=>setActiveTab('direct')}
       >
-        {t('👤 محادثة عضو مباشر وبحث مخصص','👤 Direct Member Chat')}
+        <User size={16}/> {t('محادثة عضو مباشر وبحث مخصص','Direct Member Chat')}
       </button>
 
       <button
@@ -531,7 +532,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         className={`button ${activeTab==='templates'?'primary':'secondary'}`}
         onClick={()=>setActiveTab('templates')}
       >
-        {t('⚙️ إعداد وتخصيص القوالب','⚙️ Template Studio')}
+        <Settings size={16}/> {t('إعداد وتخصيص القوالب','Template Studio')}
       </button>
     </div>
 
@@ -543,7 +544,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           aria-label={t('بحث عن عضو','Search members')}
           value={search}
           onChange={e=>setSearch(e.target.value)}
-          placeholder={t('🔍 ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع…','🔍 Search member by name or phone...')}
+          placeholder={t('ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع…','Search member by name or phone...')}
           style={{fontSize:'1rem',padding:'10px 14px',borderRadius:10,width:'100%'}}
         />
       </div>
@@ -556,10 +557,10 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         {(['welcome','renewal','expired','absence','birthday'] as const).some(k=>!templates.some(x=>x.kind===k&&x.enabled))&&(
           <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:'10px',padding:'10px 14px',borderRadius:10,background:'rgba(245,158,11,0.1)',border:'1px solid rgba(245,158,11,0.35)',marginBottom:'14px'}}>
             <small style={{fontWeight:600,lineHeight:'1.5'}}>
-              {t('💡 بعض حالات الأعضاء (قرب الانتهاء، المنتهي، الغياب، عيد الميلاد) لا تظهر لأن قوالبها غير مفعلة لهذا الفرع بعد.','💡 Some member statuses (renewal, expired, absence, birthday) are hidden because their templates are not enabled for this branch yet.')}
+              <Lightbulb size={16}/> {t('بعض حالات الأعضاء (قرب الانتهاء، المنتهي، الغياب، عيد الميلاد) لا تظهر لأن قوالبها غير مفعلة لهذا الفرع بعد.','Some member statuses (renewal, expired, absence, birthday) are hidden because their templates are not enabled for this branch yet.')}
             </small>
             <button type="button" className="button primary" disabled={busy} onClick={()=>void upgradeAllTemplatesToRecommended()} style={{padding:'6px 12px',fontSize:'0.82rem',margin:0}}>
-              {t('✨ تفعيل قوالب جميع الحالات الآن','✨ Enable All Status Templates')}
+              <Sparkles size={16}/> {t('تفعيل قوالب جميع الحالات الآن','Enable All Status Templates')}
             </button>
           </div>
         )}
@@ -568,7 +569,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
             <h2 style={{margin:0}}>{t('قائمة المتابعات والتذكيرات المستحقة اليوم','Due Follow-ups & Reminders')}</h2>
             {wppConnected&&(
               <small style={{display:'inline-block',marginTop:4,color:'#16a34a',fontWeight:700}}>
-                {t('🤖 الإرسال التلقائي عبر WPPConnect مفعّل ومتصل — يتم إرسال التذكيرات المستحقة تلقائياً كل 5 دقائق','🤖 Automatic WPPConnect sending active — due reminders auto-dispatch every 5 minutes')}
+                <Bot size={16}/> {t('الإرسال التلقائي عبر WPPConnect مفعّل ومتصل — يتم إرسال التذكيرات المستحقة تلقائياً كل 5 دقائق','Automatic WPPConnect sending active — due reminders auto-dispatch every 5 minutes')}
               </small>
             )}
           </div>
@@ -581,7 +582,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 onClick={()=>void runAllDueViaWpp()}
                 style={{padding:'6px 12px',fontSize:'0.82rem',margin:0}}
               >
-                {t('⚡ إرسال كل المستحقات آلياً','⚡ Auto-Send All Due')}
+                <Zap size={16}/> {t('إرسال كل المستحقات آلياً','Auto-Send All Due')}
               </button>
             )}
           {/* Filter Pills */}
@@ -632,7 +633,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                 </div>
                 {templateObj&&<details style={{marginTop:'8px'}}>
                   <summary style={{fontSize:'0.82rem',cursor:'pointer',color:'var(--purple,#7c3aed)',fontWeight:600}}>
-                    {t('👁️ معاينة نص الرسالة المجهزة','👁️ Preview message text')}
+                    <Eye size={16}/> {t('معاينة نص الرسالة المجهزة','Preview message text')}
                   </summary>
                   <p style={{fontSize:'0.85rem',whiteSpace:'pre-wrap',margin:'8px 0',background:'var(--surface-soft,#f8fafc)',padding:'10px 14px',borderRadius:8,border:'1px solid var(--line)',lineHeight:'1.6'}}>
                     {whatsAppText(state,m,tmpl,now,mar)}
@@ -668,7 +669,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
           {!filteredDue.length&&(
             <div style={{textAlign:'center',padding:'30px 15px',background:'var(--surface-soft,#f8fafc)',borderRadius:12}}>
-              <p style={{fontSize:'1.05rem',margin:0,fontWeight:600}}>{t('🎉 لا توجد تذكيرات مستحقة حالياً لهذه الفئة!','🎉 No due follow-ups for this category!')}</p>
+              <p style={{fontSize:'1.05rem',margin:0,fontWeight:600}}><PartyPopper size={16}/> {t('لا توجد تذكيرات مستحقة حالياً لهذه الفئة!','No due follow-ups for this category!')}</p>
               <small style={{display:'block',opacity:.7,marginTop:'6px'}}>{t('يتم رصد حالات الغياب، قرب انتهاء الاشتراكات، وأعياد الميلاد تلقائياً بحسب فترات القوالب المحددة.','Renewals, attendance gaps and birthdays are tracked automatically based on template offsets.')}</small>
             </div>
           )}
@@ -692,7 +693,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </label>
           <label style={{margin:0}}>{t('القالب المستخدم','Template')}
             <select value={templateId} onChange={e=>setTemplateId(e.target.value)}>
-              <option value="">{t('✨ القالب النموذجي المخصص للحالة: ','✨ Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
+              <option value=""><Sparkles size={16}/> {t('القالب النموذجي المخصص للحالة: ','Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
               {templates.filter(x=>x.enabled&&x.kind===kind).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>
@@ -701,7 +702,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         {/* Live Scenario Preview Banner */}
         <div style={{background:'var(--surface-soft,#f8fafc)',padding:'12px 16px',borderRadius:10,marginBottom:'16px',border:'1px solid var(--line)'}}>
           <small style={{fontWeight:700,display:'block',color:'var(--purple,#7c3aed)',marginBottom:'4px'}}>
-            {t('📌 نص الرسالة النموذجي المعتمد لحالة (','📌 Current default message for: ')}{labels[kind][ar?0:1]}{t('):',')')}
+            <Pin size={16}/> {t('نص الرسالة النموذجي المعتمد لحالة (','Current default message for: ')}{labels[kind][ar?0:1]}{t('):',')')}
           </small>
           <p style={{margin:0,fontSize:'0.9rem',opacity:.9,whiteSpace:'pre-wrap',lineHeight:'1.6'}}>
             {defaultWhatsApp(kind,ar)}
@@ -745,14 +746,14 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </div>
           <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
             <button type="button" className="button primary" disabled={busy} onClick={upgradeAllTemplatesToRecommended} style={{fontSize:'0.85rem'}}>
-              {t('🔄 تحديث وضبط جميع قوالب الحالات','🔄 Reset & Upgrade Status Templates')}
+              <RefreshCw size={16}/> {t('تحديث وضبط جميع قوالب الحالات','Reset & Upgrade Status Templates')}
             </button>
             <button type="button" className="button secondary" disabled={busy} onClick={()=>void importOccasionAndOfferPresets()} style={{fontSize:'0.85rem'}}>
-              {t('🎁 إضافة قوالب الأعياد الدينية والعروض','🎁 Add Religious, Holiday & Offer Presets')}
+              <Gift size={16}/> {t('إضافة قوالب الأعياد الدينية والعروض','Add Religious, Holiday & Offer Presets')}
             </button>
             {templates.some(x=>!x.enabled)&&(
               <button type="button" className="button primary" disabled={busy} onClick={()=>void enableAllTemplates()} style={{fontSize:'0.85rem'}}>
-                {t('✅ تفعيل جميع القوالب','✅ Enable All Templates')}
+                <CheckCircle2 size={16}/> {t('تفعيل جميع القوالب','Enable All Templates')}
               </button>
             )}
           </div>
@@ -838,7 +839,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           {/* Realistic Chat Bubble Preview */}
           <div style={{background:'var(--surface-soft,#f8fafc)',padding:'12px',borderRadius:10,marginBlock:'12px',border:'1px solid var(--line)'}}>
             <small style={{fontWeight:700,display:'block',marginBottom:'6px',color:'var(--muted)'}}>
-              {t('📱 معاينة الرسالة كما ستصل للعضو:','📱 Message Bubble Preview:')}
+              <Smartphone size={16}/> {t('معاينة الرسالة كما ستصل للعضو:','Message Bubble Preview:')}
             </small>
             <div style={{
               background:'#dcf8c6',

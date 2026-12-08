@@ -228,7 +228,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
                   credentials.pin
                     ? credentials.pin
                     : credentials.pinChanged
-                    ? t('🛡️ رقم خاص بالعضو (مشفر ومحمي)', '🛡️ Private member PIN (secured)')
+                    ? t('رقم خاص بالعضو (مشفر ومحمي)', 'Private member PIN (secured)')
                     : t('غير متوفر', 'Unavailable')
                 }
                 style={{
