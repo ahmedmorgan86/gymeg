@@ -1,12 +1,13 @@
 'use client';
 import BrandImage from './brand-image';
+import {photoNeedsFetch} from './lib/account-photo';
 import {useEffect,useRef,useState} from 'react';
 import {LogOut,Settings} from 'lucide-react';
 
 // The avatar in the top bar opens a small account menu. Signing out lived only at
 // the bottom of the sidebar, which on a phone sits at the end of a drawer the user
 // has to open first, so the club owner could not find it.
-export default function AccountMenu({initial,photo=null,ar,onSettings,onSignOut,defaultOpen=false}:{
+export default function AccountMenu({initial,photo,ar,onSettings,onSignOut,defaultOpen=false}:{
  initial:string;
  photo?:string|null;
  ar:boolean;
@@ -20,12 +21,12 @@ export default function AccountMenu({initial,photo=null,ar,onSettings,onSignOut,
  // from the account endpoint; the commercial shells pass it in instead.
  const [fetched,setFetched]=useState<string|null|undefined>(undefined);
  useEffect(()=>{
-  if(photo!==undefined)return;
+  if(!photoNeedsFetch(photo))return;
   let alive=true;
   void fetch('/api/account/avatar').then(r=>r.ok?r.json():null).then(d=>{if(alive)setFetched(typeof d?.photo==='string'?d.photo:null);}).catch(()=>{if(alive)setFetched(null);});
   return()=>{alive=false;};
  },[photo]);
- const shown=photo!==undefined?photo:fetched??null;
+ const shown=photoNeedsFetch(photo)?fetched??null:photo;
  const wrap=useRef<HTMLDivElement|null>(null);
  useEffect(()=>{
   if(!open)return;
