@@ -19,6 +19,7 @@ export function currentAttendance(state:GymState,branch:string,now:string){
  const minutes=receptionPolicy(state).autoExitMinutes,members=new Map(state.members.filter(m=>m.branch===branch&&!m.archived).map(m=>[m.id,m])),present=presentMemberIds(state,branch,now,minutes);
  return latestPresentVisits(state,branch,now,minutes).filter(v=>present.has(v.member)).sort((a,b)=>(b.activeAt??b.at).localeCompare(a.activeAt??a.at)).map(visit=>({visit,member:members.get(visit.member)!,timing:visitTiming(visit,now,minutes)}));
 }
+import {arabicCount,arabicForms} from './arabic-count.ts';
 export type PresenceCheck={scope:string;checkedAt:number;asOf:string;connected:boolean};
 export function resolveAttendanceNow(owner:string,branch:string,check:PresenceCheck|null,elapsedTick:number,fallbackServerNow?:number,fallbackCheckedAt?:number){
  const scoped=check?.scope===owner+'|'+branch?check:null;
@@ -28,4 +29,4 @@ export function resolveAttendanceNow(owner:string,branch:string,check:PresenceCh
  const stamp=typeof anchorServer==='number'&&Number.isFinite(anchorServer)?anchorServer+Math.max(0,elapsedTick-anchorAt):Date.now();
  return new Date(stamp).toISOString();
 }
-export function durationLabel(milliseconds:number,ar:boolean){const minutes=Math.floor(Math.max(0,milliseconds)/60000),hours=Math.floor(minutes/60);return hours?(ar?`${hours} س ${minutes%60} د`:`${hours}h ${minutes%60}m`):(ar?`${minutes} دقيقة`:`${minutes} min`);}
+export function durationLabel(milliseconds:number,ar:boolean){const minutes=Math.floor(Math.max(0,milliseconds)/60000),hours=Math.floor(minutes/60);return hours?(ar?`${hours} س ${minutes%60} د`:`${hours}h ${minutes%60}m`):(ar?arabicCount(minutes,arabicForms.minute):`${minutes} min`);}

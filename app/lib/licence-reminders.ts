@@ -1,6 +1,7 @@
 // Licence expiry reminders: the club owner hears 7, 3 and 1 day before the paid
 // licence ends, with the transfer details they need to renew. Pure helpers here so
 // the schedule and the wording can be checked without a database.
+import {arabicCount, arabicForms} from './arabic-count.ts';
 export const REMINDER_STEPS = [7, 3, 1] as const;
 export type ReminderStep = (typeof REMINDER_STEPS)[number];
 
@@ -23,7 +24,7 @@ export function reminderStep(endsAt: string | null, today: string): ReminderStep
 }
 
 function arabicDays(step: ReminderStep) {
-  return step === 1 ? 'يوم واحد' : `${step} أيام`;
+  return arabicCount(step, arabicForms.day);
 }
 
 /**
