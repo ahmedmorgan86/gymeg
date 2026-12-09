@@ -1,10 +1,13 @@
 import {photoWebpEnabled} from './photo-data-url.ts';
+import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
+import {PRODUCT_PHOTO_SIDE} from './shop.ts';
+import {CLUB_IMAGE_SIDE} from './club-design.ts';
 import {decodedPhotoKind} from './photo-decode.ts';
 /** SERVER ONLY. Admission wiring for the flag-gated WebP photo format. WebP is admitted by default, so every function here is live;
  * with NEXT_PUBLIC_PHOTO_WEBP=0 (the JPEG-only escape hatch) every function returns true immediately and the legacy JPEG-only
  * validators are the whole story.
  * With the flag on, ONLY the typed photo slots are inspected, never arbitrary JSON text:
- *   member photo   op member.save / member.photo .photo, state members[].photo, v3 photo entries      (96000 chars, side 320)
+ *   member photo   op member.save / member.photo .photo, state members[].photo, v3 photo entries      (96000 chars, side 512)
  *   product photo  op shop.product.save .photo, state products[].photo                                 (90000 chars, side 1024)
  *   club design    op design.save .design.{backgroundImage,memberImage}, state settings.design.*       (300000 chars, side 2048)
  * A slot value that starts with data:image/webp must (1) fit that slot's char cap (cheap length check, no decode), then (2) pass the
@@ -13,7 +16,7 @@ import {decodedPhotoKind} from './photo-decode.ts';
  * budget is shared by everything one admission touches (one operation, or a whole v2/v3 restore including every photo page). */
 export type PhotoBudget={decodes:number;pixels:number;seen:Set<string>;deadline?:number};
 const OP_DECODES=3,OP_PIXELS=3*2048*2048;
-const MEMBER={max:96_000,side:320},PRODUCT={max:90_000,side:1024},CLUB={max:300_000,side:2048};
+const MEMBER={max:MEMBER_PHOTO_MAX,side:MEMBER_PHOTO_SIZE},PRODUCT={max:90_000,side:PRODUCT_PHOTO_SIDE},CLUB={max:300_000,side:CLUB_IMAGE_SIDE};
 const MAX_ROWS=50_000;
 const obj=(v:unknown):Record<string,unknown>|null=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
 export const operationBudget=(deadline?:number):PhotoBudget=>({decodes:OP_DECODES,pixels:OP_PIXELS,seen:new Set(),deadline});

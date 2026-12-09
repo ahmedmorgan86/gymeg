@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {readFileSync} from 'node:fs';
 import {PHOTO_OPERATION_TYPES, restoreBudgetFor, webpOperationOk, webpStateOk, webpPhotoEntryOk, operationBudget} from '../app/lib/photo-admission.ts';
+import {MEMBER_PHOTO_SIZE} from '../app/lib/member-photo-input.ts';
+import {PRODUCT_PHOTO_SIDE} from '../app/lib/shop.ts';
+import {CLUB_IMAGE_SIDE} from '../app/lib/club-design.ts';
 
 // Synthetic fixtures only.
 const real = async (w = 64) => 'data:image/webp;base64,' + (await sharp({create: {width: w, height: w, channels: 3, background: '#468'}}).webp({quality: 80}).toBuffer()).toString('base64');
@@ -85,7 +88,7 @@ test('guard: every operation case in domain.ts/shop.ts that handles a photo or d
 
 test('restore budget is derived from the content, not a constant', () => {
   const b = restoreBudgetFor({members: Array.from({length: 10}, () => ({})), products: [{}]});
-  assert.equal(b.decodes, 13); assert.equal(b.pixels, 10 * 320 * 320 + 1024 * 1024 + 2 * 2048 * 2048);
+  assert.equal(b.decodes, 13); assert.equal(b.pixels, 10 * MEMBER_PHOTO_SIZE ** 2 + PRODUCT_PHOTO_SIDE ** 2 + 2 * CLUB_IMAGE_SIDE ** 2);
   assert.equal(restoreBudgetFor({}).decodes, 2);
 });
 
