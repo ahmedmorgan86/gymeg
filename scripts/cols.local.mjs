@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-database-32cc9e/';
+let user=readFileSync(V+'username','utf8').trim();
+if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false}});
+await c.connect();
+const r=await c.query("select column_name,data_type from information_schema.columns where table_schema='gymos' and table_name='gym_entities' order by ordinal_position");
+console.log(r.rows.map(x=>x.column_name+':'+x.data_type).join(', '));
+await c.end();

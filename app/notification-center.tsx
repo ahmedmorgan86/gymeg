@@ -29,12 +29,12 @@ export default function NotificationCenter({
   onOpenPulse:()=>void;
   onOpenCommunity?:(memberId?:string)=>void;
 }){
- const [open,setOpen]=useState(false),[filter,setFilter]=useState('all'),[noPush,setNoPush]=useState(false),[testMsg,setTestMsg]=useState(''),[testing,setTesting]=useState(false);
+ const [open,setOpen]=useState(false),[filter,setFilter]=useState('all'),[noPush,setNoPush]=useState(false);
  const [browser,setBrowser]=useState<{permission:'granted'|'denied'|'default'|'unsupported';subscribed:boolean}|null>(null),[registering,setRegistering]=useState(false),[registerMsg,setRegisterMsg]=useState('');
  const refreshBrowser=async()=>{try{setBrowser(await browserPushState());}catch{setBrowser(null);}};
  useEffect(()=>{if(!open)return;let live=true;browserPushState().then(state=>{if(live)setBrowser(state);}).catch(()=>{if(live)setBrowser(null);});return()=>{live=false;};},[open]);
  async function registerBrowser(){if(registering)return;setRegistering(true);setRegisterMsg('');try{const result=await requestNotificationPermission(branch);await refreshBrowser();if(result.pushUnavailable)setRegisterMsg(ar?'هذا المتصفح لا يوفر خدمة إشعارات دفع.':'This browser has no push service.');else if(!result.granted)setRegisterMsg(ar?'الإذن مرفوض لهذا الموقع. اسمح بالإشعارات من إعدادات الموقع في المتصفح.':'Permission is blocked for this site. Allow notifications in the browser site settings.');else if(!result.remote)setRegisterMsg(ar?'لم يكتمل التسجيل على السيرفر. جرّب مرة أخرى.':'The server did not accept the registration. Try again.');else setRegisterMsg(ar?'تم تسجيل هذا المتصفح.':'This browser is registered.');}catch{setRegisterMsg(ar?'تعذر التسجيل.':'Could not register.');}finally{setRegistering(false);}};
- async function sendTest(){if(testing)return;setTesting(true);setTestMsg('');try{const r=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test',branch,app:'clubs'})});const d=await r.json().catch(()=>({})) as {configured?:boolean;sent?:number;failed?:number;error?:string};if(!r.ok)setTestMsg(ar?'تعذر إرسال الإشعار التجريبي.':'Could not send the test notification.');else if(d.configured===false)setTestMsg(ar?'الإشعارات غير مفعلة على السيرفر.':'Notifications are not configured on the server.');else if(!d.sent)setTestMsg(ar?`ما اتبعتش لأي جهاز${d.failed?` (فشل ${d.failed})`:' (مفيش جهاز مسجل)'}.`:`Not sent to any device${d.failed?` (${d.failed} failed)`:' (no registered device)'}.`);else setTestMsg(ar?`اتبعت لعدد ${d.sent} جهاز${d.failed?` وفشل ${d.failed}`:''}. أغلق التطبيق وتأكد إنه وصل.`:`Sent to ${d.sent} device(s)${d.failed?`, ${d.failed} failed`:''}. Close the app and check it arrived.`);}catch{setTestMsg(ar?'تعذر الاتصال.':'Connection failed.');}finally{setTesting(false);}}
+ 
  const [saved,setSaved]=usePreference<string>('gymos.notifications.read.'+scope,'[]');
  useAutoPushRegistration(branch,undefined,true,r=>{if(r.pushUnavailable)setNoPush(true);});
  const read=parseRead(saved);
@@ -73,7 +73,17 @@ export default function NotificationCenter({
   if(seenRef.current.length){markSeenRef.current(seenRef.current);seenRef.current=[];}
  },[open]);
 
- return <div className="notification-center">
+ const centerRef=useRef<HTMLDivElement|null>(null);
+ useEffect(()=>{
+  if(!open)return;
+  const onPointer=(event:Event)=>{const root=centerRef.current;const target=event.target as Node|null;if(root&&target&&!root.contains(target))setOpen(false);};
+  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};
+  document.addEventListener('pointerdown',onPointer,true);
+  document.addEventListener('keydown',onKey);
+  return()=>{document.removeEventListener('pointerdown',onPointer,true);document.removeEventListener('keydown',onKey);};
+ },[open]);
+
+ return <div className="notification-center" ref={centerRef}>
   <button
    className="icon-button notification"
    aria-expanded={open}
@@ -99,7 +109,7 @@ export default function NotificationCenter({
 
    </div>
    <p className="form-note">{ar?'قراءة الإشعار لا توافق على أي إجراء. الأخطاء محفوظة خلال الجلسة فقط؛ حالة القراءة على هذا الجهاز.':'Reading never approves an action. Errors last for this session; read status is stored on this device.'}</p>
-   <div className="form-note"><button type="button" className="button secondary" disabled={testing} onClick={()=>void sendTest()}>{ar?'إشعار تجريبي':'Send a test notification'}</button>{testMsg&&<span role="status"> {testMsg}</span>}</div>
+   
    {browser&&<p className="form-note" role="status">{browser.permission==='unsupported'?(ar?'هذا المتصفح لا يدعم إشعارات الدفع.':'This browser does not support push notifications.'):browser.permission==='denied'?(ar?'التنبيهات متوقفة لهذا الموقع في المتصفح. اسمح بها من إعدادات الموقع ثم سجّل المتصفح من جديد.':'Notifications are blocked for this site in the browser. Allow them in site settings, then register this browser again.'):browser.subscribed?(ar?'هذا المتصفح مسجل لاستقبال تنبيهات الإدارة.':'This browser is registered for management alerts.'):browser.permission==='granted'?(ar?'المتصفح يسمح بالإشعارات لكنه غير مسجل بعد.':'The browser allows notifications but this browser is not registered yet.'):(ar?'لم يُطلب إذن الإشعارات على هذا المتصفح بعد.':'Notification permission has not been asked for on this browser yet.')}</p>}
    {browser&&!browser.subscribed&&browser.permission!=='unsupported'&&browser.permission!=='denied'&&<div className="form-note"><button type="button" className="button secondary" disabled={registering} onClick={()=>void registerBrowser()}>{ar?'سجّل هذا المتصفح':'Register this browser'}</button>{registerMsg&&<span role="status"> {registerMsg}</span>}</div>}
    {registerMsg&&browser&&(browser.permission==='denied'||browser.subscribed)&&<p className="form-note" role="status">{registerMsg}</p>}

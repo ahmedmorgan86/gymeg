@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-database-32cc9e/';
+let user=readFileSync(V+'username','utf8').trim();
+if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false},statement_timeout:60000});
+await c.connect();
+const inv=await c.query("select entity_id, payload from gymos.gym_entities where collection='invoices' and owner_id='tenant:ba696734-c326-45fa-b8ed-2cb519385702'");
+for(const r of inv.rows) console.log('INV', r.entity_id, 'member', r.payload.member, 'total', r.payload.total, 'allocations', JSON.stringify(r.payload.allocations));
+await c.end();

@@ -1490,9 +1490,11 @@ export default function Announcements({
                 <div
                   style={{
                     height: '100%',
-                    width: `${Math.min(100, (timelineInfo.totalSeconds / MAX_ANNOUNCEMENT_DURATION_SECONDS) * 100)}%`,
+                    width: '100%',
+                    transform: `scaleX(${Math.min(1, timelineInfo.totalSeconds / MAX_ANNOUNCEMENT_DURATION_SECONDS)})`,
+                    transformOrigin: ar ? 'right' : 'left',
                     backgroundColor: isOverDurationLimit ? '#ef4444' : timelineInfo.totalSeconds > 25 ? '#eab308' : '#22c55e',
-                    transition: 'width 0.3s ease'
+                    transition: 'transform 0.3s ease'
                   }}
                 />
               </div>

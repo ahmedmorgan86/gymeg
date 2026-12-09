@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-staging-db-postgres-agent-owned-gymeg-staging-e60c72/';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user:'postgres.braehweppnziimymyqds',password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false},statement_timeout:30000});
+await c.connect();
+const r=await c.query("select collection, count(*)::int n from gymos.gym_entities group by collection order by 1");
+console.log('collections', JSON.stringify(r.rows));
+const club=await c.query("select owner_id, collection, payload->>'slug' slug, payload->>'name' name from gymos.gym_entities where payload ? 'slug' limit 5");
+console.log('slugs', JSON.stringify(club.rows));
+await c.end();

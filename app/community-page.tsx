@@ -194,7 +194,7 @@ export default function CommunityPage({
               {!activeSectionMembers.length&&<p style={{textAlign:'center',padding:'20px',opacity:.7}}>{t('لا توجد محادثات في هذا القسم حاليًا.','No conversations in this section currently.')}</p>}
             </div>
 
-            {selected&&selectedMember&&<section className="card" style={{marginTop:'18px',borderTop:'2px solid var(--purple,#8b5cf6)'}}>
+            {selected&&selectedMember&&<section className="sub-panel">
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--line)',paddingBottom:'10px',marginBottom:'14px'}}>
                 <div>
                   <h3 style={{margin:0}}>{selectedMember.name}</h3>
@@ -251,9 +251,9 @@ export default function CommunityPage({
             </form>
           </details>
 
-          <section className="card">
+          <section className="card panel-rows">
             <h2>{t('إعلانات الفرع','Branch announcements')}</h2>
-            {c.posts.filter(x=>x.branch===branch).slice(-50).reverse().map(x=><article className="card" key={x.id}>
+            {c.posts.filter(x=>x.branch===branch).slice(-50).reverse().map(x=><article key={x.id}>
               <h3>{x.title}</h3>
               <p style={{whiteSpace:'pre-wrap'}}>{x.body}</p>
               <small>{displayDateTime(x.publishAt,ar)}</small>

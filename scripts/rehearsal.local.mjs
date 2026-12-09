@@ -1,0 +1,18 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-database-32cc9e/';
+let user=readFileSync(V+'username','utf8').trim();
+if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false},statement_timeout:60000});
+await c.connect();
+const o='tenant:ba696734-c326-45fa-b8ed-2cb519385702';
+const pay=await c.query("select entity_id, payload from gymos.gym_entities where collection='payments' and owner_id=$1",[o]);
+console.log('payments', pay.rows.length);
+for(const r of pay.rows) console.log('PAY', r.entity_id, JSON.stringify(r.payload).slice(0,420));
+const rec=await c.query("select entity_id, payload from gymos.gym_entities where collection='receipts' and owner_id=$1",[o]);
+console.log('receipts', rec.rows.length);
+for(const r of rec.rows.slice(0,3)) console.log('REC', r.entity_id, JSON.stringify(r.payload).slice(0,420));
+const inv=await c.query("select entity_id, payload, gymos.invoice_alloc_keys(owner_id,payload) as keys from gymos.gym_entities where collection='invoices' and owner_id=$1",[o]);
+console.log('invoices', inv.rows.length);
+for(const r of inv.rows.slice(0,5)) console.log('INV', r.entity_id, 'keys', JSON.stringify(r.keys), JSON.stringify(r.payload).slice(0,300));
+await c.end();

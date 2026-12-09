@@ -194,7 +194,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
               alignItems: 'center',
               gap: 8,
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(124, 58, 237, 0.35)'
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.28)'
             }}
             disabled={busy || pending}
             onClick={() => void action('read')}
