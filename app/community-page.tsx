@@ -4,12 +4,17 @@ import {useState,type FormEvent} from 'react';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import {emptyCommunity} from './lib/community';
 import {displayDate,displayDateTime,displayTime} from './lib/display-date'
+import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSeen,latestMessageAt,unreadCount,type ThreadSeen} from './lib/thread-seen';
+import {parseRead,mergeRead} from './lib/notification-read-state';
+import {usePreference} from './use-preference';
 
-type ConversationSection = 'unanswered' | 'today' | 'replied' | 'all' | 'new';
+type ConversationSection = 'unread' | 'unanswered' | 'today' | 'replied' | 'all' | 'new';
 
 export default function CommunityPage({
   state,
   branch,
+  owner,
+  actor,
   ar,
   busy,
   mutate,
@@ -17,6 +22,8 @@ export default function CommunityPage({
 }:{
   state:GymState;
   branch:string;
+  owner:string;
+  actor:string;
   ar:boolean;
   busy:boolean;
   mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>;
@@ -32,6 +39,19 @@ export default function CommunityPage({
   const c=state.community??emptyCommunity();
   const members=state.members.filter(x=>x.branch===branch&&!x.demo&&!x.archived);
   const branchMessages=c.messages.filter(x=>x.branch===branch);
+  const seenKey=threadSeenKey(owner,actor,branch);
+  const seenStore=()=>typeof window==='undefined'?null:window.localStorage;
+  const [savedRead,setSavedRead]=usePreference<string>('gymos.notifications.read.'+owner+'|'+actor+'|'+branch,'[]');
+  const readIds=parseRead(savedRead);
+  const [seen,setSeen]=useState<ThreadSeen>(()=>{
+    const storage=seenStore();
+    const latest=latestMessageAt((state.community??emptyCommunity()).messages.filter(x=>x.branch===branch));
+    const seeded=seedThreadSeen(readThreadSeen(storage,seenKey),latest);
+    let next=seeded.seen;
+    if(initialMember&&latest[initialMember])next=markThreadSeen(next,initialMember,latest[initialMember]);
+    if(seeded.changed||next!==seeded.seen)writeThreadSeen(storage,seenKey,next);
+    return next;
+  });
 
   const threadMap=new Map<string,typeof branchMessages>();
   for(const msg of branchMessages){
@@ -60,8 +80,21 @@ export default function CommunityPage({
   const todayMembers=allThreadMembers.filter(m=>threadStats.get(m.id)?.isToday);
   const repliedMembers=allThreadMembers.filter(m=>!threadStats.get(m.id)?.isUnanswered);
   const membersWithoutThread=members.filter(m=>!threadMap.has(m.id));
+  const unreadFor=(memberId:string)=>unreadCount(branchMessages.filter(x=>!readIds.includes('msg:'+x.id)),memberId,seen[memberId]);
+  const unreadMembers=allThreadMembers.filter(m=>unreadFor(m.id)>0);
+  function openThread(memberId:string){
+    setSelected(memberId);
+    const at=threadStats.get(memberId)?.lastMessage.at;
+    if(at){
+      const next=markThreadSeen(seen,memberId,at);
+      if(next!==seen){setSeen(next);writeThreadSeen(seenStore(),seenKey,next);}
+    }
+    const ids=branchMessages.filter(x=>x.member===memberId&&x.side==='member'&&!readIds.includes('msg:'+x.id)).map(x=>'msg:'+x.id);
+    if(ids.length)setSavedRead(JSON.stringify(mergeRead(readIds,ids)));
+  }
 
   const activeSectionMembers=(
+    section==='unread'?unreadMembers:
     section==='unanswered'?unansweredMembers:
     section==='today'?todayMembers:
     section==='replied'?repliedMembers:
@@ -92,6 +125,7 @@ export default function CommunityPage({
 
     <div className="connect-summary">
       {[
+        [t('غير مقروء','Unread'),unreadMembers.length],
         [t('بانتظار الرد','Waiting for reply'),unansweredMembers.length],
         [t('محادثات اليوم','Today conversations'),todayMembers.length],
         [t('إجمالي المحادثات المفتوحة','Total open conversations'),allThreadMembers.length],
@@ -109,9 +143,13 @@ export default function CommunityPage({
           <section className="card">
             <h2>{t('أقسام المحادثات المفتوحة','Open conversation sections')}</h2>
             <div className="tabs standalone">
+              <button type="button" className={section==='unread'?'selected':''} onClick={()=>setSection('unread')}>
+                {t('غير مقروء','Unread')}
+                <span style={unreadMembers.length>0?{background:'#ef4444',color:'#fff',fontWeight:'bold'}:undefined}>{unreadMembers.length}</span>
+              </button>
               <button type="button" className={section==='unanswered'?'selected':''} onClick={()=>setSection('unanswered')}>
                 {t('بانتظار الرد','Awaiting reply')}
-                <span style={unansweredMembers.length>0?{background:'#ef4444',color:'#fff',fontWeight:'bold'}:undefined}>{unansweredMembers.length}</span>
+                <span>{unansweredMembers.length}</span>
               </button>
               <button type="button" className={section==='today'?'selected':''} onClick={()=>setSection('today')}>
                 {t('محادثات اليوم','Today')}
@@ -132,10 +170,10 @@ export default function CommunityPage({
             </div>
 
             <label>{t('اختيار سريع للعضو','Quick member selector')}
-              <select value={selected} onChange={e=>setSelected(e.target.value)}>
+              <select value={selected} onChange={e=>openThread(e.target.value)}>
                 <option value="">{t('اختر عضوًا لفتح المحادثة والرد…','Choose a member to open conversation...')}</option>
                 {activeSectionMembers.slice(0,100).map(x=><option key={x.id} value={x.id}>
-                  {x.name} {threadStats.get(x.id)?.isUnanswered?' · 🔴 (بانتظار الرد)':threadMap.has(x.id)?' · 💬':''}
+                  {x.name} {unreadFor(x.id)>0?' · ● '+(ar?unreadFor(x.id)+' جديد':unreadFor(x.id)+' new'):threadStats.get(x.id)?.isUnanswered?' · '+(ar?'بانتظار الرد':'needs reply'):threadMap.has(x.id)?' · 💬':''}
                 </option>)}
               </select>
             </label>
@@ -149,8 +187,8 @@ export default function CommunityPage({
                   role="button"
                   tabIndex={0}
                   aria-pressed={isCur}
-                  onClick={()=>setSelected(m.id)}
-                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(m.id);}}}
+                  onClick={()=>openThread(m.id)}
+                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openThread(m.id);}}}
                   style={{
                     cursor:'pointer',
                     padding:'10px 14px',
@@ -167,10 +205,12 @@ export default function CommunityPage({
                     <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'3px',flexWrap:'wrap'}}>
                       <b>{m.name}</b>
                       <small style={{opacity:.7}}>{m.phone}</small>
-                      {stat?.isUnanswered?(
-                        <span style={{fontSize:'0.72rem',padding:'2px 7px',borderRadius:6,background:'#fee2e2',color:'#b91c1c',fontWeight:700}}>
-                          {t('بانتظار الرد','Needs reply')}
+                      {unreadFor(m.id)>0?(
+                        <span style={{fontSize:'0.72rem',padding:'2px 7px',borderRadius:6,background:'#ef4444',color:'#fff',fontWeight:700}}>
+                          {ar?unreadFor(m.id)+' جديد':unreadFor(m.id)+' new'}
                         </span>
+                      ):stat?.isUnanswered?(
+                        <small style={{fontSize:'0.72rem',opacity:.6}}>· {t('بانتظار الرد','Needs reply')}</small>
                       ):stat?(
                         <span style={{fontSize:'0.72rem',padding:'2px 7px',borderRadius:6,background:'#dcfce7',color:'#15803d',fontWeight:700}}>
                           {t('تم الرد','Replied')}
