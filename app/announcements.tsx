@@ -1,6 +1,7 @@
 'use client';
 
 import DateField from './date-field';
+import {arabicCount,arabicForms} from './lib/arabic-count';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Pause,
@@ -684,7 +685,7 @@ export default function Announcements({
         if (playbackGeneration.current !== currentGen) throw new Error('cancelled');
         setCurrentPlayback({
           activeId: item.id,
-          phaseName: t(`فاصل بعد صوت البداية (${startGap} ثانية)`, `Gap after the start chime (${startGap} seconds)`),
+          phaseName: t(`فاصل بعد صوت البداية (${arabicCount(startGap,arabicForms.second)})`, `Gap after the start chime (${startGap} seconds)`),
           repeatIndex: 1,
           totalRepeats: 1,
           isPaused: false
@@ -710,7 +711,7 @@ export default function Announcements({
           if (playbackGeneration.current !== currentGen) throw new Error('cancelled');
           setCurrentPlayback({
             activeId: item.id,
-            phaseName: t(`فاصل بين تكرارات النداء (${item.mainGap} ثانية)`, `Gap between repeats (${item.mainGap} seconds)`),
+            phaseName: t(`فاصل بين تكرارات النداء (${arabicCount(item.mainGap,arabicForms.second)})`, `Gap between repeats (${item.mainGap} seconds)`),
             repeatIndex: r + 1,
             totalRepeats: mainReps,
             isPaused: false
@@ -725,7 +726,7 @@ export default function Announcements({
         if (playbackGeneration.current !== currentGen) throw new Error('cancelled');
         setCurrentPlayback({
           activeId: item.id,
-          phaseName: t(`فاصل قبل صوت النهاية (${endGap} ثانية)`, `Gap before the end chime (${endGap} seconds)`),
+          phaseName: t(`فاصل قبل صوت النهاية (${arabicCount(endGap,arabicForms.second)})`, `Gap before the end chime (${endGap} seconds)`),
           repeatIndex: 1,
           totalRepeats: 1,
           isPaused: false
@@ -1703,7 +1704,7 @@ export default function Announcements({
               ? item.days.map(d => (ar ? DAYS_NAMES[d] : DAYS_NAMES_EN[d])).join(ar ? '، ' : ', ')
               : item.schedule === 'once'
               ? t(`تاريخ محدد: ${item.date ?? item.startDate}`, `Specific date: ${item.date ?? item.startDate}`)
-              : t(`كل ${item.interval} أيام`, `Every ${item.interval} days`);
+              : t(`كل ${arabicCount(item.interval,arabicForms.day)}`, `Every ${item.interval} days`);
 
           const itemDuration = item.totalDurationSeconds ?? calculateTimeline(item).totalSeconds;
 

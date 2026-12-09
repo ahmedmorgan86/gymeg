@@ -1,5 +1,6 @@
 'use client';
 import DateField from './date-field';
+import {arabicCount,arabicForms} from './lib/arabic-count';
 import {displayDate} from './lib/display-date';
 import {useState,useRef,useMemo,useEffect} from 'react';
 import type {GymState,Operation,Member} from './lib/domain';
@@ -339,7 +340,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         });
         if(ok)added++;
       }
-      setNotice(t(`تمت إضافة ${added} قالب للمناسبات الدينية والأعياد والعروض إلى مكتبة الفرع`,`Added ${added} holiday, religious & offer template(s) to this branch`));
+      setNotice(t(`تمت إضافة ${arabicCount(added,arabicForms.template)} للمناسبات الدينية والأعياد والعروض إلى مكتبة الفرع`,`Added ${added} holiday, religious & offer template(s) to this branch`));
     }finally{setBusy(false);}
   }
 
@@ -399,7 +400,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           ...(raw.date?{date:raw.date}:{})
         }))count++;
       }
-      setNotice(t(`تم تفعيل ${count} قالب بنجاح`,`Enabled ${count} template(s) successfully`));
+      setNotice(t(`تم تفعيل ${arabicCount(count,arabicForms.template)} بنجاح`,`Enabled ${count} template(s) successfully`));
     }finally{setBusy(false);}
   }
 
@@ -449,7 +450,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
       });
       const d=await r.json().catch(()=>({}));
       if(r.ok){
-        setNotice(t(`تمت مزامنة وجدولة ${d.enqueued??0} تذكير مستحق للإرسال الآلي عبر WPPConnect.`, `Synced & queued ${d.enqueued??0} due reminder(s) for automatic WPPConnect delivery.`));
+        setNotice(t(`تمت مزامنة وجدولة ${arabicCount(d.enqueued??0,arabicForms.reminder)} مستحق للإرسال الآلي عبر WPPConnect.`, `Synced & queued ${d.enqueued??0} due reminder(s) for automatic WPPConnect delivery.`));
       }else{
         setNotice(t('تعذر تشغيل الإرسال الآلي للتذكيرات.','Failed to run automatic reminders.'));
       }
