@@ -39,6 +39,11 @@ export async function deliverOtp(params: {
 }): Promise<OtpDelivery> {
   const client = await getPool().connect();
   try {
+    // RLS is forced on these tables: every read needs the actor (and, per club,
+    // the tenant) inside the same transaction, and set_config(..., true) only
+    // lasts for one transaction.
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.actor',$1,true)", [params.userId]);
     const memberships = (
       await client.query('SELECT tenant_id,role FROM gymos.tenant_memberships WHERE user_id=$1 AND NOT revoked ORDER BY tenant_id', [params.userId])
     ).rows as Membership[];
@@ -48,6 +53,7 @@ export async function deliverOtp(params: {
     let sawClub = false;
 
     for (const membership of memberships) {
+      await client.query("SELECT set_config('app.tenant',$1,true)", [membership.tenant_id]);
       const tenant = (
         await client.query('SELECT storage_key FROM gymos.tenants WHERE id=$1', [membership.tenant_id])
       ).rows[0] as { storage_key?: string } | undefined;
@@ -71,6 +77,7 @@ export async function deliverOtp(params: {
           [owner, id, connection.branch, params.userId, id, connection.session_id, JSON.stringify({ to: params.phone, text })]
         );
         if (inserted.rows.length) {
+          await client.query('COMMIT');
           wakeWppWorker('authOtp');
           return { ok: true, channel: 'whatsapp', club: owner };
         }
@@ -81,6 +88,7 @@ export async function deliverOtp(params: {
         try {
           const config = await resolveSmsConnection(owner, branch, process.env.GYMOS_SMS_CONNECTIONS ?? '[]');
           await submitSms(config, params.phone, text);
+          await client.query('COMMIT');
           return { ok: true, channel: 'sms', club: owner };
         } catch {
           /* try the next branch or channel */
@@ -88,8 +96,10 @@ export async function deliverOtp(params: {
       }
     }
 
+    await client.query('COMMIT');
     return { ok: false, reason: sawClub ? 'noChannel' : 'unknownAccount' };
   } catch {
+    try { await client.query('ROLLBACK'); } catch { /* connection already gone */ }
     return { ok: false, reason: 'failed' };
   } finally {
     client.release();
