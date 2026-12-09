@@ -537,3 +537,21 @@ table th{font-size:12px;font-weight:600}
 .stats-bento .stat-purple{grid-column:4;grid-row:1}
 .stats-bento .stat-orange{grid-column:3/span 2;grid-row:2}
 @media(max-width:720px){.stats-bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats-bento .stat-pink{grid-column:1/span 2;grid-row:auto;order:-1;padding:20px}.stats-bento .stat-green{grid-column:1;grid-row:auto}.stats-bento .stat-purple{grid-column:2;grid-row:auto}.stats-bento .stat-orange{grid-column:1/span 2;grid-row:auto}}
+
+/* Daily-page polish (owner review, 2026-12-09): one spacing scale, even KPI grid, currency unit. */
+.main-content .stats-grid,.main-content .stats-bento,.main-content .dashboard-grid,.main-content .connect-summary,.main-content .daily-actions,.main-content .daily-columns,.main-content .daily-home{gap:16px}
+.main-content .stats-grid,.main-content .stats-bento,.main-content .dashboard-grid,.main-content .connect-summary{margin-top:0;margin-bottom:16px}
+.main-content .section-head{margin-bottom:16px}
+.daily-home .section-head{margin-bottom:0}
+.pulse-strip{margin-bottom:16px}
+.stats-bento{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row}
+.stats-bento .stat-pink,.stats-bento .stat-green,.stats-bento .stat-purple,.stats-bento .stat-orange{grid-column:auto;grid-row:auto}
+.stats-bento .stat-pink{display:flex;flex-direction:column;justify-content:flex-start;padding:18px 20px}
+.stats-bento .stat-pink strong{font-size:calc(32px * var(--reading-scale,1));line-height:1.2}
+.stat-unit{font-size:.62em;opacity:.85}
+.connect-summary article.card>b{display:block;min-height:2.9em;line-height:1.45}
+@media(max-width:720px){
+.stats-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats-bento .stat-pink{grid-column:1/span 2;order:-1}
+.stats-bento .stat-top{min-height:2.9em;align-items:flex-start}
+}
