@@ -5,8 +5,10 @@
  * bytes, not by prefix: strict padded base64, RIFF container whose declared size equals the
  * real size, a single lossy (VP8) or lossless (VP8L) image chunk whose declared size closes the
  * file exactly, a valid bitstream signature, and dimensions inside the caller's bound.
- * VP8X (extended: animation, alpha, EXIF/ICC/XMP metadata chunks) is refused, so a stored photo
- * can never carry metadata or frames.
+ * A VP8X (extended) container is accepted only when its flag byte declares no ICC profile, no alpha,
+ * no EXIF/XMP metadata and no animation, and its single image chunk closes the file: Chrome's canvas
+ * encoder wraps even an opaque still in VP8X, so refusing the container outright meant no WebP photo
+ * was ever stored. A stored photo still can never carry metadata, transparency or frames.
  *
  * The container check is NOT a decode: a fabricated header with no valid bitstream passes it. Full decode is photo-decode.ts (server).
  *
@@ -41,21 +43,33 @@ export function photoDataUrlKind(value:unknown,max:number,maxSide:number):PhotoK
  const pad=b64.endsWith('==')?2:b64.endsWith('=')?1:0;
  const total=b64.length/4*3-pad;
  if(total<30)return null;
- const h=head(b64,32);
+ const h=head(b64,48);
  if(tag(h,0)!=='RIFF'||tag(h,8)!=='WEBP')return null;
  if(u32(h,4)!==total-8)return null;
- const kind=tag(h,12),size=u32(h,16);
+ // A plain image is a single VP8/VP8L chunk. Chrome's canvas encoder wraps even an opaque still in a VP8X
+ // (extended) container, so VP8X is accepted only when its flag byte declares no ICC profile, no alpha, no
+ // EXIF/XMP metadata and no animation, and the very next chunk closes the file exactly: a stored photo may
+ // carry no frames, no transparency and no metadata. Everything else still falls through to the JPEG ladder.
+ let off=12;
+ if(tag(h,12)==='VP8X'){
+  if(u32(h,16)!==10)return null;
+  if((h[20]&0x3e)!==0)return null; // ICC 0x20, alpha 0x10, EXIF 0x08, XMP 0x04, animation 0x02
+  const canvasW=(h[24]|(h[25]<<8)|(h[26]<<16))+1,canvasH=(h[27]|(h[28]<<8)|(h[29]<<16))+1;
+  if(canvasW<1||canvasH<1||canvasW>maxSide||canvasH>maxSide)return null;
+  off=30;
+ }
+ const kind=tag(h,off),size=u32(h,off+4),p=off+8;
  if(kind!=='VP8 '&&kind!=='VP8L')return null;
- if(20+size+(size&1)!==total)return null;
+ if(p+size+(size&1)!==total)return null;
  let w:number,hgt:number;
  if(kind==='VP8 '){
-  if(h[23]!==0x9d||h[24]!==0x01||h[25]!==0x2a)return null;
-  if((h[20]&1)!==0)return null; // key frame
-  w=(h[26]|(h[27]<<8))&0x3fff;hgt=(h[28]|(h[29]<<8))&0x3fff;
+  if(h[p+3]!==0x9d||h[p+4]!==0x01||h[p+5]!==0x2a)return null;
+  if((h[p]&1)!==0)return null; // key frame
+  w=(h[p+6]|(h[p+7]<<8))&0x3fff;hgt=(h[p+8]|(h[p+9]<<8))&0x3fff;
  }else{
-  if(h[20]!==0x2f)return null;
-  const bits=u32(h,21);w=(bits&0x3fff)+1;hgt=((bits>>>14)&0x3fff)+1;
-  if(((bits>>>28)&1)!==0)return null; // alpha_is_used: stored photos are drawn on an opaque background (same policy as the VP8X refusal)
+  if(h[p]!==0x2f)return null;
+  const bits=u32(h,p+1);w=(bits&0x3fff)+1;hgt=((bits>>>14)&0x3fff)+1;
+  if(((bits>>>28)&1)!==0)return null; // alpha_is_used: stored photos are drawn on an opaque background
  }
  if(w<1||hgt<1||w>maxSide||hgt>maxSide)return null;
  return 'webp';
