@@ -1,43 +1,43 @@
 /* Sign-in: one calm card, three ways in. Arabic-first, RTL/LTR, light/dark. */
 .shell{
   background:radial-gradient(ellipse at 15% -10%,#7c3aed26,transparent 46%),radial-gradient(ellipse at 90% 110%,#a855f71a,transparent 52%),var(--pt-background)!important;
-  padding:40px 20px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:26px 20px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;
 }
 .card{
-  width:min(440px,100%);padding:20px 30px 26px;border:1px solid #a855f72e;border-radius:22px;
+  width:min(440px,100%);padding:18px 30px 20px;border:1px solid #a855f72e;border-radius:22px;
   background:radial-gradient(ellipse at 100% 0,#7c3aed0d,transparent 60%),var(--pt-panel);
   box-shadow:0 26px 80px #0000004d,0 2px 0 #ffffff08 inset;
 }
 .topBar{display:flex;justify-content:space-between;align-items:center;min-height:34px;gap:10px}
 .language{padding:7px 12px;border:1px solid var(--line);background:#ffffff05;color:var(--pt-muted);font-size:11.5px;font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
 .language:hover{color:var(--pt-text);border-color:#a855f74d}
-.brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:18px 0 20px;gap:8px}
+.brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:10px 0 12px;gap:6px}
 .brand>img{width:64px;height:64px;filter:drop-shadow(0 8px 22px #7c3aed33)}
 .wordmark{font-family:Montserrat,sans-serif!important;font-size:26px!important;line-height:1.1!important;font-weight:850!important;letter-spacing:-1.1px;color:var(--pt-text);margin:0!important}
 .brandCaption{font-family:Inter,sans-serif;font-size:9px!important;letter-spacing:2.4px;color:var(--pt-muted);margin:0}
 .tagline{font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
-.card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 8px;color:var(--pt-text);font-weight:750}
+.card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
 .card h1+p{text-align:center;color:var(--pt-muted);font-size:12.5px;line-height:1.85;max-width:330px;margin:0 auto}
-.entryTabs{display:flex;gap:4px;margin-top:20px;background:#00000033;border:1px solid var(--line);padding:4px;border-radius:12px}
+.entryTabs{display:flex;gap:4px;margin-top:16px;background:#00000033;border:1px solid var(--line);padding:4px;border-radius:12px}
 .entryTabs button{flex:1;padding:10px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-muted);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s}
 .entryTabs button:hover{color:var(--pt-text)}
 .entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#A855F7);color:#fff;box-shadow:0 4px 16px #7c3aed33}
-.card form{margin:20px 0 0;gap:16px;display:grid}
+.card form{margin:14px 0 0;gap:12px;display:grid}
 .card label{font-size:12px;font-weight:600;color:var(--pt-text);gap:8px;display:flex;flex-direction:column}
 .labelRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.card input{background:var(--pt-panel-raised);border:1px solid #ffffff14;min-height:50px;padding:13px 14px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.card input{background:var(--pt-panel-raised);border:1px solid #ffffff14;min-height:46px;padding:13px 14px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
 .card input::placeholder{color:var(--pt-muted);opacity:.55}
 .card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
 .passwordToggle{padding:0;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
 .passwordToggle:hover{color:var(--pt-electric)}
 .card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;background:linear-gradient(105deg,#7C3AED,#A855F7);border-radius:12px;box-shadow:0 6px 24px #7c3aed2e;border:0;color:#fff;cursor:pointer}
 .card .submit:disabled{opacity:.7;cursor:default}
-.divider{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--pt-muted);font-size:11px}
+.divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
 .register:hover{border-color:#a855f766;background:#ffffff0f}
 .register[hidden]{display:none}
-.links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap;font-size:11.5px}
+.links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:11.5px}
 .links a,.legal a{color:var(--pt-muted);text-decoration:none}
 .links a:hover,.legal a:hover{color:var(--pt-electric)}
 .links span,.legal span{color:var(--pt-muted);opacity:.5}
@@ -46,7 +46,7 @@
 .forgot:hover{color:var(--pt-electric)}
 .card [role=alert]{padding:11px 12px;background:#ef444414;border:1px solid #ef444440;color:#fca5a5;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
 .confirmation{padding:12px;background:#22c55e12;color:#86efac;border:1px solid #22c55e30;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
-.shell>footer{padding-top:22px;font-size:10px;color:var(--pt-muted)}
+.shell>footer{padding-top:14px;font-size:10px;color:var(--pt-muted)}
 .brand[data-support=true] .wordmark{font-size:22px!important}
 .torq{color:var(--pt-electric)}
 @media(max-width:520px){.shell{padding:20px 14px}.card{padding:16px 20px 22px;border-radius:18px}.wordmark{font-size:24px!important}.card input{font-size:16px}.entryTabs button{font-size:12px;padding:9px 4px}}
