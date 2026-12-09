@@ -556,3 +556,24 @@ table th{font-size:12px;font-weight:600}
 .stats-bento .stat-top{min-height:2.9em;align-items:flex-start}
 }
 .daily-actions>.daily-action{margin:0}
+
+/* Collapsible console rail: the sidebar shrinks to icons, the assistant panel lives on the other side. */
+.app-shell.rail{--sidebar:78px}
+.app-shell.rail .sidebar{width:78px;max-width:78px;padding-inline:9px;padding-block-start:16px}
+.app-shell.rail .brand{padding-block-end:14px;justify-content:center}
+.app-shell.rail .brand-word,
+.app-shell.rail .workspace-switch>span:nth-child(2),
+.app-shell.rail .workspace-switch>svg,
+.app-shell.rail .nav-label,
+.app-shell.rail .section-search,
+.app-shell.rail .cloud-card,
+.app-shell.rail .sidebar-copyright,
+.app-shell.rail .signout{display:none}
+.app-shell.rail .workspace-switch{justify-content:center;padding:8px;margin-block-end:14px}
+.app-shell.rail .sidebar nav button{justify-content:center;padding-inline:0;gap:0}
+.app-shell.rail .sidebar nav button .nav-title{display:none}
+.app-shell.rail .sidebar nav button .nav-badge{position:absolute!important;inset-block-start:4px;inset-inline-end:6px;margin:0!important;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+.app-shell.rail .nav-group summary{display:none}
+.rail-toggle{display:inline-flex;align-items:center;justify-content:center;width:100%;height:30px;margin-block-end:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--muted);font-size:13px;font-weight:800;cursor:pointer}
+.rail-toggle:hover{color:var(--purple)}
+@media(max-width:1000px){.rail-toggle{display:none}}

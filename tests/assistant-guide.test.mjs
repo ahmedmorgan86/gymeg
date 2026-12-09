@@ -1,0 +1,69 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {GUIDE_SECTIONS, SECTION_IDS, guideFor, guideText} from '../app/lib/assistant-guide.ts';
+
+const source = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+
+/** The console nav list, read from the file that renders it. */
+function consoleNavIds() {
+  const start = source.indexOf('const nav:');
+  assert.ok(start > 0, 'workspace.tsx still declares the console nav list');
+  const end = source.indexOf('const navOrder:', start);
+  assert.ok(end > start, 'workspace.tsx still declares navOrder after nav');
+  const block = source.slice(start, end);
+  return [...block.matchAll(/id:"([A-Za-z]+)"/g)].map((m) => m[1]);
+}
+
+test('every console section has a guide entry, and no guide entry is orphaned', () => {
+  const nav = consoleNavIds();
+  assert.ok(nav.length >= 20, `nav list parsed (${nav.length} sections)`);
+  const missing = nav.filter((id) => !SECTION_IDS.includes(id));
+  const extra = SECTION_IDS.filter((id) => !nav.includes(id));
+  assert.deepEqual(missing, [], 'sections the assistant would be blind to');
+  assert.deepEqual(extra, [], 'guide entries for sections that do not exist');
+  assert.equal(new Set(SECTION_IDS).size, SECTION_IDS.length, 'section ids are unique');
+});
+
+test('navOrder only names sections that exist', () => {
+  const start = source.indexOf('const navOrder:');
+  const block = source.slice(start, source.indexOf(';', start));
+  const order = [...block.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]);
+  assert.ok(order.length >= 20, `navOrder parsed (${order.length} ids)`);
+  const unknown = order.filter((id) => !SECTION_IDS.includes(id));
+  assert.deepEqual(unknown, []);
+});
+
+test('every entry carries both languages and at least two example tasks', () => {
+  for (const s of GUIDE_SECTIONS) {
+    assert.ok(s.ar.trim().length > 1, `${s.id} has an Arabic title`);
+    assert.ok(s.en.trim().length > 1, `${s.id} has an English title`);
+    assert.ok(s.doesAr.trim().length > 20, `${s.id} explains itself in Arabic`);
+    assert.ok(s.doesEn.trim().length > 20, `${s.id} explains itself in English`);
+    assert.ok(s.tasksAr.length >= 2 && s.tasksEn.length >= 2, `${s.id} lists example tasks in both languages`);
+  }
+});
+
+test('the prompt guide is one line per section and names the section id', () => {
+  for (const lang of ['ar', 'en']) {
+    const text = guideText(lang);
+    const lines = text.split('\n');
+    assert.equal(lines.length, GUIDE_SECTIONS.length);
+    for (const s of GUIDE_SECTIONS) {
+      const line = lines.find((l) => l.startsWith(`- ${s.id} |`));
+      assert.ok(line, `${lang} guide line for ${s.id}`);
+      assert.ok(line.includes(lang === 'ar' ? s.ar : s.en), `${lang} line for ${s.id} uses the nav title`);
+    }
+  }
+});
+
+test('the guide never carries anything that looks like customer data', () => {
+  const text = guideText('ar') + guideText('en');
+  assert.doesNotMatch(text, /\+?\d{7,}/, 'no phone numbers in the guide');
+  assert.doesNotMatch(text, /@/, 'no email addresses in the guide');
+});
+
+test('guideFor resolves a section and rejects an unknown one', () => {
+  assert.equal(guideFor('members')?.en, 'Members');
+  assert.equal(guideFor('nope'), undefined);
+});
