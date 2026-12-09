@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {mergeRead,parseRead,seenIds,unreadCount} from './lib/notification-read-state';
 import {Bell,X} from 'lucide-react';
 import {usePreference} from './use-preference';
 import {useAutoPushRegistration} from './auto-push-registration';
@@ -36,7 +37,7 @@ export default function NotificationCenter({
  async function sendTest(){if(testing)return;setTesting(true);setTestMsg('');try{const r=await fetch('/api/push-subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test',branch,app:'clubs'})});const d=await r.json().catch(()=>({})) as {configured?:boolean;sent?:number;failed?:number;error?:string};if(!r.ok)setTestMsg(ar?'تعذر إرسال الإشعار التجريبي.':'Could not send the test notification.');else if(d.configured===false)setTestMsg(ar?'الإشعارات غير مفعلة على السيرفر.':'Notifications are not configured on the server.');else if(!d.sent)setTestMsg(ar?`ما اتبعتش لأي جهاز${d.failed?` (فشل ${d.failed})`:' (مفيش جهاز مسجل)'}.`:`Not sent to any device${d.failed?` (${d.failed} failed)`:' (no registered device)'}.`);else setTestMsg(ar?`اتبعت لعدد ${d.sent} جهاز${d.failed?` وفشل ${d.failed}`:''}. أغلق التطبيق وتأكد إنه وصل.`:`Sent to ${d.sent} device(s)${d.failed?`, ${d.failed} failed`:''}. Close the app and check it arrived.`);}catch{setTestMsg(ar?'تعذر الاتصال.':'Connection failed.');}finally{setTesting(false);}}
  const [saved,setSaved]=usePreference<string>('gymos.notifications.read.'+scope,'[]');
  useAutoPushRegistration(branch,undefined,true,r=>{if(r.pushUnavailable)setNoPush(true);});
- let read:string[]=[];try{const value:unknown=JSON.parse(saved);if(Array.isArray(value))read=value.filter((v):v is string=>typeof v==='string').slice(-500);}catch{}
+ const read=parseRead(saved);
 
  const msgItems=(memberMessages??[]).map(m=>({
   id:'msg:'+m.id,
@@ -58,8 +59,19 @@ export default function NotificationCenter({
   }))
  ];
 
- const unread=notices.filter(n=>!read.includes(n.id)).length;
- const mark=(ids:string[])=>setSaved(JSON.stringify([...new Set([...read,...ids])].slice(-500)));
+ const unread=unreadCount(notices,read);
+ const mark=(ids:string[])=>setSaved(JSON.stringify(mergeRead(read,ids)));
+ // Reading is what clears the badge: whatever was on screen while the panel was open is
+ // marked read when it closes. Before, only the explicit buttons wrote anything, so the
+ // count looked stuck at the same number after the owner had read every row.
+ const noticesRef=useRef(notices);
+ const markSeenRef=useRef(mark);
+ useEffect(()=>{noticesRef.current=notices;markSeenRef.current=mark;});
+ const seenRef=useRef<string[]>([]);
+ useEffect(()=>{
+  if(open){seenRef.current=seenIds(noticesRef.current);return;}
+  if(seenRef.current.length){markSeenRef.current(seenRef.current);seenRef.current=[];}
+ },[open]);
 
  return <div className="notification-center">
   <button
