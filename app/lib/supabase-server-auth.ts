@@ -324,6 +324,46 @@ export function supabaseServerAuth(store: CookieStore) {
         return { error: null };
       },
 
+      // Phone login. Supabase generates the code and calls the project's Send
+      // SMS Hook, which delivers it through the club's own channel. Nothing
+      // here decides how the code travels.
+      async sendPhoneOtp(phone: string) {
+        const config = supabaseConfig();
+        if (!config) return { error: UNAVAILABLE };
+        // create_user:false keeps a typo, or a stranger's number, from becoming
+        // an account. Existence is never revealed: only throttling and provider
+        // outages surface, every other failure looks like success.
+        const result = await gotrue(config, '/otp', { body: { phone, create_user: false } });
+        if (!result.ok) {
+          if (result.status === 429) {
+            logAuthDiagnostic('phone-otp', result.status, result.code);
+            return { error: { message: 'Too many attempts', status: 429 } };
+          }
+          if (result.status >= 500 || result.status === 0) {
+            logAuthDiagnostic('phone-otp', result.status, result.code);
+            return { error: UNAVAILABLE };
+          }
+          return { error: null };
+        }
+        return { error: null };
+      },
+
+      async verifyPhoneOtp({ phone, token }: { phone: string; token: string }) {
+        const config = supabaseConfig();
+        if (!config) return { data: { session: null }, error: UNAVAILABLE };
+        const result = await gotrue(config, '/verify', { body: { type: 'sms', phone, token } });
+        if (!result.ok) {
+          logAuthDiagnostic('phone-otp-verify', result.status, result.code);
+          if (result.status >= 500 || result.status === 0) return { data: { session: null }, error: UNAVAILABLE };
+          if (result.status === 429) return { data: { session: null }, error: { message: 'Too many attempts', status: 429 } };
+          return { data: { session: null }, error: { code: 'invalid_credentials', message: 'Invalid code', status: 401 } };
+        }
+        const session = openSession(store, result.json);
+        if (!session) return { data: { session: null }, error: UNAVAILABLE };
+        if ('error' in session) return { data: { session: null }, error: session.error };
+        return { data: { session }, error: null };
+      },
+
       async updateUser(data: { password?: string }) {
         if (!data.password) return { data: { user: null }, error: { message: 'Unauthorized', status: 401 } };
         if (data.password.length < 12) return { data: { user: null }, error: { message: 'Password too short', status: 400 } };
