@@ -9,6 +9,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useEffectEvent,useState,type FormEvent} from 'react';
 import {usePreference} from './use-preference';
+import {Moon,Sun} from 'lucide-react';
 import {androidAppVariants,supportApkUrl,supportFallbackQrPath,supportInstallPath,managementApkUrl,managementFallbackQrPath,membersApkUrl,membersFallbackQrPath,resolveSupportApkUrl,resolveManagementApkUrl,resolveMembersApkUrl,generateQrDataUrl,type AndroidVariantId} from './lib/support-release';
 import type {Order,CommercialDirectory as Directory} from './lib/commercial-types';
 import {displayDate} from './lib/display-date';
@@ -16,6 +17,7 @@ import AccountMenu from './account-menu';
 import AccountCard from './account-card';
 
 export default function CommercialPanel({platform=false,initialData}:{platform?:boolean;initialData?:Directory}){
+ const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language','ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
  const [qrSources,setQrSources]=useState<Record<AndroidVariantId,string>>({support:supportFallbackQrPath,management:managementFallbackQrPath,members:membersFallbackQrPath});
@@ -135,7 +137,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
 
  if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')}/>;
 
- return <main className="commercial-shell" data-color-mode="light" dir={ar?'rtl':'ltr'}>
+ return <main className="commercial-shell" data-color-mode={theme} dir={ar?'rtl':'ltr'}>
   <header>
    <Link href={platform?"/platform":"/clubs"} onClick={()=>{if(platform){setPlatformTab('clubs');setClubSearch('');}}} style={{display:'inline-flex',alignItems:'center',gap:10}}>
     <Image src={platform?"/icons/support-192.png?v=20261030-role-icons":"/icons/icon-192.png?v=20261029-gymeg"} width={36} height={36} alt="GymEG" unoptimized style={{borderRadius:8}}/>
@@ -147,6 +149,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
     <Link href="/clubs">{t('أنديتي','My clubs')}</Link>
     {data?.platform&&<Link href="/platform">{t('إدارة المنصة','Platform admin')}</Link>}
     {data&&<AccountMenu initial={(data.account?.name||data.account?.email||'?').trim().charAt(0).toUpperCase()} photo={avatar.photo} ar={ar} onSettings={()=>setPlatformTab('settings')} onSignOut={()=>{router.push('/sign-out');}}/>}
+    <button type="button" className="quiet" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     <button className="quiet" onClick={()=>setLang(ar?'en':'ar')}>{ar?'English':'العربية'}</button>
    </nav>
   </header>
