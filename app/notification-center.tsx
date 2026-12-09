@@ -73,7 +73,17 @@ export default function NotificationCenter({
   if(seenRef.current.length){markSeenRef.current(seenRef.current);seenRef.current=[];}
  },[open]);
 
- return <div className="notification-center">
+ const centerRef=useRef<HTMLDivElement|null>(null);
+ useEffect(()=>{
+  if(!open)return;
+  const onPointer=(event:Event)=>{const root=centerRef.current;const target=event.target as Node|null;if(root&&target&&!root.contains(target))setOpen(false);};
+  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};
+  document.addEventListener('pointerdown',onPointer,true);
+  document.addEventListener('keydown',onKey);
+  return()=>{document.removeEventListener('pointerdown',onPointer,true);document.removeEventListener('keydown',onKey);};
+ },[open]);
+
+ return <div className="notification-center" ref={centerRef}>
   <button
    className="icon-button notification"
    aria-expanded={open}

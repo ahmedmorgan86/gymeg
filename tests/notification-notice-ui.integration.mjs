@@ -13,4 +13,10 @@ test('notification center has no manual enable, disable or test buttons (the own
  assert.doesNotMatch(text,/تفعيل تنبيهات|إيقاف التنبيهات/);
  assert.ok([...document.querySelectorAll('button')].some(b=>b.textContent==='قراءة الكل'));
  assert.ok(![...document.querySelectorAll('button')].some(b=>b.textContent==='إشعار تجريبي'));
+ const panel=document.querySelector('.notification-panel');
+ assert.ok(panel,'the panel is open');
+ await React.act(async()=>panel.dispatchEvent(new dom.window.MouseEvent('pointerdown',{bubbles:true})));
+ assert.ok(document.querySelector('.notification-panel'),'a tap inside the panel keeps it open');
+ await React.act(async()=>document.body.dispatchEvent(new dom.window.MouseEvent('pointerdown',{bubbles:true})));
+ assert.equal(document.querySelector('.notification-panel'),null,'a tap outside the panel closes it');
 });
