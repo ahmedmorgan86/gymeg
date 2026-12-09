@@ -47,9 +47,12 @@ export async function DELETE(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    if (!sameOrigin(request)) return reply({ error: 'origin' }, 403);
+    // A read carries no Origin header, and sameOrigin() treats a missing Origin as foreign,
+    // so guarding this GET rejected every same-origin request: the console asked for the
+    // account photo and got 403, then painted the initial. Reads need no CSRF guard here;
+    // the session check below is what protects the data.
     const { auth } = await serverAuth();
     const user = await verifiedUser(auth);
     if (!user) return reply({ error: 'forbidden' }, 403);
