@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-database-32cc9e/';
+let user=readFileSync(V+'username','utf8').trim();
+if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
+const pass=readFileSync(V+'password','utf8').trim();
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:pass,ssl:{rejectUnauthorized:false}});
+await c.connect();
+const idx=await c.query("select i.relname from pg_index x join pg_class i on i.oid=x.indexrelid join pg_class t on t.oid=x.indrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname='gymos' order by 1");
+const names=idx.rows.map(r=>r.relname);
+console.log('indexes', names.length);
+const want=['gym_entities_owner_member_rows','gym_entities_oversized_freezes','gym_entities_visit_member_at','gym_entities_visit_irregular_at','gym_entities_visit_branch_day','gym_entities_visit_branch_dayat','gym_entities_visit_irregular_dayat','gym_entities_payment_branch_day','gym_entities_payment_irregular_day','gym_entities_visit_member_branch_day','gym_entities_visit_member_nonstring','gym_entities_visit_open_branch','gym_entities_visit_odd_leftat','gym_entities_invoice_allocations'];
+for(const w of want) console.log((names.includes(w)?'HAVE ':'MISS ') + w);
+const pol=await c.query("select p.polname, c.relname from pg_policy p join pg_class c on c.oid=p.polrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='gymos' order by 1");
+console.log('policies', pol.rows.length);
+for(const r of pol.rows) if(/member_portal|member_phone_login/.test(r.polname)) console.log('policy', r.polname, 'on', r.relname);
+await c.end();

@@ -24,3 +24,6 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 
 /* Club presets and custom designs must retain their accent on hover and in dialogs. */
 .app-shell .primary:hover,.app-shell .button.primary:hover{background:var(--purple);color:var(--club-accent-text,#fff);filter:brightness(1.08)}
+.panel-rows>article{padding:12px 0;border-bottom:1px solid var(--line)}
+.panel-rows>article:last-of-type{border-bottom:0}
+.sub-panel{margin-top:18px;border-top:2px solid var(--purple,#8b5cf6);padding-top:14px}

@@ -100,7 +100,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
       await onAudioGenerated(file);
       setSuccess(t(`تم توليد وتثبيت الصوت (${voice}) بنجاح`, `Generated and attached voice (${voice})`));
     } catch {
-      setError(t('حدث خطأ أثناء توليد الصوت.', 'An error occurred while generating audio.'));
+      setError(t('تعذر توليد الصوت. حاول مرة أخرى أو قصّر النص.', 'Could not generate the audio. Try again, or shorten the text.'));
     } finally {
       setBusy(false);
     }

@@ -4,7 +4,7 @@ import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
 import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
-import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Sparkles,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
+import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
 import {usePreference} from '../use-preference';
 import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
@@ -71,7 +71,7 @@ const groups:Group[]=[
   f(Users,'معاينات ببيانات وهمية','Previews use fictional data','لقطات الموقع والتطبيقات ببيانات توضيحية فقط.','Screenshots on the site and in the apps use demonstration data only.',['لا بيانات عملاء في التسويق','معاينة تطبيق العضو ببيانات وهمية','إخفاء التفاصيل في اللقطات'],['No customer data in marketing','A member-app preview with fictional records','Details obscured in screenshots'])
  ]},
  {id:'buy',tagAr:'التجربة والشراء',tagEn:'Trial and purchase',titleAr:'جرّب على ناديك ثم اختر باقتك',titleEn:'Try it on your club, then pick a plan',leadAr:'تجربة ٣٠ يومًا بالنظام الكامل، ثم باقة ⁦Basic⁩ أو ⁦Standard⁩ أو ⁦Pro⁩ بالأسعار المعلنة. لا تحصيل تلقائي.',leadEn:'A 30-day trial on the full system, then a Basic, Standard or Pro plan at the published prices. No automatic charge.',items:[
-  f(Sparkles,'تجربة ٣٠ يومًا','A 30-day trial','نفس النظام الكامل بنادٍ مستقل وبياناتك أنت.','The full system in an independent club with your own data.',['فرع واحد و1000 عضو و5 موظفين','٣٠ يومًا من التفعيل','بدون تحصيل تلقائي'],['One branch, 1,000 members, 5 staff','30 days from activation','No automatic charge']),
+  f(CalendarClock,'تجربة ٣٠ يومًا','A 30-day trial','نفس النظام الكامل بنادٍ مستقل وبياناتك أنت.','The full system in an independent club with your own data.',['فرع واحد و1000 عضو و5 موظفين','٣٠ يومًا من التفعيل','بدون تحصيل تلقائي'],['One branch, 1,000 members, 5 staff','30 days from activation','No automatic charge']),
   f(Receipt,'التفعيل بباقة معلنة','Activation on a published plan','⁦Basic⁩ أو ⁦Standard⁩ أو ⁦Pro⁩، شهريًا أو سنويًا.','Basic, Standard or Pro, monthly or yearly.',['ترخيص شهري أو سنوي','الأسعار في صفحة الباقات','طلب التفعيل من حساب النادي'],['Monthly or yearly licence','Prices on the Pricing page','Request activation from the club account']),
   f(CreditCard,'التحويل والدفع','Transfer and payment','تحويل InstaPay، أو عرض سعر وتحويل بنكي بمراجعة.','InstaPay transfer, or a quotation and bank transfer under review.',['InstaPay','عرض سعر وتحويل مع مراجعة'],['InstaPay','Quotation and transfer with review']),
   f(LifeBuoy,'دعم فني وتطبيق دعم','Support app and requests','طلبات من حساب النادي وتطبيق دعم مستقل لصاحب المنصة.','Requests from the club account, and a separate support app for the platform owner.',['تذكرة من حساب النادي','متابعة الحالة والرد','تطبيق دعم مستقل'],['A ticket from the club account','Status tracking and replies','A separate support app']),

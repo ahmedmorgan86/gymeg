@@ -6,7 +6,7 @@ import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
 import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
-import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone, Sparkles, User, Zap, Globe, X, Pencil} from 'lucide-react';
+import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone,  User, Zap, Globe, X, Pencil} from 'lucide-react';
 import {ICON} from './lib/icon-size';
 
 const labels={
@@ -561,7 +561,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               <Lightbulb size={ICON.md}/> {t('بعض حالات الأعضاء (قرب الانتهاء، المنتهي، الغياب، عيد الميلاد) لا تظهر لأن قوالبها غير مفعلة لهذا الفرع بعد.','Some member statuses (renewal, expired, absence, birthday) are hidden because their templates are not enabled for this branch yet.')}
             </small>
             <button type="button" className="button primary" disabled={busy} onClick={()=>void upgradeAllTemplatesToRecommended()} style={{padding:'6px 12px',fontSize:'0.82rem',margin:0}}>
-              <Sparkles size={ICON.md}/> {t('تفعيل قوالب جميع الحالات الآن','Enable All Status Templates')}
+              <CheckCircle2 size={ICON.md}/> {t('تفعيل قوالب جميع الحالات الآن','Enable All Status Templates')}
             </button>
           </div>
         )}
@@ -694,7 +694,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           </label>
           <label style={{margin:0}}>{t('القالب المستخدم','Template')}
             <select value={templateId} onChange={e=>setTemplateId(e.target.value)}>
-              <option value=""><Sparkles size={ICON.md}/> {t('القالب النموذجي المخصص للحالة: ','Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
+              <option value="">{t('القالب النموذجي المخصص للحالة: ','Recommended scenario template: ')} {labels[kind][ar?0:1]}</option>
               {templates.filter(x=>x.enabled&&x.kind===kind).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>

@@ -1,0 +1,13 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-staging-db-postgres-agent-owned-gymeg-staging-e60c72/';
+let user='postgres.braehweppnziimymyqds';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false},statement_timeout:30000});
+await c.connect();
+const r=await c.query("select current_database() db, current_user usr");
+console.log('connected', JSON.stringify(r.rows[0]));
+const p=await c.query("select collection, count(*)::int n from gymos.gym_entities group by collection order by 2 desc limit 8");
+console.log('entities', JSON.stringify(p.rows));
+const proof=await c.query("select entity_id from gymos.gym_entities where entity_id like 'proof-%' limit 3");
+console.log('proof_rows', JSON.stringify(proof.rows));
+await c.end();

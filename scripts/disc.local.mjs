@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {Client} from 'pg';
+const V='/home/sandbox/.vault/supabase-gymeg-database-32cc9e/';
+let user=readFileSync(V+'username','utf8').trim();
+if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
+const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:readFileSync(V+'password','utf8').trim(),ssl:{rejectUnauthorized:false},statement_timeout:60000});
+await c.connect();
+const r=await c.query("select collection, count(*)::int n from gymos.gym_entities group by collection order by 2 desc");
+console.log(r.rows.map(x=>x.collection+'='+x.n).join(', '));
+const cl=await c.query("select owner_id, collection, payload->>'name' as name from gymos.gym_entities where payload::text ilike '%Rehearsal%' limit 5");
+console.log('rehearsal', JSON.stringify(cl.rows));
+const pay=await c.query("select owner_id, collection, count(*)::int n from gymos.gym_entities where collection ilike '%pay%' or collection ilike '%receipt%' or collection ilike '%collect%' group by 1,2 order by 3 desc limit 5");
+console.log('paylike', JSON.stringify(pay.rows));
+await c.end();
