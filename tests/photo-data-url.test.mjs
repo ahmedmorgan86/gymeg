@@ -80,3 +80,30 @@ test('domain, backup, shop and club design accept real WebP and still accept JPE
   assert.ok(clubDesignSchema.safeParse(d).success);
   assert.ok(!clubDesignSchema.safeParse({...defaultClubDesign(), backgroundImage: bad}).success);
 });
+
+// --- VP8X containers: Chrome's canvas encoder wraps an opaque still in an extended container, so the
+// validator accepts VP8X only when it declares nothing extra and the image chunk closes the file.
+const u32 = (n) => Buffer.from([n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255]);
+const chunk = (tag, payload) => Buffer.concat([Buffer.from(tag, 'latin1'), u32(payload.length), payload, Buffer.from(payload.length % 2 ? [0] : [])]);
+const vp8Payload = (w, h) => { const b = Buffer.alloc(10); b[0] = 0x10; b[3] = 0x9d; b[4] = 0x01; b[5] = 0x2a; b[6] = w & 255; b[7] = (w >> 8) & 0x3f; b[8] = h & 255; b[9] = (h >> 8) & 0x3f; return b; };
+const vp8x = (flags, w, h) => { const p = Buffer.alloc(10); p[0] = flags; p[4] = (w - 1) & 255; p[5] = ((w - 1) >> 8) & 255; p[6] = ((w - 1) >> 16) & 255; p[7] = (h - 1) & 255; p[8] = ((h - 1) >> 8) & 255; p[9] = ((h - 1) >> 16) & 255; return p; };
+const riff = (chunks) => { const body = Buffer.concat([Buffer.from('WEBP', 'latin1'), ...chunks]); return Buffer.concat([Buffer.from('RIFF', 'latin1'), u32(body.length), body]); };
+const plainVp8x = () => url('image/webp', riff([chunk('VP8X', vp8x(0, 320, 320)), chunk('VP8 ', vp8Payload(320, 320))]));
+
+test('a plain VP8X container is accepted, and one that declares alpha, animation, ICC or metadata is not', () => {
+  assert.equal(K(plainVp8x()), 'webp');
+  for (const [flag, label] of [[0x10, 'alpha'], [0x02, 'animation'], [0x08, 'exif'], [0x04, 'xmp'], [0x20, 'icc']]) {
+    const bad = url('image/webp', riff([chunk('VP8X', vp8x(flag, 320, 320)), chunk('VP8 ', vp8Payload(320, 320))]));
+    assert.equal(K(bad), null, label);
+  }
+});
+
+test('a VP8X container with a trailing chunk, a wrong canvas size or a truncated tail is rejected', () => {
+  const trailing = url('image/webp', riff([chunk('VP8X', vp8x(0, 320, 320)), chunk('VP8 ', vp8Payload(320, 320)), chunk('EXIF', Buffer.alloc(6))]));
+  assert.equal(K(trailing), null, 'trailing chunk');
+  const huge = url('image/webp', riff([chunk('VP8X', vp8x(0, 5000, 5000)), chunk('VP8 ', vp8Payload(320, 320))]));
+  assert.equal(K(huge), null, 'canvas above the cap');
+  const plain = plainVp8x();
+  assert.equal(K(plain.slice(0, -40)), null, 'truncated');
+  assert.equal(K(plain.slice(0, plain.length - 8) + 'AAAA'), null, 'tampered tail');
+});
