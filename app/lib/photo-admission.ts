@@ -1,7 +1,8 @@
 import {photoWebpEnabled} from './photo-data-url.ts';
 import {decodedPhotoKind} from './photo-decode.ts';
-/** SERVER ONLY. Admission wiring for the flag-gated WebP photo format. With NEXT_PUBLIC_PHOTO_WEBP unset (default) every function
- * here returns true immediately and the legacy JPEG-only validators are the whole story.
+/** SERVER ONLY. Admission wiring for the flag-gated WebP photo format. WebP is admitted by default, so every function here is live;
+ * with NEXT_PUBLIC_PHOTO_WEBP=0 (the JPEG-only escape hatch) every function returns true immediately and the legacy JPEG-only
+ * validators are the whole story.
  * With the flag on, ONLY the typed photo slots are inspected, never arbitrary JSON text:
  *   member photo   op member.save / member.photo .photo, state members[].photo, v3 photo entries      (96000 chars, side 320)
  *   product photo  op shop.product.save .photo, state products[].photo                                 (90000 chars, side 1024)

@@ -1254,10 +1254,11 @@ export default function Announcements({
 
           {/* Section 1: Name */}
           <div className="form-group" style={{ margin: '1rem 0' }}>
-            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
+            <label htmlFor="announcement-name" style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
               {t('اسم النداء', 'Announcement name')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
+              id="announcement-name"
               type="text"
               value={editing.name}
               onChange={e => handleUpdateEditing('name', e.target.value)}

@@ -6,6 +6,7 @@ import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDateTime} from './lib/display-date'
+const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
 
 const kinds = {
   welcome: ['ترحيب بالأعضاء الجدد', 'Welcome new members'],
@@ -356,7 +357,7 @@ function AutomaticWhatsAppPanel({
       {tab === 'inbox' && (
         <section className="card">
           <h2>{t('صندوق المحادثات', 'Club Inbox')}</h2>
-          <input type="search" value={inboxSearch} onChange={(e) => setInboxSearch(e.target.value)} placeholder={t('بحث بالاسم أو الهاتف…', 'Search name or phone...')} />
+          <input type="search" aria-label={t('بحث في صندوق المحادثات','Search the club inbox')} value={inboxSearch} onChange={(e) => setInboxSearch(e.target.value)} placeholder={t('بحث بالاسم أو الهاتف…', 'Search name or phone...')} />
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 1fr) 2fr', gap: 12, marginTop: 12 }}>
             <div>
               {!filteredInbox.length && <p className="muted">{t('لا توجد محادثات بعد.', 'No conversations yet.')}</p>}
@@ -379,7 +380,7 @@ function AutomaticWhatsAppPanel({
                       <p key={m.id} style={{ textAlign: m.direction === 'outbound' ? 'end' : 'start', margin: '6px 0' }}>
                         <span>{m.body}</span>
                         <br />
-                        <small className="muted">{m.status}</small>
+                        <small className="muted">{statusLabel(m.status,ar)}</small>
                       </p>
                     ))}
                   </div>
@@ -393,7 +394,7 @@ function AutomaticWhatsAppPanel({
                       }
                     }}
                   >
-                    <input value={replyText} onChange={(e) => setReplyText(e.target.value)} maxLength={2000} placeholder={t('اكتب رداً…', 'Write a reply...')} />
+                    <input aria-label={t('نص الرد','Reply text')} value={replyText} onChange={(e) => setReplyText(e.target.value)} maxLength={2000} placeholder={t('اكتب رداً…', 'Write a reply...')} />
                     <button className="button primary" disabled={busy || !replyText.trim()}>{t('إرسال رد', 'Send reply')}</button>
                   </form>
                 </>
@@ -531,7 +532,7 @@ function AutomaticWhatsAppPanel({
             {t('تشغيل المستحق الآن', 'Run due messages now')}
           </button>
           {data?.outbox.map((j) => (
-            <p key={j.id}>{state.members.find((m) => m.id === j.member_id)?.name ?? j.member_id} · {j.status} · {j.error ?? ''}</p>
+            <p key={j.id}>{state.members.find((m) => m.id === j.member_id)?.name ?? j.member_id} · {statusLabel(j.status,ar)} · {j.error ?? ''}</p>
           ))}
         </section>
       )}

@@ -12,7 +12,7 @@ registerHooks({
   },
 });
 
-const { planSupabaseSessionRefresh } = await import('../app/lib/supabase-session-refresh.ts');
+const { planSupabaseSessionRefresh, resetDeadRefreshMemory } = await import('../app/lib/supabase-session-refresh.ts');
 const { encodeSession } = await import('../app/lib/supabase-session-codec.ts');
 
 const jwt = (exp) => ['h', Buffer.from(JSON.stringify({ exp })).toString('base64url'), 's'].join('.');
@@ -51,6 +51,7 @@ test('middleware refresh plan: keep fresh, rotate expired, clear dead, survive o
 });
 
 test('staggered concurrent refreshes of the same cookie never produce a clear', async () => {
+  resetDeadRefreshMemory();
   const now = Date.now();
   const expired = encodeSession(jwt(Math.floor(now / 1000) - 10), 'ref');
   // First request's rotation succeeds; the second request (which read the
@@ -83,4 +84,22 @@ test('session-changing proxy responses carry cache-prevention headers', async ()
   assert.match(block, /Expires',\s*'0'/);
   // Keep/unknown paths must not add cache headers to public pages.
   assert.equal(source.includes("if (plan.action === 'clear')"), false);
+});
+
+test('a dead refresh token is not sent to the provider again for a few minutes, and the cookie is still kept', async () => {
+  resetDeadRefreshMemory();
+  const now = Date.now();
+  const expired = encodeSession(jwt(Math.floor(now / 1000) - 10), 'dead-ref');
+  let calls = 0;
+  global.fetch = async () => { calls++; return { ok: false, status: 400, json: async () => ({ error_code: 'refresh_token_not_found' }) }; };
+  for (let i = 0; i < 5; i++) assert.deepEqual(await planSupabaseSessionRefresh({ ...env, cookie: expired, now: now + i * 1000 }), { action: 'keep' });
+  assert.equal(calls, 1, 'one provider call, four skipped');
+  await planSupabaseSessionRefresh({ ...env, cookie: expired, now: now + 11 * 60_000 });
+  assert.equal(calls, 2, 'asks again once the memory expires');
+  // Other rejections (rate limit, outage) are never remembered: the next request retries.
+  resetDeadRefreshMemory(); calls = 0;
+  global.fetch = async () => { calls++; return { ok: false, status: 429, json: async () => ({ error_code: 'over_request_rate_limit' }) }; };
+  await planSupabaseSessionRefresh({ ...env, cookie: expired, now }); await planSupabaseSessionRefresh({ ...env, cookie: expired, now });
+  assert.equal(calls, 2);
+  delete global.fetch;
 });

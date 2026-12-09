@@ -4,7 +4,7 @@ import { applyOperation, dayAt } from '../../../lib/domain';
 import { persistSpace } from '../../../lib/entity-store';
 import { licenseGrant, type License, type LicenseMode } from '../../../lib/licensing';
 import { decryptGatewaySecret, verifyPaymobHmac512, verifyPaymentIntent, verifyWebhookSignature } from '../../../lib/payment-gateway';
-import { readSpace, reply } from '../../../lib/server-workspace';
+import { readSpaceForWrite, reply } from '../../../lib/server-workspace';
 
 export async function POST(request: Request) {
   try {
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
 
     // Member subscription renewal: verify with this club's own HMAC secret or the dedicated webhook secret.
     if (!intent.memberId || !intent.branch) return reply({ error: 'invalidIntent' }, 400);
-    const current = await readSpace(intent.owner);
+    const current = await readSpaceForWrite(intent.owner);
     const clubHmac = decryptGatewaySecret(current.state.settings.paymentGateway?.paymobHmacSecretEnc) || process.env.PAYMENT_WEBHOOK_SECRET;
     if (!verifySig(clubHmac)) {
       return reply({ error: 'forbidden' }, 403);

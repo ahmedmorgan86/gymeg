@@ -12,10 +12,11 @@
  *
  * Pure functions, no Buffer or atob: this runs in the browser, in domain.ts and on the server. */
 export type PhotoKind='jpeg'|'webp';
-/** WebP admission is HELD: with the flag unset every validator behaves exactly like the legacy JPEG-only rule.
- * NEXT_PUBLIC_PHOTO_WEBP=1 turns it on (read per call so tests can toggle it). Do not enable until every restore
- * path (v2, v3 pages, hot ops) is proven and server-side full decode runs at each admission point (photo-decode.ts). */
-export function photoWebpEnabled(){return typeof process!=='undefined'&&process.env.NEXT_PUBLIC_PHOTO_WEBP==='1';}
+/** WebP admission is ON by default: new photos are stored as WebP, and every validator accepts WebP plus the
+ * legacy JPEG it has always accepted (old rows, old backups). NEXT_PUBLIC_PHOTO_WEBP=0 is the escape hatch that
+ * restores the legacy JPEG-only rule, read per call so a single deployment can be switched without a rebuild of
+ * the callers. Server-side full decode runs at each admission point (photo-admission.ts -> photo-decode.ts). */
+export function photoWebpEnabled(){return !(typeof process!=='undefined'&&process.env.NEXT_PUBLIC_PHOTO_WEBP==='0');}
 const JPEG=/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
 const WEBP=/^data:image\/webp;base64,([A-Za-z0-9+/]+={0,2})$/;
 const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

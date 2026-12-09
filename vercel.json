@@ -20,6 +20,7 @@
   },
   "git": {
     "deploymentEnabled": {
+      "staging": true,
       "codex/gymawy-commercial-gaps": false,
       "fix/issue110-local-test-portability": false,
       "fix/issue110-cron-compat": false,

@@ -18,7 +18,7 @@ registerHooks({
       export const reply=(data,status=200)=>Response.json(data,{status});
       export const sameOrigin=request=>request.headers.get('origin')===new URL(request.url).origin;
       export const context=async()=>globalThis.__hardeningContext;
-      export const readSpace=async()=>({state:{members:[{id:'m1',branch:'main',archived:false,demo:false}],branches:[]},revision:0});
+      export const readSpaceForWrite=(...a)=>readSpace(...a);export const readSpace=async()=>({state:{members:[{id:'m1',branch:'main',archived:false,demo:false}],branches:[]},revision:0});
       export const readSpaceSlice=readSpace;export const readSpaceMeta=readSpace;export const readMemberSpace=readSpace;export const readRevision=async()=>0;export const readSpaceForPacket=async()=>({current:await readSpace(),photoVersions:undefined});
     ` };
     if (url.endsWith('/app/lib/licensing.ts')) return { format: 'module', shortCircuit: true, source: `

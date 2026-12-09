@@ -1,4 +1,5 @@
 'use client';
+import BrandImage from './brand-image';
 import {useEffect,useRef,useState} from 'react';
 import {LogOut,Settings} from 'lucide-react';
 
@@ -35,7 +36,7 @@ export default function AccountMenu({initial,photo=null,ar,onSettings,onSignOut,
   return()=>{document.removeEventListener('pointerdown',down);document.removeEventListener('keydown',key);};
  },[open]);
  return <div className="account-menu-wrap" ref={wrap}>
-  <button type="button" className="user-avatar" aria-haspopup="menu" aria-expanded={open} aria-label={t('إعدادات الحساب','Account settings')} onClick={()=>setOpen(v=>!v)}>{shown?<>{/* eslint-disable-next-line @next/next/no-img-element -- a data URL has nothing to optimise */}<img className="user-avatar-photo" src={shown} alt=""/></>:initial}</button>
+  <button type="button" className="user-avatar" aria-haspopup="menu" aria-expanded={open} aria-label={t('إعدادات الحساب','Account settings')} onClick={()=>setOpen(v=>!v)}><BrandImage src={shown} label={initial} imgClassName="user-avatar-photo"/></button>
   {open&&<div className="account-menu" role="menu">
    <button type="button" role="menuitem" className="account-menu-item" onClick={()=>{setOpen(false);onSettings();}}><Settings size={16}/>{t('إعدادات الحساب','Account settings')}</button>
    <button type="button" role="menuitem" className="account-menu-item signout-item" onClick={()=>{setOpen(false);onSignOut();}}><LogOut size={16}/>{t('تسجيل الخروج','Sign out')}</button>

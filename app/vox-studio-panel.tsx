@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Mic, Sparkles, Sliders } from 'lucide-react';
+import {ICON} from './lib/icon-size';
 import {
   VOX_ARABIC_DIALECTS,
   VOX_ENGLISH_DIALECTS,
@@ -97,7 +98,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
         type: data.mimeType || 'audio/wav'
       });
       await onAudioGenerated(file);
-      setSuccess(t(`تم توليد وتثبيت الصوت (${voice}) بنجاح ✅`, `Generated and attached voice (${voice}) ✅`));
+      setSuccess(t(`تم توليد وتثبيت الصوت (${voice}) بنجاح`, `Generated and attached voice (${voice})`));
     } catch {
       setError(t('حدث خطأ أثناء توليد الصوت.', 'An error occurred while generating audio.'));
     } finally {
@@ -112,7 +113,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
           <Sparkles size={16} /> {t('استوديو توليد الصوت بالذكاء الاصطناعي (VoxArabic)', 'AI Voice Generator (VoxArabic Studio)')}
         </span>
         <button type="button" className="button secondary" onClick={() => setOpen(v => !v)} style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}>
-          {open ? t('إخفاء الاستوديو', 'Hide studio') : t('🎙️ توليد صوت من نص', '🎙️ Generate from text')}
+          {open ? t('إخفاء الاستوديو', 'Hide studio') : <><Mic size={ICON.sm}/> {t('توليد صوت من نص', 'Generate from text')}</>}
         </button>
       </div>
 
@@ -120,7 +121,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
         <div style={{ marginTop: '0.85rem', display: 'grid', gap: '0.75rem' }}>
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-              <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>{t('نص النداء الصوتي', 'Announcement script')}</label>
+              <label htmlFor="vox-script-text" style={{ fontWeight: 600, fontSize: '0.85rem' }}>{t('نص النداء الصوتي', 'Announcement script')}</label>
               {language === 'ar' && (
                 <button type="button" className="text-button" disabled={tashkeelBusy || busy || !text.trim()} onClick={() => void handleTashkeel()} style={{ fontSize: '0.8rem' }}>
                   {tashkeelBusy ? t('جاري التشكيل…', 'Diacritizing…') : t('✨ تشكيل تلقائي', '✨ Auto diacritics')}
@@ -128,6 +129,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
               )}
             </div>
             <textarea
+              id="vox-script-text"
               value={text}
               onChange={e => setText(e.target.value)}
               maxLength={1500}
@@ -217,7 +219,7 @@ export default function VoxStudioPanel({ owner, ar, onAudioGenerated }: VoxStudi
 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" className="button primary" disabled={busy || !text.trim()} onClick={() => void handleGenerate()}>
-              <Mic size={16} /> {busy ? t('جاري توليد الصوت…', 'Generating audio…') : t('🎙️ توليد الصوت وتعيينه للنداء', '🎙️ Generate & attach audio')}
+              <Mic size={ICON.md} /> {busy ? t('جاري توليد الصوت…', 'Generating audio…') : t('توليد الصوت وتعيينه للنداء', 'Generate & attach audio')}
             </button>
           </div>
         </div>

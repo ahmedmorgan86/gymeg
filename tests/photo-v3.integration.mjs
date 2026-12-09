@@ -6,7 +6,7 @@ import {validPhotoEntry} from '../app/lib/backup-v3.ts';
 const webp = 'data:image/webp;base64,' + (await sharp({create: {width: 320, height: 320, channels: 3, background: '#468'}}).webp({quality: 85}).toBuffer()).toString('base64');
 const jpeg = 'data:image/jpeg;base64,' + (await sharp({create: {width: 32, height: 32, channels: 3, background: '#468'}}).jpeg().toBuffer()).toString('base64');
 test('v3 photo entries: flag OFF is JPEG-only like legacy, flag ON accepts real WebP, fakes always rejected', () => {
-  delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+  process.env.NEXT_PUBLIC_PHOTO_WEBP = '0';
   assert.equal(validPhotoEntry('m1', jpeg), true);
   assert.equal(validPhotoEntry('m1', webp), false);
   process.env.NEXT_PUBLIC_PHOTO_WEBP = '1';

@@ -7,6 +7,7 @@ import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Sparkles,Users,UserCog,X,Zap} from 'lucide-react';
 import {usePreference} from '../use-preference';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
+import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
 
 const featureOrder:PlanFeature[]=['sms','pulse','whatsappAutomation','gates'];
@@ -26,6 +27,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const trialHref=en?'/demo?lang=en':'/demo';
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
+ <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing')}))}).replaceAll('<','\\u003c')}}/>
   <WhatsAppContact en={en} page="pricing"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>

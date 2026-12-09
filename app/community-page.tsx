@@ -146,7 +146,11 @@ export default function CommunityPage({
                 const isCur=selected===m.id;
                 return <div
                   key={m.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isCur}
                   onClick={()=>setSelected(m.id)}
+                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(m.id);}}}
                   style={{
                     cursor:'pointer',
                     padding:'10px 14px',

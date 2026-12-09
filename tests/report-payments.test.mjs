@@ -88,3 +88,26 @@ test('bulk invoice: intermediate data per payment is only its own allocations; n
   await db.query("UPDATE gymos.gym_entities SET payload=jsonb_set(payload,'{name}','null') WHERE owner_id='B1' AND collection='members' AND entity_id=$1".replace('$1',"'"+m1.id+"'"));
   assert.equal((await readReportPayments(scope,{owner:'B1',branch:'a',branches:null,from:'2026-03-01',to:'2026-03-31'})).rows[0].name,null);
 });
+
+test('report degrades to payments without invoice detail when gymos.invoice_alloc_keys is missing',async()=>{
+  const owner='RD1';
+  const state={schema:1,settings:{name:'Degrade Club',currency:'EGP',timezone:'Africa/Cairo',logo:null},branches:[{id:'main',name:'Main'}],
+    members:[{id:'m1',name:'Member One',branch:'main'}],visits:[],classes:[],pulse:[],events:[],receipts:[],
+    payments:[{id:'p1',member:'m1',branch:'main',minor:1000,day:'2026-03-05',method:'cash'}],
+    invoices:[{id:'i1',member:'m1',title:'T',total:1000,due:'2026-03-10',branch:'main',allocations:[{payment:'p1',minor:1000}]}]};
+  await seed(owner,state);
+  const q={owner,branch:'main',from:'2026-03-01',to:'2026-03-31'};
+  const before=await readReportPayments(scope,q);
+  assert.equal(before.status,'ok');
+  assert.equal(before.rows.length,1);
+  assert.deepEqual(before.rows[0].payment.id,'p1');
+  await db.query('ALTER FUNCTION gymos.invoice_alloc_keys(text,jsonb) RENAME TO invoice_alloc_keys_hidden');
+  try{
+    const after=await readReportPayments(scope,q);
+    assert.equal(after.status,'ok');
+    assert.deepEqual(after.rows.map(r=>r.payment.id),['p1']);
+    assert.deepEqual(after.rows.map(r=>(r.invoices??[]).length),[0]);
+  }finally{
+    await db.query('ALTER FUNCTION gymos.invoice_alloc_keys_hidden(text,jsonb) RENAME TO invoice_alloc_keys');
+  }
+});

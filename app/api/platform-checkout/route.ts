@@ -3,6 +3,7 @@ import { publicOrigin } from '../../lib/public-origin';
 import { getChatGPTUser } from '../../chatgpt-auth';
 import { getPool } from '../../lib/database';
 import { createGatewayCheckout, signPaymentIntent, type CheckoutIntent } from '../../lib/payment-gateway';
+import { singleFlight } from '../../lib/single-flight';
 import { reply, sameOrigin } from '../../lib/server-workspace';
 
 /** Platform-level Paymob checkout for gym owners purchasing or renewing their GymEG app license. */
@@ -44,58 +45,61 @@ export async function POST(request: Request) {
       return reply({ error: 'invalidOrder' }, 400);
     }
 
-    const reference = `PLAT-${randomUUID().slice(0, 12).toUpperCase()}`;
-    const intent: CheckoutIntent = {
-      kind: 'platform_license',
-      owner: order.tenant_id,
-      tenantId: order.tenant_id,
-      orderId: order.id,
-      planId: order.plan_id,
-      mode: order.mode,
-      amountMinor: order.amount_minor,
-      currency: order.currency || 'EGP',
-      provider,
-      reference,
-      exp: Date.now() + 30 * 60 * 1000,
-    };
-    const token = signPaymentIntent(intent);
+    const result = await singleFlight(`${order.tenant_id}|${order.id}|${provider}`, 20_000, async () => {
+      const reference = `PLAT-${randomUUID().slice(0, 12).toUpperCase()}`;
+      const intent: CheckoutIntent = {
+        kind: 'platform_license',
+        owner: order.tenant_id,
+        tenantId: order.tenant_id,
+        orderId: order.id,
+        planId: order.plan_id,
+        mode: order.mode,
+        amountMinor: order.amount_minor,
+        currency: order.currency || 'EGP',
+        provider,
+        reference,
+        exp: Date.now() + 30 * 60 * 1000,
+      };
+      const token = signPaymentIntent(intent);
 
-    // Strictly uses the PLATFORM owner's Paymob / InstaPay account configured in Vercel env vars
-    const settingsRow = (await getPool().query('SELECT payload FROM gymos.platform_settings WHERE id=1')).rows[0] as { payload?: { instapayAddress?: string } } | undefined;
-    const platformInstapay = (String(settingsRow?.payload?.instapayAddress ?? '').trim() || process.env.PLATFORM_INSTAPAY_ADDRESS || process.env.NEXT_PUBLIC_PLATFORM_INSTAPAY_ADDRESS || '').trim() || undefined;
-    const platformKeys =
-      process.env.PAYMOB_SECRET_KEY && process.env.PAYMOB_PUBLIC_KEY && process.env.PAYMOB_INTEGRATION_ID
-        ? {
-            secretKey: process.env.PAYMOB_SECRET_KEY,
-            publicKey: process.env.PAYMOB_PUBLIC_KEY,
-            integrationId: process.env.PAYMOB_INTEGRATION_ID,
-          }
-        : null;
+      // Strictly uses the PLATFORM owner's Paymob / InstaPay account configured in Vercel env vars
+      const settingsRow = (await getPool().query('SELECT payload FROM gymos.platform_settings WHERE id=1')).rows[0] as { payload?: { instapayAddress?: string } } | undefined;
+      const platformInstapay = (String(settingsRow?.payload?.instapayAddress ?? '').trim() || process.env.PLATFORM_INSTAPAY_ADDRESS || process.env.NEXT_PUBLIC_PLATFORM_INSTAPAY_ADDRESS || '').trim() || undefined;
+      const platformKeys =
+        process.env.PAYMOB_SECRET_KEY && process.env.PAYMOB_PUBLIC_KEY && process.env.PAYMOB_INTEGRATION_ID
+          ? {
+              secretKey: process.env.PAYMOB_SECRET_KEY,
+              publicKey: process.env.PAYMOB_PUBLIC_KEY,
+              integrationId: process.env.PAYMOB_INTEGRATION_ID,
+            }
+          : null;
 
-    const origin = publicOrigin(request);
-    const checkout = await createGatewayCheckout({
-      intent,
-      token,
-      buyerName: user.displayName || 'Gym Owner',
-      buyerPhone: '+201000000000',
-      buyerEmail: user.email,
-      itemName: `GymEG License (${order.mode})`,
-      instapayAddress: platformInstapay,
-      notificationUrl: `${origin}/api/payments/webhook`,
-      redirectionUrl: `${origin}/clubs`,
-      paymobKeys: platformKeys,
+      const origin = publicOrigin(request);
+      const checkout = await createGatewayCheckout({
+        intent,
+        token,
+        buyerName: user.displayName || 'Gym Owner',
+        buyerPhone: '+201000000000',
+        buyerEmail: user.email,
+        itemName: `GymEG License (${order.mode})`,
+        instapayAddress: platformInstapay,
+        notificationUrl: `${origin}/api/payments/webhook`,
+        redirectionUrl: `${origin}/clubs`,
+        paymobKeys: platformKeys,
+      });
+
+      return {
+        ok: true,
+        reference,
+        provider,
+        amountMinor: order.amount_minor,
+        currency: intent.currency,
+        mode: checkout.mode,
+        checkoutUrl: checkout.checkoutUrl,
+        instapayAddress: platformInstapay ?? null,
+      };
     });
-
-    return reply({
-      ok: true,
-      reference,
-      provider,
-      amountMinor: order.amount_minor,
-      currency: intent.currency,
-      mode: checkout.mode,
-      checkoutUrl: checkout.checkoutUrl,
-      instapayAddress: platformInstapay ?? null,
-    });
+    return reply(result);
   } catch {
     return reply({ error: 'unavailable' }, 503);
   }

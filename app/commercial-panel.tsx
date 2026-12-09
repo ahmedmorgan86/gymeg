@@ -135,7 +135,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
 
  if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')}/>;
 
- return <main className="commercial-shell" dir={ar?'rtl':'ltr'}>
+ return <main className="commercial-shell" data-color-mode="light" dir={ar?'rtl':'ltr'}>
   <header>
    <Link href={platform?"/platform":"/clubs"} onClick={()=>{if(platform){setPlatformTab('clubs');setClubSearch('');}}} style={{display:'inline-flex',alignItems:'center',gap:10}}>
     <Image src={platform?"/icons/support-192.png?v=20261030-role-icons":"/icons/icon-192.png?v=20261029-gymeg"} width={36} height={36} alt="GymEG" unoptimized style={{borderRadius:8}}/>

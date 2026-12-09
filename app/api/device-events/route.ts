@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {readSpace,reply} from '../../lib/server-workspace';
+import {readSpaceForWrite,reply} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
 import {ingestDeviceEvent,verifyDeviceSignature} from '../../lib/device-bridge';
 import {tryDeviceSlice} from '../../lib/device-event-slice';
@@ -22,7 +22,7 @@ export async function POST(request:Request){
   if(!binding||!verifyDeviceSignature(raw,request.headers.get('x-gymos-timestamp')??'',request.headers.get('x-gymos-signature')??'',binding.secret)){logDeviceRefusal('webhook',request);return reply({error:'unauthorized'},401);}
   if(!await clubAllows(binding.owner,'gates'))return reply({error:'featureUnavailable'},403);
   if(process.env.GYMOS_DEVICE_EVENT_READS==='1'){const duplicate=await tryDeviceSlice(sliceBackend(),{owner:binding.owner,branch:binding.branch,device:binding.device,input:JSON.parse(raw),now:new Date().toISOString(),newId:()=>crypto.randomUUID()});if(duplicate!==null)return reply({ok:true,duplicate});}
-  const current=await readSpace(binding.owner),result=ingestDeviceEvent(current.state,binding.branch,binding.device,JSON.parse(raw),new Date().toISOString(),()=>crypto.randomUUID());
+  const current=await readSpaceForWrite(binding.owner),result=ingestDeviceEvent(current.state,binding.branch,binding.device,JSON.parse(raw),new Date().toISOString(),()=>crypto.randomUUID());
   if(!result.duplicate&&!await persistSpace(binding.owner,current,result.state))return reply({error:'conflict'},409);
   return reply({ok:true,duplicate:result.duplicate});
  }catch{return reply({error:'eventRejected'},400);}

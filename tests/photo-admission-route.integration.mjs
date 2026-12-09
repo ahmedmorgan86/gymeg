@@ -54,8 +54,8 @@ test('REAL route + PGlite: flag ON admits a real WebP, rejects a fabricated one,
     const r2=await rev(owner);
     res=await post(owner,{revision:r2,requestId:rid(),operation:{type:'member.save',branch:'a',name:'Junk Field',phone:'01000000010',joined:'2026-10-01',expires:'2026-12-01',junk:Array.from({length:1000},()=>fake())}});
     assert.notEqual((await res.json()).error,'invalid-photo');assert.ok([200,400].includes(res.status));
-    // Flag OFF: WebP never admitted.
-    delete process.env.NEXT_PUBLIC_PHOTO_WEBP;
+    // JPEG-only rule: WebP never admitted. The escape hatch is the explicit '0' (unset now means WebP is admitted).
+    process.env.NEXT_PUBLIC_PHOTO_WEBP='0';
     const r3=await rev(owner);
     res=await post(owner,{revision:r3,requestId:rid(),operation:{type:'member.photo',branch:'a',id:'m2',photo:good}});
     assert.ok(res.status>=400&&res.status<500);assert.equal(await photoOf(owner,'m2'),undefined);
