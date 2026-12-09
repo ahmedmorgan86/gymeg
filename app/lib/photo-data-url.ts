@@ -74,6 +74,58 @@ export function photoDataUrlKind(value:unknown,max:number,maxSide:number):PhotoK
  if(w<1||hgt<1||w>maxSide||hgt>maxSide)return null;
  return 'webp';
 }
+
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function decodeB64(b64:string):Uint8Array|null{
+ const out=new Uint8Array(b64.length/4*3);
+ let o=0;
+ for(let i=0;i<b64.length;i+=4){
+  const a=B64.indexOf(b64[i]),b=B64.indexOf(b64[i+1]);
+  const c=b64[i+2]==='='?-1:B64.indexOf(b64[i+2]),d=b64[i+3]==='='?-1:B64.indexOf(b64[i+3]);
+  if(a<0||b<0||(c<0&&d>=0))return null;
+  out[o++]=(a<<2)|(b>>4);
+  if(c>=0)out[o++]=((b&15)<<4)|(c>>2);
+  if(d>=0)out[o++]=((c&3)<<6)|d;
+ }
+ return out.subarray(0,o);
+}
+function encodeB64(bytes:Uint8Array):string{
+ let out='';
+ for(let i=0;i<bytes.length;i+=3){
+  const a=bytes[i],b=bytes[i+1],c=bytes[i+2];
+  out+=B64[a>>2]+B64[((a&3)<<4)|((b??0)>>4)]+(b===undefined?'=':B64[((b&15)<<2)|((c??0)>>6)])+(c===undefined?'=':B64[c&63]);
+ }
+ return out;
+}
+const ascii=(bytes:Uint8Array,at:number)=>String.fromCharCode(bytes[at],bytes[at+1],bytes[at+2],bytes[at+3]);
+/** Rebuilds a canvas WebP as the plain single-image container the admission rule accepts: every chunk that is
+ *  not the image itself is dropped (ICC profile, EXIF/XMP metadata, ALPH, animation) and the RIFF size is
+ *  recomputed. Chrome's canvas encoder embeds an sRGB ICC profile in every WebP it produces, and a stored photo
+ *  may carry no metadata at all, so the encoders clean the bytes before the validator sees them. Anything
+ *  malformed is returned untouched and the validator then rejects it exactly as before. */
+export function stripWebpMetadata(value:string):string{
+ const m=WEBP.exec(value);if(!m)return value;
+ const raw=decodeB64(m[1]);if(!raw||raw.length<20)return value;
+ if(ascii(raw,0)!=='RIFF'||ascii(raw,8)!=='WEBP')return value;
+ let off=12,image:Uint8Array|null=null;
+ while(off+8<=raw.length){
+  const tag=ascii(raw,off);
+  const size=raw[off+4]|(raw[off+5]<<8)|(raw[off+6]<<16)|(raw[off+7]<<24);
+  if(size<0)return value;
+  const end=off+8+size+(size&1);
+  if(end>raw.length)return value;
+  if(tag==='VP8 '||tag==='VP8L'){if(image)return value;image=raw.subarray(off,end);}
+  off=end;
+ }
+ if(!image)return value;
+ const out=new Uint8Array(12+image.length);
+ out[0]=82;out[1]=73;out[2]=70;out[3]=70;
+ const riff=out.length-8;
+ out[4]=riff&255;out[5]=(riff>>8)&255;out[6]=(riff>>16)&255;out[7]=(riff>>>24)&255;
+ out[8]=87;out[9]=69;out[10]=66;out[11]=80;
+ out.set(image,12);
+ return 'data:image/webp;base64,'+encodeB64(out);
+}
 export function isPhotoDataUrl(value:unknown,max:number,maxSide:number){return photoDataUrlKind(value,max,maxSide)!==null;}
 /** Content type and bytes for serving a stored photo; null when it is not acceptable. */
 export function photoResponse(value:unknown,max:number,maxSide:number):{type:'image/jpeg'|'image/webp';data:Buffer<ArrayBuffer>}|null{

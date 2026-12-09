@@ -1,4 +1,4 @@
-import {photoDataUrlKind, photoWebpEnabled} from './photo-data-url.ts';
+import {photoDataUrlKind, photoWebpEnabled, stripWebpMetadata} from './photo-data-url.ts';
 
 /** Shared client-side encoder for every upload surface that shrinks a picture before it is stored.
  *
@@ -19,7 +19,7 @@ export function encodePhotoLadder(
     value.length <= maxChars && photoDataUrlKind(value, maxChars, opts.maxSide) === kind;
   if (photoWebpEnabled()) {
     for (const quality of opts.webp ?? [0.9, 0.8, 0.7]) {
-      const value = canvas.toDataURL('image/webp', quality);
+      const value = stripWebpMetadata(canvas.toDataURL('image/webp', quality));
       if (accept(value, 'webp')) return value;
     }
   }

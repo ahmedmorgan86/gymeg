@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {randomUUID} from 'node:crypto';
-import {photoDataUrlKind} from '../app/lib/photo-data-url.ts';
+import {photoDataUrlKind,stripWebpMetadata} from '../app/lib/photo-data-url.ts';
 import {applyOperation, emptyState} from '../app/lib/domain.ts';
 import {validateBackup} from '../app/lib/backup.ts';
 import {productSchema} from '../app/lib/shop.ts';
@@ -106,4 +106,22 @@ test('a VP8X container with a trailing chunk, a wrong canvas size or a truncated
   const plain = plainVp8x();
   assert.equal(K(plain.slice(0, -40)), null, 'truncated');
   assert.equal(K(plain.slice(0, plain.length - 8) + 'AAAA'), null, 'tampered tail');
+});
+
+test('the encoder strip drops an ICC profile, EXIF or alpha chunk and leaves a plain container that passes', () => {
+  const withIcc = riff([chunk('VP8X', vp8x(0x20, 320, 320)), chunk('ICCP', Buffer.alloc(128, 7)), chunk('VP8 ', vp8Payload(320, 320))]);
+  assert.equal(K(url('image/webp', withIcc)), null, 'raw VP8X with ICC is refused');
+  const clean = stripWebpMetadata(url('image/webp', withIcc));
+  assert.equal(K(clean), 'webp', 'stripped output is accepted');
+  const bytes = Buffer.from(clean.split(',')[1], 'base64');
+  assert.equal(bytes.slice(0, 4).toString('latin1'), 'RIFF');
+  assert.equal(bytes.slice(8, 12).toString('latin1'), 'WEBP');
+  assert.equal(bytes.slice(12, 16).toString('latin1'), 'VP8 ', 'only the image chunk survives');
+  assert.equal(bytes.readUInt32LE(4), bytes.length - 8, 'riff size recomputed');
+  for (const extra of [['ALPH', 4], ['EXIF', 6], ['XMP ', 8], ['ANIM', 6]]) {
+    const bad = riff([chunk('VP8X', vp8x(0x10, 320, 320)), chunk(extra[0], Buffer.alloc(extra[1])), chunk('VP8 ', vp8Payload(320, 320))]);
+    assert.equal(K(stripWebpMetadata(url('image/webp', bad))), 'webp', extra[0] + ' dropped');
+  }
+  assert.equal(stripWebpMetadata('data:image/jpeg;base64,abc'), 'data:image/jpeg;base64,abc', 'non-WebP untouched');
+  assert.equal(stripWebpMetadata('nonsense'), 'nonsense', 'junk untouched');
 });
