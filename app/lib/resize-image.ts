@@ -1,4 +1,4 @@
-import {photoDataUrlKind,photoWebpEnabled} from './photo-data-url.ts';
+import {photoDataUrlKind,photoWebpEnabled,stripWebpMetadata} from './photo-data-url.ts';
 // The account photo is stored as a small data URL, so the browser does the work:
 // square-crop the chosen file, draw it at 128px and step the quality down until the
 // encoded image fits the cap. The server checks the size again.
@@ -24,7 +24,7 @@ export async function resizeAvatar(file: File): Promise<string> {
   // check rejects, so the JPEG ladder below still produces the avatar exactly as it does today.
   if (photoWebpEnabled()) {
     for (const quality of [0.9, 0.8, 0.7]) {
-      const dataUrl = canvas.toDataURL('image/webp', quality);
+      const dataUrl = stripWebpMetadata(canvas.toDataURL('image/webp', quality));
       if (fits(dataUrl) && photoDataUrlKind(dataUrl, maxChars, AVATAR_SIZE) === 'webp') return dataUrl;
     }
   }
