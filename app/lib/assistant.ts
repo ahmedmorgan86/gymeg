@@ -1,0 +1,127 @@
+/**
+ * The in-app assistant: prompt, redaction and response parsing.
+ *
+ * The only app context that leaves the server is the static guide in
+ * assistant-guide.ts plus the question the user typed. Nothing from a club's
+ * data ever enters this module.
+ */
+import {SECTION_IDS, guideFor, guideText} from './assistant-guide.ts';
+
+export type AssistantLang = 'ar' | 'en';
+
+/** Replace anything that looks like a phone number, email or long id. */
+export function redactText(input: string): string {
+  return input
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[بريد]')
+    .replace(/\+?\d[\d\s\-()]{6,}\d/g, '[رقم]')
+    .replace(/\b\d{5,}\b/g, '[رقم]');
+}
+
+export function buildSystemPrompt(lang: AssistantLang): string {
+  const guide = guideText(lang);
+  if (lang === 'ar') {
+    return [
+      'أنت "مساعد GymEG" داخل نظام إدارة النادي.',
+      'قواعد صارمة:',
+      '1) أجب فقط من دليل الشاشات المرفق. لو الإجابة غير موجودة فيه، قل بصراحة إنك لا تعرف واقترح القسم الأقرب أو دليل الاستخدام.',
+      '2) لا تطلب أبدًا اسم عضو أو رقم موبايل أو أي بيانات شخصية، ولا تكرر أي بيانات شخصية تظهر في السؤال.',
+      '3) الإجابة قصيرة: جملتان أو ثلاث، بالعربية.',
+      '4) لو المستخدم يريد الانتقال لشاشة، استخدم الأداة openSection بمعرّف القسم المناسب.',
+      '',
+      'دليل الشاشات (المعرّف | الاسم | الوظيفة | أمثلة):',
+      guide,
+    ].join('\n');
+  }
+  return [
+    'You are "مساعد GymEG" inside the club management system.',
+    'Strict rules:',
+    '1) Answer only from the screen guide below. If the answer is not in it, say plainly that you do not know and point to the nearest section or the user guide.',
+    '2) Never ask for a member name, phone number or any personal data, and never repeat personal data that appears in the question.',
+    '3) Keep it short: two or three sentences, in English.',
+    '4) When the user wants to go somewhere, call openSection with the matching section id.',
+    '',
+    'Screen guide (id | name | what it does | examples):',
+    guide,
+  ].join('\n');
+}
+
+export function buildUserMessage(message: string, section?: string): string {
+  const here = section && guideFor(section) ? `\n[current section: ${section}]` : '';
+  return redactText(message).slice(0, 500) + here;
+}
+
+export const OPEN_SECTION_TOOL = {
+  name: 'openSection',
+  description: 'Take the user to a console section.',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      sectionId: {type: 'STRING', enum: SECTION_IDS},
+    },
+    required: ['sectionId'],
+  },
+};
+
+export type AssistantResult =
+  | {ok: true; reply: string; section?: string}
+  | {ok: false; reason: 'busy' | 'upstream' | 'empty'};
+
+type GeminiPart = {text?: string; functionCall?: {name?: string; args?: {sectionId?: string}}};
+
+export function parseGeminiResponse(data: unknown): AssistantResult {
+  const parts = (data as {candidates?: Array<{content?: {parts?: GeminiPart[]}}>})?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts) || parts.length === 0) return {ok: false, reason: 'empty'};
+  const call = parts.find((p) => p?.functionCall?.name === 'openSection')?.functionCall;
+  const sectionId = call?.args?.sectionId;
+  const section = typeof sectionId === 'string' && SECTION_IDS.includes(sectionId) ? sectionId : undefined;
+  const text = parts
+    .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+    .join(' ')
+    .trim();
+  if (!text && !section) return {ok: false, reason: 'empty'};
+  return {ok: true, reply: text, section};
+}
+
+export type AskOptions = {
+  message: string;
+  section?: string;
+  lang: AssistantLang;
+  apiKey: string;
+  model: string;
+  transport?: typeof fetch;
+};
+
+/** One question, one answer. No history: each request stands alone. */
+export async function askAssistant(options: AskOptions): Promise<AssistantResult> {
+  const transport = options.transport ?? fetch;
+  const url =
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(options.model) +
+    ':generateContent';
+  let response: Response;
+  try {
+    response = await transport(url, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+      headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
+      body: JSON.stringify({
+        systemInstruction: {parts: [{text: buildSystemPrompt(options.lang)}]},
+        contents: [{role: 'user', parts: [{text: buildUserMessage(options.message, options.section)}]}],
+        tools: [{functionDeclarations: [OPEN_SECTION_TOOL]}],
+        generationConfig: {temperature: 0.2, maxOutputTokens: 400},
+      }),
+    });
+  } catch {
+    return {ok: false, reason: 'upstream'};
+  }
+  if (response.status === 429) return {ok: false, reason: 'busy'};
+  if (!response.ok) return {ok: false, reason: 'upstream'};
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return {ok: false, reason: 'upstream'};
+  }
+  return parseGeminiResponse(data);
+}
