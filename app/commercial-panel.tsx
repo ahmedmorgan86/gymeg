@@ -135,7 +135,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
   </article>;
  }
 
- if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')}/>;
+ if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')} theme={theme} onTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>;
 
  return <main className="commercial-shell" data-color-mode={theme} dir={ar?'rtl':'ltr'}>
   <header>

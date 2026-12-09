@@ -4,7 +4,7 @@ import Image from 'next/image';
 import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
 import {useState} from 'react';
-import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Users,UserCog,X,Zap} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
 import {usePreference} from '../use-preference';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
 import {siteOrigin} from '../lib/seo';
@@ -21,7 +21,7 @@ const money=(minor:number)=>Math.round(minor/100).toLocaleString('en-US');
 const featured='standard';
 
 export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
- const [theme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
+ const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const t=(ar:string,english:string)=>en?english:ar;
  const trialHref=en?'/demo?lang=en':'/demo';
@@ -37,7 +37,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <a href={en?'/en/about#downloads':'/#downloads'}>{t('التحميل','Downloads')}</a>
     <Link href="/sign-in">{t('تسجيل الدخول','Sign in')}</Link>
    </nav>
-   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link>
+   <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
   </header>
 
   <section className={styles.hero}>
