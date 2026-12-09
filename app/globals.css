@@ -555,3 +555,4 @@ table th{font-size:12px;font-weight:600}
 .stats-bento .stat-pink{grid-column:1/span 2;order:-1}
 .stats-bento .stat-top{min-height:2.9em;align-items:flex-start}
 }
+.daily-actions>.daily-action{margin:0}
