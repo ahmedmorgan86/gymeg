@@ -51,6 +51,7 @@
     "lib/connector-preview.d.ts",
     "work",
     "outputs",
-    "release"
+    "release",
+    "tests/harness"
   ]
 }
