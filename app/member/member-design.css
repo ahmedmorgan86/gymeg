@@ -200,4 +200,10 @@
    name keeps its room. Nothing wraps and the row stays one line. */
 .member-mobile-app .member-topbar .member-brand>div{flex:1 1 auto}
 @media(max-width:480px){.member-theme-switch-text{display:none}.member-theme-switch{padding:0;gap:0}}
-@media(max-width:420px){.member-brand small{display:none}}
+@media(max-width:420px){.member-brand small{display:none}
+  /* The English row needs 130px for «GymEG Rehearsal» and had 122px. These three give back 14:
+     the logo mark, the gap after it, and the gap between the controls. Nothing changes size on
+     screen except the mark, which stays a clear logo tile. */
+  .member-mark{width:36px;height:36px;border-radius:12px}
+  .member-brand{gap:6px}
+  .member-mobile-app .member-topbar .member-display-controls{gap:6px;flex-wrap:nowrap}}
