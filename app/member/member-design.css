@@ -119,3 +119,7 @@
 .member-checkin-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#16a34a1f;color:#15803d;font-weight:700}
 .theme-dark .member-checkin-chip{background:#22c55e26;color:#86efac}
 .member-login-hint{display:block;margin-top:6px;font-size:11px;color:var(--muted);font-weight:500}
+
+.member-signout{display:inline-flex;align-items:center;gap:6px}
+.member-display-controls{flex-wrap:wrap}
+@media(max-width:480px){.member-signout-label{display:none}}
