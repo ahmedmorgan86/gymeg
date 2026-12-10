@@ -23,6 +23,13 @@ Only the shell is screenshotted. The page behind it renders live panels whose nu
 timestamps change between runs, and a screenshot that changes for reasons of its own teaches
 people to ignore failures.
 
+`specs/member-app.spec.ts` — the member app, real component, stubbed portal (`entries/member.tsx`).
+Header pinned to the top edge with nothing above it (390, 390x640, 1280; light and dark; Arabic and
+English; four scroll positions), the sign-in form never painted over a signed-in member while the
+first request is pending, and visit counts, their Arabic wording and the history list agreeing.
+`tests/music-csp-contract.test.mjs` asks the real redirect table and the real proxy whether the
+music host is allowed by media-src.
+
 ## How it renders without a database
 
 `entries/workspace.tsx` mounts the real `app/workspace.tsx` against a synthetic club built

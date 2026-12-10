@@ -1,0 +1,200 @@
+// The member app, rendered from the real component against a synthetic member.
+//
+// Four defects a person found by hand on 10 Dec 2026, each now a cell that fails the build:
+//   1. the member header leaving the top edge, or content painting above it
+//   2. (music CSP lives in the unit suite: it needs the policy source, not a browser)
+//   3. the sign-in form painting over a signed-in member when the first request is slow
+//   4. visit counts and their Arabic wording disagreeing with the history underneath
+//
+// Nothing here reads the app's own helpers as an oracle: the Arabic count rule is written out
+// again below, so a wrong rule in the app cannot make its own test pass.
+import {readFileSync} from 'node:fs';
+import {test, expect, type Page} from '@playwright/test';
+
+const servers: {memberAr: string; memberEn: string} = JSON.parse(readFileSync('test-results/servers.json', 'utf8'));
+
+type Opts = {lang?: 'ar' | 'en'; theme?: 'light' | 'dark'; q?: Record<string, string | number>};
+
+async function open(page: Page, {lang = 'ar', theme = 'light', q = {}}: Opts = {}) {
+  await page.addInitScript(([l, th]) => {
+    localStorage.setItem('gymos.language', l);
+    localStorage.setItem('gymos.member-theme', th);
+  }, [lang, theme]);
+  const query = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
+  const base = lang === 'en' ? servers.memberEn : servers.memberAr;
+  await page.goto(base + (query ? '?' + query : ''));
+}
+
+const signInForm = (page: Page) => page.locator('input[name="pin"]');
+
+// ---------------------------------------------------------------- 1. the header
+
+const HEADER_CELLS = [
+  {name: 'phone-390', width: 390, height: 844},
+  {name: 'phone-short-390x640', width: 390, height: 640},
+  {name: 'desktop-1280', width: 1280, height: 800},
+];
+
+for (const cell of HEADER_CELLS) {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const lang of ['ar', 'en'] as const) {
+      test(`header stays on the top edge, nothing above it: ${cell.name} ${theme} ${lang}`, async ({page}, info) => {
+        test.skip((cell.width === 1280) !== (info.project.name === 'desktop-1280'), 'each width runs in its own project');
+        await page.setViewportSize({width: cell.width, height: cell.height});
+        await open(page, {lang, theme, q: {visits: 60}});
+        await page.locator('.member-topbar').waitFor();
+        await page.locator('.member-overview').waitFor();
+        // the long list is the attendance tab: that is where a header that scrolls away shows
+        await page.getByRole('button', {name: lang === 'ar' ? 'حضوري' : 'Attendance', exact: true}).first().click();
+        await page.locator('.member-app-scroll article:has(> b):has(> p)').first().waitFor();
+
+        const scroller = page.locator('.member-app-scroll');
+        const room = await scroller.evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(room, 'the fixture must be tall enough to scroll, or this cell proves nothing').toBeGreaterThan(300);
+
+        for (const where of [0, 0.25, 0.5, 1]) {
+          await scroller.evaluate((el, f) => { el.scrollTop = (el.scrollHeight - el.clientHeight) * f; }, where);
+          await page.waitForTimeout(80);
+          const m = await page.evaluate(() => {
+            const bar = document.querySelector('.member-topbar') as HTMLElement;
+            const r = bar.getBoundingClientRect();
+            // the layout width: a reserved scrollbar gutter (html{scrollbar-gutter:stable}) is not part of it
+            const layoutW = document.documentElement.getBoundingClientRect().width;
+            const probes: {x: number; y: number; ok: boolean; tag: string}[] = [];
+            for (const fx of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+              for (const y of [1, Math.round(r.height / 2), Math.round(r.height) - 2]) {
+                const x = Math.round(layoutW * fx);
+                const hit = document.elementFromPoint(x, y);
+                probes.push({x, y, ok: !!hit && bar.contains(hit), tag: hit ? hit.tagName + '.' + String(hit.className).slice(0, 40) : 'none'});
+              }
+            }
+            const first = document.querySelector('.member-app-scroll > *') as HTMLElement | null;
+            return {
+              top: r.top, left: r.left, width: r.width, height: r.height, vw: layoutW,
+              position: getComputedStyle(bar).position,
+              pageScroll: Math.max(document.documentElement.scrollTop, document.body.scrollTop, scrollY),
+              pageOverflow: document.documentElement.scrollHeight - innerHeight,
+              bg: getComputedStyle(bar).backgroundColor,
+              bad: probes.filter((p) => !p.ok),
+              firstContentTop: first ? first.getBoundingClientRect().top : null,
+            };
+          });
+          const at = `scroll ${Math.round(where * 100)}%`;
+          expect(m.position, at).toBe('fixed');
+          expect(Math.abs(m.top), `header top edge at ${at}`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(m.left), `header left edge at ${at}`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(m.width - m.vw), `header must be full width at ${at}`).toBeLessThanOrEqual(1);
+          expect(m.pageScroll, `the page itself must never scroll at ${at}`).toBe(0);
+          expect(m.pageOverflow, `the page must not overflow the screen at ${at}`).toBeLessThanOrEqual(1);
+          expect(m.bg, 'the header needs an opaque surface or content shows through').not.toMatch(/rgba\(\s*0,\s*0,\s*0,\s*0\)|transparent/);
+          expect(m.bad, `something paints over or above the header at ${at}`).toEqual([]);
+        }
+
+        // At rest the first block of content starts below the header, not under it.
+        await scroller.evaluate((el) => { el.scrollTop = 0; });
+        const gap = await page.evaluate(() => {
+          const bar = document.querySelector('.member-topbar')!.getBoundingClientRect();
+          const first = document.querySelector('.member-app-scroll > *')!.getBoundingClientRect();
+          return first.top - bar.bottom;
+        });
+        expect(gap, 'content must start below the header at scroll 0').toBeGreaterThanOrEqual(-0.5);
+      });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 3. slow first request
+
+test('a slow first request never shows the sign-in form over a signed-in member', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'one width is enough for the request-order cells');
+  test.setTimeout(40_000);
+  await page.setViewportSize({width: 390, height: 844});
+  const SLOW = 9000; // well past the old 4 s timer
+  const t0 = Date.now();
+  await open(page, {q: {visits: 3, delay: SLOW}});
+  await page.locator('.member-topbar').waitFor();
+
+  let seenForm = 0;
+  while (Date.now() - t0 < SLOW - 600) {
+    seenForm += await signInForm(page).count();
+    await page.waitForTimeout(200);
+  }
+  expect(seenForm, 'the sign-in form was painted while the portal request was still pending').toBe(0);
+  expect(await page.evaluate(() => (window as any).__portalCalls), 'the request must still be the one in flight').toBeGreaterThanOrEqual(1);
+
+  await expect(page.locator('.member-overview')).toBeVisible({timeout: 12_000});
+  expect(await signInForm(page).count(), 'the form must not appear once the member is signed in').toBe(0);
+});
+
+test('a signed-out member gets the sign-in form as soon as the request answers, not on a timer', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'one width is enough');
+  await page.setViewportSize({width: 390, height: 844});
+  const t0 = Date.now();
+  await open(page, {q: {mode: 'auth', delay: 700}});
+  await expect(signInForm(page)).toBeVisible({timeout: 3000});
+  expect(Date.now() - t0, 'the form should follow the 401, not wait for a fixed delay').toBeLessThan(3500);
+});
+
+test('a failed request shows the sign-in form with a reason straight away', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'one width is enough');
+  await page.setViewportSize({width: 390, height: 844});
+  await open(page, {q: {mode: 'down'}});
+  await expect(signInForm(page)).toBeVisible({timeout: 3000});
+  await expect(page.locator('main')).toContainText(/تعذر|Could not|failed/i);
+});
+
+// ---------------------------------------------------------------- 4. counts and wording
+
+// Written out independently of app/lib/arabic-count: 1 and 2 have their own words,
+// 3-10 take the plural, everything else the singular again.
+const visitsAr = (n: number) =>
+  n === 1 ? 'زيارة واحدة' : n === 2 ? 'زيارتين' : n >= 3 && n <= 10 ? `${n} زيارات` : `${n} زيارة`;
+const sessionsAr = (n: number) =>
+  n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستان' : n >= 3 && n <= 10 ? `${n} جلسات` : `${n} جلسة`;
+const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+const visitStat = (page: Page) =>
+  page.locator('.member-overview > div').nth(1).locator('strong');
+
+for (const n of [0, 1, 2, 3, 10, 11, 25]) {
+  test(`visit count ${n}: number, Arabic wording and history list agree`, async ({page}, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'one width is enough');
+    await page.setViewportSize({width: 390, height: 844});
+    await open(page, {lang: 'ar', q: {visits: n}});
+    await page.locator('.member-overview').waitFor();
+
+    const stat = digits((await visitStat(page).innerText()).replace(/\s+/g, ' ').trim());
+    expect(stat, `home says "${stat}" for ${n} visits`).toBe(visitsAr(n));
+
+    await page.getByRole('button', {name: 'حضوري', exact: true}).first().click();
+    const rows = page.locator('.member-app-scroll article:has(> b):has(> p)');
+    await expect(rows).toHaveCount(n);
+    if (n === 0) await expect(page.getByText('لا يوجد حضور مسجل بعد.')).toBeVisible();
+  });
+
+  test(`visit count ${n}: English wording and history list agree`, async ({page}, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'one width is enough');
+    await page.setViewportSize({width: 390, height: 844});
+    await open(page, {lang: 'en', q: {visits: n}});
+    await page.locator('.member-overview').waitFor();
+    const stat = (await visitStat(page).innerText()).replace(/\s+/g, ' ').trim();
+    expect(stat).toBe(`${n} ${n === 1 ? 'visit' : 'visits'}`);
+    await page.getByRole('button', {name: 'Attendance', exact: true}).first().click();
+    await expect(page.locator('.member-app-scroll article:has(> b):has(> p)')).toHaveCount(n);
+  });
+}
+
+for (const sessions of [2, 3, 11]) {
+  test(`a visit with ${sessions} sessions says so in the right Arabic and lists exactly ${sessions}`, async ({page}, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'one width is enough');
+    await page.setViewportSize({width: 390, height: 844});
+    await open(page, {lang: 'ar', q: {visits: 4, sessions}});
+    await page.locator('.member-overview').waitFor();
+    await page.getByRole('button', {name: 'حضوري', exact: true}).first().click();
+    const label = page.locator('.member-visit-session-count');
+    await expect(label).toHaveCount(1);
+    expect(digits((await label.innerText()).trim())).toBe(`${sessionsAr(sessions)} داخل هذه الزيارة`);
+    const lines = page.locator('.member-app-scroll article:has(> b) small:not(.member-visit-session-count)');
+    await expect(lines).toHaveCount(sessions);
+  });
+}
