@@ -64,6 +64,6 @@ test('the guide never carries anything that looks like customer data', () => {
 });
 
 test('guideFor resolves a section and rejects an unknown one', () => {
-  assert.equal(guideFor('members')?.en, 'Members');
+  assert.equal(guideFor('memberConsole')?.en, 'Member management');
   assert.equal(guideFor('nope'), undefined);
 });

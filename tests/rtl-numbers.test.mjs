@@ -22,8 +22,9 @@ test('the members page range counts up from one, never backwards',()=>{
 
 test('both numbers are isolated for bidi and come from one helper',()=>{
   const page=read('app/workspace.tsx');
+  const console_=read('app/member-console.tsx');
   assert.match(page,/signedPercent\(/,'the trend uses the shared sign helper');
   assert.doesNotMatch(page,/Math\.abs\(Math\.round\(\(weekVisits-prevWeek\)/,'no second derivation of the trend percentage');
-  assert.match(page,/pageRange\(/,'the members footer uses the shared range helper');
-  assert.match(page,/<bdi dir="ltr">\{r\.from\}–\{r\.to\}<\/bdi>/,'the range is isolated so Arabic cannot flip it');
+  assert.match(console_,/pageRange\(/,'the members footer uses the shared range helper');
+  assert.match(console_,/<bdi dir="ltr">\{pageRange\(currentPage,30,rows\.length\)\.from\}–\{pageRange\(currentPage,30,rows\.length\)\.to\}<\/bdi>/,'the range is isolated so Arabic cannot flip it');
 });

@@ -48,15 +48,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     tasksAr: ['تعديل سعر خطة', 'معرفة المتأخرات', 'تحصيل مستحق'],
     tasksEn: ['change a plan price', 'see overdue balances', 'collect a balance'],
   },
-  {
-    id: 'members',
-    ar: 'الأعضاء',
-    en: 'Members',
-    doesAr: 'قائمة الأعضاء كاملة: إضافة عضو، تعديل بياناته، صورته، تجميد أو أرشفة.',
-    doesEn: 'The full member list: add a member, edit details and photo, freeze or archive.',
-    tasksAr: ['إضافة عضو جديد', 'تعديل بيانات عضو', 'أرشفة عضو'],
-    tasksEn: ['add a member', 'edit member details', 'archive a member'],
-  },
+
   {
     id: 'attendance',
     ar: 'الحضور',

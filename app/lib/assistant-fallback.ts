@@ -51,7 +51,7 @@ export function normalize(input: string): string {
 const SCREEN_WORDS: Array<{ id: string; words: string[] }> = [
   { id: 'overview', words: ['ابدا يومك', 'ملخص اليوم', 'start here', 'overview', 'dashboard'] },
   { id: 'memberConsole', words: ['تسجيل حضور', 'كود العضو', 'باركود', 'الاستقبال', 'reception', 'check in', 'check-in'] },
-  { id: 'members', words: ['اضافه عضو', 'اضيف عضو', 'عضو جديد', 'تعديل بيانات عضو', 'ارشفه عضو', 'add a member', 'add member', 'new member', 'edit a member'] },
+  { id: 'memberConsole', words: ['اضافه عضو', 'اضيف عضو', 'عضو جديد', 'تعديل بيانات عضو', 'ارشفه عضو', 'add a member', 'add member', 'new member', 'edit a member'] },
   { id: 'operations', words: ['سعر خطه', 'الخطه', 'مستحقات', 'متاخرات', 'plan price', 'overdue'] },
   { id: 'attendance', words: ['المتواجدين', 'حضور يوم', 'سجل الحضور', 'attendance', 'who is inside'] },
   { id: 'cards', words: ['كارت', 'كرت العضو', 'طباعه كارت', 'print a card', 'card'] },
