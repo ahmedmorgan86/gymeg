@@ -18,9 +18,10 @@ test('the enrolment is cleared only after a loaded page shows no session', () =>
 });
 
 test('the app can read and clear the flag through its own bridge paths', () => {
-  assert.match(main, /BiometricBridge\.intercept\(MainActivity\.this,u\)/, 'the bridge is consulted for requests');
+  assert.match(main, /BiometricBridge\.intercept\(MainActivity\.this,u,MainActivity\.this\)/, 'the bridge is consulted for requests, with the activity as its flow host');
   assert.match(bridge, /PATH="__gymeg\/biometric"/, 'fixed path');
-  assert.match(bridge, /trimmed\.endsWith\("\/off"\)\)prefs\.edit\(\)\.putBoolean\(BiometricGate\.ENABLED,false\)/, 'the off path clears the flag');
+  assert.match(bridge, /if\(rest\.equals\("\/off"\)\)\{[\s\S]{0,200}putBoolean\(BiometricGate\.ENABLED,false\)/, 'the off path clears the flag');
+  assert.match(bridge, /if\(rest\.equals\("\/off"\)\)\{[\s\S]{0,80}flow\.revokeBiometric\(\)/, 'the off path revokes the server-side token');
   assert.match(bridge, /application\/json/, 'answers JSON');
 });
 
