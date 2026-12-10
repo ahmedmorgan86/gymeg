@@ -29,5 +29,6 @@ test('the member profile shows the switch and hides it in a browser', () => {
   assert.match(app, /fetch\('\/__gymeg\/biometric'/, 'reads the state from the bridge');
   assert.match(app, /fetch\('\/__gymeg\/biometric\/off'/, 'turns it off through the bridge');
   assert.match(app, /state===null\|\|state==='unsupported'\)return null/, 'no row outside the app');
-  assert.match(app, /<BiometricRow ar=\{ar\}\/>/, 'mounted on the profile tab');
+  assert.match(app, /<BiometricRow ar=\{ar\} enabled=\{!preview\}\/>/, 'mounted on the profile tab, and never in preview');
+  assert.match(app, /if\(!enabled\)return;/, 'no bridge call in preview');
 });
