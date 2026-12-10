@@ -687,3 +687,8 @@ html{scrollbar-gutter:stable}
   .global-search:focus-within{border-color:var(--pt-electric);box-shadow:0 0 0 3px #7c3aed22}
   .global-search input{background:transparent;border:0;box-shadow:none}
 }
+
+/* The demo banner hugs its text (owner review, 10 Dec): as a full-width tinted row with the words
+   bunched at one end it read as an empty broken box in the dark theme. Now a pill at the start of
+   the row, with the action beside the text, and nothing tinted where there is nothing to say. */
+.demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
