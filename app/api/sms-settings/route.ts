@@ -1,3 +1,4 @@
+import {dayAt} from '../../lib/domain';
 import {context,reply,sameOrigin} from '../../lib/server-workspace';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {licenseState} from '../../lib/licensing';
@@ -15,7 +16,9 @@ async function gate(request:Request,write:boolean){
   if(!secretsKey())return{res:reply({error:'notConfigured'},503)};
   return{ctx};
 }
-const today=()=>new Date().toISOString().slice(0,10);
+// The club's day is Cairo's day: a UTC date would hand a manager a fresh set
+// of test messages and yesterday's usage between midnight and 02:00.
+const today=()=>dayAt(new Date().toISOString(),'Africa/Cairo');
 export async function GET(request:Request){
   try{
     const g=await gate(request,false);if(!g.ctx)return g.res;const branch=branchSchema.safeParse(new URL(request.url).searchParams.get('branch'));
