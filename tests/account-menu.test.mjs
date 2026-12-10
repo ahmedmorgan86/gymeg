@@ -57,11 +57,14 @@ test('both commercial shells mount the account menu',()=>{
  }
 });
 
-test('the account card sends sign out through the one sign-out page',()=>{
+test('the account card shows who is signed in, and signing out belongs to the menu beside it',()=>{
  const card=read('account-card.tsx');
- assert.match(card,/href="\/sign-out"/,'sign-out must go to /sign-out, the single place that revokes');
- assert.match(card,/تسجيل الخروج من الحساب/);
- assert.match(card,/Sign out of this account/);
+ assert.match(card,/name/,'the card shows the account name');
+ assert.match(card,/email/,'the card shows the account email');
+ assert.doesNotMatch(card,/href="\/sign-out"/,'the card must not carry its own sign-out row');
+ for(const shell of ['club-hub.tsx','commercial-panel.tsx']){
+  assert.match(read(shell),/<AccountMenu[\s\S]{0,300}?onSignOut=/,'the menu beside the card is the sign-out');
+ }
 });
 
 test('the shells reach the account card without leaving the app',()=>{

@@ -30,8 +30,8 @@ test('no setState runs synchronously inside an effect for the unread mark', () =
   assert.doesNotMatch(app, /useEffect\(\(\)=>\{[^}]{0,200}setSeenAt\(/, 'the mark is updated from handlers and loads, never from an effect body');
 });
 
-test('sign-out is reachable from the member top bar without scrolling', () => {
-  assert.match(app, /className="button secondary member-signout"[\s\S]{0,180}onClick=\{\(\)=>void signOut\(\)\}/, 'top bar control calls signOut');
-  assert.match(app, /member-signout-label/, 'it carries a visible label');
-  assert.match(css, /\.member-signout\{/, 'styled');
+test('the member top bar opens the account menu, and the menu is where sign out lives', () => {
+  assert.match(app, /<AccountMenu[\s\S]{0,400}?onSignOut=\{\(\)=>void signOut\(\)\}/, 'the top bar mounts the account menu with the sign-out handler');
+  assert.match(app, /onChangePin=\{\(\)=>setShowPinForm\(true\)\}/, 'the menu carries the PIN change');
+  assert.doesNotMatch(app, /member-signout-label/, 'no separate sign-out button beside the menu');
 });
