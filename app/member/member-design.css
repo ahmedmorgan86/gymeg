@@ -193,3 +193,11 @@
 /* Account avatar: 44px minimum tap target. It measured 33x33 in the member top bar and is
    the only way into settings, PIN change and sign out. Apple HIG asks 44pt, Material 48dp. */
 .member-topbar .user-avatar{width:44px;height:44px;min-width:44px;min-height:44px}
+
+/* The row has to hold the club name on a 390 phone, and the name is the part that matters.
+   Below 480px the switch keeps its track but loses the word (the track already shows the
+   state, and aria-label/title still name it); below 420px the decorative eyebrow goes, so the
+   name keeps its room. Nothing wraps and the row stays one line. */
+.member-mobile-app .member-topbar .member-brand>div{flex:1 1 auto}
+@media(max-width:480px){.member-theme-switch-text{display:none}.member-theme-switch{padding:0;gap:0}}
+@media(max-width:420px){.member-brand small{display:none}}
