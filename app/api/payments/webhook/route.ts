@@ -61,6 +61,10 @@ export async function POST(request: Request) {
     if (typeof paidMinor === 'number' && paidMinor < intent.amountMinor) {
       return reply({ error: 'underpaid' }, 400);
     }
+    // Record what the provider actually captured, not the intent's asking price. A charge above the
+    // intent is still money the customer paid, so it is credited in full and the excess stays visible
+    // on the order (paid_minor vs amount_minor) instead of being dropped or rounded down.
+    const settledMinor = typeof paidMinor === 'number' ? paidMinor : intent.amountMinor;
 
     const sigHeader = request.headers.get('x-gymeg-webhook-signature');
     const hmacQuery = new URL(request.url).searchParams.get('hmac');
@@ -97,7 +101,7 @@ export async function POST(request: Request) {
         ]);
         await client.query("UPDATE gymos.activation_requests SET status='approved',transfer_ref=$1,paid_minor=$2,reviewed_at=now() WHERE id=$3", [
           String(transactionId || intent.reference),
-          intent.amountMinor,
+          settledMinor,
           ord.id,
         ]);
         await client.query('COMMIT');
@@ -134,7 +138,7 @@ export async function POST(request: Request) {
         plan: intent.planId,
         start: today,
         due: today,
-        paid: intent.amountMinor,
+        paid: settledMinor,
         method: intent.provider === 'instapay' ? 'transfer' : 'card',
       },
       now,
