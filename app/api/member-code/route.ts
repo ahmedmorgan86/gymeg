@@ -8,7 +8,7 @@ import {receptionPermitted} from '../../lib/access';
 import {isFirestorePersistence} from '../../lib/firestore-db';
 import {firebaseMemberCredentials} from '../../lib/firebase-member-credentials';
 
-export async function POST(request:Request){try{
+export async function POST(request:Request){let actionName:string|undefined,memberId:string|undefined;try{
  if(!sameOrigin(request))return reply({error:'origin'},403);
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  const ctx=await context();
@@ -17,7 +17,7 @@ export async function POST(request:Request){try{
  if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);
  const raw=await request.text();
  if(raw.length>2048)return reply({error:'invalid'},413);
- const body=JSON.parse(raw),{state}=await readSpaceSlice(ctx.owner,{collections:['members'],ids:typeof body.member==='string'?[body.member]:[]});
+ const body=JSON.parse(raw),{state}=await readSpaceSlice(ctx.owner,{collections:['members'],ids:typeof body.member==='string'?[body.member]:[]});actionName=typeof body.action==='string'?body.action:undefined;memberId=typeof body.member==='string'?body.member:undefined;
  const hasAccess=['owner','manager'].includes(ctx.role)||
    receptionPermitted(ctx.role,'member.details',state.settings?.receptionGrants?.[ctx.user.userId])||
    receptionPermitted(ctx.role,'member.register',state.settings?.receptionGrants?.[ctx.user.userId]);
@@ -82,4 +82,4 @@ export async function POST(request:Request){try{
  });
  if(result instanceof Response)return result;
  return reply(result);
-}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);console.error('[Member Code Action Failed]:',{action:(body as {action?:string})?.action,member:(body as {member?:string})?.member,code:(e as {code?:string})?.code,message:(e as Error)?.message});return reply({error:'unavailable'},503);}}
+}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);console.error('[Member Code Action Failed]:',{action:actionName,member:memberId,code:(e as {code?:string})?.code,message:(e as Error)?.message});return reply({error:'unavailable'},503);}}
