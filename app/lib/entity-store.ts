@@ -100,7 +100,9 @@ export async function persistSpaceTx(client:PoolClient,owner:string,current:{sta
       await client.query('RELEASE SAVEPOINT member_access_sp');
     }catch(syncErr){
       try{await client.query('ROLLBACK TO SAVEPOINT member_access_sp');}catch{}
-      console.warn('[Member Access Sync Safe Rollback]:',syncErr);
+      console.error('[Member Access Sync Failed]:',syncErr);
+      const code=(syncErr as {code?:string})?.code??'';const message=(syncErr as Error)?.message??'unknown';
+      throw new Error('member_access_sync_failed '+code+' '+message);
     }
   }
   return true;
