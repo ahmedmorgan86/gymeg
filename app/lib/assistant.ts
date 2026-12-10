@@ -98,6 +98,17 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
     'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(options.model) +
     ':generateContent';
+  // The model sometimes spends the whole output budget on its own reasoning and
+  // returns no parts at all. Repeating the same question once turns that into a
+  // normal answer, and the user never sees the empty one.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await askOnce(transport, url, options);
+    if (result.ok || result.reason !== 'empty') return result;
+  }
+  return {ok: false, reason: 'empty'};
+}
+
+async function askOnce(transport: typeof fetch, url: string, options: AskOptions): Promise<AssistantResult> {
   let response: Response;
   try {
     response = await transport(url, {
@@ -109,7 +120,7 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
         systemInstruction: {parts: [{text: buildSystemPrompt(options.lang)}]},
         contents: [{role: 'user', parts: [{text: buildUserMessage(options.message, options.section)}]}],
         tools: [{functionDeclarations: [OPEN_SECTION_TOOL]}],
-        generationConfig: {temperature: 0.2, maxOutputTokens: 400},
+        generationConfig: {temperature: 0.2, maxOutputTokens: 1200},
       }),
     });
   } catch {
