@@ -108,7 +108,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <footer className={styles.footer}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={30} height={30} alt=""/>GymEG</Link>
-   <div><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href="/member">{t('دخول العضو','Member sign-in')}</Link><Link href={termLink}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link><span>© Ahmed Morgan {new Date().getUTCFullYear()}</span></div>
+   <div><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href="/member">{t('دخول العضو','Member sign-in')}</Link><Link href={termLink}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link><span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span></div>
   </footer>
  </main>;
 }
