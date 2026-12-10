@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import {mergeRead,parseRead,seenIds,unreadCount} from './lib/notification-read-state';
 import {Bell,X} from 'lucide-react';
 import {usePreference} from './use-preference';
@@ -36,8 +36,9 @@ export default function NotificationCenter({
  async function registerBrowser(){if(registering)return;setRegistering(true);setRegisterMsg('');try{const result=await requestNotificationPermission(branch);await refreshBrowser();if(result.pushUnavailable)setRegisterMsg(ar?'هذا المتصفح لا يوفر خدمة إشعارات دفع.':'This browser has no push service.');else if(!result.granted)setRegisterMsg(ar?'الإذن مرفوض لهذا الموقع. اسمح بالإشعارات من إعدادات الموقع في المتصفح.':'Permission is blocked for this site. Allow notifications in the browser site settings.');else if(!result.remote)setRegisterMsg(ar?'لم يكتمل التسجيل على السيرفر. جرّب مرة أخرى.':'The server did not accept the registration. Try again.');else setRegisterMsg(ar?'تم تسجيل هذا المتصفح.':'This browser is registered.');}catch{setRegisterMsg(ar?'تعذر التسجيل.':'Could not register.');}finally{setRegistering(false);}};
  
  const [saved,setSaved]=usePreference<string>('gymos.notifications.read.'+scope,'[]');
+ const [serverRead,setServerRead]=useState<string[]>([]);
  useAutoPushRegistration(branch,undefined,true,r=>{if(r.pushUnavailable)setNoPush(true);});
- const read=parseRead(saved);
+ const read=[...new Set([...parseRead(saved),...serverRead])];
 
  const msgItems=(memberMessages??[]).map(m=>({
   id:'msg:'+m.id,
@@ -51,7 +52,10 @@ export default function NotificationCenter({
   ...msgItems,
   ...errors.filter(e=>e.scope===scope).map(e=>({id:e.id,text:e.text,pulse:false,isMessage:false,memberId:undefined})),
   ...proposals.map(p=>({
-   id:'pulse:'+p.id+':'+p.asOf+':'+p.evidence,
+   // The id names the underlying event - this member, this rule, this evidence - not the
+   // day the pulse was raised. With the day in it, every notice came back unread at
+   // midnight and the badge showed the same number every morning.
+   id:'pulse:'+p.member+':'+p.rule+':'+p.evidence,
    text:ar?({gap:'انقطاع حضور يحتاج متابعة',renewal:'اشتراك يقترب من الانتهاء',expired:'اشتراك انتهت صلاحيته ويحتاج إلى مراجعة'}[p.rule]):({gap:'Attendance follow-up',renewal:'Membership renewal approaching',expired:'Expired membership review'}[p.rule]),
    pulse:true,
    isMessage:false,
@@ -60,18 +64,39 @@ export default function NotificationCenter({
  ];
 
  const unread=unreadCount(notices,read);
- const mark=(ids:string[])=>setSaved(JSON.stringify(mergeRead(read,ids)));
- // Reading is what clears the badge: whatever was on screen while the panel was open is
- // marked read when it closes. Before, only the explicit buttons wrote anything, so the
- // count looked stuck at the same number after the owner had read every row.
- const noticesRef=useRef(notices);
- const markSeenRef=useRef(mark);
- useEffect(()=>{noticesRef.current=notices;markSeenRef.current=mark;});
- const seenRef=useRef<string[]>([]);
+ const mark=(ids:string[])=>{
+  if(!ids.length)return;
+  const next=mergeRead(read,ids);
+  setSaved(JSON.stringify(next));
+  setServerRead(next);
+  void fetch('/api/notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch,ids})}).catch(()=>{});
+ };
+ // The read list lives on the server, per person per branch, so reading a notice here
+ // clears the same notice on the owner's other devices. The local copy stays as the
+ // offline cache and as the fast first paint.
  useEffect(()=>{
-  if(open){seenRef.current=seenIds(noticesRef.current);return;}
-  if(seenRef.current.length){markSeenRef.current(seenRef.current);seenRef.current=[];}
- },[open]);
+  let live=true;
+  fetch('/api/notifications/read?branch='+encodeURIComponent(branch),{cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then((d:unknown)=>{
+    if(!live||!d||typeof d!=='object')return;
+    const ids=(d as {ids?:unknown}).ids;
+    if(Array.isArray(ids))setServerRead(ids.filter((v):v is string=>typeof v==='string'));
+   })
+   .catch(()=>{});
+  return()=>{live=false;};
+ },[branch]);
+ // Opening is what clears the badge, not closing: whatever is on screen at that moment is
+ // marked read, and anything that arrives while the panel is open is marked as it lands.
+ // A panel opened before the club data has loaded therefore cannot swallow the read.
+ const markSeen=useEffectEvent((ids:string[])=>mark(ids));
+ useEffect(()=>{
+  if(!open)return;
+  const ids=seenIds(notices);
+  if(!ids.length)return;
+  const timer=setTimeout(()=>markSeen(ids),0);
+  return()=>clearTimeout(timer);
+ },[open,notices.length]);
 
  const centerRef=useRef<HTMLDivElement|null>(null);
  useEffect(()=>{
