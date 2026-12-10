@@ -678,3 +678,12 @@ html{scrollbar-gutter:stable}
 }
 .topbar .language-button{color:var(--text);font-size:calc(12.5px * var(--reading-scale,1));font-weight:800;min-width:40px;min-height:32px;border:1px solid var(--line);background:var(--surface-soft);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.4px;padding:0 10px}
 .topbar .language-button:hover{border-color:#a855f766;color:var(--pt-electric)}
+
+/* The search field reads as a field (owner review, 10 Dec): it had no boundary at all, so it
+   looked like plain text next to the magnifier. Same radius and border as the kbd chip beside it,
+   so the pair reads as one control, with a focus ring that follows the app's electric accent. */
+@media (min-width:721px){
+  .global-search{background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;padding:3px 10px;gap:8px;transition:border-color .15s,box-shadow .15s}
+  .global-search:focus-within{border-color:var(--pt-electric);box-shadow:0 0 0 3px #7c3aed22}
+  .global-search input{background:transparent;border:0;box-shadow:none}
+}

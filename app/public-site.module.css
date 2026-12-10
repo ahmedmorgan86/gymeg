@@ -117,3 +117,7 @@
 @media(max-width:900px){.bentoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.bento{padding:28px 20px}.bentoGrid{grid-template-columns:1fr}.bentoGrid article.bentoWide{grid-column:span 1}}
 @media(prefers-reduced-motion:reduce){.bentoGrid article{transition:none}}
+
+/* The download links sit on the dark card (#1b1729) where the dark theme's accent measured
+   4.42:1 at 12px/800. One shade lighter clears it at 5.25:1 without touching the light theme. */
+.site[data-public-theme=dark] .dlLinks a{color:#b06bf8}
