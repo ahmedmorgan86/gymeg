@@ -47,7 +47,9 @@ test('a pending send is replayable only inside the code lifetime window', async 
 test('a re-fire never reaches a request older than the window, and a fresh one still does', async () => {
   await withDb(async () => {
     const { recordAttempt, refireStaleAttempts } = await import('../app/lib/otp-attempts.ts');
-    const now = Date.UTC(2026, 11, 10, 20, 0, 0);
+    // refireStaleAttempts reads the real clock, so these rows are placed against it; a fixed
+    // date here made the test pass only while wall-clock time was close to that date.
+    const now = Date.now();
     await recordAttempt('+201000000011', now - 1 * MINUTE);
     await recordAttempt('+201000000012', now - 30 * MINUTE);
 
