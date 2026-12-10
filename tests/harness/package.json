@@ -1,0 +1,18 @@
+{
+  "name": "gymeg-test-harness",
+  "private": true,
+  "type": "module",
+  "description": "Browser, contract, accessibility and performance tests for GymEG. Owned by the test-harness task; the app itself lives at the repo root.",
+  "scripts": {
+    "browser": "playwright test -c playwright.config.ts",
+    "browser:update": "playwright test -c playwright.config.ts --update-snapshots",
+    "browser:live": "playwright test -c playwright.live.config.ts",
+    "unit": "vitest run -c vitest.config.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "@playwright/test": "1.56.1",
+    "esbuild": "0.25.10",
+    "vitest": "3.2.4"
+  }
+}

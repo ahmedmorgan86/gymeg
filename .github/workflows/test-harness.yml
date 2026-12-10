@@ -1,0 +1,96 @@
+name: Test harness
+
+# Browser tests that catch defects the unit runner cannot see: a shell state that only
+# breaks in one combination of width, language and active item. The app's own checks stay
+# in quality.yml; this workflow owns only what tests/harness/ contains.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The reference screenshots have to come from the machine that will compare against them.
+  # This job regenerates them on the runner and commits them back to the branch, so nobody is
+  # ever asked to trust images produced on a laptop.
+  baselines:
+    name: harness / baselines
+    # This workflow only runs for the branch on a pull request (push is limited to main), so the
+    # bootstrap job rides the pull request event and is limited to test-harness branches.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref || '', 'test-harness')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tests/harness
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/harness
+      - name: Regenerate the committed screenshots
+        run: npm run browser:update
+        working-directory: tests/harness
+      - name: Commit them back to this branch
+        run: |
+          git config user.name 'GymEG test harness'
+          git config user.email 'test-harness@users.noreply.github.com'
+          git add tests/harness/specs/__screenshots__
+          if git diff --cached --quiet; then
+            echo 'Screenshots already match this runner.'
+          else
+            git commit -m 'test: screenshots generated on the runner [skip ci]'
+            git push
+          fi
+      - name: Keep them when the commit cannot happen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-baselines
+          path: tests/harness/specs/__screenshots__
+          retention-days: 7
+
+  browser:
+    name: harness / browser
+    # Pinned, not ubuntu-latest: Playwright 1.56 refuses to install Chromium on the 26.04
+    # image, and a suite that cannot install its browser cannot gate anything.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      # the bundle needs the app's own dependencies (react, next, lucide)
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tests/harness
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/harness
+      - name: Sidebar and rail state grid
+        run: npm run browser
+        working-directory: tests/harness
+      - name: Keep the diff and the screenshots when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-browser-report
+          path: |
+            tests/harness/test-results
+            tests/harness/report
+          retention-days: 7
