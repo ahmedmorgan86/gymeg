@@ -58,3 +58,10 @@ test('an answer that only explains is left alone', () => {
   assert.equal(claimsNavigation(explanation), false);
   assert.equal(stripPromise(explanation), explanation);
 });
+
+test('the promise sentence goes even when the section is known, because the panel waits for a tap', async () => {
+  const { readFileSync } = await import('node:fs');
+  const route = readFileSync(new URL('../app/api/assistant/route.ts', import.meta.url), 'utf8');
+  assert.ok(!route.includes('if (!section && claimsNavigation(reply))'), 'a known section must not keep the promise sentence');
+  assert.match(route, /if \(claimsNavigation\(reply\)\)/, 'every promise sentence is stripped');
+});

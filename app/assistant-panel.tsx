@@ -45,6 +45,16 @@ export default function AssistantPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Tapping a section button must actually take the member there. Before, it changed the
+   * page underneath a panel that stayed on top, so the button looked like it did nothing.
+   * The panel now closes as it navigates, and the page it named is the one on screen.
+   */
+  const openSection = (id: string) => {
+    onNavigate(id);
+    setOpen(false);
+  };
+
   const sectionName = (id: string) => {
     const entry = guideFor(id);
     if (!entry) return id;
@@ -177,7 +187,7 @@ export default function AssistantPanel({
               <p>{message.text}</p>
               {message.source === 'guide' && <span className={styles.tag}>{t('من دليل النظام', 'From the app guide')}</span>}
               {message.action && (
-                <button type="button" className={styles.navButton} onClick={() => onNavigate(message.action as string)}>
+                <button type="button" className={styles.navButton} onClick={() => openSection(message.action as string)}>
                   {t(`افتح «${sectionName(message.action)}»`, `Open “${sectionName(message.action)}”`)}
                 </button>
               )}
@@ -198,7 +208,7 @@ export default function AssistantPanel({
           <div className={styles.note} role="status">
             <p>{note.text}</p>
             {note.action && (
-              <button type="button" className={styles.navButton} onClick={() => onNavigate(note.action as string)}>
+              <button type="button" className={styles.navButton} onClick={() => openSection(note.action as string)}>
                 {t(`افتح «${sectionName(note.action)}»`, `Open “${sectionName(note.action)}”`)}
               </button>
             )}

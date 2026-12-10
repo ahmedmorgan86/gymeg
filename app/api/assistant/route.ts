@@ -110,16 +110,20 @@ export async function POST(request: Request) {
   let section = result.section;
   let source: 'model' | 'guide' = 'model';
 
-  // A model answer that says it will move the member must move them, or the
-  // sentence goes. A promise the panel cannot keep is worse than no promise.
-  if (!section && claimsNavigation(reply)) {
-    section = sectionNamedIn(reply, lang) ?? matchSection(parsed.data.message, lang);
-    if (!section) {
+  // The panel moves the member when they tap the button, not before, so any
+  // sentence that says «I am taking you there now» is a lie even when the
+  // section is known: strip it and keep the section as the button's target.
+  if (claimsNavigation(reply)) {
+    const named = sectionNamedIn(reply, lang) ?? matchSection(parsed.data.message, lang);
+    if (!section && named) section = named;
+    const kept = stripPromise(reply);
+    if (kept) {
+      reply = kept;
+    } else {
       const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
-      reply = stripPromise(reply) || fallback.reply;
-      section = fallback.section;
+      reply = fallback.reply;
+      if (!section) section = fallback.section;
       source = 'guide';
-      if (!reply) reply = fallback.reply;
     }
   }
 
