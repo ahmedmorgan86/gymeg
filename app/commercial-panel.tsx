@@ -148,6 +148,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
     {platform&&<Link href={supportInstallPath} onClick={(e)=>{if(platform){e.preventDefault();setPlatformTab('apps');}}}>{t('تطبيقات الموبايل','Mobile apps')}</Link>}
     <Link href="/clubs">{t('أنديتي','My clubs')}</Link>
     {data?.platform&&<Link href="/platform">{t('إدارة المنصة','Platform admin')}</Link>}
+    {data&&<AccountMenu initial={(data.account?.name||data.account?.email||'?').trim().charAt(0).toUpperCase()} photo={avatar.photo} ar={ar} onSettings={()=>setPlatformTab('settings')} onSignOut={()=>{router.push('/sign-out');}}/>}
     <button type="button" className="quiet" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     <button className="quiet" onClick={()=>setLang(ar?'en':'ar')}>{ar?'English':'العربية'}</button>
    </nav>
