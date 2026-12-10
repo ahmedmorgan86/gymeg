@@ -85,9 +85,6 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   if (stage === 'phone') {
     return (
       <form onSubmit={send}>
-        <p className="form-note">
-          {t('الكود بيتبعت على واتساب النادي. لو النادي مش مربوط بواتساب دلوقتي، استخدم البريد وكلمة المرور.', "The code is sent on the club's WhatsApp. If the club has no WhatsApp connected right now, use email and password.")}
-        </p>
         <label>
           {t('رقم الموبايل', 'Mobile number')}
           <input
