@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
+import { quotaOutcome } from '../../lib/assistant-quota';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
 import { buildPublicSystemPrompt } from '../../lib/public-assistant';
 
@@ -63,12 +64,31 @@ export async function POST(request: Request) {
     DAY_MS,
     Date.now()
   );
-  if (!quota.allowed) {
+  const counter = quotaOutcome(quota);
+  if (counter.state === 'outage') {
+    // The counter store is down: say that, in plain words, and never present it
+    // as the visitor's daily cap. Logged so the two paths can be told apart.
+    console.warn('[public-assistant] counter store outage; refusing with 503, not a cap message');
+    const response = NextResponse.json(
+      {
+        error: 'quotaOutage',
+        message:
+          lang === 'ar'
+            ? 'تعذر التحقق من الحد اليومي حاليًا. حاول بعد قليل.'
+            : 'We could not check the daily limit just now. Please try again shortly.',
+      },
+      { status: 503 }
+    );
+    response.headers.set('Retry-After', String(counter.retryAfter));
+    return response;
+  }
+  if (counter.state === 'limit') {
+    console.warn('[public-assistant] daily cap reached for this visitor');
     const response = NextResponse.json(
       { error: 'dailyLimit', message: lang === 'ar' ? CAP_AR : CAP_EN },
       { status: 429 }
     );
-    response.headers.set('Retry-After', String(quota.retryAfter ?? 3600));
+    response.headers.set('Retry-After', String(counter.retryAfter));
     return response;
   }
 
