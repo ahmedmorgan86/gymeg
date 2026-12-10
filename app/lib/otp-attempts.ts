@@ -14,6 +14,17 @@ export type AttemptState = 'requested' | 'delivered' | 'failed';
 
 export const STALE_AFTER_MS = 30 * 1000;
 export const MAX_REFIRES = 2;
+/**
+ * How long an attempt stays replayable.
+ *
+ * The re-fire exists for one failure: a send that was committed but whose provider call never
+ * finished, so the person never got a code. Replaying it only helps while the code it produces
+ * can still be used to sign in, and the project's code expiry is 10 minutes (docs/phone-otp.md,
+ * one-time dashboard setup, step 3: "set the code expiry to 10 minutes"). Past that window a
+ * re-fire cannot rescue the sign-in, so the attempt is dead: replaying it would only send a code
+ * nobody asked for, minutes or hours later. The row is left untouched, never deleted.
+ */
+export const REPLAY_WINDOW_MS = 10 * 60 * 1000;
 
 const hashOf = (phone: string) => createHash('sha256').update(phone).digest('hex');
 
@@ -38,14 +49,18 @@ export async function markAttempt(phone: string, state: AttemptState, now = Date
   ]);
 }
 
-/** Attempts the request fired but never finished, old enough to be certainly dead. */
+/**
+ * Attempts the request fired but never finished: old enough to be certainly dead, and young enough
+ * that the code a re-fire issues could still be used to sign in (REPLAY_WINDOW_MS).
+ */
 export async function staleAttempts(now = Date.now()): Promise<Array<{ phone: string; refires: number }>> {
   const { getPool } = await import('./database.ts');
   const result = await getPool().query(
     `SELECT phone, refires FROM gymos.otp_attempts
      WHERE state='requested' AND requested_at < $1::timestamptz AND refires < $2
+       AND requested_at >= $3::timestamptz
      ORDER BY requested_at LIMIT 10`,
-    [new Date(now - STALE_AFTER_MS).toISOString(), MAX_REFIRES],
+    [new Date(now - STALE_AFTER_MS).toISOString(), MAX_REFIRES, new Date(now - REPLAY_WINDOW_MS).toISOString()],
   );
   return result.rows as Array<{ phone: string; refires: number }>;
 }
