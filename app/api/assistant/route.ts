@@ -87,6 +87,9 @@ export async function POST(request: Request) {
     lang,
     apiKey,
     model: MODEL,
+    // The route ceiling is 30s: keep the whole call well inside it.
+    totalBudgetMs: 24000,
+    perAttemptMs: 11000,
   });
 
   // The model being slow, busy or empty is not the member's problem, and it is

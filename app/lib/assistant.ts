@@ -91,6 +91,11 @@ export type AskOptions = {
   apiKey: string;
   model: string;
   transport?: typeof fetch;
+  /** Whole-call budget across every attempt, so the attempts fit inside the
+   * host's function ceiling instead of each running to its own timeout. */
+  totalBudgetMs?: number;
+  /** Ceiling for one attempt, further clipped by whatever is left of the budget. */
+  perAttemptMs?: number;
   /** Replaces the workspace guide prompt. When set, the open_section tool is not offered. */
   systemPrompt?: string;
 };
@@ -105,25 +110,35 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
   // The model sometimes spends the whole output budget on its own reasoning and
   // returns no parts at all. Repeating the same question once turns that into a
   // normal answer, and the user never sees the empty one.
+  const budget = options.totalBudgetMs ?? 40000;
+  const perAttempt = options.perAttemptMs ?? 20000;
+  const startedAt = Date.now();
+  let last: AssistantResult = {ok: false, reason: 'empty'};
   for (let attempt = 0; attempt < 2; attempt++) {
+    const left = budget - (Date.now() - startedAt);
+    if (left < 1500) {
+      console.warn(`[assistant] budget spent after ${Date.now() - startedAt}ms; stopping at attempt ${attempt + 1}/2`);
+      return {ok: false, reason: 'busy'};
+    }
     const started = Date.now();
-    const result = await askOnce(transport, url, options);
+    const result = await askOnce(transport, url, options, Math.min(perAttempt, left));
     const ran = Date.now() - started;
+    last = result;
     if (!result.ok) {
-      console.warn(`[assistant] attempt ${attempt + 1}/2 ${result.reason} after ${ran}ms (${options.model})`);
+      console.warn(`[assistant] attempt ${attempt + 1}/2 ${result.reason} after ${ran}ms of ${budget}ms budget (${options.model})`);
     }
     if (result.ok || result.reason !== 'empty') return result;
   }
-  return {ok: false, reason: 'empty'};
+  return last;
 }
 
-async function askOnce(transport: typeof fetch, url: string, options: AskOptions): Promise<AssistantResult> {
+async function askOnce(transport: typeof fetch, url: string, options: AskOptions, timeoutMs = 20000): Promise<AssistantResult> {
   let response: Response;
   try {
     response = await transport(url, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(Math.max(500, timeoutMs)),
       headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
       body: JSON.stringify({
         systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang)}]},
