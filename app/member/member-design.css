@@ -167,3 +167,7 @@
 /* Content starts below the pinned header and then slides underneath it while scrolling. */
 .member-mobile-app .member-app-scroll{padding-top:calc(var(--member-header-h,72px) + 8px)}
 .member-mobile-app .member-topbar{flex-wrap:nowrap}.member-mobile-app .member-topbar .member-display-controls{flex-wrap:nowrap;flex:0 0 auto}.member-mobile-app .member-topbar .member-brand{min-width:0}.member-mobile-app .member-topbar .member-brand>div{min-width:0;overflow:hidden}.member-mobile-app .member-topbar .member-brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Account avatar: 44px minimum tap target. It measured 33x33 in the member top bar and is
+   the only way into settings, PIN change and sign out. Apple HIG asks 44pt, Material 48dp. */
+.member-topbar .user-avatar{width:44px;height:44px;min-width:44px;min-height:44px}
