@@ -32,7 +32,7 @@ type Cell = {
   activeLast?: boolean;
   /** open the mobile drawer */
   drawer?: boolean;
-  /** hover nav item n (rail tooltips) */
+  /** hover nav item n in the expanded menu, or rail group n (which opens its flyout) */
   hover?: number;
   viewport?: {width: number; height: number};
 };
@@ -47,7 +47,7 @@ const CELLS: Cell[] = [
   {name: 'expanded-ar-no-active-item', role: 'coach'},
   {name: 'rail-ar-default', rail: true},
   {name: 'rail-ar-last-active', rail: true, activeLast: true},
-  {name: 'rail-ar-tooltip', rail: true, hover: 2},
+  {name: 'rail-ar-flyout-open', rail: true, hover: 2},
   {name: 'rail-en-default', rail: true, lang: 'en'},
   {name: 'drawer-ar-closed', drawer: false},
   {name: 'drawer-ar-open', drawer: true},
@@ -85,7 +85,12 @@ async function apply(page: Page, cell: Cell) {
   if (typeof cell.activeGroup === 'number') {
     await page.locator('.nav-group').nth(cell.activeGroup).locator('button').first().click();
   }
-  if (cell.activeLast) {
+  if (cell.activeLast && cell.rail) {
+    // in the rail the last page lives in the last group's panel: open that group and pick its
+    // last page, which is the state change this cell is about
+    await page.locator('.rail-group-btn').last().hover();
+    await page.locator('.rail-flyout [role="menuitem"]').last().click();
+  } else if (cell.activeLast) {
     // the last item lives in a collapsed group; activating it is a state change, not a click on screen
     await page.locator('.sidebar nav button').last().evaluate((el) => (el as HTMLElement).click());
   }
@@ -99,7 +104,11 @@ async function apply(page: Page, cell: Cell) {
     await page.locator('.nav-group').nth(2).locator('button').first().evaluate((el) => (el as HTMLElement).click());
     if (cell.immediate) return;
   }
-  if (typeof cell.hover === 'number') await page.locator('.sidebar nav button').nth(cell.hover).hover();
+  if (typeof cell.hover === 'number') {
+    // in the rail the hover targets are the five group icons, each of which opens a flyout
+    const target = cell.rail ? page.locator('.rail-group-btn') : page.locator('.sidebar nav button');
+    await target.nth(cell.hover).hover();
+  }
   // a focused button draws a focus ring and a resting pointer draws hover styles; both
   // depend on how the click arrived, so neither belongs in a screenshot
   if (typeof cell.hover !== 'number') await page.mouse.move(1, 1);
@@ -156,6 +165,30 @@ async function problems(page: Page) {
         if (Math.abs(off) > 3) out.push(`${label}: icon is not centred in the rail (${Math.round(off)}px off)`);
       }
     }
+    if (rail) {
+      // The rail shows one icon per group. They all have to be reachable without scrolling,
+      // which is the whole point of the group icons: a club with 25 pages used to push the
+      // last groups below the fold.
+      const groups = [...aside.querySelectorAll('.rail-nav .rail-group-btn')] as HTMLElement[];
+      if (!groups.length) out.push('the rail has no group icons');
+      if (aside.scrollHeight > aside.clientHeight + 1) {
+        out.push(`the rail scrolls vertically (${aside.scrollHeight} > ${aside.clientHeight}): a group icon is below the fold`);
+      }
+      for (const g of groups) {
+        const gr = g.getBoundingClientRect();
+        const label = g.getAttribute('aria-label') || '(unlabelled group)';
+        if (gr.top < ar.top - 1 || gr.bottom > ar.bottom + 1) out.push(`group ${label}: icon sits outside the visible rail`);
+        if (gr.top < -1 || gr.bottom > window.innerHeight + 1) out.push(`group ${label}: icon is off screen`);
+      }
+      const flyout = document.querySelector('.rail-flyout') as HTMLElement | null;
+      if (flyout) {
+        const fr = flyout.getBoundingClientRect();
+        const rtl = getComputedStyle(aside).direction === 'rtl';
+        if (rtl ? fr.right > ar.left + 1 : fr.left < ar.right - 1) out.push('the flyout covers the rail');
+        if (fr.top < -1 || fr.bottom > window.innerHeight + 1) out.push('the flyout runs off the viewport');
+        if (!flyout.querySelector('[role="menuitem"]')) out.push('the open flyout lists no pages');
+      }
+    }
     return out;
   });
 }
@@ -182,26 +215,60 @@ for (const cell of CELLS) {
   });
 }
 
-test('rail tooltip stays on screen in both directions', async ({page}, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile-390', 'no rail on the mobile drawer');
-  await open(page, {name: 'tooltip', rail: true});
-  // only the items the rail actually shows: in the rail the group headings are hidden, so a
-  // collapsed group's items are not reachable for a hover at all
-  const items = page.locator('.sidebar nav button:visible');
-  const total = await items.count();
-  expect(total).toBeGreaterThan(1);
-  // an item at the top, in the middle and at the bottom: enough to catch a tooltip that
-  // escapes the edge of the viewport
-  for (const i of [...new Set([0, Math.floor(total / 2), total - 1])]) {
-    await items.nth(i).hover();
-    const tip = page.locator('.rail-tip');
-    await expect(tip).toBeVisible();
-    const box = await tip.boundingBox();
-    const viewport = page.viewportSize()!;
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+test('rail groups: one icon per group, all on screen, each opening its own page list', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-390', 'the rail does not exist in the phone drawer');
+  await open(page, {name: 'rail-groups', rail: true});
+  const groups = page.locator('.rail-group-btn');
+  const count = await groups.count();
+  // the five section groups, not the 25 pages that used to be listed here
+  expect(count).toBe(5);
+  const viewport = page.viewportSize()!;
+  for (let i = 0; i < count; i++) {
+    const box = (await groups.nth(i).boundingBox())!;
+    // every group icon is on screen at once, at the default 1280x800 window
+    expect(box.y).toBeGreaterThanOrEqual(-1);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
   }
+  const railBox = (await page.locator('aside.sidebar').boundingBox())!;
+  const menu = page.locator('.rail-flyout');
+  for (let i = 0; i < count; i++) {
+    await groups.nth(i).hover();
+    await expect(menu).toBeVisible();
+    await expect(groups.nth(i)).toHaveAttribute('aria-expanded', 'true');
+    const items = menu.locator('[role="menuitem"]');
+    expect(await items.count()).toBeGreaterThan(0);
+    const box = (await menu.boundingBox())!;
+    // the panel sits beside the rail, never over it, and never off the screen
+    expect(box.x + box.width).toBeLessThanOrEqual(railBox.x + 1);
+    expect(box.y).toBeGreaterThanOrEqual(-1);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    // one committed baseline for the panel itself: a flyout that loses its icons or its
+    // active highlight looks the same to every geometry assertion
+    if (i === 1) await expect(menu).toHaveScreenshot('rail-flyout-members.png');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(groups.nth(i)).toHaveAttribute('aria-expanded', 'false');
+  }
+});
+
+test('rail groups: the active group stays filled and the current page keeps its highlight in the panel', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-390', 'the rail does not exist in the phone drawer');
+  await open(page, {name: 'rail-active-group', rail: true});
+  const groups = page.locator('.rail-group-btn');
+  // hovering the Members group opens its panel; pick a page from it, which makes that
+  // group the filled one. (Clicking the group icon itself would toggle the hover-opened
+  // panel shut, so the pointer never clicks the icon.)
+  await groups.nth(1).hover();
+  const menu = page.locator('.rail-flyout');
+  await expect(menu).toBeVisible();
+  const target = menu.locator('[role="menuitem"]').nth(1);
+  const label = (await target.innerText()).trim();
+  await target.click();
+  await expect(menu).toBeHidden();
+  await expect(groups.nth(1)).toHaveClass(/active/);
+  // reopen it: the page just chosen is highlighted inside the panel
+  await groups.nth(1).hover();
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[role="menuitem"].active')).toHaveCount(1);
+  expect((await menu.locator('[role="menuitem"].active').innerText()).trim()).toBe(label);
 });
