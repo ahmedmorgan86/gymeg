@@ -206,4 +206,8 @@
      screen except the mark, which stays a clear logo tile. */
   .member-mark{width:36px;height:36px;border-radius:12px}
   .member-brand{gap:6px}
-  .member-mobile-app .member-topbar .member-display-controls{gap:6px;flex-wrap:nowrap}}
+  .member-mobile-app .member-topbar .member-display-controls{gap:6px;flex-wrap:nowrap}
+  /* In English the language label «العربية» took 76px of the row. The globe keeps the control
+     (aria-label and title say what it does), and the club name takes the room - real clubs sign
+     up with longer names than the rehearsal one. Arabic keeps its «English» label. */
+  [dir="ltr"] .member-lang-text{display:none}}
