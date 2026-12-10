@@ -9,6 +9,8 @@ import { serverAuth } from '../../../lib/auth';
 import { sameOrigin } from '../../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../../lib/auth-rate-limit';
 import { normalizeOtpPhone } from '../../../lib/phone-otp';
+import { maskPhone } from '../../../lib/phone-otp';
+import { publicSendResponse, SEND_REPLY_FLOOR_MS, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -68,8 +70,20 @@ export async function POST(request: Request) {
       if (status === 429) response.headers.set('Retry-After', '60');
       return response;
     }
-    // Same answer whether or not the number has an account.
-    return reply({ ok: true, phone }, 200);
+    // The provider answers "sent" even when our hook refused the delivery, so
+    // ask what the hook actually did before telling anyone a code is coming.
+    // One answer for every case: no account, no channel, provider failure, and
+    // a delivered code all look the same from outside, and the floor below
+    // makes the timing the same too. Anything that varied here would let a
+    // stranger ask whether a number is registered with a club.
+    const started = Date.now();
+    const outcome = await waitForDeliveryOutcome(phone, SEND_REPLY_FLOOR_MS);
+    const remaining = SEND_REPLY_FLOOR_MS - (Date.now() - started);
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    if (outcome && outcome !== 'delivered') {
+      console.warn('[gymeg-otp] send not delivered', { phone: maskPhone(phone), reason: outcome });
+    }
+    return reply(publicSendResponse(outcome), 200);
   }
 
   const token = typeof body.token === 'string' ? body.token.trim() : '';

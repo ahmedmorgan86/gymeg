@@ -8,6 +8,7 @@
  * The code is never logged. Only a masked phone number is.
  */
 import { deliverOtp } from '../../../lib/otp-delivery';
+import { recordDeliveryOutcome } from '../../../lib/otp-delivery-log';
 import { hookHeaders, maskPhone, parseOtpHookPayload, verifyHookSignature } from '../../../lib/phone-otp';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,13 @@ export async function POST(request: Request) {
   if (!payload) return reply({ error: 'invalid' }, 400);
 
   const result = await deliverOtp(payload);
+  // Recorded before answering: the auth provider swallows this route's error,
+  // so the send route reads the outcome back and tells the person the truth.
+  try {
+    await recordDeliveryOutcome(payload.phone, result.ok ? 'delivered' : result.reason);
+  } catch (error) {
+    console.error('[gymeg-otp] outcome not recorded', { phone: maskPhone(payload.phone), error: String(error) });
+  }
   if (!result.ok) {
     console.warn('[gymeg-otp] delivery failed', { phone: maskPhone(payload.phone), reason: result.reason });
     return reply({ error: result.reason }, result.reason === 'unknownAccount' ? 400 : 502);

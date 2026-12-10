@@ -39,7 +39,6 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       return t('الدخول بالكود غير متاح دلوقتي. استخدم البريد وكلمة المرور.', 'Code login is unavailable right now. Use email and password.');
     if (code === 'invalid_phone') return t('رقم الموبايل غير صحيح. اكتبه بالشكل 01xxxxxxxxx.', 'That phone number is not valid. Use 01xxxxxxxxx.');
     if (code === 'invalid_code') return t('الكود غلط أو انتهت صلاحيته. اطلب كود جديد.', 'The code is wrong or expired. Ask for a new one.');
-    if (code === 'noChannel') return t('النادي لسه مربطش واتساب ولا بوابة SMS، فمفيش قناة نبعت عليها الكود.', 'This club has no WhatsApp or SMS channel connected yet, so there is nowhere to send the code.');
     return t('تعذر إتمام العملية. جرب تاني.', 'That did not work. Try again.');
   }
 
@@ -53,7 +52,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       if (status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('بعتنالك كود من ٦ أرقام على واتساب. لو مجاش، استنى العدّاد وابعت تاني.', 'We sent a 6-digit code on WhatsApp. If it does not arrive, wait for the countdown and resend.'));
+        setNotice(t('لو الرقم ده متسجل عندنا، كود من ٦ أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
       } else {
         setError(message(status, data.error));
       }
@@ -86,6 +85,9 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   if (stage === 'phone') {
     return (
       <form onSubmit={send}>
+        <p className="form-note">
+          {t('الكود بيتبعت على واتساب النادي. لو النادي مش مربوط بواتساب دلوقتي، استخدم البريد وكلمة المرور.', "The code is sent on the club's WhatsApp. If the club has no WhatsApp connected right now, use email and password.")}
+        </p>
         <label>
           {t('رقم الموبايل', 'Mobile number')}
           <input
