@@ -590,3 +590,31 @@ table th{font-size:12px;font-weight:600}
 @media(max-width:1000px){.sidebar-close{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);z-index:2}}
 .rail-tip-ar{transform:translate(-100%,-50%)}
 .rail-tip-en{transform:translate(0,-50%)}
+
+/* Search fields draw their box once, on the wrapper.
+   Two generic rules used to paint a second box inside every search field: `form input`
+   (border + radius, later in this file, same specificity as `.inline-search input`) and the
+   global `input:focus` ring, whose !important border-colour beat the wrapper's own opt-out.
+   The result was a rounded outline inside a rounded container. The wrapper owns the border
+   and the focus ring (via :focus-within); the field inside it owns neither. */
+.inline-search input,
+.global-search input,
+.global-search.mobile-open input,
+.section-search input,
+.music-platform-search input,
+.commercial-search-label input {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+}
+.inline-search input:focus,
+.global-search input:focus,
+.global-search.mobile-open input:focus,
+.section-search input:focus,
+.music-platform-search input:focus,
+.commercial-search-label input:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
