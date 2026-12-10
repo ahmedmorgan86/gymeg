@@ -52,7 +52,10 @@ export default function NotificationCenter({
   ...msgItems,
   ...errors.filter(e=>e.scope===scope).map(e=>({id:e.id,text:e.text,pulse:false,isMessage:false,memberId:undefined})),
   ...proposals.map(p=>({
-   id:'pulse:'+p.id+':'+p.asOf+':'+p.evidence,
+   // The id names the underlying event - this member, this rule, this evidence - not the
+   // day the pulse was raised. With the day in it, every notice came back unread at
+   // midnight and the badge showed the same number every morning.
+   id:'pulse:'+p.member+':'+p.rule+':'+p.evidence,
    text:ar?({gap:'انقطاع حضور يحتاج متابعة',renewal:'اشتراك يقترب من الانتهاء',expired:'اشتراك انتهت صلاحيته ويحتاج إلى مراجعة'}[p.rule]):({gap:'Attendance follow-up',renewal:'Membership renewal approaching',expired:'Expired membership review'}[p.rule]),
    pulse:true,
    isMessage:false,
