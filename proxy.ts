@@ -13,10 +13,15 @@ function headerPath(pathname:string){
   return headerPaths.has(pathname)||headerPrefixes.some((p)=>pathname.startsWith(p));
 }
 
+// Next's dev server compiles every module with eval-source-map, so a CSP without
+// 'unsafe-eval' blocks the whole client bundle: the page stays server-rendered, no React
+// attaches, every click is dead, and nothing obvious says why. Production builds contain no
+// eval, so the exemption is development-only and never reaches a served page.
+const dev=process.env.NODE_ENV!=='production';
 function buildCsp(nonce:string){
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev?" 'unsafe-eval'":""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
@@ -25,7 +30,7 @@ function buildCsp(nonce:string){
     // browser refuses every default track with "Media load rejected by URL safety check".
     "media-src 'self' blob: data: https://*.supabase.co",
     "worker-src 'self' blob:",
-    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co",
+    `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co${dev?" ws: http://localhost:* http://127.0.0.1:*":""}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -83,4 +88,4 @@ export async function proxy(request:NextRequest){
 // Static files (images, fonts, downloads, manuals, verification files) never read the session and
 // need none of these headers. Matching them used to run this function once per asset request,
 // which burned Fluid Active CPU on the free Vercel plan for no benefit.
-export const config={matcher:['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|.*\\.(?:png|jpe?g|webp|gif|avif|svg|ico|woff2?|ttf|otf|css|map|txt|xml|pdf|apk|exe|zip|html|webmanifest|mp3|mp4|wav)$).*)']};
+export const config={matcher:['/((?!_next/static|_next/image|_next/webpack-hmr|favicon.ico|icons|manifest.json|.*\\.(?:png|jpe?g|webp|gif|avif|svg|ico|woff2?|ttf|otf|css|map|txt|xml|pdf|apk|exe|zip|html|webmanifest|mp3|mp4|wav)$).*)']};
