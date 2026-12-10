@@ -9,6 +9,7 @@
  */
 import { deliverOtp } from '../../../lib/otp-delivery';
 import { recordDeliveryOutcome } from '../../../lib/otp-delivery-log';
+import { markAttempt } from '../../../lib/otp-attempts';
 import { hookHeaders, maskPhone, parseOtpHookPayload, verifyHookSignature } from '../../../lib/phone-otp';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,11 @@ export async function POST(request: Request) {
   const result = await deliverOtp(payload);
   // Recorded before answering: the auth provider swallows this route's error,
   // so the send route reads the outcome back and tells the person the truth.
+  try {
+    await markAttempt(payload.phone, result.ok ? 'delivered' : 'failed');
+  } catch (error) {
+    console.error('[gymeg-otp] attempt state not recorded', { phone: maskPhone(payload.phone), error: String(error) });
+  }
   try {
     await recordDeliveryOutcome(payload.phone, result.ok ? 'delivered' : result.reason);
   } catch (error) {

@@ -5,6 +5,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {isFirestorePersistence} from '../../../lib/firestore-db';
 import {markWhatsAppRun,runWhatsAppFirestore,whatsappOwners} from '../../../lib/firestore-whatsapp';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
+import {refireStaleAttempts} from '../../../lib/otp-attempts';
+import {refirePhoneOtp} from '../../../lib/supabase-server-auth';
 export const maxDuration=60;
 const CRON_NAME='whatsapp';
 // Vercel Cron sends Authorization: Bearer $CRON_SECRET when CRON_SECRET is set.
@@ -27,12 +29,19 @@ export async function GET(request:Request){
   await cronRunStart(CRON_NAME,cronSource(request));
   try{
     const sent=await runDue();
+    await refireLoginSends();
     await cronRunFinish(CRON_NAME,'ok',{sent});
     return reply({sent});
   }catch(error){
     await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
     throw error;
   }
+}
+
+/** Login sends the request fired but never finished: re-fire them once or twice. */
+async function refireLoginSends():Promise<number>{
+  if(isFirestorePersistence())return 0;
+  return refireStaleAttempts(refirePhoneOtp);
 }
 
 async function runDue():Promise<number>{
