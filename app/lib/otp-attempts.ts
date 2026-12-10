@@ -57,3 +57,24 @@ export async function noteRefire(phone: string, now = Date.now()): Promise<void>
     new Date(now).toISOString(),
   ]);
 }
+
+/**
+ * Re-fire the sends that were committed but never finished. The logging lives here rather than in
+ * the cron route: the route is the one place that holds the shared secret, and its source is kept
+ * free of console calls so nothing printed there can ever carry it.
+ */
+export async function refireStaleAttempts(send: (phone: string) => Promise<{ error: unknown }>): Promise<number> {
+  let refired = 0;
+  try {
+    for (const attempt of await staleAttempts()) {
+      const result = await send(attempt.phone);
+      await noteRefire(attempt.phone);
+      const error = result?.error as { status?: number } | undefined;
+      if (error) console.warn('[gymeg-otp] refire rejected', { refires: attempt.refires + 1, status: error.status ?? 0 });
+      else refired++;
+    }
+  } catch (error) {
+    console.warn('[gymeg-otp] refire pass failed', { error: String(error) });
+  }
+  return refired;
+}
