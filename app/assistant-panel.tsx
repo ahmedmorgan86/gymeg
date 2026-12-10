@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { guideFor } from './lib/assistant-guide';
+import { suggestionsFor } from './lib/assistant-suggestions';
 import styles from './assistant-panel.module.css';
 
 type Message = {
@@ -24,17 +25,20 @@ type Message = {
 
 type Note = { text: string; action?: string };
 
-const SUGGESTIONS_AR = ['إزاي أضيف عضو؟', 'فين تقارير الإيرادات؟', 'إزاي أربط واتساب النادي؟'];
-const SUGGESTIONS_EN = ['How do I add a member?', 'Where are the revenue reports?', 'How do I connect the club WhatsApp?'];
-
 export default function AssistantPanel({
   ar,
   section,
   onNavigate,
+  canManage = false,
+  isAdmin = false,
 }: {
   ar: boolean;
   section: string;
   onNavigate: (id: string) => void;
+  /** Whether this role can change club data; gates the chips that need it. */
+  canManage?: boolean;
+  /** Owner-level screens; gates the chips only an owner can act on. */
+  isAdmin?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [open, setOpen] = useState(false);
@@ -156,7 +160,7 @@ export default function AssistantPanel({
   }
 
   const asked = new Set(messages.filter((message) => message.role === 'user').map((message) => message.text));
-  const openers = (ar ? SUGGESTIONS_AR : SUGGESTIONS_EN).filter((suggestion) => !asked.has(suggestion));
+  const openers = suggestionsFor(section, ar, { canManage, isAdmin }).filter((suggestion) => !asked.has(suggestion));
 
   return (
     <section className={styles.panel} aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
