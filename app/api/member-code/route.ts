@@ -60,7 +60,8 @@ export async function POST(request:Request){try{
     if(!normalizeMemberPhone(m.phone))return{phone:null,pin:null,needsPhone:true};
     const customPin=normalizeMemberPin(body.pin);
     if(!customPin||isSharedLegacyPin(customPin))return reply({error:'invalidPin'},400);
-    await c.query('UPDATE gymos.member_code_access SET pin_hash=gymos.member_pin_hash($1),pin_cipher=NULL,pin_must_change=true,version=version+1,revoked=false WHERE owner_id=$2 AND member_id=$3',[customPin,ctx.owner,m.id]);
+    const set=await c.query('UPDATE gymos.member_code_access SET pin_hash=gymos.member_pin_hash($1),pin_cipher=NULL,pin_must_change=true,version=version+1,revoked=false WHERE owner_id=$2 AND member_id=$3',[customPin,ctx.owner,m.id]);
+    if(!set.rowCount)return reply({error:'noAccess'},409);
     await c.query('DELETE FROM gymos.member_code_sessions WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id]);
     await audit('member.pin.set');
     return{phone:normalizeMemberPhone(m.phone),pin:customPin,revoked:false,needsPhone:false,changeRequired:true};
@@ -70,7 +71,8 @@ export async function POST(request:Request){try{
     const customPin=body.pin?normalizeMemberPin(body.pin):null;
     if(body.pin&&(!customPin||isSharedLegacyPin(customPin)))return reply({error:'invalidPin'},400);
     const pin=customPin??newMemberPin();
-    await c.query('UPDATE gymos.member_code_access SET pin_hash=gymos.member_pin_hash($1),pin_cipher=NULL,pin_must_change=true,version=version+1,revoked=false WHERE owner_id=$2 AND member_id=$3',[pin,ctx.owner,m.id]);
+    const rotated=await c.query('UPDATE gymos.member_code_access SET pin_hash=gymos.member_pin_hash($1),pin_cipher=NULL,pin_must_change=true,version=version+1,revoked=false WHERE owner_id=$2 AND member_id=$3',[pin,ctx.owner,m.id]);
+    if(!rotated.rowCount)return reply({error:'noAccess'},409);
     await c.query('DELETE FROM gymos.member_code_sessions WHERE owner_id=$1 AND member_id=$2',[ctx.owner,m.id]);
     await audit('member.pin.reset');
     return{phone:normalizeMemberPhone(m.phone),pin,revoked:false,needsPhone:false,changeRequired:true};
@@ -80,4 +82,4 @@ export async function POST(request:Request){try{
  });
  if(result instanceof Response)return result;
  return reply(result);
-}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:'unavailable'},503);}}
+}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);console.error('[Member Code Action Failed]:',{action:(body as {action?:string})?.action,member:(body as {member?:string})?.member,code:(e as {code?:string})?.code,message:(e as Error)?.message});return reply({error:'unavailable'},503);}}
