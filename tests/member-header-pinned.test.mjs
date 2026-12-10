@@ -73,7 +73,7 @@ test('the header sits outside the scrolling area, so nothing can scroll above it
 test('small phones give the club name the room: the switch word and the eyebrow step aside', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   assert.match(css, /@media\(max-width:480px\)\{\.member-theme-switch-text\{display:none\}/, 'the switch word must go below 480px');
-  assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}\}/, 'the eyebrow must go below 420px');
+  assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch keeps a name and a tooltip when its word is hidden');
   assert.match(app, /<h1 title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
