@@ -72,18 +72,30 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const result = await askAssistant({
-    message: redactText(parsed.data.message),
-    lang,
-    apiKey,
-    model: MODEL,
-    systemPrompt: buildPublicSystemPrompt(lang),
-  });
+  const message = redactText(parsed.data.message);
+  const systemPrompt = buildPublicSystemPrompt(lang);
+  // The free tier drops a request now and then. One retry turns a visible
+  // failure into a slow answer, which is the trade this endpoint wants.
+  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt });
+  if (!result.ok && (result.reason === 'upstream' || result.reason === 'empty')) {
+    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt });
+  }
 
   if (!result.ok) {
-    const status = result.reason === 'busy' ? 429 : 502;
-    const response = NextResponse.json({ error: result.reason }, { status });
-    if (result.reason === 'busy') response.headers.set('Retry-After', '60');
+    // Never answer a soft failure with 5xx: the edge turns an origin 502 into
+    // its own error page and the visitor loses the explanation.
+    const status = result.reason === 'busy' ? 429 : 503;
+    const response = NextResponse.json(
+      {
+        error: result.reason,
+        message:
+          lang === 'ar'
+            ? 'المساعد مشغول دلوقتي ومش قادر يجاوب. جرّب تاني بعد شوية، أو ابعت سؤالك من صفحة طلبات الدعم.'
+            : 'The assistant is busy and cannot answer right now. Try again in a moment, or send your question from the support requests page.',
+      },
+      { status }
+    );
+    response.headers.set('Retry-After', result.reason === 'busy' ? '60' : '20');
     return response;
   }
 
