@@ -139,7 +139,7 @@ export async function createGatewayCheckout(params: {
   intent: CheckoutIntent;
   token: string;
   buyerName: string;
-  buyerPhone: string;
+  buyerPhone: string | null;
   buyerEmail?: string;
   itemName: string;
   instapayAddress?: string;
@@ -149,7 +149,7 @@ export async function createGatewayCheckout(params: {
 }): Promise<{ checkoutUrl: string | null; mode: 'live' | 'instapay' | 'pending_keys' }> {
   const { intent, token, buyerName, buyerPhone, buyerEmail, itemName, instapayAddress, notificationUrl, redirectionUrl, paymobKeys } = params;
 
-  if (intent.provider === 'paymob' && paymobKeys?.secretKey && paymobKeys?.publicKey && paymobKeys?.integrationId) {
+  if (intent.provider === 'paymob' && buyerPhone?.trim() && paymobKeys?.secretKey && paymobKeys?.publicKey && paymobKeys?.integrationId) {
     const [firstName, ...rest] = buyerName.trim().split(/\s+/);
     const integrationIds = paymobKeys.integrationId
       .split(',')
@@ -170,7 +170,7 @@ export async function createGatewayCheckout(params: {
           billing_data: {
             first_name: firstName || 'Customer',
             last_name: rest.join(' ') || 'GymEG',
-            phone_number: buyerPhone || '+201000000000',
+            phone_number: buyerPhone,
             email: buyerEmail || 'billing@gymeg.app',
           },
           special_reference: intent.reference,

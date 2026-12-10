@@ -29,11 +29,12 @@ test('a question the guide does not cover returns no section rather than a wrong
   assert.equal(matchSection(''), undefined);
 });
 
-test('the guide answers in the member voice and names the screen it offers', () => {
+test('the guide answers in the member voice and names the screen it opens', () => {
   const answer = guideAnswer('ازاي اضيف عضو', 'ar');
   assert.equal(answer.section, 'memberConsole');
   assert.match(answer.reply, /الأعضاء/);
-  assert.match(answer.reply, /يفتحه/);
+  assert.match(answer.reply, /هفتح لك/, 'the answer says the panel opens the screen itself');
+  assert.ok(!answer.reply.includes('الزر'), 'the answer never points at a button to press');
   assert.ok(!answer.reply.includes('مش قادر'), 'the fallback never says it cannot answer');
 });
 

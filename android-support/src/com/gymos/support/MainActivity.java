@@ -24,7 +24,7 @@ import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 
 /** Authenticated management HTTPS shell. No JavaScript bridge, file access, or device permissions. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements BiometricBridge.Flow {
  private static final String HOST=BuildConfig.WEB_HOST;
  private static final String HOME="https://"+HOST+"/platform";
  private android.widget.ImageView splash;private android.webkit.ValueCallback<Uri[]> fileCallback;private android.webkit.PermissionRequest cameraRequest;private static final int PICK_FILE=7001,CAMERA_PERMISSION=7002;
@@ -32,6 +32,11 @@ public final class MainActivity extends Activity {
  private static boolean trusted(Uri uri){return uri!=null&&"https".equals(uri.getScheme())&&HOST.equalsIgnoreCase(uri.getHost())&&(uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null;}
  private void openExternal(Uri uri){if(uri==null||!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||(uri.getPort()!=-1&&uri.getPort()!=443))return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}catch(Exception e){android.widget.Toast.makeText(this,"تعذر فتح الرابط / Cannot open link",android.widget.Toast.LENGTH_LONG).show();}}
  private static boolean authResource(Uri u){return u!=null&&"https".equals(u.getScheme())&&BuildConfig.SUPABASE_HOST.equalsIgnoreCase(u.getHost())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/auth/v1/");}
+ // A provider avatar (Google, GitHub, Gravatar) is a picture on another host, and the
+ // shell blocks cross-origin traffic, so the account avatar arrived as a broken image
+ // inside the app while the same page showed it in a browser. Pictures only: the
+ // allowlist covers image hosts, never a document or a script.
+ private static boolean imageResource(Uri u){if(u==null||!"https".equals(u.getScheme())||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443))return false;String h=u.getHost();if(h==null)return false;h=h.toLowerCase(java.util.Locale.ROOT);return h.equals("googleusercontent.com")||h.endsWith(".googleusercontent.com")||h.endsWith(".githubusercontent.com")||h.equals("gravatar.com")||h.endsWith(".gravatar.com");}
  private static boolean memberPage(Uri uri){String path=uri.getPath();return trusted(uri)&&path!=null;}
  // Google sign-in runs in the system browser (Chrome cookies, not the
  // WebView's). The app sends only a SHA-256 challenge here; the matching
@@ -92,7 +97,7 @@ public final class MainActivity extends Activity {
    @Override public void onProgressChanged(WebView v,int value){progress.setProgress(value);progress.setVisibility(value<100?View.VISIBLE:View.GONE);if(value>=100)splash.setVisibility(View.GONE);}});
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){if(oauthStart(request.getUrl())){startOAuth(request.getUrl());return true;}if(trusted(request.getUrl())&&request.getUrl().getPath()!=null&&request.getUrl().getPath().endsWith(".apk")){if(request.hasGesture())openExternal(request.getUrl());return true;}if(memberPage(request.getUrl()))return false;if(request.hasGesture())openExternal(request.getUrl());return true;}
-   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;if(trusted(u)&&"/__native_announcements__".equals(u.getPath())){String payload=u.getQueryParameter("payload");if(payload!=null)new AnnouncementBridge(MainActivity.this).syncAnnouncements(payload);return new WebResourceResponse("application/json","UTF-8",200,"OK",java.util.Collections.emptyMap(),new ByteArrayInputStream("{\"ok\":true}".getBytes()));}String asset=u.toString();if(trusted(u)||authResource(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u,MainActivity.this);if(biometric!=null)return biometric;if(trusted(u)&&"/__native_announcements__".equals(u.getPath())){String payload=u.getQueryParameter("payload");if(payload!=null)new AnnouncementBridge(MainActivity.this).syncAnnouncements(payload);return new WebResourceResponse("application/json","UTF-8",200,"OK",java.util.Collections.emptyMap(),new ByteArrayInputStream("{\"ok\":true}".getBytes()));}String asset=u.toString();if(trusted(u)||authResource(u)||imageResource(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
    @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);}
    @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError e){if(request.isForMainFrame())showError();}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showError();}
@@ -139,4 +144,133 @@ public final class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);notifyPermissionResult(code,permissions,grants);}
  @Override protected void onResume(){super.onResume();askNotifications();if(web!=null){web.resumeTimers();web.onResume();}}
  @Override protected void onDestroy(){if(web!=null){web.stopLoading();((ViewGroup)web.getParent()).removeView(web);web.destroy();}if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}if(cameraRequest!=null){cameraRequest.deny();cameraRequest=null;}super.onDestroy();}
+
+ // ---- Fingerprint sign-in (BiometricCredential + BiometricBridge) ----
+ // The server issues a device token while the person is signed in; it is sealed
+ // with a Keystore AES key that needs a biometric for every use, then traded for
+ // a fresh staff session. The page waits on the bridge answers, so both flows run
+ // on the WebView's background thread, never the UI thread, while the prompt and
+ // the server round trip are in flight.
+ private static final String DEVICE_ENROLL="/api/staff-device/enroll",DEVICE_SESSION="/api/staff-device/session",DEVICE_REVOKE="/api/staff-device/revoke",DEVICE_CLIENT="android-support",DEVICE_PREFS="gymeg_staff_biometric_device";
+ private static final long BIOMETRIC_WAIT_MS=180000L;
+
+ @Override public String enrollBiometric(){
+  if(!BiometricGate.deviceReady(this))return "cancelled";
+  final javax.crypto.Cipher cipher;
+  try{cipher=BiometricCredential.encryptCipher();}catch(Exception e){BiometricCredential.clear(this);return "cancelled";}
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  final String[] status={"cancelled"};
+  runOnUiThread(new Runnable(){@Override public void run(){
+   BiometricGate.prompt(MainActivity.this,cipher,"تأكيد البصمة / Confirm fingerprint","إلغاء / Cancel",new BiometricGate.Callback(){
+    @Override public void onSuccess(){
+     new Thread(new Runnable(){@Override public void run(){
+      try{
+       String[] device=enrolDevice();
+       if(device==null)status[0]="cancelled";
+       else{BiometricCredential.store(MainActivity.this,device[0],device[1],cipher);rememberDeviceId(device[2]);status[0]="enrolled";}
+      }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="cancelled";}
+      latch.countDown();
+     }}).start();
+    }
+    @Override public void onFailure(boolean cancelled){status[0]="cancelled";latch.countDown();}
+   });
+  }});
+  try{latch.await(BIOMETRIC_WAIT_MS,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException e){return "cancelled";}
+  return status[0];
+ }
+
+ @Override public String signInBiometric(){
+  if(!BiometricCredential.enrolled(this))return "no_credential";
+  final javax.crypto.Cipher cipher;
+  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){BiometricCredential.clear(this);return "no_credential";}
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  final String[] status={"cancelled"};
+  runOnUiThread(new Runnable(){@Override public void run(){
+   BiometricGate.prompt(MainActivity.this,cipher,"دخول بالبصمة / Fingerprint sign-in","استخدام كلمة المرور / Use password",new BiometricGate.Callback(){
+    @Override public void onSuccess(){
+     new Thread(new Runnable(){@Override public void run(){
+      try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,cipher));}
+      catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="no_credential";}
+      latch.countDown();
+     }}).start();
+    }
+    @Override public void onFailure(boolean cancelled){status[0]="cancelled";latch.countDown();}
+   });
+  }});
+  try{latch.await(BIOMETRIC_WAIT_MS,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException e){return "cancelled";}
+  return status[0];
+ }
+
+ @Override public void revokeBiometric(){
+  final String cookie=CookieManager.getInstance().getCookie("https://"+HOST),deviceId=storedDeviceId();
+  BiometricCredential.clear(this);
+  forgetDeviceId();
+  if(deviceId==null)return;
+  new Thread(new Runnable(){@Override public void run(){
+   try{
+    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_REVOKE).openConnection();
+    c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+    if(cookie!=null)c.setRequestProperty("Cookie",cookie);
+    c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+    c.getOutputStream().write(("{\"deviceId\":\""+deviceId+"\"}").getBytes("UTF-8"));
+    c.getResponseCode();
+    c.disconnect();
+   }catch(Exception ignored){}
+  }}).start();
+ }
+
+ /** Registers this device while the person is signed in; returns {deviceToken,label,deviceId} or null. */
+ private String[] enrolDevice(){
+  try{
+   java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_ENROLL).openConnection();
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   String cookie=CookieManager.getInstance().getCookie("https://"+HOST);
+   if(cookie!=null)c.setRequestProperty("Cookie",cookie);
+   c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+   c.getOutputStream().write(("{\"client\":\""+DEVICE_CLIENT+"\"}").getBytes("UTF-8"));
+   int status=c.getResponseCode();
+   if(status!=200&&status!=201){c.disconnect();return null;}
+   java.io.InputStream in=c.getInputStream();
+   java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+   byte[] buffer=new byte[4096];int read;
+   while((read=in.read(buffer))>0)out.write(buffer,0,read);
+   in.close();
+   c.disconnect();
+   // The token is opaque: the server decides its shape, so only emptiness is checked.
+   org.json.JSONObject body=new org.json.JSONObject(new String(out.toByteArray(),"UTF-8"));
+   String token=body.optString("deviceToken","");
+   if(token.isEmpty())return null;
+   return new String[]{token,body.optString("label",""),body.optString("deviceId","")};
+  }catch(Exception e){return null;}
+ }
+
+ private String exchangeDeviceToken(String token){
+  try{
+   java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_SESSION).openConnection();
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+   c.getOutputStream().write(("{\"deviceToken\":\""+token+"\"}").getBytes("UTF-8"));
+   int status=c.getResponseCode();
+   String set=c.getHeaderField("Set-Cookie");
+   c.disconnect();
+   if(status==204){
+    if(set==null||!set.startsWith("gymos_session="))return "expired";
+    installSessionCookie(set);
+    return "signed_in";
+   }
+   if(status==401||status==410){BiometricCredential.clear(this);forgetDeviceId();return "expired";}
+   return "cancelled";
+  }catch(Exception e){return "cancelled";}
+ }
+
+ private void installSessionCookie(String cookie){
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){latch.countDown();}});
+  try{latch.await(10000L,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException ignored){}
+  CookieManager.getInstance().flush();
+ }
+
+ private void rememberDeviceId(String id){if(id==null||id.isEmpty())return;getSharedPreferences(DEVICE_PREFS,MODE_PRIVATE).edit().putString("device_id",id).apply();}
+ private String storedDeviceId(){String id=getSharedPreferences(DEVICE_PREFS,MODE_PRIVATE).getString("device_id",null);return id==null||id.isEmpty()?null:id;}
+ private void forgetDeviceId(){getSharedPreferences(DEVICE_PREFS,MODE_PRIVATE).edit().remove("device_id").apply();}
 }

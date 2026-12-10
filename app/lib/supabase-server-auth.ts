@@ -52,7 +52,7 @@ async function gotrue(
   }
 }
 
-type AuthUser = { id: string; email?: string; is_anonymous?: boolean; user_metadata?: Record<string, unknown> };
+type AuthUser = { id: string; email?: string; phone?: string; is_anonymous?: boolean; user_metadata?: Record<string, unknown> };
 
 // Shape the GoTrue user into the AuthUser the rest of the app consumes.
 function toAuthUser(user: Record<string, unknown> | null): AuthUser | null {
@@ -60,6 +60,7 @@ function toAuthUser(user: Record<string, unknown> | null): AuthUser | null {
   return {
     id: user.id,
     email: typeof user.email === 'string' ? user.email : undefined,
+    phone: typeof user.phone === 'string' && typeof user.phone_confirmed_at === 'string' && user.phone_confirmed_at ? user.phone : undefined,
     is_anonymous: user.is_anonymous === true,
     user_metadata: user.user_metadata && typeof user.user_metadata === 'object' ? user.user_metadata as Record<string, unknown> : {},
   };
@@ -424,6 +425,17 @@ export function supabaseServerAuth(store: CookieStore) {
           return { error: { message: 'Update failed', status: result.status >= 500 || result.status === 0 ? 503 : 400 } };
         }
         return { error: null };
+      },
+
+      // This is a billing contact only, not the account's verified sign-in number.
+      async updateBillingPhone(phone: string) {
+        const config = supabaseConfig();
+        const { tokens } = readSession();
+        const token = tokens?.a ?? readMobileToken();
+        if (!config || !token) return false;
+        const result = await gotrue(config, '/user', { method: 'PUT', token, body: { data: { gymos_billing_phone: phone } } });
+        if (!result.ok) logAuthDiagnostic('update-billing-phone', result.status, result.code);
+        return result.ok;
       },
 
       // Email confirmation / recovery links. Only explicit supported types

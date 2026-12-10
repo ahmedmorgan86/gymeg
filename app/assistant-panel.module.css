@@ -210,24 +210,14 @@
   color: var(--muted, #6c6b80);
 }
 
-.navButton {
+.opening {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-block-start: 9px;
-  font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 0;
-  background: var(--pt-primary, #7c3aed);
-  color: #fff;
-  cursor: pointer;
-}
-
-.navButton:hover {
-  filter: brightness(1.06);
+  color: var(--pt-primary, #7c3aed);
 }
 
 .thinking {

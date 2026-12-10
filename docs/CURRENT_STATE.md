@@ -35,7 +35,7 @@ to the GitHub release asset only after checking that the asset exists. The page
   transfer details. It is triggered by the `vercel.json` schedule at 06:00 UTC and
   by `.github/workflows/licence-reminders.yml` at 06:15 UTC; each step is claimed
   in `gymos.licence_reminders`, so a second run on the same day sends nothing.
-- WhatsApp automation: the daily run at 20:00 UTC, authorized with `CRON_SECRET`.
+- WhatsApp automation: the daily run at 08:00 UTC, authorized with `CRON_SECRET`.
 - Uptime: `.github/workflows/uptime.yml` checks `/api/health` every 15 minutes and
   fails on a non-200 answer or a response slower than 5 seconds. The alert route
   `/api/internal/uptime-alert` queues one WhatsApp message to the owner's own

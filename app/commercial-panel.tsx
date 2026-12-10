@@ -14,9 +14,10 @@ import {androidAppVariants,supportApkUrl,supportFallbackQrPath,supportInstallPat
 import type {Order,CommercialDirectory as Directory} from './lib/commercial-types';
 import {displayDate} from './lib/display-date';
 import AccountMenu from './account-menu';
+import BiometricSwitch from './biometric-switch';
 import AccountCard from './account-card';
 
-export default function CommercialPanel({platform=false,initialData}:{platform?:boolean;initialData?:Directory}){
+export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone=''}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language','ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
@@ -135,7 +136,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
   </article>;
  }
 
- if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')} theme={theme} onTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>;
+ if(!platform&&data)return <ClubHub paymobAvailable={paymobAvailable} billingPhone={billingPhone} data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')} theme={theme} onTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>;
 
  return <main className="commercial-shell" data-color-mode={theme} dir={ar?'rtl':'ltr'}>
   <header>
@@ -148,7 +149,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
     {platform&&<Link href={supportInstallPath} onClick={(e)=>{if(platform){e.preventDefault();setPlatformTab('apps');}}}>{t('تطبيقات الموبايل','Mobile apps')}</Link>}
     <Link href="/clubs">{t('أنديتي','My clubs')}</Link>
     {data?.platform&&<Link href="/platform">{t('إدارة المنصة','Platform admin')}</Link>}
-    {data&&<AccountMenu initial={(data.account?.name||data.account?.email||'?').trim().charAt(0).toUpperCase()} photo={avatar.photo} ar={ar} onSettings={()=>setPlatformTab('settings')} onSignOut={()=>{router.push('/sign-out');}}/>}
+    {data&&<AccountMenu initial={(data.account?.name||data.account?.email||'?').trim().charAt(0).toUpperCase()} photo={avatar.photo} ar={ar} biometric={<BiometricSwitch ar={ar}/>} onSettings={()=>setPlatformTab('settings')} onSignOut={()=>{router.push('/sign-out');}}/>}
     <button type="button" className="quiet" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     <button className="quiet" onClick={()=>setLang(ar?'en':'ar')}>{ar?'English':'العربية'}</button>
    </nav>

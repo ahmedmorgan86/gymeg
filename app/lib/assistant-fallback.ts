@@ -115,8 +115,8 @@ export function guideAnswer(
   }
   const reply =
     lang === 'ar'
-      ? `${entry.doesAr}\nتقدر تبدأ من «${entry.ar}»، والزر تحت يفتحه لك.`
-      : `${entry.doesEn}\nStart from “${entry.en}” — the button below opens it.`;
+      ? `${entry.doesAr}\nهفتح لك «${entry.ar}» دلوقتي.`
+      : `${entry.doesEn}\nOpening “${entry.en}” for you now.`;
   return { reply, section: entry.id };
 }
 

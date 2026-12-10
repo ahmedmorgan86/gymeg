@@ -1,12 +1,12 @@
 #!/bin/bash
 # Daily WhatsApp automation job.
-# Primary runner: the Vercel cron (vercel.json: 0 20 * * * UTC).
+# Primary runner: the Vercel cron (vercel.json: 0 8 * * * UTC).
 # Fallback runner: this VM. It used to skip whenever gymeg.com answered, which
 # meant a Vercel cron that never fired looked exactly like a job with nothing to
 # do. It now skips only when the job left a recent execution trace, and otherwise
 # takes over through the local mirror.
 #
-# Install: /usr/local/bin/gymeg-whatsapp-cron.sh, cron: 0 20 * * * root
+# Install: /usr/local/bin/gymeg-whatsapp-cron.sh, cron: 0 8 * * * root
 # Tunables: HB_MAX_AGE (seconds, default 3600), GRACE_SECONDS (default 240),
 #           GRACE_TRIES (default 3).
 set -u

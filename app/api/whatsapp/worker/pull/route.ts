@@ -1,5 +1,6 @@
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
+import { AUTOMATED_WPP_ROW, automatedWhatsAppAllowed } from '../../../../lib/whatsapp-quiet-hours';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
@@ -44,10 +45,10 @@ async function workerHasWork(): Promise<boolean> {
             JOIN gymos.whatsapp_provider_connections c
               ON c.owner_id = o.owner_id AND c.branch = o.branch
             WHERE o.provider = 'wppconnect' AND o.status = 'pending'
-              AND o.scheduled_at <= now() AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
+              AND o.scheduled_at <= now() AND ($1::boolean OR NOT (${AUTOMATED_WPP_ROW})) AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
           )
         ) AS busy
-      `)
+      `, [automatedWhatsAppAllowed()])
     ).rows[0];
     await client.query('COMMIT');
     return row?.busy === true;
@@ -119,12 +120,13 @@ export async function GET(request: Request) {
         WHERE o.provider = 'wppconnect'
           AND o.status = 'pending'
           AND o.scheduled_at <= now()
+          AND ($1::boolean OR NOT (${AUTOMATED_WPP_ROW}))
           AND c.provider = 'wppconnect'
           AND c.status = 'CONNECTED'
         ORDER BY o.scheduled_at ASC
         FOR UPDATE OF o SKIP LOCKED
         LIMIT 20
-      `)
+      `, [automatedWhatsAppAllowed()])
     ).rows;
 
     const today = new Date().toISOString().slice(0, 10);

@@ -7,7 +7,9 @@
     "browser": "playwright test -c playwright.config.ts",
     "browser:update": "playwright test -c playwright.config.ts --update-snapshots",
     "browser:live": "playwright test -c playwright.live.config.ts",
-    "unit": "vitest run -c vitest.config.ts"
+    "unit": "vitest run -c vitest.config.ts",
+    "crawl": "node crawl.mjs",
+    "crawl:smoke": "CRAWL_PAGES=/,/sign-in node crawl.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",

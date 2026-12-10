@@ -8,7 +8,7 @@
   ],
   "schedules": {
     "whatsapp-daily": {
-      "schedule": "0 20 * * *",
+      "schedule": "0 8 * * *",
       "path": "/api/cron/whatsapp",
       "requestMethod": "GET"
     },
