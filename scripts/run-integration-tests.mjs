@@ -9,6 +9,7 @@ const testsDir = resolve(root, 'tests');
 
 // Suites that run entirely with local mocks. No external database or server.
 const testSuites = [
+  { name: 'Licence reminders: the page advances across runs, and a step is claimed only after a real send (PGlite)', file: 'tests/licence-reminder-claim.integration.mjs', loader: './tests/licence-cron-loader.mjs' },
   { name: 'Consumer route flag, role and branch boundaries (PGlite)', file: 'tests/consumer-routes.integration.mjs', loader: './tests/workspace-post-loader.mjs' },
   { name: 'Quota issues source parity and bounded drain (PGlite)', file: 'tests/quota-issues-source.integration.mjs' },
   { name: 'Public homepage and explicit management entry', file: 'tests/homepage.integration.mjs', loader: './tests/homepage-loader.mjs' },
