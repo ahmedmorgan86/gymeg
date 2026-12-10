@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import {mergeRead,parseRead,seenIds,unreadCount} from './lib/notification-read-state';
 import {Bell,X} from 'lucide-react';
 import {usePreference} from './use-preference';
@@ -64,10 +64,9 @@ export default function NotificationCenter({
  ];
 
  const unread=unreadCount(notices,read);
- const readRef=useRef(read);readRef.current=read;
  const mark=(ids:string[])=>{
   if(!ids.length)return;
-  const next=mergeRead(readRef.current,ids);
+  const next=mergeRead(read,ids);
   setSaved(JSON.stringify(next));
   setServerRead(next);
   void fetch('/api/notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch,ids})}).catch(()=>{});
@@ -90,12 +89,13 @@ export default function NotificationCenter({
  // Opening is what clears the badge, not closing: whatever is on screen at that moment is
  // marked read, and anything that arrives while the panel is open is marked as it lands.
  // A panel opened before the club data has loaded therefore cannot swallow the read.
- const noticesRef=useRef(notices);noticesRef.current=notices;
- const markRef=useRef(mark);markRef.current=mark;
+ const markSeen=useEffectEvent((ids:string[])=>mark(ids));
  useEffect(()=>{
   if(!open)return;
-  const ids=seenIds(noticesRef.current);
-  if(ids.length)markRef.current(ids);
+  const ids=seenIds(notices);
+  if(!ids.length)return;
+  const timer=setTimeout(()=>markSeen(ids),0);
+  return()=>clearTimeout(timer);
  },[open,notices.length]);
 
  const centerRef=useRef<HTMLDivElement|null>(null);

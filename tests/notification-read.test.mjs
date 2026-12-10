@@ -19,6 +19,6 @@ test('the panel reads and writes the read list on the server', () => {
 test('opening the panel is what marks notices read, not closing it', () => {
   const effect = panel.match(/useEffect\(\(\)=>\{\s*if\(!open\)return;([\s\S]*?)\},\[open,notices\.length\]\);/);
   assert.ok(effect, 'the mark-on-open effect must exist');
-  assert.ok(effect[1].includes('markRef.current(ids)'), 'it must mark what is on screen when the panel opens');
+  assert.ok(effect[1].includes('markSeen(ids)'), 'it must mark what is on screen when the panel opens');
   assert.ok(!/if\(open\)\{seenRef/.test(panel), 'the old mark-on-close path must be gone');
 });
