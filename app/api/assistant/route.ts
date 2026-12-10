@@ -5,6 +5,7 @@ import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { SECTION_IDS } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
 import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
+import { quotaOutcome } from '../../lib/assistant-quota';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'notConfigured' }, { status: 503 });
 
+  const lang = parsed.data.lang as AssistantLang;
   const store = rateLimitStoreFor();
   const quota = await consumeWithStore(
     store === 'local' ? null : store,
@@ -55,13 +57,28 @@ export async function POST(request: Request) {
     DAY_MS,
     Date.now()
   );
-  if (!quota.allowed) {
+  const counter = quotaOutcome(quota);
+  if (counter.state === 'outage') {
+    // Our counter store is down. That is not the member's daily cap, and it is
+    // not a reason to refuse a question: answer from the guide and say so in
+    // the log, so nobody reads a cap that never happened.
+    console.warn('[assistant] counter store outage; answering from the guide without a counted question');
+    const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
+    const response = NextResponse.json({
+      reply: fallback.reply,
+      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      source: 'guide',
+    });
+    response.headers.set('x-assistant-quota', 'outage');
+    return response;
+  }
+  if (counter.state === 'limit') {
+    console.warn('[assistant] daily cap reached for this club');
     const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
-    response.headers.set('Retry-After', String(quota.retryAfter ?? 3600));
+    response.headers.set('Retry-After', String(counter.retryAfter));
     return response;
   }
 
-  const lang = parsed.data.lang as AssistantLang;
   const result = await askAssistant({
     message: parsed.data.message,
     section: parsed.data.section,
