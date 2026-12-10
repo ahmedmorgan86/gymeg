@@ -26,8 +26,8 @@ test('the public assistant caps each visitor address and says so at the cap', ()
 });
 
 test('the public assistant redacts the visitor message and uses the public prompt', () => {
-  assert.match(route, /message: redactText\(parsed\.data\.message\)/, 'message must be redacted');
-  assert.match(route, /systemPrompt: buildPublicSystemPrompt\(lang\)/, 'public prompt, not the console guide');
+  assert.match(route, /const message = redactText\(parsed\.data\.message\)/, 'message must be redacted');
+  assert.match(route, /const systemPrompt = buildPublicSystemPrompt\(lang\)/, 'public prompt, not the console guide');
 });
 
 test('the public prompt refuses prices, accounts and invented promises', () => {
@@ -40,4 +40,11 @@ test('the public prompt refuses prices, accounts and invented promises', () => {
 test('a custom system prompt drops the console section tool', () => {
   assert.match(assistant, /options\.systemPrompt \?\? buildSystemPrompt\(options\.lang\)/);
   assert.match(assistant, /\.\.\.\(options\.systemPrompt \? \{\} : \{tools:/, 'no open_section tool for the public assistant');
+});
+
+test('a soft upstream failure is retried once and never surfaces as a 5xx page', () => {
+  assert.match(route, /result\.reason === 'upstream' \|\| result\.reason === 'empty'/, 'retry covers upstream and empty');
+  assert.match(route, /const status = result\.reason === 'busy' \? 429 : 503/, 'soft failure is 503, not 502');
+  assert.doesNotMatch(route, /: 502/, 'no 502 from this route');
+  assert.match(route, /message:\s*\n?\s*lang === 'ar'/, 'failure carries a plain message in both languages');
 });
