@@ -139,7 +139,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
    </form>}
    <MemberBiometricSignIn ar={ar} busy={busy} onBusy={setBusy} onSignedIn={()=>{void load();}}/>
    <p className="member-login-help" style={{marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}>{t('نسيت الرقم السري؟ تواصل مع استقبال ناديك لإعادة تعيينه.','Forgot your PIN? Ask your club reception to reset it.')}</p>
-   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
+   <div className="member-legal-links" style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
 
 
   </section>}
@@ -163,7 +163,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
    {data.clubs.length>1&&<label>{t('تغيير النادي','Switch club')}<select value={data.selected} onChange={e=>{setData(null);setShowPass(false);void load(e.target.value);}}>{data.clubs.map((c,i)=><option key={c.id} value={c.id}>{t('عضوية النادي','Club membership')} {i+1}</option>)}</select></label>}
    {!staffMode&&!preview&&showPinForm&&<MemberPinDialog ar={ar} close={()=>setShowPinForm(false)} onChanged={pinChanged}/>}
 
-   <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
+   <div className="member-legal-links" style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
   </>}
 
 
