@@ -5,3 +5,8 @@
    7.1:1, well above the 4.5:1 the 16px and 13px sizes need. */
 .mobile-install-guide header a{color:#A98FF5}
 .install-intro small{color:#A98FF5}
+
+/* Install cards (audit 10 Dec, measured at 390): the Android download and guide buttons stack
+   flush against the version caption, leaving a 0px gap, so the caption reads as if it sits under
+   the button. Give the buttons a bottom margin so the caption has its own line. */
+.install-platforms .button{margin:0 0 10px}
