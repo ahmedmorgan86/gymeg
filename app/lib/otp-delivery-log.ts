@@ -40,8 +40,16 @@ export function publicSendResponse(_outcome: DeliveryOutcome | null): { ok: true
   return { ok: true };
 }
 
-/** Every send answers after at least this long, so timing carries no signal either. */
-export const SEND_REPLY_FLOOR_MS = 900;
+/**
+ * Every send answers after at least this long, measured from the start of the
+ * request, so the clock carries no signal either.
+ *
+ * A floor was not enough. Live measurement on the deployed build: a registered
+ * number made the auth provider call our hook and answered in 2.6s, an
+ * unregistered one in 1.8s, so the timing still told a stranger whether a number
+ * was registered. The whole answer is now padded to one total.
+ */
+export const SEND_REPLY_TOTAL_MS = 3000;
 
 const keyFor = (phone: string) => `otp:delivery:${createHash('sha256').update(phone).digest('hex')}`;
 

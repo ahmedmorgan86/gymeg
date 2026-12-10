@@ -10,7 +10,7 @@ import { sameOrigin } from '../../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../../lib/auth-rate-limit';
 import { normalizeOtpPhone } from '../../../lib/phone-otp';
 import { maskPhone } from '../../../lib/phone-otp';
-import { publicSendResponse, SEND_REPLY_FLOOR_MS, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
+import { publicSendResponse, SEND_REPLY_TOTAL_MS, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -27,6 +27,7 @@ const SEND_LIMIT = Math.max(1, Number(process.env.GYMOS_PHONE_OTP_SEND_LIMIT || 
 const VERIFY_LIMIT = Math.max(1, Number(process.env.GYMOS_PHONE_OTP_VERIFY_LIMIT || 10) || 10);
 
 export async function POST(request: Request) {
+  const started = Date.now();
   if (process.env.GYMOS_PHONE_OTP !== '1') return reply({ error: 'notEnabled' }, 503);
   if (!sameOrigin(request)) return reply({ error: 'origin' }, 403);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({ error: 'invalid' }, 415);
@@ -76,9 +77,8 @@ export async function POST(request: Request) {
     // a delivered code all look the same from outside, and the floor below
     // makes the timing the same too. Anything that varied here would let a
     // stranger ask whether a number is registered with a club.
-    const started = Date.now();
-    const outcome = await waitForDeliveryOutcome(phone, SEND_REPLY_FLOOR_MS);
-    const remaining = SEND_REPLY_FLOOR_MS - (Date.now() - started);
+    const outcome = await waitForDeliveryOutcome(phone, SEND_REPLY_TOTAL_MS - (Date.now() - started));
+    const remaining = SEND_REPLY_TOTAL_MS - (Date.now() - started);
     if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
     if (outcome && outcome !== 'delivered') {
       console.warn('[gymeg-otp] send not delivered', { phone: maskPhone(phone), reason: outcome });
