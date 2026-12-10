@@ -89,6 +89,8 @@ export type AskOptions = {
   apiKey: string;
   model: string;
   transport?: typeof fetch;
+  /** Replaces the workspace guide prompt. When set, the open_section tool is not offered. */
+  systemPrompt?: string;
 };
 
 /** One question, one answer. No history: each request stands alone. */
@@ -117,9 +119,9 @@ async function askOnce(transport: typeof fetch, url: string, options: AskOptions
       signal: AbortSignal.timeout(20000),
       headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
       body: JSON.stringify({
-        systemInstruction: {parts: [{text: buildSystemPrompt(options.lang)}]},
+        systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang)}]},
         contents: [{role: 'user', parts: [{text: buildUserMessage(options.message, options.section)}]}],
-        tools: [{functionDeclarations: [OPEN_SECTION_TOOL]}],
+        ...(options.systemPrompt ? {} : {tools: [{functionDeclarations: [OPEN_SECTION_TOOL]}]}),
         generationConfig: {temperature: 0.2, maxOutputTokens: 1200},
       }),
     });

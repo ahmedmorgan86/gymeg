@@ -1,0 +1,43 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const route = readFileSync(new URL('../app/api/public-assistant/route.ts', import.meta.url), 'utf8');
+const prompt = readFileSync(new URL('../app/lib/public-assistant.ts', import.meta.url), 'utf8');
+const assistant = readFileSync(new URL('../app/lib/assistant.ts', import.meta.url), 'utf8');
+
+test('the public assistant stays closed unless its own flag is on', () => {
+  assert.match(route, /process\.env\.GYMOS_PUBLIC_ASSISTANT !== '1'/, 'must gate on GYMOS_PUBLIC_ASSISTANT');
+  assert.doesNotMatch(route, /process\.env\.GYMOS_ASSISTANT !== '1'/, 'must not ride the console flag');
+});
+
+test('the public assistant never reads a session, a club or member data', () => {
+  assert.doesNotMatch(route, /from '\.\.\/\.\.\/lib\/server-workspace'/, 'no workspace context import');
+  assert.doesNotMatch(route, /await context\(\)/, 'no session lookup');
+  assert.doesNotMatch(route, /tenantId|memberId|clubId/, 'no tenant or member identifiers');
+});
+
+test('the public assistant caps each visitor address and says so at the cap', () => {
+  assert.match(route, /GYMOS_PUBLIC_ASSISTANT_DAILY_LIMIT \|\| 15/, 'daily cap default');
+  assert.match(route, /createHash\('sha256'\)/, 'visitor address must be hashed');
+  assert.match(route, /public-assistant:\$\{visitorKey\(request\)\}/, 'rate-limit key is the hashed address');
+  assert.match(route, /error: 'dailyLimit'/, 'cap must be a named error');
+  assert.match(route, /CAP_AR[\s\S]{0,200}CAP_EN|message: lang === 'ar' \? CAP_AR : CAP_EN/, 'cap must carry a plain message');
+});
+
+test('the public assistant redacts the visitor message and uses the public prompt', () => {
+  assert.match(route, /message: redactText\(parsed\.data\.message\)/, 'message must be redacted');
+  assert.match(route, /systemPrompt: buildPublicSystemPrompt\(lang\)/, 'public prompt, not the console guide');
+});
+
+test('the public prompt refuses prices, accounts and invented promises', () => {
+  assert.match(prompt, /Never state a price/, 'no prices');
+  assert.match(prompt, /no access to any club, member/, 'no account data');
+  assert.match(prompt, /Never promise a feature/, 'no invented promises');
+  assert.match(prompt, /do not ask for or accept personal data/i, 'no personal data collection');
+});
+
+test('a custom system prompt drops the console section tool', () => {
+  assert.match(assistant, /options\.systemPrompt \?\? buildSystemPrompt\(options\.lang\)/);
+  assert.match(assistant, /\.\.\.\(options\.systemPrompt \? \{\} : \{tools:/, 'no open_section tool for the public assistant');
+});
