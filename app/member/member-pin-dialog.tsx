@@ -9,7 +9,18 @@ export default function MemberPinDialog({ar,close,onChanged}:{ar:boolean;close:(
   useEffect(()=>{
     const previous=document.activeElement as HTMLElement|null;
     root.current?.querySelector<HTMLElement>('button')?.focus();
-    const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.stopPropagation();close();return;}
+      // Tab has to stay inside the dialog: without this the focus walks out into the page
+      // behind the backdrop, which the backdrop hides from view.
+      if(e.key!=='Tab')return;
+      const focusable=root.current?.querySelectorAll<HTMLElement>('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])');
+      if(!focusable||focusable.length===0)return;
+      const first=focusable[0],last=focusable[focusable.length-1];
+      const active=document.activeElement as HTMLElement|null;
+      if(!e.shiftKey&&active===last){e.preventDefault();first.focus();}
+      else if(e.shiftKey&&(active===first||!active||!root.current?.contains(active))){e.preventDefault();last.focus();}
+    };
     document.addEventListener('keydown',onKey);
     return()=>{document.removeEventListener('keydown',onKey);previous?.focus();};
   },[close]);
