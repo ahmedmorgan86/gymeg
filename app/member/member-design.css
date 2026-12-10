@@ -30,7 +30,7 @@
 .member-mobile-app.club-custom-design{font-size:var(--club-font-size);font-weight:var(--club-font-weight);color:var(--text)}.member-mobile-app.club-custom-design .member-intro h2,.member-mobile-app.club-custom-design .member-section-title,.member-mobile-app.club-custom-design .member-topbar h1{color:var(--text)}.member-mobile-app.club-custom-design .member-intro p{color:var(--muted)}.member-mobile-app.club-custom-design .digital-member-pass{background-image:linear-gradient(#10192ac9,#10192af0),var(--club-member-image);background-size:cover;background-position:center}.member-mobile-app.club-custom-design .member-bottom-nav{background:var(--surface);border-color:var(--line)}
 
 /* All member sections share the member's saved day/night preference. */
-.member-display-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.member-display-controls{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;justify-content:flex-end;min-width:0}
 .member-mobile-app[data-color-mode]{background:var(--bg);color:var(--text)}
 .member-mobile-app[data-color-mode] .member-topbar .button,.member-mobile-app[data-color-mode] .card,.member-mobile-app[data-color-mode] .member-overview>div,.member-mobile-app[data-color-mode] .member-term-card,.member-mobile-app[data-color-mode] .member-focus-card,.member-mobile-app[data-color-mode] .member-quick-actions button{background:var(--surface);color:var(--text);border-color:var(--line)}
 .member-mobile-app[data-color-mode] .member-bottom-nav{background:var(--surface);border-color:var(--line)}
@@ -121,7 +121,9 @@
 .member-login-hint{display:block;margin-top:6px;font-size:11px;color:var(--muted);font-weight:500}
 
 .member-signout{display:inline-flex;align-items:center;gap:6px}
-.member-display-controls{flex-wrap:wrap}
+/* the controls row is one line at every width: a longer label (Night in English, ليلي in
+   Arabic) must truncate the club name, never wrap the header into two rows */
+.member-display-controls{flex-wrap:nowrap;min-width:0}
 @media(max-width:480px){.member-signout-label{display:none}}
 
 /* Member sign-in fits one viewport (owner review, 2026-12-10): a smaller mark and heading, tighter
@@ -163,4 +165,5 @@
    the top and the sides, opaque in the page surface, with the page scrolling underneath it. */
 .member-mobile-app .member-topbar{position:fixed;inset-block-start:0;inset-inline:0;width:100%;z-index:40;min-height:calc(56px + env(safe-area-inset-top));padding-block:env(safe-area-inset-top);padding-inline:max(14px,env(safe-area-inset-left));box-sizing:border-box;background:var(--bg)}
 /* Content starts below the pinned header and then slides underneath it while scrolling. */
-.member-mobile-app .member-app-scroll{padding-top:calc(72px + env(safe-area-inset-top))}
+.member-mobile-app .member-app-scroll{padding-top:calc(var(--member-header-h,72px) + 8px)}
+.member-mobile-app .member-topbar{flex-wrap:nowrap}.member-mobile-app .member-topbar .member-display-controls{flex-wrap:nowrap;flex:0 0 auto}.member-mobile-app .member-topbar .member-brand{min-width:0}.member-mobile-app .member-topbar .member-brand>div{min-width:0;overflow:hidden}.member-mobile-app .member-topbar .member-brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

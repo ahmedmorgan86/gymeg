@@ -32,11 +32,39 @@ test('no other rule leaves the header sticky or relative in the page flow', () =
 test('page content starts below the pinned header and then scrolls underneath it', () => {
   const rule = css.match(/\.member-mobile-app \.member-app-scroll\{[^}]*padding-top[^}]*\}/g) ?? [];
   assert.equal(rule.length, 1, 'the scroll area needs one top padding sized to the header');
-  assert.match(rule[0], /padding-top:calc\(72px \+ env\(safe-area-inset-top\)\)/, 'clearance must match the pinned header height');
+  assert.match(rule[0], /padding-top:calc\(var\(--member-header-h,72px\)/, 'clearance must come from the measured header, not a fixed guess');
+  assert.match(app, /setProperty\('--member-header-h'/, 'the app must publish the header height it actually rendered');
+  assert.match(app, /ResizeObserver/, 'a row that grows when a label gets longer has to re-measure itself');
+});
+
+// The four combinations the harness caught: the header must be one row at 390 in
+// Arabic and English, light and dark. The English light row is the widest, because
+// the theme button reads «Night» where Arabic reads «ليلي» and the language button
+// reads «العربية». A wrap anywhere in that row is what grew it to 111px and covered
+// the first card.
+test('no rule anywhere lets the header or its controls wrap to a second row', () => {
+  const controlRules = css.match(/\.member-display-controls\{[^}]*\}/g) ?? [];
+  assert.ok(controlRules.length > 0, 'the controls row must be styled');
+  const wrap = controlRules.filter((block) => /flex-wrap:wrap/.test(block));
+  assert.deepEqual(wrap, [], 'a later wrap rule is what made the English light row two rows tall');
+  for (const block of controlRules) assert.match(block, /flex-wrap:nowrap/, 'every controls rule keeps the row on one line');
+  const topbar = css.match(/\.member-mobile-app \.member-topbar\{[^}]*\}/g) ?? [];
+  for (const block of topbar) assert.ok(!/flex-wrap:wrap/.test(block), 'the header row itself never wraps');
+});
+
+test('the club name and its eyebrow truncate instead of pushing the row wider', () => {
+  assert.match(css, /\.member-mobile-app \.member-topbar \.member-brand\{min-width:0\}/, 'the brand must be allowed to shrink');
+  assert.match(css, /\.member-mobile-app \.member-topbar \.member-brand small\{[^}]*text-overflow:ellipsis/, 'the eyebrow text is what gives way first');
+});
+
+test('the sign-in form never appears from a timer, only when the request answers', () => {
+  assert.ok(!/revealLogin/.test(app), 'a fixed 4s reveal painted the PIN screen over a signed-in member whose answer was slow');
+  assert.ok(!/loginFallback/.test(app), 'there is no login fallback timer left');
+  assert.match(app, /setLoading\(false\)/, 'the request itself still ends the skeleton');
 });
 
 test('the header sits outside the scrolling area, so nothing can scroll above it', () => {
-  const header = app.indexOf('<header className="member-topbar">');
+  const header = app.indexOf('<header className="member-topbar"');
   const scroll = app.indexOf('className="member-app-scroll"');
   assert.ok(header >= 0 && scroll >= 0, 'both the header and the scroll area must exist');
   assert.ok(header < scroll, 'the header must come before the scroll area, not inside it');
