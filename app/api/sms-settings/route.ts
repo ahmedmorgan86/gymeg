@@ -6,6 +6,7 @@ import {submitSms} from '../../lib/sms-provider';
 import {branchSchema,credentialsSchema,secretsKey,TESTS_PER_DAY,TEST_TEXT} from '../../lib/sms-secrets';
 import {deleteSmsCredentials,readSmsView,recordSmsTest,reserveSmsTest,resolveSmsConnection,saveSmsCredentials} from '../../lib/sms-settings-store';
 import {verifySmsGate} from '../../lib/sms-gate-verify';
+import {clubDay} from '../../lib/club-day';
 /** Club manager SMS settings. Passwords are write-only: no response, log line or error ever carries them. Roles: owner and manager, limited to their own branches. */
 async function gate(request:Request,write:boolean){
   if(write&&!sameOrigin(request))return{res:reply({error:'origin'},403)};
@@ -15,7 +16,7 @@ async function gate(request:Request,write:boolean){
   if(!secretsKey())return{res:reply({error:'notConfigured'},503)};
   return{ctx};
 }
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>clubDay();
 export async function GET(request:Request){
   try{
     const g=await gate(request,false);if(!g.ctx)return g.res;const branch=branchSchema.safeParse(new URL(request.url).searchParams.get('branch'));

@@ -9,6 +9,7 @@ import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
 import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone,  User, Zap, Globe, X, Pencil} from 'lucide-react';
 import {ICON} from './lib/icon-size';
+import {clubDay} from './lib/club-day';
 
 const labels={
   welcome:['ترحيب بعضو جديد','Welcome new member'],
@@ -95,7 +96,7 @@ function TemplateEditor({
       branch:branchName||(ar?'الفرع الرئيسي':'Main Branch'),
       expires:displayDate('2026-11-30'),
       balance:'0.00 '+currency,
-      date:displayDate(new Date().toISOString().slice(0,10)),
+      date:displayDate(clubDay()),
       occasion:edit?.name||(ar?'عيد الفطر المبارك':'Eid Mubarak')
     };
     return raw.replace(/\{(name|gym|branch|expires|balance|date|occasion)\}/g,(_,k)=>(sample as Record<string,string>)[k]??'');
