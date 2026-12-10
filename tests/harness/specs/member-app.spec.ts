@@ -198,3 +198,42 @@ for (const sessions of [2, 3, 11]) {
     await expect(lines).toHaveCount(sessions);
   });
 }
+
+// ---------------------------------------------------------------- 5. time and meridiem stay together
+
+// «م» / «PM» wrapped onto its own line under the time at 390 because the formatter put an
+// ordinary space before it. Whatever the formatter does, a time and its meridiem must never
+// be split across two lines, at any phone width.
+for (const width of [320, 360, 390]) {
+  for (const lang of ['ar', 'en'] as const) {
+    test(`a time and its meridiem never split across lines: ${width}px ${lang}`, async ({page}, info) => {
+      test.skip(info.project.name !== 'mobile-390', 'widths are set inside the cell');
+      await page.setViewportSize({width, height: 800});
+      await open(page, {lang, q: {visits: 8, sessions: 3}});
+      await page.locator('.member-overview').waitFor();
+      await page.getByRole('button', {name: lang === 'ar' ? 'حضوري' : 'Attendance', exact: true}).first().click();
+      await page.locator('.member-app-scroll article:has(> b)').first().waitFor();
+
+      const result = await page.evaluate(() => {
+        const re = /(\d{1,2}[:٫.]\d{2})[\s\u00a0\u202f]*(ص|م|AM|PM|am|pm)/g;
+        const found: {text: string; lines: number}[] = [];
+        const walker = document.createTreeWalker(document.querySelector('.member-app-scroll')!, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = n.textContent ?? '';
+          for (const m of text.matchAll(re)) {
+            const range = document.createRange();
+            range.setStart(n, m.index!);
+            range.setEnd(n, m.index! + m[0].length);
+            const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)));
+            found.push({text: m[0], lines: tops.size});
+          }
+        }
+        return found;
+      });
+      expect(result.length, 'the fixture must show both a morning and an evening time').toBeGreaterThan(6);
+      expect(new Set(result.map((r) => /ص|AM|am/.test(r.text))).size, 'both meridiems must be present').toBe(2);
+      const split = result.filter((r) => r.lines > 1);
+      expect(split, 'time and meridiem were split across lines').toEqual([]);
+    });
+  }
+}
