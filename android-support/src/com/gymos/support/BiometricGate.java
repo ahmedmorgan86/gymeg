@@ -61,11 +61,17 @@ final class BiometricGate {
   }catch(RuntimeException e){return false;}
  }
 
+ /** True when this app may drive a biometric prompt at this API level (declared in the manifest). */
+ static boolean permitted(Activity a){
+  String permission=Build.VERSION.SDK_INT>=28?android.Manifest.permission.USE_BIOMETRIC:android.Manifest.permission.USE_FINGERPRINT;
+  return a!=null&&a.checkSelfPermission(permission)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+ }
+
  interface Callback{void onSuccess();void onFailure(boolean cancelled);}
 
  /** Prompt whose success unlocks the given cipher: the key behind it needs a biometric per use. */
  static void prompt(final Activity a,final javax.crypto.Cipher cipher,final String title,final String negative,final Callback callback){
-  if(a==null||cipher==null){callback.onFailure(false);return;}
+  if(a==null||cipher==null){callback.onFailure(false);return;} if(!permitted(a)){callback.onFailure(false);return;}
   if(Build.VERSION.SDK_INT>=28){
    final Executor executor=a.getMainExecutor();
    BiometricPrompt.Builder builder=new BiometricPrompt.Builder(a).setTitle(title);
@@ -97,7 +103,7 @@ final class BiometricGate {
  }
 
  static void prompt(final Activity a,final String title,final String negative,final Callback callback){
-  if(a==null){callback.onFailure(true);return;}
+  if(a==null){callback.onFailure(true);return;} if(!permitted(a)){callback.onFailure(true);return;}
   if(Build.VERSION.SDK_INT>=28){
    final Executor executor=a.getMainExecutor();
    BiometricPrompt prompt=new BiometricPrompt.Builder(a)
