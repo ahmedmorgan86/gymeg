@@ -15,6 +15,9 @@ registerHooks({
 const {runWhatsApp}=await import('../app/lib/whatsapp-server.ts');
 const {emptyState,dayAt}=await import('../app/lib/domain.ts');
 const now=new Date().toISOString(),day=dayAt(now,'Africa/Cairo');
+// The automated window is 09:00-21:00 Africa/Cairo, so a test that leans on the real clock
+// passes by day and fails every evening. Both instants below are on the club's own day.
+const inWindow=Date.parse(day+'T12:00:00Z'),outOfWindow=Date.parse(day+'T20:00:00Z');
 const rule={id:'6bbba33d-e170-4cd3-a14e-cc503d477457',branch:'main',name:'Test',kind:'occasion',enabled:true,time:'00:00',template:'test',language:'ar',offset:1,date:day,parameters:[],createdAt:now};
 function setup(mode){
  const state=emptyState();state.settings.timezone='Africa/Cairo';state.members=[{id:'synthetic',name:'Synthetic',branch:'main',phone:'+201000000001',joined:day,expires:day,whatsapp:{enabled:true}}];
@@ -38,21 +41,37 @@ function setup(mode){
  return w;
 }
 test('default-OFF sender retains full read and fresh consent cancellation; enabled selector rechecks without full-state reads',async()=>{
- const prior=process.env.GYMOS_WHATSAPP_READS,fetch=globalThis.fetch;
+ const prior=process.env.GYMOS_WHATSAPP_READS,fetch=globalThis.fetch,realNow=Date.now;Date.now=()=>inWindow;
  globalThis.fetch=async()=>{assert.fail('No external sending is allowed in this test');};
  try{
   delete process.env.GYMOS_WHATSAPP_READS;const legacy=setup('legacy-consent');assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0});assert.equal(legacy.status,'cancelled');assert.equal(legacy.full,2);assert.equal(legacy.pages.length,0);
   process.env.GYMOS_WHATSAPP_READS='1';
   for(const mode of ['consent','phone','optout','rule-disabled','rule-branch','unavailable']){const w=setup(mode);assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0,deferred:mode==='unavailable'},mode);assert.equal(w.status,mode==='unavailable'?'pending':'cancelled',mode);assert.equal(w.full,0,mode);assert.equal(w.ids.size,1,mode);if(mode!=='rule-branch')assert.equal(w.pages[1].memberId,'synthetic');}
- }finally{globalThis.fetch=fetch;if(prior===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prior;}
+ }finally{Date.now=realNow;globalThis.fetch=fetch;if(prior===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prior;}
 });
 test('expensive resumable enumeration leaves a delivery reserve for an already pending job',async()=>{
- const prev=process.env.GYMOS_WHATSAPP_READS,realNow=Date.now,realFetch=globalThis.fetch;process.env.GYMOS_WHATSAPP_READS='1';let clock=realNow();Date.now=()=>clock;
+ const prev=process.env.GYMOS_WHATSAPP_READS,realNow=Date.now,realFetch=globalThis.fetch;process.env.GYMOS_WHATSAPP_READS='1';let clock=inWindow;Date.now=()=>clock;
  globalThis.fetch=async()=>assert.fail('No outbound sends');
  try{const w=setup('consent'),base=w.query;let queued=0,claimedAt;
  w.page=q=>q.memberId?{status:'ok',version:'1',next:null,jobs:[]}:{status:'ok',version:'1',next:{position:queued*250,id:'m'+queued},jobs:[]};
  w.query=async(sql,p)=>{if(sql.startsWith('INSERT INTO gymos.whatsapp_scan_cursor')){queued++;clock+=4000;}if(sql.includes('FOR UPDATE SKIP LOCKED'))claimedAt=clock;return base(sql,p);};
  const started=clock,r=await runWhatsApp('synthetic-owner','main',clock+40000);
  assert.equal(r.sent,0);assert.equal(r.deferred,true);assert.ok(queued>=1&&queued<=3);assert.ok(claimedAt-started<20000);assert.equal(w.status,'cancelled');assert.equal(w.full,0);
+ }finally{Date.now=realNow;globalThis.fetch=realFetch;if(prev===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prev;}
+});
+
+test('automated sends are gated by the quiet-hours window in both directions',async()=>{
+ const prev=process.env.GYMOS_WHATSAPP_READS,realNow=Date.now,realFetch=globalThis.fetch;process.env.GYMOS_WHATSAPP_READS='1';
+ globalThis.fetch=async()=>assert.fail('No outbound sends');
+ try{
+  Date.now=()=>inWindow;const open=setup('consent');
+  assert.deepEqual(await runWhatsApp('synthetic-owner','main',inWindow+40000),{sent:0});
+  assert.equal(open.claimed,true,'inside the window a pending job is claimed');
+  assert.equal(open.status,'cancelled','inside the window the claimed job is cancelled on fresh-consent recheck');
+  Date.now=()=>outOfWindow;const closed=setup('consent');
+  assert.deepEqual(await runWhatsApp('synthetic-owner','main',outOfWindow+40000),{sent:0});
+  assert.equal(closed.claimed,false,'outside the window nothing is claimed');
+  assert.equal(closed.status,null,'outside the window no job status is written');
+  assert.equal(closed.full,0,'outside the window the read path stays demand-scoped');
  }finally{Date.now=realNow;globalThis.fetch=realFetch;if(prev===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prev;}
 });
