@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { quotaOutcome } from '../../lib/assistant-quota';
+import { requestClientIp } from '../../lib/request-origin';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
 import { buildPublicSystemPrompt } from '../../lib/public-assistant';
 
@@ -26,9 +27,11 @@ const bodySchema = z
   .strict();
 
 /** Hash the visitor address so no raw IP is ever stored or logged. */
+// The address comes from the shared helper, never from a header read here: a
+// caller can rotate x-forwarded-for, and the helper only trusts it when the
+// platform has opted in with GYMEG_TRUST_PROXY_IP=1.
 function visitorKey(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for') || '';
-  const address = forwarded.split(',')[0].trim() || request.headers.get('x-real-ip') || 'unknown';
+  const address = requestClientIp(request);
   return createHash('sha256').update('gymeg-public-assistant:' + address).digest('hex').slice(0, 32);
 }
 
