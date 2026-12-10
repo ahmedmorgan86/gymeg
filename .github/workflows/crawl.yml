@@ -1,0 +1,66 @@
+# The always-on crawl.
+#
+# Runs on what is already deployed, not only on new work: the pages a person can reach
+# without signing in, at 390 and at 1280, checked for console errors, unhandled rejections,
+# failed requests, horizontal scrolling, a sign-in screen that does not fit one viewport,
+# and critical axe violations, with a screenshot and one consolidated report per run.
+#
+# Two cadences, chosen from the measured cost of a pass (16 page/viewport pairs take about
+# 40s on a runner, so a pass costs roughly two minutes including setup):
+#   - smoke, every two hours: home and sign-in, the two screens a club owner meets first
+#   - full sweep, three times a day at 06:30, 14:30 and 22:30 Cairo time
+# That is about 1,100 GitHub Actions minutes a month including the per-PR harness runs,
+# inside the free allowance. The measured seconds are printed at the end of every run.
+name: Crawl
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+    - cron: '43 4,12,20 * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Comma separated paths to crawl, for example /,/sign-in. Empty crawls every page.'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+jobs:
+  crawl:
+    name: harness / crawl
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tests/harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/harness/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Choose the page set for this run
+        id: pages
+        run: |
+          if [ -n "${{ github.event.inputs.pages }}" ]; then
+            echo "set=${{ github.event.inputs.pages }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "17 */2 * * *" ]; then
+            echo "set=/,/sign-in" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Crawl
+        env:
+          CRAWL_PAGES: ${{ steps.pages.outputs.set }}
+        run: npm run crawl
+      - name: Upload the report and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crawl-report
+          path: tests/harness/test-results/crawl
+          retention-days: 14
