@@ -91,6 +91,8 @@ export type AskOptions = {
   transport?: typeof fetch;
   /** Replaces the workspace guide prompt. When set, the open_section tool is not offered. */
   systemPrompt?: string;
+  /** Per-attempt ceiling. Public traffic runs a shorter one so a retry still fits the route budget. */
+  timeoutMs?: number;
 };
 
 /** One question, one answer. No history: each request stands alone. */
@@ -116,7 +118,7 @@ async function askOnce(transport: typeof fetch, url: string, options: AskOptions
     response = await transport(url, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 20000),
       headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
       body: JSON.stringify({
         systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang)}]},

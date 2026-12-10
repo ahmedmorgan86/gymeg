@@ -76,9 +76,13 @@ export async function POST(request: Request) {
   const systemPrompt = buildPublicSystemPrompt(lang);
   // The free tier drops a request now and then. One retry turns a visible
   // failure into a slow answer, which is the trade this endpoint wants.
-  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt });
+  const ATTEMPT_MS = 8000;
+  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
   if (!result.ok && (result.reason === 'upstream' || result.reason === 'empty')) {
-    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt });
+    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
+  }
+  if (!result.ok && result.reason === 'upstream') {
+    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
   }
 
   if (!result.ok) {
