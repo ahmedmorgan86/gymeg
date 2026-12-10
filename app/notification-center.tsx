@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
-import {mergeRead,parseRead,seenIds,unreadCount} from './lib/notification-read-state';
+import {mergeRead,parseRead,seenIds,panelView,type NoticeFilter} from './lib/notification-read-state';
 import {Bell,X} from 'lucide-react';
 import {usePreference} from './use-preference';
 import {useAutoPushRegistration} from './auto-push-registration';
@@ -63,7 +63,8 @@ export default function NotificationCenter({
   }))
  ];
 
- const unread=unreadCount(notices,read);
+ const view=panelView(notices,read,filter as NoticeFilter);
+ const unread=view.total;
  const mark=(ids:string[])=>{
   if(!ids.length)return;
   const next=mergeRead(read,ids);
@@ -116,7 +117,7 @@ export default function NotificationCenter({
     onClick={()=>setOpen(!open)}
   >
    <Bell size={19}/>
-   {unread>0&&<span className="notification-count">{unread>99?'99+':unread}</span>}
+   {unread>0&&<span className="notification-count" data-count={unread}>{unread>99?'99+':unread}</span>}
   </button>
   {open&&<section className="notification-panel card" aria-label={ar?'مركز الإشعارات':'Notification center'}>
    <div className="section-head">
@@ -140,7 +141,10 @@ export default function NotificationCenter({
    {registerMsg&&browser&&(browser.permission==='denied'||browser.subscribed)&&<p className="form-note" role="status">{registerMsg}</p>}
    {noPush&&<p className="form-note" role="note">{ar?'هذا الجهاز لا يدعم إشعارات الدفع والتطبيق مغلق. التنبيهات تعمل أثناء فتح التطبيق فقط.':'This device cannot receive push notifications while the app is closed. Alerts appear only while the app is open.'}</p>}
    <div className="notification-list">
-    {notices.filter(n=>(filter!=='unread'||!read.includes(n.id))&&(filter!=='errors'||(!n.pulse&&!n.isMessage))&&(filter!=='messages'||n.isMessage)).map(n=><article className={read.includes(n.id)?'notice read':'notice'} key={n.id}>
+    {view.groups.map(group=><div className="notification-group" key={group.key} data-group={group.key} data-count={group.count}>
+     <h3 className="notification-group-head">{group.key==='messages'?(ar?'رسائل الأعضاء':'Member messages'):(ar?'إشعارات المتابعة والأخطاء':'Follow-ups and errors')} <span className="notification-group-count" data-count={group.count}>{group.count}</span></h3>
+     {group.rows.length===0&&<p className="form-note">{ar?'لا شيء هنا.':'Nothing here.'}</p>}
+     {group.rows.map(n=><article className={read.includes(n.id)?'notice read':'notice'} key={n.id}>
      <b>{n.text}</b>
      <div>
       <button className="text-button" onClick={()=>mark([n.id])} disabled={read.includes(n.id)}>{ar?'تحديد كمقروء':'Mark read'}</button>
@@ -148,7 +152,7 @@ export default function NotificationCenter({
       {n.isMessage&&<button className="text-button" onClick={()=>{mark([n.id]);setOpen(false);onOpenCommunity?.(n.memberId);}}>{ar?'فتح المحادثة والرد':'Open chat & reply'}</button>}
      </div>
     </article>)}
-    {!notices.some(n=>(filter!=='unread'||!read.includes(n.id))&&(filter!=='errors'||(!n.pulse&&!n.isMessage))&&(filter!=='messages'||n.isMessage))&&<p>{ar?'لا توجد إشعارات هنا.':'No notifications here.'}</p>}
+    </div>)}
    </div>
   </section>}
  </div>;
