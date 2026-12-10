@@ -660,3 +660,24 @@ html{scrollbar-gutter:stable}
    phone drawer that space pushed the logo off the centre line and off the rail edge, so reset it. */
 .app-shell.rail .brand{padding-inline:0;padding-block-end:14px;justify-content:center}
 @media(max-width:1000px){.sidebar .brand{padding-inline-end:5px}.app-shell .sidebar{padding-block-start:52px}}
+
+/* Auth cards fit one viewport too: the same rule for the pages that share .auth-shell. */
+@media (max-width:560px),(max-height:760px){
+  .auth-shell{padding:10px 12px;min-height:100dvh;align-content:center}
+  .auth-card{width:100%;padding:16px;border-radius:16px}
+  .auth-card h1{font-size:22px;line-height:1.35}
+  .auth-card form{gap:12px;margin:14px 0}
+  .auth-card input{min-height:44px;padding:11px 12px}
+  .auth-card button{min-height:44px}
+}
+
+/* Top bar (owner review, 2026-12-10): the search takes the empty middle instead of leaving a void
+   between the breadcrumb and the account controls, the placeholder copy fits the field, and the
+   language chip reads at the same weight as the rest of the bar. */
+@media (min-width:721px){
+  .topbar-tools{flex:1;min-width:0;justify-content:flex-end}
+  .global-search{flex:1 1 220px;max-width:440px;min-width:0;margin-inline-end:auto}
+  .global-search input{width:100%;min-width:0}
+}
+.topbar .language-button{color:var(--text);font-size:calc(12.5px * var(--reading-scale,1));font-weight:800;min-width:40px;min-height:32px;border:1px solid var(--line);background:var(--surface-soft);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.4px;padding:0 10px}
+.topbar .language-button:hover{border-color:#a855f766;color:var(--pt-electric)}

@@ -58,3 +58,28 @@
 .shell[data-color-mode=light] .card input{background:#fff;border-color:#e4e4ef}
 .shell[data-color-mode=light] .card [role=alert]{color:#B91C1C}
 .shell[data-color-mode=light] .confirmation{color:#15803D}
+
+/* One viewport, no scrolling (owner review, 2026-12-10). The fields, the primary button and the
+   legal line stay visible on the narrowest phone; what gives way is the oversized brand header. */
+@media (max-width:560px),(max-height:760px){
+  .shell{padding:10px 12px;justify-content:center}
+  .card{width:100%;padding:12px 16px 14px;border-radius:18px}
+  .topBar{min-height:26px}
+  .language{padding:5px 9px;font-size:10.5px}
+  .brand{margin:4px 0 6px;gap:2px}
+  .brand>img{width:44px;height:44px}
+  .wordmark{font-size:19px!important}
+  .brandCaption,.tagline{display:none}
+  .card h1{font-size:18px;margin:0 0 4px}
+  .card h1+p{font-size:11.5px;line-height:1.55;max-width:290px}
+  .entryTabs{margin-top:10px;padding:3px}
+  .entryTabs button{padding:7px 4px;font-size:11.5px}
+  .card form{margin:10px 0 0;gap:9px}
+  .card label{font-size:11px;gap:5px}
+  .card input{min-height:42px;padding:10px 12px;font-size:13.5px}
+  .card .submit{min-height:44px;font-size:13.5px}
+  .divider{margin:9px 0 7px}
+  .register{min-height:44px;font-size:13px}
+  .links{margin-top:9px;font-size:11px;gap:7px}
+  .legal{margin-top:6px;font-size:10.5px}
+}

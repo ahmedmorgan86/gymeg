@@ -123,3 +123,31 @@
 .member-signout{display:inline-flex;align-items:center;gap:6px}
 .member-display-controls{flex-wrap:wrap}
 @media(max-width:480px){.member-signout-label{display:none}}
+
+/* Member sign-in fits one viewport (owner review, 2026-12-10): a smaller mark and heading, tighter
+   fields, and the terms/privacy line visible at the bottom instead of below the fold. */
+@media (max-width:520px),(max-height:720px){
+  .member-mobile-app .member-app-scroll{padding:12px 14px 16px}
+  .member-mobile-app .member-login{padding:14px 14px;border-radius:18px}
+  .member-login-icon{width:38px;height:38px;border-radius:12px;margin:0 auto 8px}
+  .member-mobile-app .member-login h2{font-size:19px;margin:2px 0 2px}
+  .member-login>p{font-size:11.5px;line-height:1.5;margin:6px 0 10px}
+  .member-login form{margin-top:8px;gap:8px}
+  .member-login label{font-size:11.5px;gap:4px;margin-bottom:6px}
+  .member-login input,.member-login select{min-height:42px}
+  .member-login form .button{min-height:42px;margin-top:8px}
+  .member-login-help{font-size:10px!important;margin:8px 0 8px!important;line-height:1.4}
+  .member-login>div:last-child{margin-top:4px;font-size:11.5px}
+}
+
+/* Short phones: trim the last few pixels so the terms line still lands inside the viewport. */
+@media (max-height:700px){
+  .member-mobile-app .member-app-scroll{padding:8px 12px 12px}
+  .member-mobile-app .member-login{padding:12px 14px}
+  .member-login-icon{width:32px;height:32px;border-radius:10px;margin:0 auto 6px}
+  .member-mobile-app .member-login h2{font-size:18px}
+  .member-login>p{margin:4px 0 8px}
+  .member-login input,.member-login select{min-height:40px}
+  .member-login form .button{min-height:40px}
+  .member-login-help{margin:6px 0!important}
+}
