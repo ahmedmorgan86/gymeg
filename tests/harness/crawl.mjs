@@ -22,7 +22,9 @@ const only = process.env.CRAWL_PAGES ? process.env.CRAWL_PAGES.split(',').map((s
 // the public site at both widths.
 const PAGES = [
   {path: '/', name: 'home'},
-  {path: '/sign-in', name: 'sign-in'},
+  // The sign-in screen has to fit one viewport at both widths: it is the first screen a new
+  // club owner sees, and a login page that scrolls hides the button under the fold.
+  {path: '/sign-in', name: 'sign-in', fitsViewport: true},
   {path: '/en/about', name: 'about-en'},
   {path: '/demo', name: 'demo'},
   {path: '/demo?lang=en', name: 'demo-en'},
@@ -130,12 +132,16 @@ for (const viewport of VIEWPORTS) {
     }
 
     const horizontalScroll = layout.scrollWidth > layout.clientWidth + 1;
+    const vertical = await page.evaluate(() => ({scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight}));
     const problems = [];
     if (loadError) problems.push(`page did not load: ${loadError}`);
     if (consoleErrors.length) problems.push(`${consoleErrors.length} console error(s)`);
     if (pageErrors.length) problems.push(`${pageErrors.length} unhandled rejection(s)`);
     if (failedRequests.length) problems.push(`${failedRequests.length} failed request(s)`);
     if (horizontalScroll) problems.push(`page scrolls horizontally (${layout.scrollWidth} > ${layout.clientWidth})`);
+    if (spec.fitsViewport && vertical.scrollHeight > vertical.innerHeight + 1) {
+      problems.push(`page scrolls vertically (${vertical.scrollHeight} > ${vertical.innerHeight}): it should fit one screen`);
+    }
     // axe: critical violations fail the run, serious ones are carried in the report. A
     // contrast problem on a marketing page is worth seeing every run without turning the
     // whole crawl red for it.
@@ -153,6 +159,8 @@ for (const viewport of VIEWPORTS) {
       pageErrors,
       failedRequests: [...new Set(failedRequests)].slice(0, 12),
       horizontalScroll,
+      scrollHeight: vertical.scrollHeight,
+      viewportHeight: vertical.innerHeight,
       scrollWidth: layout.scrollWidth,
       clientWidth: layout.clientWidth,
       offenders: layout.offenders,
