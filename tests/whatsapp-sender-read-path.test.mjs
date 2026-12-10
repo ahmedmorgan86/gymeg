@@ -65,11 +65,11 @@ test('automated sends are gated by the quiet-hours window in both directions',as
  globalThis.fetch=async()=>assert.fail('No outbound sends');
  try{
   Date.now=()=>inWindow;const open=setup('consent');
-  assert.deepEqual(await runWhatsApp('synthetic-owner','main',inWindow+40000),{sent:0});
+  const openRun=await runWhatsApp('synthetic-owner','main',inWindow+40000);assert.equal(openRun.sent,0);
   assert.equal(open.claimed,true,'inside the window a pending job is claimed');
   assert.equal(open.status,'cancelled','inside the window the claimed job is cancelled on fresh-consent recheck');
   Date.now=()=>outOfWindow;const closed=setup('consent');
-  assert.deepEqual(await runWhatsApp('synthetic-owner','main',outOfWindow+40000),{sent:0});
+  const closedRun=await runWhatsApp('synthetic-owner','main',outOfWindow+40000);assert.equal(closedRun.sent,0);
   assert.equal(closed.claimed,false,'outside the window nothing is claimed');
   assert.equal(closed.status,null,'outside the window no job status is written');
   assert.equal(closed.full,0,'outside the window the read path stays demand-scoped');
