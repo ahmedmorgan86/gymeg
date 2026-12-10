@@ -618,3 +618,7 @@ table th{font-size:12px;font-weight:600}
   box-shadow: none !important;
   outline: none;
 }
+/* The collapsed rail scrolls silently: a visible scrollbar down a 70px rail reads as a
+   broken panel. */
+.app-shell.rail .sidebar{scrollbar-width:none;-ms-overflow-style:none}
+.app-shell.rail .sidebar::-webkit-scrollbar{width:0;height:0;display:none}
