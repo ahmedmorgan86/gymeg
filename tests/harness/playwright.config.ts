@@ -6,6 +6,7 @@ import {defineConfig} from '@playwright/test';
 // because they need a served build.
 export default defineConfig({
   testDir: './specs',
+  globalSetup: './global-setup.ts',
   testMatch: /.*\.spec\.ts/,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

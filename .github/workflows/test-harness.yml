@@ -1,0 +1,47 @@
+name: Test harness
+
+# Browser tests that catch defects the unit runner cannot see: a shell state that only
+# breaks in one combination of width, language and active item. The app's own checks stay
+# in quality.yml; this workflow owns only what tests/harness/ contains.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: harness / browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      # the bundle needs the app's own dependencies (react, next, lucide)
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tests/harness
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/harness
+      - name: Sidebar and rail state grid
+        run: npm run browser
+        working-directory: tests/harness
+      - name: Keep the diff and the screenshots when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-browser-report
+          path: |
+            tests/harness/test-results
+            tests/harness/report
+          retention-days: 7
