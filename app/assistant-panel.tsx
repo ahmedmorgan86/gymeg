@@ -5,12 +5,24 @@
  * a button, and minimizes to a small round button.
  *
  * It only ever receives the question the user typed and the id of the section
- * they are looking at. Answers come from the static app guide on the server.
+ * they are looking at. Answers come from the static app guide on the server,
+ * and every answer ends with the page it is talking about, so the panel never
+ * leaves the member with words and no next step.
  */
 import { useEffect, useRef, useState } from 'react';
+import { guideFor } from './lib/assistant-guide';
 import styles from './assistant-panel.module.css';
 
-type Message = { role: 'user' | 'assistant'; text: string };
+type Message = {
+  role: 'user' | 'assistant';
+  text: string;
+  /** The section this answer is about; the panel offers it as a button. */
+  action?: string;
+  /** 'guide' means the model did not answer and the screen guide did. */
+  source?: 'model' | 'guide';
+};
+
+type Note = { text: string; action?: string };
 
 const SUGGESTIONS_AR = ['إزاي أضيف عضو؟', 'فين تقارير الإيرادات؟', 'إزاي أربط واتساب النادي؟'];
 const SUGGESTIONS_EN = ['How do I add a member?', 'Where are the revenue reports?', 'How do I connect the club WhatsApp?'];
@@ -29,9 +41,15 @@ export default function AssistantPanel({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [note, setNote] = useState<Note | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const sectionName = (id: string) => {
+    const entry = guideFor(id);
+    if (!entry) return id;
+    return ar ? entry.ar : entry.en;
+  };
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -51,13 +69,13 @@ export default function AssistantPanel({
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, busy]);
+  }, [messages, busy, note]);
 
   async function send(text: string) {
     const question = text.trim();
     if (!question || busy) return;
     setBusy(true);
-    setError('');
+    setNote(null);
     setMessages((current) => [...current, { role: 'user', text: question }]);
     setInput('');
     try {
@@ -69,20 +87,49 @@ export default function AssistantPanel({
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
         action?: { type: string; section: string } | null;
+        source?: 'model' | 'guide';
         error?: string;
       };
       if (response.ok && data.reply) {
-        setMessages((current) => [...current, { role: 'assistant', text: data.reply as string }]);
-        if (data.action?.type === 'open' && data.action.section) onNavigate(data.action.section);
+        setMessages((current) => [
+          ...current,
+          {
+            role: 'assistant',
+            text: data.reply as string,
+            action: data.action?.type === 'open' ? data.action.section : undefined,
+            source: data.source === 'guide' ? 'guide' : 'model',
+          },
+        ]);
       } else if (response.status === 429) {
-        setError(t('وصلت للحد اليومي للمساعد. جرب بكرة أو كمل بنفسك.', 'You have reached the daily assistant limit. Try tomorrow.'));
+        setNote({
+          text: t(
+            'وصلت للحد اليومي لأسئلة المساعد. تقدر تكمل من الشاشة اللي إنت فيها دلوقتي.',
+            'You have reached the daily assistant limit. You can carry on from the screen you are on.'
+          ),
+          action: guideFor(section) ? section : undefined,
+        });
       } else if (data.error === 'notEnabled' || data.error === 'notConfigured') {
-        setError(t('المساعد غير متاح دلوقتي.', 'The assistant is not available right now.'));
+        setNote({
+          text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
+          action: guideFor(section) ? section : undefined,
+        });
+      } else if (response.status === 401) {
+        setNote({
+          text: t('الجلسة انتهت. سجّل دخول تاني وأنا هنا.', 'Your session ended. Sign in again and I am here.'),
+        });
       } else {
-        setError(t('مش قادر أرد دلوقتي. جرب تاني.', 'I could not answer that. Try again.'));
+        setNote({
+          text: t(
+            'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
+            'I cannot reach the assistant right now. The screen you are on covers most of what you are asking about.'
+          ),
+          action: guideFor(section) ? section : undefined,
+        });
       }
     } catch {
-      setError(t('تعذر الاتصال بالخادم.', 'Unable to connect.'));
+      setNote({
+        text: t('النت قطع. جرّب تاني.', 'The connection dropped. Try again.'),
+      });
     } finally {
       setBusy(false);
     }
@@ -98,6 +145,9 @@ export default function AssistantPanel({
     );
   }
 
+  const asked = new Set(messages.filter((message) => message.role === 'user').map((message) => message.text));
+  const openers = (ar ? SUGGESTIONS_AR : SUGGESTIONS_EN).filter((suggestion) => !asked.has(suggestion));
+
   return (
     <section className={styles.panel} aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
       <header className={styles.head}>
@@ -111,29 +161,57 @@ export default function AssistantPanel({
         </button>
       </header>
 
-      <div className={styles.list} ref={listRef}>
+      <div className={styles.list} ref={listRef} aria-live="polite">
         {messages.length === 0 && (
           <div className={styles.empty}>
             <p>{t('اسألني عن أي شاشة في النظام، وأوديك لها.', 'Ask me about any screen in the system and I will take you there.')}</p>
-            <div className={styles.chips}>
-              {(ar ? SUGGESTIONS_AR : SUGGESTIONS_EN).map((suggestion) => (
-                <button key={suggestion} type="button" onClick={() => void send(suggestion)} disabled={busy}>
-                  {suggestion}
-                </button>
-              ))}
-            </div>
           </div>
         )}
-        {messages.map((message, index) => (
-          <p key={index} className={message.role === 'user' ? styles.user : styles.assistant}>
-            {message.text}
+        {messages.map((message, index) =>
+          message.role === 'user' ? (
+            <p key={index} className={styles.user}>
+              {message.text}
+            </p>
+          ) : (
+            <div key={index} className={styles.assistant}>
+              <p>{message.text}</p>
+              {message.source === 'guide' && <span className={styles.tag}>{t('من دليل النظام', 'From the app guide')}</span>}
+              {message.action && (
+                <button type="button" className={styles.navButton} onClick={() => onNavigate(message.action as string)}>
+                  {t(`افتح «${sectionName(message.action)}»`, `Open “${sectionName(message.action)}”`)}
+                </button>
+              )}
+            </div>
+          )
+        )}
+        {busy && (
+          <p className={styles.thinking} role="status">
+            <span className={styles.dots} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            {t('بكتب…', 'Writing…')}
           </p>
-        ))}
-        {busy && <p className={styles.assistant}>{t('بكتب…', 'Typing…')}</p>}
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+        )}
+        {note && (
+          <div className={styles.note} role="status">
+            <p>{note.text}</p>
+            {note.action && (
+              <button type="button" className={styles.navButton} onClick={() => onNavigate(note.action as string)}>
+                {t(`افتح «${sectionName(note.action)}»`, `Open “${sectionName(note.action)}”`)}
+              </button>
+            )}
+          </div>
+        )}
+        {!busy && openers.length > 0 && (
+          <div className={styles.chips}>
+            {openers.map((suggestion) => (
+              <button key={suggestion} type="button" onClick={() => void send(suggestion)}>
+                {suggestion}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

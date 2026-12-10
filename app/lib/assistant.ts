@@ -27,6 +27,7 @@ export function buildSystemPrompt(lang: AssistantLang): string {
       '2) لا تطلب أبدًا اسم عضو أو رقم موبايل أو أي بيانات شخصية، ولا تكرر أي بيانات شخصية تظهر في السؤال.',
       '3) الإجابة قصيرة: جملتان أو ثلاث، بالعربية.',
       '4) لو المستخدم يريد الانتقال لشاشة، استخدم الأداة openSection بمعرّف القسم المناسب.',
+      '5) لا تقل أبدًا إنك ستنقل المستخدم أو تفتح له شاشة إلا لو استخدمت openSection فعلًا في نفس الرد.',
       '',
       'دليل الشاشات (المعرّف | الاسم | الوظيفة | أمثلة):',
       guide,
@@ -39,6 +40,7 @@ export function buildSystemPrompt(lang: AssistantLang): string {
     '2) Never ask for a member name, phone number or any personal data, and never repeat personal data that appears in the question.',
     '3) Keep it short: two or three sentences, in English.',
     '4) When the user wants to go somewhere, call openSection with the matching section id.',
+    '5) Never say you will take the user somewhere or open a screen unless you actually call openSection in the same reply.',
     '',
     'Screen guide (id | name | what it does | examples):',
     guide,
@@ -106,7 +108,12 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
   // returns no parts at all. Repeating the same question once turns that into a
   // normal answer, and the user never sees the empty one.
   for (let attempt = 0; attempt < 2; attempt++) {
+    const started = Date.now();
     const result = await askOnce(transport, url, options);
+    const ran = Date.now() - started;
+    if (!result.ok) {
+      console.warn(`[assistant] attempt ${attempt + 1}/2 ${result.reason} after ${ran}ms (${options.model})`);
+    }
     if (result.ok || result.reason !== 'empty') return result;
   }
   return {ok: false, reason: 'empty'};

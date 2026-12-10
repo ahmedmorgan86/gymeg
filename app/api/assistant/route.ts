@@ -4,6 +4,7 @@ import { context } from '../../lib/server-workspace';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { SECTION_IDS } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
+import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -60,23 +61,54 @@ export async function POST(request: Request) {
     return response;
   }
 
+  const lang = parsed.data.lang as AssistantLang;
   const result = await askAssistant({
     message: parsed.data.message,
     section: parsed.data.section,
-    lang: parsed.data.lang as AssistantLang,
+    lang,
     apiKey,
     model: MODEL,
   });
 
+  // The model being slow, busy or empty is not the member's problem, and it is
+  // not a dead end: the same screen guide answers, and the panel gets a page to
+  // open. The reason goes to the server log so the next occurrence is read, not
+  // guessed at.
   if (!result.ok) {
-    const status = result.reason === 'busy' ? 429 : result.reason === 'empty' ? 502 : 502;
-    const response = NextResponse.json({ error: result.reason }, { status });
-    if (result.reason === 'busy') response.headers.set('Retry-After', '60');
-    return response;
+    if (result.reason === 'busy') {
+      const response = NextResponse.json({ error: 'busy' }, { status: 429 });
+      response.headers.set('Retry-After', '60');
+      return response;
+    }
+    const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
+    console.warn(`[assistant] model failed (${result.reason}); answered from the guide (${fallback.section ?? 'no section'})`);
+    return NextResponse.json({
+      reply: fallback.reply,
+      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      source: 'guide',
+    });
+  }
+
+  let reply = result.reply;
+  let section = result.section;
+  let source: 'model' | 'guide' = 'model';
+
+  // A model answer that says it will move the member must move them, or the
+  // sentence goes. A promise the panel cannot keep is worse than no promise.
+  if (!section && claimsNavigation(reply)) {
+    section = sectionNamedIn(reply, lang) ?? matchSection(parsed.data.message, lang);
+    if (!section) {
+      const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
+      reply = stripPromise(reply) || fallback.reply;
+      section = fallback.section;
+      source = 'guide';
+      if (!reply) reply = fallback.reply;
+    }
   }
 
   return NextResponse.json({
-    reply: result.reply,
-    action: result.section ? { type: 'open', section: result.section } : null,
+    reply,
+    action: section ? { type: 'open', section } : null,
+    source,
   });
 }
