@@ -33,7 +33,7 @@ test('the guide answers in the member voice and names the screen it offers', () 
   const answer = guideAnswer('ازاي اضيف عضو', 'ar');
   assert.equal(answer.section, 'members');
   assert.match(answer.reply, /الأعضاء/);
-  assert.match(answer.reply, /افتحه/);
+  assert.match(answer.reply, /يفتحه/);
   assert.ok(!answer.reply.includes('مش قادر'), 'the fallback never says it cannot answer');
 });
 
