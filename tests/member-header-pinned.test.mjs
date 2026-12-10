@@ -78,3 +78,11 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch keeps a name and a tooltip when its word is hidden');
   assert.match(app, /<h1 title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
+
+test('in English the language control is the globe alone below 420px, so the name has room', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\[dir="ltr"\] \.member-lang-text\{display:none\}/, 'the English label must step aside below 420px');
+  const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
+  assert.match(app, /aria-label=\{t\('تغيير اللغة','Switch to Arabic'\)\} title=\{t\('تغيير اللغة','Switch to Arabic'\)\} className="button secondary member-lang"/, 'the globe keeps a name and a tooltip when its label is hidden');
+  assert.match(app, /<span className="member-lang-text">/, 'the label is its own element so it can be hidden without losing the icon');
+});
