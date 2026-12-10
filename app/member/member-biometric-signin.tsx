@@ -1,0 +1,41 @@
+"use client";
+import {useEffect,useState} from 'react';
+
+type BridgeState={available?:boolean;strong?:boolean;label?:string};
+
+/**
+ * Fingerprint sign-in on the member sign-in screen.
+ *
+ * The native shell answers these two paths; in a browser they are ordinary 404s
+ * so the control never renders. The device token stays inside the app: the shell
+ * prompts, decrypts, exchanges the credential for a session cookie, and only the
+ * outcome comes back here.
+ */
+export default function MemberBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:boolean;busy:boolean;onBusy:(busy:boolean)=>void;onSignedIn:()=>void}){
+ const t=(a:string,e:string)=>ar?a:e;
+ const [state,setState]=useState<BridgeState|null>(null);
+ const [message,setMessage]=useState('');
+ useEffect(()=>{
+  let live=true;
+  void fetch('/__gymeg/biometric/signin/state',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:BridgeState|null)=>{if(live&&data&&typeof data.available==='boolean')setState(data);}).catch(()=>{});
+  return()=>{live=false;};
+ },[]);
+ if(!state?.available)return null;
+ if(state.strong===false)return <p className="member-login-hint" role="status">{t('بصمة هذا الجهاز غير كافية للدخول. استخدم رقم الموبايل والرقم السري.','This device’s fingerprint is not strong enough to sign in. Use your phone and PIN.')}</p>;
+ async function signIn(){
+  onBusy(true);setMessage('');
+  try{
+   const response=await fetch('/__gymeg/biometric/signin',{cache:'no-store'});
+   const data=await response.json().catch(()=>null) as {status?:string}|null;
+   if(data?.status==='signed_in'){onSignedIn();return;}
+   setMessage(data?.status==='expired'
+    ?t('انتهت صلاحية الدخول بالبصمة على هذا الجهاز. ادخل بالرقم السري مرة واحدة لتفعيلها من جديد.','Fingerprint sign-in has expired on this device. Sign in with your PIN once to enable it again.')
+    :t('لم يكتمل فتح القفل بالبصمة.','Fingerprint unlock was not completed.'));
+  }catch{setMessage(t('تعذر الاتصال. حاول مجددًا.','Connection failed. Retry.'));}
+  finally{onBusy(false);}
+ }
+ return <div className="member-biometric-signin">
+  <button type="button" className="button secondary" disabled={busy} onClick={()=>void signIn()}>{t('دخول بالبصمة','Sign in with fingerprint')}</button>
+  {message&&<p role="status">{message}</p>}
+ </div>;
+}
