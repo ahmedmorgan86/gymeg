@@ -22,7 +22,8 @@ jobs:
   # ever asked to trust images produced on a laptop.
   baselines:
     name: harness / baselines
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/test-harness')
+    # push only: a pull_request run would race the push run and commit the same files twice
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/test-harness'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
