@@ -15,9 +15,13 @@ test('the collapsed rail is remembered between visits', () => {
 });
 
 test('a collapsed rail keeps a visible name for every icon', () => {
-  assert.match(workspace, /aria-label=\{ar\?n\.ar:n\.en\} onMouseEnter=/, 'each nav button carries its name');
-  assert.match(workspace, /className=\{"rail-tip "/, 'a hover tooltip element exists');
-  assert.match(css, /\.rail-tip\{position:fixed/, 'the tooltip escapes the scrolling rail');
+  // The rail shows group buttons, so the name has to come from two places: the button itself
+  // for assistive tech, and the flyout that opens on hover for the eye.
+  assert.match(workspace, /className=\{"rail-group-btn"\+[\s\S]{0,160}aria-label=\{group\.title\}/, 'each rail group button carries its name');
+  assert.match(workspace, /className=\{"rail-flyout "[\s\S]{0,600}<span>\{ar\?n\.ar:n\.en\}<\/span>/, 'the flyout names every item it lists');
+  assert.match(css, /\.rail-flyout\{position:fixed/, 'the flyout escapes the scrolling rail');
+  assert.match(css, /\.rail-flyout\{[^}]*max-height:min\(70vh,520px\)[^}]*overflow-y:auto/, 'the flyout cannot run past the bottom of the viewport');
+  assert.doesNotMatch(workspace, /rail-tip/, 'the superseded tooltip is gone rather than left dead');
 });
 
 test('the rail class never shrinks the phone drawer', () => {
