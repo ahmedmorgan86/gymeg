@@ -27,7 +27,7 @@ import java.io.ByteArrayInputStream;
 public final class MainActivity extends Activity {
  private static final String HOST=BuildConfig.WEB_HOST;
  private static final String HOME="https://"+HOST+"/member";
- private android.widget.ImageView splash; private WebView web; private ProgressBar progress; private LinearLayout error;
+ private FrameLayout root; private LinearLayout gatePanel; private android.widget.ImageView splash; private WebView web; private ProgressBar progress; private LinearLayout error;
  private static boolean trusted(Uri uri){return uri!=null&&"https".equals(uri.getScheme())&&HOST.equalsIgnoreCase(uri.getHost())&&(uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null;}
  private static boolean memberPage(Uri uri){String path=uri.getPath();return trusted(uri)&&path!=null&&(path.equals("/member")||path.startsWith("/member/")||path.equals("/terms")||path.equals("/privacy"));}
  // Google sign-in runs in the system browser (Chrome cookies, not the
@@ -73,7 +73,7 @@ public final class MainActivity extends Activity {
  private void exchange(final String code,final String verifier){new Thread(new Runnable(){@Override public void run(){try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+"/api/auth/mobile/exchange").openConnection();c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);String body="{\"code\":\""+code+"\",\"verifier\":\""+verifier+"\",\"client\":\""+OAUTH_CLIENT+"\"}";c.getOutputStream().write(body.getBytes("UTF-8"));int status=c.getResponseCode();final String cookie=c.getHeaderField("Set-Cookie");c.disconnect();if(status==204&&cookie!=null&&cookie.startsWith("gymos_session=")){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(!attemptCurrent(verifier))return;installingVerifier=verifier;CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){if(!verifier.equals(installingVerifier))return;installingVerifier=null;if(Boolean.TRUE.equals(accepted)){clearPendingVerifierIfMatches(verifier);CookieManager.getInstance().flush();loadHome();}else if(attemptCurrent(verifier)){web.loadUrl("https://"+HOST+"/member?error=google_failed");}}});}});}else{runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}}).start();}
  @Override public void onCreate(Bundle state){super.onCreate(state);
   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-  FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(18,16,28));setContentView(root);
+  root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(18,16,28));setContentView(root);
   if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){@Override public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;}});}
   web=new WebView(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,8);pp.gravity=android.view.Gravity.TOP;root.addView(progress,pp);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(168,85,247)));
@@ -87,7 +87,7 @@ public final class MainActivity extends Activity {
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){if(oauthStart(request.getUrl())){startOAuth(request.getUrl());return true;}if(trusted(request.getUrl())&&request.getUrl().getPath()!=null&&request.getUrl().getPath().endsWith(".apk")){android.widget.Toast.makeText(MainActivity.this,"تطبيق Android مثبت بالفعل / Android app is already installed",android.widget.Toast.LENGTH_LONG).show();return true;}return !memberPage(request.getUrl());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;String asset=u.toString();if(trusted(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
-   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);}
+   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);maybeOfferBiometric(url);}
    @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError e){if(request.isForMainFrame())showError();}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showError();}
    @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError e){handler.cancel();showError();}
@@ -95,10 +95,53 @@ public final class MainActivity extends Activity {
   });
   // Never restore an externally supplied URL or save HTML/account data in the activity bundle.
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,new android.window.OnBackInvokedCallback(){@Override public void onBackInvoked(){handleBack();}});
-  refreshFcmToken();if(!handleHandoffIntent(getIntent()))loadHome();
+  refreshFcmToken();if(!handleHandoffIntent(getIntent()))startGate();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
  private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(HOME);}
+ // ---- Opt-in fingerprint unlock (BiometricGate). Bound to the member session:
+ // the flag is dropped whenever the member cookie is gone (expiry, sign-out,
+ // PIN change or access revocation, all of which delete the server session).
+ private boolean hasMemberCookie(){try{String c=CookieManager.getInstance().getCookie("https://"+HOST);return c!=null&&c.contains("gymos_member=");}catch(RuntimeException e){return false;}}
+ private void clearMemberCookie(){try{CookieManager.getInstance().setCookie("https://"+HOST,"gymos_member=; Path=/; Max-Age=0; Secure; SameSite=Lax");CookieManager.getInstance().flush();}catch(RuntimeException ignored){}}
+ private void startGate(){
+  android.content.SharedPreferences prefs=getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE);
+  boolean enabled=prefs.getBoolean(BiometricGate.ENABLED,false);
+  if(!hasMemberCookie()){if(enabled)prefs.edit().putBoolean(BiometricGate.ENABLED,false).putBoolean(BiometricGate.OFFERED,false).apply();loadHome();return;}
+  if(!enabled){loadHome();return;}
+  if(!BiometricGate.deviceReady(this)){prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();loadHome();return;}
+  BiometricGate.prompt(this,"فتح GymEG بالبصمة / Unlock GymEG","استخدام رقم الموبايل / Use phone + PIN",new BiometricGate.Callback(){
+   @Override public void onSuccess(){hideGateFallback();loadHome();}
+   @Override public void onFailure(boolean cancelled){showGateFallback();}
+  });
+ }
+ private void showGateFallback(){
+  if(splash!=null)splash.setVisibility(View.GONE);
+  if(gatePanel==null){
+   gatePanel=new LinearLayout(this);gatePanel.setOrientation(LinearLayout.VERTICAL);gatePanel.setGravity(android.view.Gravity.CENTER);gatePanel.setPadding(48,48,48,48);gatePanel.setBackgroundColor(Color.rgb(18,16,28));
+   TextView title=new TextView(this);title.setText("لم يتم فتح القفل بالبصمة\nFingerprint unlock was not completed");title.setTextSize(19);title.setTextColor(Color.rgb(245,243,255));title.setGravity(android.view.Gravity.CENTER);gatePanel.addView(title);
+   Button again=new Button(this);again.setText("إعادة المحاولة / Try again");again.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){startGate();}});gatePanel.addView(again);
+   Button phone=new Button(this);phone.setText("الدخول برقم الموبايل / Use phone + PIN");phone.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){clearMemberCookie();hideGateFallback();loadHome();}});gatePanel.addView(phone);
+   root.addView(gatePanel,new FrameLayout.LayoutParams(-1,-1));
+  }
+  gatePanel.setVisibility(View.VISIBLE);
+ }
+ private void hideGateFallback(){if(gatePanel!=null)gatePanel.setVisibility(View.GONE);}
+ private void maybeOfferBiometric(String url){
+  if(url==null||!url.startsWith(HOME))return;
+  android.content.SharedPreferences prefs=getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE);
+  if(prefs.getBoolean(BiometricGate.OFFERED,false)||!hasMemberCookie()||!BiometricGate.deviceReady(this))return;
+  prefs.edit().putBoolean(BiometricGate.OFFERED,true).apply();
+  new android.app.AlertDialog.Builder(this)
+   .setTitle("فتح التطبيق بالبصمة / Fingerprint unlock")
+   .setMessage("افتح التطبيق ببصمتك في المرة القادمة بدل كتابة رقمك السري.\nNext time, unlock the app with your fingerprint instead of typing your PIN.")
+   .setPositiveButton("تفعيل / Enable",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){BiometricGate.prompt(MainActivity.this,"تأكيد البصمة / Confirm fingerprint","إلغاء / Cancel",new BiometricGate.Callback(){
+    @Override public void onSuccess(){getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE).edit().putBoolean(BiometricGate.ENABLED,true).apply();android.widget.Toast.makeText(MainActivity.this,"تم تفعيل البصمة / Fingerprint unlock enabled",android.widget.Toast.LENGTH_LONG).show();}
+    @Override public void onFailure(boolean cancelled){getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE).edit().putBoolean(BiometricGate.ENABLED,false).apply();}
+   });}})
+   .setNegativeButton("لاحقًا / Not now",null)
+   .show();
+ }
  @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent==null)return;if(handleHandoffIntent(intent))return;if("com.pushtorq.members.OPEN_FCM".equals(intent.getAction()))loadHome();}
  private void showError(){if(splash!=null)splash.setVisibility(View.GONE);runOnUiThread(new Runnable(){@Override public void run(){progress.setVisibility(View.GONE);web.setVisibility(View.GONE);error.setVisibility(View.VISIBLE);}});}
  private void handleBack(){if(web!=null){web.evaluateJavascript("(function(){var b=document.querySelector('.modal-backdrop button[aria-label], .mobile-overlay');if(b){b.click();return true;}return false;})()",val->{if(!"true".equals(val)){if(web.canGoBack())web.goBack();else finish();}});}else finish();}
