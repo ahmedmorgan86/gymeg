@@ -19,7 +19,9 @@ permissions:
 jobs:
   browser:
     name: harness / browser
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: Playwright 1.56 refuses to install Chromium on the 26.04
+    # image, and a suite that cannot install its browser cannot gate anything.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
