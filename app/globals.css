@@ -584,3 +584,9 @@ table th{font-size:12px;font-weight:600}
 .topbar .signout-topbar{color:#9590a7}
 .topbar .signout-topbar:hover{background:var(--purple-soft);color:var(--purple)}
 @media(max-width:480px){.signout-visible-label{display:none}}
+
+.rail-tip{position:fixed;z-index:200;background:var(--text);color:var(--surface);padding:7px 11px;border-radius:9px;font-size:calc(12px * var(--reading-scale,1));font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.sidebar-close{display:none}
+@media(max-width:1000px){.sidebar-close{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);color:var(--muted);z-index:2}}
+.rail-tip-ar{transform:translate(-100%,-50%)}
+.rail-tip-en{transform:translate(0,-50%)}
