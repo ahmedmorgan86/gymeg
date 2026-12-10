@@ -14,6 +14,8 @@ import java.util.Collections;
  * answered locally and never reach the network. No JavaScript interface.
  *
  *   GET /__gymeg/biometric      -> {"state":"on"|"off","ready":true|false}
+ *   GET /__gymeg/biometric/on   -> turns the flag on when the device has an enrolled
+ *                                  biometric, {"state":"on"|"off","ready":...}
  *   GET /__gymeg/biometric/off  -> clears the flag, {"state":"off","ready":...}
  *
  * In a browser these paths are ordinary 404s, so the web row hides itself.
@@ -28,9 +30,12 @@ final class BiometricBridge {
   String path=uri.getPath();
   if(path==null)return null;
   String trimmed=path.startsWith("/")?path.substring(1):path;
-  if(!trimmed.equals(PATH)&&!trimmed.equals(PATH+"/off"))return null;
+  if(!trimmed.equals(PATH)&&!trimmed.equals(PATH+"/on")&&!trimmed.equals(PATH+"/off"))return null;
   SharedPreferences prefs=activity.getSharedPreferences(BiometricGate.PREFS,Activity.MODE_PRIVATE);
   if(trimmed.endsWith("/off"))prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();
+  // Turning it on is only honoured on a device that can actually unlock: no enrolled
+  // biometric means the flag would strand the member at a prompt that cannot succeed.
+  if(trimmed.endsWith("/on")&&BiometricGate.deviceReady(activity))prefs.edit().putBoolean(BiometricGate.ENABLED,true).apply();
   boolean enabled=prefs.getBoolean(BiometricGate.ENABLED,false);
   boolean ready=BiometricGate.deviceReady(activity);
   String json="{\"state\":\""+(enabled?"on":"off")+"\",\"ready\":"+(ready?"true":"false")+"}";
