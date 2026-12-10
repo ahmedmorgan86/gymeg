@@ -1,0 +1,70 @@
+import {createHash,randomBytes} from 'node:crypto';
+
+/**
+ * Shared pieces of staff device sign-in: which app a device belongs to, the
+ * authority a device may carry, and the token shapes the routes accept.
+ *
+ * The staff session itself is a Supabase token pair (see staff-device-session),
+ * so unlike the member flow there is no session row here: a credential only
+ * earns the right to ask the server to mint one, and only while the user still
+ * holds the authority the app they enrolled from requires.
+ */
+
+export const STAFF_DEVICE_CLIENTS=['android-management','android-support'] as const;
+export type StaffDeviceClient=(typeof STAFF_DEVICE_CLIENTS)[number];
+
+export function isStaffDeviceClient(value:unknown):value is StaffDeviceClient{
+ return value==='android-management'||value==='android-support';
+}
+
+/** 30 days, shorter than the member credential: this one belongs to a staff account. */
+export const STAFF_DEVICE_TTL_DAYS=30;
+
+/** Opaque token: the app stores what the server issued and never parses it. */
+export function deviceTokenShape(value:unknown):string|null{
+ if(typeof value!=='string')return null;
+ const trimmed=value.trim();
+ if(trimmed.length<32||trimmed.length>200)return null;
+ return /^[A-Za-z0-9_-]+$/.test(trimmed)?trimmed:null;
+}
+
+export const digestToken=(token:string)=>createHash('sha256').update(token).digest('hex');
+
+export const newDeviceToken=()=>randomBytes(32).toString('hex');
+export const newDeviceId=()=>randomBytes(8).toString('hex');
+
+export type StaffAuthority='platform'|'club'|null;
+
+/**
+ * What this user may reach right now, read from the tables that already decide
+ * it elsewhere: gymos.platform_admins for the platform (support) console, and a
+ * live club membership for the manager console. A revoked or inactive
+ * membership and a deleted club do not count.
+ */
+export async function staffAuthority(userId:string):Promise<StaffAuthority>{
+ // Loaded lazily so this module stays importable (and testable) without a pool.
+ const {getPool}=await import('./database.ts');
+ const client=await getPool().connect();
+ try{
+  const platform=(await client.query('SELECT 1 FROM gymos.platform_admins WHERE user_id=$1 LIMIT 1',[userId])).rowCount===1;
+  if(platform)return'platform';
+  const club=(await client.query(
+   "SELECT 1 FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND NOT m.revoked AND t.name NOT LIKE '[deleted]%' LIMIT 1",
+   [userId],
+  )).rowCount===1;
+  return club?'club':null;
+ }finally{client.release();}
+}
+
+/** The support app needs platform authority; the manager app needs either. */
+export function authorityAllows(client:StaffDeviceClient,authority:StaffAuthority):boolean{
+ if(!authority)return false;
+ return client==='android-support'?authority==='platform':true;
+}
+
+/** Same buckets and limits as the member flow: per token, then per caller. */
+export async function staffDeviceAttemptOverLimit(work:{query:(text:string,values?:unknown[])=>Promise<{rows:Record<string,unknown>[]}>},digest:string,ip:string):Promise<boolean>{
+ const {memberAttemptOverLimit}=await import('./member-device.ts');
+ if(await memberAttemptOverLimit(work,digestToken('staff-device-ip:'+ip),20))return true;
+ return memberAttemptOverLimit(work,digestToken('staff-device:'+digest),5);
+}
