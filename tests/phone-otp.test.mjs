@@ -79,3 +79,17 @@ test('the message carries the code, the ten minutes, and no link', () => {
     assert.ok(text.length < 480, 'fits one message');
   }
 });
+
+test('the public send answer is identical for every delivery outcome', async () => {
+  const {publicSendResponse, outcomeForCode} = await import('../app/lib/otp-delivery-log.ts');
+  const bodies = [null, 'delivered', 'unknownAccount', 'noChannel', 'failed'].map((outcome) =>
+    JSON.stringify(publicSendResponse(outcome))
+  );
+  assert.equal(new Set(bodies).size, 1, `every outcome must answer the same body, got ${bodies.join(' | ')}`);
+  assert.deepEqual(publicSendResponse('unknownAccount'), {ok: true}, 'no account must not be distinguishable');
+  assert.deepEqual(Object.keys(publicSendResponse(null)), ['ok'], 'the body carries nothing else');
+  for (const outcome of ['delivered', 'unknownAccount', 'noChannel', 'failed']) {
+    assert.equal(outcomeForCode({delivered: 0, unknownAccount: 1, noChannel: 2, failed: 3}[outcome]), outcome);
+  }
+  assert.equal(outcomeForCode(9), null, 'an unknown code is not guessed');
+});
