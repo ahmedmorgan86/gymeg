@@ -10,8 +10,8 @@ export const root = path.resolve(here, '../..');
 
 const cache = new Map();
 
-export async function bundle(entry, {define = {}, lang = 'ar'} = {}) {
-  const key = entry + '|' + JSON.stringify(define);
+export async function bundle(entry, {define = {}, lang = 'ar', globalCss = false} = {}) {
+  const key = entry + '|' + JSON.stringify(define) + '|' + globalCss;
   if (cache.has(key)) return cache.get(key);
 
   const result = await build({
@@ -24,7 +24,7 @@ export async function bundle(entry, {define = {}, lang = 'ar'} = {}) {
     target: 'chrome120',
     jsx: 'automatic',
     minify: true,
-    loader: {'.tsx': 'tsx', '.ts': 'ts', '.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl',
+    loader: {'.tsx': 'tsx', '.ts': 'ts', '.css': globalCss ? 'css' : 'local-css', ...(globalCss ? {'.module.css': 'local-css'} : {}), '.svg': 'dataurl', '.png': 'dataurl',
       '.jpg': 'dataurl', '.jpeg': 'dataurl', '.webp': 'dataurl', '.gif': 'dataurl', '.json': 'json'},
     define: {'process.env.NODE_ENV': '"development"', ...define},
     alias: {'next/image': path.join(root, 'tests/browser-img-stub.tsx')},

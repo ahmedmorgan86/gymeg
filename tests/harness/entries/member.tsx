@@ -1,0 +1,60 @@
+// Test-only entry: renders the REAL member app against a synthetic member and a stubbed
+// /api/member-portal. The stub is steered by the page URL so one bundle serves every cell:
+//   visits=N     N recorded visits, newest last
+//   sessions=N   the newest visit carries N sessions
+//   delay=MS     the first portal answer takes this long
+//   mode=auth    the portal answers 401 (signed out)  |  mode=down  the portal request fails
+import {createRoot} from 'react-dom/client';
+import React from 'react';
+import {randomUUID} from './uuid';
+import MemberApp from '../../../app/member/member-app';
+import {emptyState, applyOperation} from '../../../app/lib/domain';
+import {memberView} from '../../../app/lib/member-view';
+
+const params = new URLSearchParams(location.search);
+const at = '2026-03-15T12:00:00.000Z';
+const op = (state: any, type: string, extra: Record<string, unknown> = {}) =>
+  applyOperation(state, {type, branch: 'main', ...extra} as any, at, 'QA', randomUUID);
+
+let s: any = op(emptyState(), 'member.save', {name: 'عضو اختبار', phone: '01000000001', joined: '2026-01-01', expires: '2026-12-31'});
+s = op(s, 'card.issue', {id: s.members[0].id});
+const memberId = s.members[0].id;
+
+const view: any = memberView(s, memberId, 'main', at);
+const count = Number(params.get('visits') ?? 0);
+view.visits = Array.from({length: count}, (_, i) => {
+  const day = new Date(Date.parse('2026-03-14T08:00:00.000Z') - (count - 1 - i) * 864e5);
+  const start = day.toISOString();
+  const end = new Date(day.getTime() + 36e5).toISOString();
+  return {id: 'v' + i, member: memberId, branch: 'main', day: start.slice(0, 10), at: start, leftAt: end};
+});
+const sessions = Number(params.get('sessions') ?? 0);
+if (sessions && view.visits.length) {
+  const last = view.visits[view.visits.length - 1];
+  last.sessions = Array.from({length: sessions}, (_, i) => ({
+    at: new Date(Date.parse(last.at) + i * 18e5).toISOString(),
+    leftAt: new Date(Date.parse(last.at) + i * 18e5 + 9e5).toISOString(),
+  }));
+}
+const payload = {...view, selected: 'main', clubs: [{id: 'main'}]};
+
+const delay = Number(params.get('delay') ?? 0);
+const mode = params.get('mode') ?? 'ok';
+(window as any).__portalCalls = 0;
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input: any, init?: any) => {
+  const url = typeof input === 'string' ? input : String(input?.url ?? '');
+  if (url.startsWith('/api/member-portal')) {
+    (window as any).__portalCalls++;
+    if (mode === 'down') throw new TypeError('Failed to fetch');
+    await new Promise((r) => setTimeout(r, delay));
+    if (mode === 'auth') return new Response('{"error":"auth"}', {status: 401, headers: {'content-type': 'application/json'}});
+    return new Response(JSON.stringify(payload), {status: 200, headers: {'content-type': 'application/json'}});
+  }
+  if (url.startsWith('/api/') || url.startsWith('/__gymeg')) {
+    return new Response('{"error":"test-stub"}', {status: 404, headers: {'content-type': 'application/json'}});
+  }
+  return realFetch(input, init);
+};
+
+createRoot(document.getElementById('r')!).render(React.createElement(MemberApp));
