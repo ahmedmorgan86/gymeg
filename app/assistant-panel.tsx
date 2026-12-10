@@ -6,8 +6,9 @@
  *
  * It only ever receives the question the user typed and the id of the section
  * they are looking at. Answers come from the static app guide on the server,
- * and every answer ends with the page it is talking about, so the panel never
- * leaves the member with words and no next step.
+ * and an answer that names a screen takes the member to that screen itself:
+ * the panel lets them read the answer, then navigates and closes. There is no
+ * button to press for any screen the panel can open.
  */
 import { useEffect, useRef, useState } from 'react';
 import { guideFor } from './lib/assistant-guide';
@@ -17,13 +18,16 @@ import styles from './assistant-panel.module.css';
 type Message = {
   role: 'user' | 'assistant';
   text: string;
-  /** The section this answer is about; the panel offers it as a button. */
+  /** The section this answer is about; the panel opens it for the member. */
   action?: string;
   /** 'guide' means the model did not answer and the screen guide did. */
   source?: 'model' | 'guide';
 };
 
 type Note = { text: string; action?: string };
+
+/** How long the answer stays on screen before the panel takes the member there. */
+const AUTO_OPEN_DELAY_MS = 1400;
 
 export default function AssistantPanel({
   ar,
@@ -48,15 +52,37 @@ export default function AssistantPanel({
   const [note, setNote] = useState<Note | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const autoOpen = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
 
   /**
-   * Tapping a section button must actually take the member there. Before, it changed the
-   * page underneath a panel that stayed on top, so the button looked like it did nothing.
-   * The panel now closes as it navigates, and the page it named is the one on screen.
+   * The panel closes as it navigates, so the page it named is the one on screen
+   * instead of changing underneath a panel that stayed on top.
    */
   const openSection = (id: string) => {
     onNavigate(id);
     setOpen(false);
+  };
+
+  /**
+   * An answer that names a screen takes the member there itself. The move waits
+   * long enough to read the answer, then the panel navigates and closes, so the
+   * named screen is open on screen and there is nothing to tap. A destination the
+   * member is already on needs no move, and a second question cancels a pending one.
+   */
+  const takeToSection = (id: string) => {
+    if (autoOpen.current) clearTimeout(autoOpen.current);
+    if (id === section) {
+      autoOpen.current = null;
+      setOpening(null);
+      return;
+    }
+    setOpening(id);
+    autoOpen.current = setTimeout(() => {
+      autoOpen.current = null;
+      setOpening(null);
+      openSection(id);
+    }, AUTO_OPEN_DELAY_MS);
   };
 
   const sectionName = (id: string) => {
@@ -80,6 +106,13 @@ export default function AssistantPanel({
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
+
+  useEffect(
+    () => () => {
+      if (autoOpen.current) clearTimeout(autoOpen.current);
+    },
+    []
+  );
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -114,6 +147,8 @@ export default function AssistantPanel({
             source: data.source === 'guide' ? 'guide' : 'model',
           },
         ]);
+        const target = data.action?.type === 'open' ? data.action.section : undefined;
+        if (target) takeToSection(target);
       } else if (response.status === 429) {
         setNote({
           text: t(
@@ -190,10 +225,10 @@ export default function AssistantPanel({
             <div key={index} className={styles.assistant}>
               <p>{message.text}</p>
               {message.source === 'guide' && <span className={styles.tag}>{t('من دليل النظام', 'From the app guide')}</span>}
-              {message.action && (
-                <button type="button" className={styles.navButton} onClick={() => openSection(message.action as string)}>
-                  {t(`افتح «${sectionName(message.action)}»`, `Open “${sectionName(message.action)}”`)}
-                </button>
+              {message.action && opening === message.action && (
+                <span className={styles.opening} role="status">
+                  {t(`بفتح لك «${sectionName(message.action)}»…`, `Opening “${sectionName(message.action)}”…`)}
+                </span>
               )}
             </div>
           )
@@ -211,11 +246,6 @@ export default function AssistantPanel({
         {note && (
           <div className={styles.note} role="status">
             <p>{note.text}</p>
-            {note.action && (
-              <button type="button" className={styles.navButton} onClick={() => openSection(note.action as string)}>
-                {t(`افتح «${sectionName(note.action)}»`, `Open “${sectionName(note.action)}”`)}
-              </button>
-            )}
           </div>
         )}
         {!busy && openers.length > 0 && (

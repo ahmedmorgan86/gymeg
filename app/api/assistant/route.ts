@@ -110,9 +110,9 @@ export async function POST(request: Request) {
   let section = result.section;
   let source: 'model' | 'guide' = 'model';
 
-  // The panel moves the member when they tap the button, not before, so any
-  // sentence that says «I am taking you there now» is a lie even when the
-  // section is known: strip it and keep the section as the button's target.
+  // The panel opens the screen itself once the member has read the answer, so a
+  // sentence that promises the move is still a lie in the answer's own words:
+  // strip it and keep the section as the panel's destination.
   if (claimsNavigation(reply)) {
     const named = sectionNamedIn(reply, lang) ?? matchSection(parsed.data.message, lang);
     if (!section && named) section = named;
@@ -126,6 +126,12 @@ export async function POST(request: Request) {
       source = 'guide';
     }
   }
+
+  // A screen the question itself names wins over the model's guess. The panel
+  // opens the destination as part of answering, so it has to be the screen the
+  // member asked for even when the model answered about something else.
+  const said = matchSection(parsed.data.message, lang);
+  if (said) section = said;
 
   return NextResponse.json({
     reply,
