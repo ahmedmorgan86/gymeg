@@ -40,6 +40,7 @@ final class BiometricBridge {
   String rest=trimmed.substring(PATH.length());
   if(!rest.isEmpty()&&!rest.equals("/on")&&!rest.equals("/enroll")&&!rest.equals("/off")&&!rest.equals("/signin")&&!rest.equals("/signin/state"))return null;
 
+  try{
   if(rest.equals("/off")){
    if(flow!=null)flow.revokeBiometric();
    return json(200,"{\"state\":\"off\"}");
@@ -63,6 +64,10 @@ final class BiometricBridge {
   boolean enrolled=BiometricCredential.enrolled(activity);
   boolean ready=BiometricGate.deviceReady(activity);
   return json(200,"{\"state\":\""+(enrolled?"on":"off")+"\",\"ready\":"+(ready?"true":"false")+",\"enrolled\":"+(enrolled?"true":"false")+"}");
+  }catch(Throwable t){
+   // A bridge failure must reach the page as a state, never as a dead process.
+   return json(200,"{\"state\":\"off\",\"ready\":false,\"enrolled\":false}");
+  }
  }
 
  /** Minimal JSON string escape for the one free-text field the bridge echoes. */

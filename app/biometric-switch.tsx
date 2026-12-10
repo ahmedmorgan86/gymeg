@@ -29,14 +29,21 @@ export default function BiometricSwitch({ar}:{ar:boolean}){
   let live=true;
   void fetch('/__gymeg/biometric',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:BridgeState|null)=>{
    if(!live)return;
-   if(!data||typeof data.state!=='string'||data.ready===false){setState('unsupported');return;}
+   // No bridge at all means a browser: nothing renders. A bridge that answers but reports the
+   // device cannot do biometrics is a different case, and it needs a line the person can read.
+   if(!data||typeof data.state!=='string'){setState('missing');return;}
+   if(data.ready===false){setState('unsupported');return;}
    setState(data.state==='on'?'on':'off');
    if(data.enrolled)loadDevices();
   }).catch(()=>{if(live)setState('unsupported');});
   return()=>{live=false;};
  },[loadDevices]);
 
- if(state===null||state==='unsupported')return null;
+ if(state===null||state==='missing')return null;
+ if(state==='unsupported')return <div className="account-menu-biometric-row">
+  <div className="account-menu-biometric-head"><b>{t('الدخول بالبصمة','Fingerprint sign-in')}</b><small>{t('غير متاح','Unavailable')}</small></div>
+  <small role="status">{t('البصمة غير متاحة على هذا الجهاز. تأكد من وجود قفل شاشة وبصمة مسجّلة في إعدادات الموبايل.','Fingerprint sign-in is not available on this device. Check that a screen lock and a fingerprint are set up in the phone settings.')}</small>
+ </div>;
 
  async function enable(){
   setBusy(true);setNote('');
