@@ -24,6 +24,8 @@ const view: any = memberView(s, memberId, 'main', at);
 const count = Number(params.get('visits') ?? 0);
 view.visits = Array.from({length: count}, (_, i) => {
   const day = new Date(Date.parse('2026-03-14T08:00:00.000Z') - (count - 1 - i) * 864e5);
+  // alternate morning and evening so both meridiems (ص / م, AM / PM) are on screen
+  if (i % 2) day.setUTCHours(17, 40);
   const start = day.toISOString();
   const end = new Date(day.getTime() + 36e5).toISOString();
   return {id: 'v' + i, member: memberId, branch: 'main', day: start.slice(0, 10), at: start, leftAt: end};
