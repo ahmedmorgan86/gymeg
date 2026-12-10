@@ -12,7 +12,9 @@ export const maxDuration = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAILY_LIMIT = Math.max(1, Number(process.env.GYMOS_ASSISTANT_DAILY_LIMIT_PER_CLUB || 40) || 40);
-const MODEL = process.env.GYMOS_ASSISTANT_MODEL || 'gemini-3.8-flash';
+// Same proven default as the public assistant: the free-tier model that answers
+// reliably for this project. A club can still pin another one with the env var.
+const MODEL = process.env.GYMOS_ASSISTANT_MODEL || 'gemini-3.1-flash-lite';
 
 const bodySchema = z
   .object({
