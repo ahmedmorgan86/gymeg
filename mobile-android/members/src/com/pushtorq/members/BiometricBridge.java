@@ -18,7 +18,7 @@ import java.util.Collections;
  *   GET /__gymeg/biometric/on              -> enrols the device token, then the state
  *   GET /__gymeg/biometric/off             -> revokes the device token, then the state
  *   GET /__gymeg/biometric/enroll          -> same as /on
- *   GET /__gymeg/biometric/signin/state    -> {"available","label"}
+ *   GET /__gymeg/biometric/signin/state    -> {"available","label","strong"}
  *   GET /__gymeg/biometric/signin          -> {"status":"signed_in"|"cancelled"|"no_credential"|"expired"}
  *
  * The two flows block until the prompt and the server round trip finish, because
@@ -60,7 +60,9 @@ final class BiometricBridge {
   }
   if(rest.equals("/signin/state")){
    boolean available=BiometricCredential.enrolled(activity)&&BiometricGate.deviceReady(activity);
-   return json(200,"{\"available\":"+(available?"true":"false")+",\"label\":\"\"}");
+   boolean strong=BiometricGate.strongReady(activity);
+   String label=BiometricCredential.enrolled(activity)?escape(BiometricCredential.memberName(activity)):"";
+   return json(200,"{\"available\":"+(available?"true":"false")+",\"label\":\""+label+"\",\"strong\":"+(strong?"true":"false")+"}");
   }
   if(rest.equals("/signin")){
    String status=flow==null?"no_credential":flow.signInBiometric();
@@ -71,6 +73,19 @@ final class BiometricBridge {
   boolean ready=BiometricGate.deviceReady(activity);
   boolean enrolled=BiometricCredential.enrolled(activity);
   return json(200,"{\"state\":\""+(enabled?"on":"off")+"\",\"ready\":"+(ready?"true":"false")+",\"enrolled\":"+(enrolled?"true":"false")+"}");
+ }
+
+ /** Minimal JSON string escape for the one free-text field the bridge echoes. */
+ private static String escape(String value){
+  if(value==null)return "";
+  StringBuilder out=new StringBuilder(value.length()+8);
+  for(int i=0;i<value.length();i++){
+   char ch=value.charAt(i);
+   if(ch=='"'||ch=='\\')out.append('\\').append(ch);
+   else if(ch<' ')out.append(String.format("\\u%04x",(int)ch));
+   else out.append(ch);
+  }
+  return out.toString();
  }
 
  private static WebResourceResponse json(int status,String body){

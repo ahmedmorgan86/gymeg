@@ -30,7 +30,7 @@ import javax.crypto.spec.GCMParameterSpec;
  * the Cipher from encryptCipher/decryptCipher) and only then reads or writes.
  */
 final class BiometricCredential {
- static final String PREFS="gymeg_biometric_credential", CIPHERTEXT="ciphertext", IV="iv";
+ static final String PREFS="gymeg_biometric_credential", CIPHERTEXT="ciphertext", IV="iv", MEMBER="member_name";
  private static final String ALIAS="gymeg-biometric-signin", KEYSTORE="AndroidKeyStore";
 
  private BiometricCredential(){}
@@ -66,12 +66,19 @@ final class BiometricCredential {
   return cipher;
  }
 
- /** Seals the secret with the cipher the member just authenticated. */
- static void store(Context c,String secret,Cipher cipher) throws Exception{
-  byte[] sealed=cipher.doFinal(secret.getBytes(StandardCharsets.UTF_8));
+ /** Seals the token with the cipher the member just authenticated, beside the name the server gave. */
+ static void store(Context c,String token,String memberName,Cipher cipher) throws Exception{
+  byte[] sealed=cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
   c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
    .putString(CIPHERTEXT,Base64.encodeToString(sealed,Base64.NO_WRAP))
-   .putString(IV,Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)).apply();
+   .putString(IV,Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP))
+   .putString(MEMBER,memberName==null?"":memberName).apply();
+ }
+
+ /** The member name the server returned at enrolment, for the sign-in button; empty when unknown. */
+ static String memberName(Context c){
+  if(c==null)return "";
+  return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(MEMBER,"");
  }
 
  /** Opens the stored secret with the cipher the member just authenticated. */

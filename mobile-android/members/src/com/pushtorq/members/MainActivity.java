@@ -163,9 +163,9 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
     @Override public void onSuccess(){
      new Thread(new Runnable(){@Override public void run(){
       try{
-       String token=enrolDevice();
-       if(token==null)status[0]="cancelled";
-       else{BiometricCredential.store(MainActivity.this,token,cipher);status[0]="enrolled";}
+       String[] device=enrolDevice();
+       if(device==null)status[0]="cancelled";
+       else{BiometricCredential.store(MainActivity.this,device[0],device[1],cipher);status[0]="enrolled";}
       }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="cancelled";}
       latch.countDown();
      }}).start();
@@ -215,7 +215,8 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   }}).start();
  }
 
- private String enrolDevice(){
+ /** Registers this device while the member is signed in; returns {deviceToken,memberName} or null. */
+ private String[] enrolDevice(){
   try{
    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_ENROLL).openConnection();
    c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
@@ -231,8 +232,11 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
    while((read=in.read(buffer))>0)out.write(buffer,0,read);
    in.close();
    c.disconnect();
-   String token=new org.json.JSONObject(new String(out.toByteArray(),"UTF-8")).optString("deviceToken","");
-   return token.matches("[A-Za-z0-9_-]{43}")?token:null;
+   // The token is opaque: the server decides its shape (hex today), so only emptiness is checked.
+   org.json.JSONObject body=new org.json.JSONObject(new String(out.toByteArray(),"UTF-8"));
+   String token=body.optString("deviceToken","");
+   if(token.isEmpty())return null;
+   return new String[]{token,body.optString("memberName","")};
   }catch(Exception e){return null;}
  }
 

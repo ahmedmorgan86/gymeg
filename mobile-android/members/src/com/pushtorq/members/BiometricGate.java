@@ -29,6 +29,16 @@ final class BiometricGate {
 
  private BiometricGate(){}
 
+ /** True when the device has a Class 3 biometric, the only kind that can unlock a CryptoObject key. */
+ static boolean strongReady(Activity a){
+  if(a==null)return false;
+  if(Build.VERSION.SDK_INT>=30){
+   BiometricManager manager=(BiometricManager)a.getSystemService(Context.BIOMETRIC_SERVICE);
+   return manager!=null&&manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS;
+  }
+  return fingerprintReady(a);
+ }
+
  /** Device can gate: screen lock set and an enrolled biometric. */
  static boolean deviceReady(Activity a){
   if(a==null)return false;
