@@ -17,6 +17,7 @@ import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
 import AccountMenu from '../account-menu';
 import MemberPinForm from './member-pin-form';
+import MemberBiometricSignIn from './member-biometric-signin';
 import MemberDigitalPass from './member-digital-pass';
 import MemberHealthPanel from '../member-health-panel';
 import InBodyProgress from '../inbody-progress';
@@ -120,6 +121,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
     {choices.length>0&&<label>{t('اختيار النادي','Choose your club')}<select name="account" value={selectedBranch} onChange={e=>{setSelectedBranch(e.target.value);setLoginMessage('');}} required><option value="">{t('اختر النادي','Choose your club')}</option>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {loginMessage&&<p role="alert" className="member-login-error">{loginMessage}</p>}<button className="button primary" disabled={busy}>{busy?t('جارٍ الدخول…','Signing in…'):choices.length>0?t('تأكيد النادي والدخول','Confirm club and sign in'):t('دخول','Sign in')}<ArrowUpRight size={20}/></button>
    </form>}
+   <MemberBiometricSignIn ar={ar} busy={busy} onBusy={setBusy} onSignedIn={()=>{void load();}}/>
    <p className="member-login-help" style={{marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}>{t('نسيت الرقم السري؟ تواصل مع استقبال ناديك لإعادة تعيينه.','Forgot your PIN? Ask your club reception to reset it.')}</p>
    <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
 
