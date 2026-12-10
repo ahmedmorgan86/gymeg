@@ -24,7 +24,7 @@ import InBodyProgress from '../inbody-progress';
 import MemberOnlineCheckout from './member-online-checkout';
 import {dispatchPlatformNotification} from '../lib/platform-alerts';
 import {messageNotificationBody,unseenIncomingMessages} from '../lib/message-notifications';
-import {LogOut} from 'lucide-react';
+import {Fingerprint} from 'lucide-react';
 import './member-design.css';
 type View=ReturnType<typeof memberView>&{selected:string;clubs:{id:string}[];staffPreview?:boolean};
 const sections=['profile','training','attendance','health','payments','messages'] as const;
@@ -36,14 +36,24 @@ function BiometricRow({ar,enabled}:{ar:boolean;enabled:boolean}){
  const [note,setNote]=useState('');
  useEffect(()=>{if(!enabled)return;let live=true;fetch('/__gymeg/biometric',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:{state?:string;ready?:boolean}|null)=>{if(!live)return;if(!d||typeof d.state!=='string'||d.ready===false){setState('unsupported');return;}setState(d.state==='on'?'on':'off');}).catch(()=>{if(live)setState('unsupported');});return()=>{live=false;};},[enabled]);
  if(state===null||state==='unsupported')return null;
- async function disable(){setBusy(true);try{const r=await fetch('/__gymeg/biometric/off',{cache:'no-store'});if(r.ok)setState('off');}finally{setBusy(false);}}
+ async function disable(){setBusy(true);setNote('');try{const r=await fetch('/__gymeg/biometric/off',{cache:'no-store'});if(r.ok)setState('off');}finally{setBusy(false);}}
  /**
   * Turning it on from here needs the app to answer /__gymeg/biometric/on. A build that does not
   * have that path yet answers 403, so the row says where to do it instead of pretending the tap
   * worked. Once the app ships the path, the same button enables it in place.
   */
  async function enable(){setBusy(true);setNote('');try{const r=await fetch('/__gymeg/biometric/on',{cache:'no-store'});if(r.ok){const d=await r.json().catch(()=>null) as {state?:string}|null;if(d?.state==='on'){setState('on');return;}}setNote(t('شغّلها من شاشة الدخول في التطبيق.','Turn it on from the app sign-in screen.'));}catch{setNote(t('شغّلها من شاشة الدخول في التطبيق.','Turn it on from the app sign-in screen.'));}finally{setBusy(false);}}
- return <div className="member-biometric-row"><div><b>{t('فتح التطبيق بالبصمة','Fingerprint unlock')}</b><small>{state==='on'?t('مفعّل على هذا الجهاز','On for this device'):note||t('متوقف','Off')}</small></div>{state==='on'?<button type="button" className="button secondary" disabled={busy} onClick={()=>void disable()}>{t('إيقاف','Turn off')}</button>:<button type="button" className="button secondary" disabled={busy} onClick={()=>void enable()}>{t('شغّل البصمة','Turn on fingerprint')}</button>}</div>;
+ return <>
+  <div className="member-biometric-row">
+   <Fingerprint size={16} aria-hidden="true"/>
+   <div className="member-biometric-copy"><b>{t('فتح التطبيق بالبصمة','Fingerprint unlock')}</b><small>{state==='on'?t('مفعّل على هذا الجهاز','On for this device'):t('متوقف','Off')}</small></div>
+   <button type="button" className="member-biometric-action" disabled={busy} onClick={()=>void (state==='on'?disable():enable())}
+    aria-label={state==='on'?t('إيقاف البصمة','Turn off fingerprint'):t('تشغيل البصمة','Turn on fingerprint')}>
+    {state==='on'?t('إيقاف','Turn off'):t('تشغيل','Turn on')}
+   </button>
+  </div>
+  {note&&<p role="status" className="member-biometric-note">{note}</p>}
+ </>;
 }
 
 export default function MemberApp({previewData,staffRequest}:{previewData?:View;staffRequest?:{member:string;club:string}}){
@@ -108,8 +118,8 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const names={profile:t('بياناتي','My profile'),health:t('قياساتي','Measurements'),attendance:t('حضوري','Attendance'),training:t('تدريبي','Training'),payments:t('مدفوعاتي','Payments'),messages:t('رسائلي','Messages')};
  const navNames={profile:t('بياناتي','Profile'),training:t('تدريبي','Train'),attendance:t('حضوري','Visits'),health:t('قياساتي','Health'),payments:t('مدفوعاتي','Wallet'),messages:t('رسائلي','Chat')};
  return <main className={"member-mobile-app feature-panel "+(data?.gym.design?"club-custom-design":"")} data-color-mode={memberTheme} style={{...clubDesignStyle(data?.gym.design),'--ink':'var(--pt-text)','--text':'var(--pt-text)','--sub':'var(--pt-muted)','--muted':'var(--pt-muted)','--bg':'var(--pt-background)','--background':'var(--pt-background)','--surface':'var(--pt-panel)','--surface-soft':'var(--pt-panel-raised)','--line':'var(--pt-line)'} as CSSProperties & Record<`--${string}`,string|number>} data-club-motion={data?.gym.design?.motion===false?"off":undefined} dir={ar?'rtl':'ltr'}>
+  <header className="member-topbar"><div className="member-brand"><span className="member-mark">{data?.gym.logo?<Image src={data.gym.logo} width={42} height={42} unoptimized alt=""/>:<Image src="/icons/brand-members.svg?v=20261029-gymeg" width={42} height={42} alt=""/>}</span><div><small>{t('مساحة العضو','MEMBER EXPERIENCE')}</small><h1>{data?.gym.name??'GymEG'}</h1></div></div><div className="member-display-controls">{!preview&&!staffMode&&data&&<AccountMenu initial={(data.member.name||'?').trim().charAt(0)} photo={data.member.photo??null} ar={ar} profileLink onSettings={()=>navigate('profile')} onChangePin={()=>setShowPinForm(true)} biometric={<BiometricRow ar={ar} enabled={!preview}/>} onSignOut={()=>void signOut()}/>}<button type="button" className="button secondary" aria-label={t(memberTheme==='dark'?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي',memberTheme==='dark'?'Switch to day mode':'Switch to night mode')} aria-pressed={memberTheme==='dark'} onClick={()=>setMemberTheme(memberTheme==='dark'?'light':'dark')}>{memberTheme==='dark'?'☀':'☾'} {memberTheme==='dark'?t('نهاري','Day'):t('ليلي','Night')}</button><button aria-label={t('تغيير اللغة','Change language')} className="button secondary" onClick={()=>setAr(!ar)}><Globe size={16}/>{ar?'English':'العربية'}</button></div></header>
   <div ref={scrollArea} className="member-app-scroll" role="region" aria-label={t('محتوى حساب العضو','Member account content')}>
-  <header className="member-topbar"><div className="member-brand"><span className="member-mark">{data?.gym.logo?<Image src={data.gym.logo} width={42} height={42} unoptimized alt=""/>:<Image src="/icons/brand-members.svg?v=20261029-gymeg" width={42} height={42} alt=""/>}</span><div><small>{t('مساحة العضو','MEMBER EXPERIENCE')}</small><h1>{data?.gym.name??'GymEG'}</h1></div></div><div className="member-display-controls">{!preview&&!staffMode&&data&&<AccountMenu initial={(data.member.name||'?').trim().charAt(0)} photo={data.member.photo??null} ar={ar} onSettings={()=>navigate('profile')} onChangePin={()=>setShowPinForm(true)} biometric={<BiometricRow ar={ar} enabled={!preview}/>} onSignOut={()=>void signOut()}/>}<button type="button" className="button secondary" aria-label={t(memberTheme==='dark'?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي',memberTheme==='dark'?'Switch to day mode':'Switch to night mode')} aria-pressed={memberTheme==='dark'} onClick={()=>setMemberTheme(memberTheme==='dark'?'light':'dark')}>{memberTheme==='dark'?'☀':'☾'} {t(memberTheme==='dark'?'نهاري':'ليلي',memberTheme==='dark'?'Day':'Night')}</button><button aria-label={t('تغيير اللغة','Change language')} className="button secondary" onClick={()=>setAr(!ar)}><Globe size={16}/>{ar?'English':'العربية'}</button></div></header>
   {preview&&<section className="member-preview-notice" role="note"><b>{t('معاينة تطبيق العضو — بيانات وهمية','Member app preview — fictional data')}</b><p>{t('معاينة للشكل فقط. الكارت والأعداد للتوضيح ولا يسجلان حضورًا.','Visual preview only. The pass and counts are illustrative and cannot check in.')}</p><a href="/member">{t('الدخول ببياناتك الحقيقية','Sign in to your real records')}</a></section>}
   {staffMode&&<section className="member-preview-notice" role="note"><b>{t('عرض إداري لبيانات العضو الحقيقية — للقراءة فقط','Administrative view of real member records — read only')}</b><p>{t('هذا العرض يستخدم صلاحياتك الإدارية، ولا يربط حسابك بالعضو.','This view uses your staff permissions and does not link your account to the member.')}</p><Link href="/?workspace=1">{t('العودة لإدارة النادي','Back to club management')}</Link></section>}
   {!preview&&!online&&<p className="member-offline-state" role="status">{t('الاتصال غير متاح. البيانات المعروضة من آخر تحديث؛ الأعداد والحالة قد تكون تغيرت.','You are offline. Showing the last refresh; counts and status may have changed.')}</p>}

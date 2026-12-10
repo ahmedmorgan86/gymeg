@@ -692,3 +692,13 @@ html{scrollbar-gutter:stable}
    bunched at one end it read as an empty broken box in the dark theme. Now a pill at the start of
    the row, with the action beside the text, and nothing tinted where there is nothing to say. */
 .demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
+
+/* Support's platform header keeps the safe-area space inside the opaque bar. */
+.platform-commercial-shell{--platform-shell-edge:32px;padding-block-start:0}
+.platform-commercial-shell>header{
+ position:sticky;top:0;z-index:24;margin-inline:calc(-1 * var(--platform-shell-edge));
+ padding:calc(8px + env(safe-area-inset-top)) var(--platform-shell-edge) 8px;
+ background:var(--pt-background);border-bottom:1px solid var(--line);
+}
+@media(max-width:560px){.platform-commercial-shell{--platform-shell-edge:16px;padding-block-start:0}}
+@media(min-width:561px) and (max-width:700px){.platform-commercial-shell{--platform-shell-edge:12px}}

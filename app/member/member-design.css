@@ -158,5 +158,32 @@
 .member-mobile-app .pin-boxes-row input.pin-box{min-height:52px;width:100%;min-width:0;padding:0;text-align:center;font:900 22px/1 Cairo,sans-serif;letter-spacing:0;background:var(--surface-soft,var(--surface));color:var(--text);border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
 .member-mobile-app .pin-boxes-row input.pin-box:focus-visible{outline:3px solid #8270cf;outline-offset:2px}
 @media(max-width:360px){.pin-boxes-row{gap:6px}.member-mobile-app .pin-boxes-row input.pin-box{min-height:48px;font-size:19px}}
-/* The account menu holds sign-out; keep the topbar at the top of the scrollport so sign-out never needs a scroll. */
-.member-mobile-app .member-topbar{position:sticky;top:0;z-index:6;background:var(--bg)}
+/* The header lives outside the scrollport. Keeping safe-area space inside it
+   prevents any card from moving into the status-bar gap, even while scrolling. */
+.member-mobile-app .member-topbar{
+  position:relative;z-index:8;flex:0 0 auto;align-items:center;width:100%;
+  padding:calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  background:var(--pt-background);border-bottom:1px solid var(--pt-line);
+}
+.member-mobile-app .member-app-scroll{padding-block-start:16px}
+.member-topbar .account-menu-wrap{position:static}
+.member-topbar .account-menu{top:100%;inset-inline-end:12px;width:min(294px,calc(100vw - 24px));min-width:0}
+.member-biometric-row{
+  display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:10px;
+  min-height:44px;padding-inline:12px 8px;
+  color:var(--text);text-align:start;
+}
+.member-biometric-copy{display:grid;gap:2px;min-width:0;line-height:1.25}
+.member-biometric-copy b{font-size:13px;font-weight:700}
+.member-biometric-copy small{font-size:11px;color:var(--muted);white-space:nowrap}
+.member-biometric-action{min-height:44px;padding:4px 6px;font-size:12px;line-height:1.3;font-weight:700;white-space:nowrap;border:0;border-radius:8px;background:transparent;color:var(--pt-electric);cursor:pointer}
+.member-biometric-action:hover,.member-biometric-action:focus-visible{background:var(--surface-soft)}
+.member-biometric-action:disabled{opacity:.55}
+.member-biometric-note{padding:0 12px 6px;font-size:11px;line-height:1.45;color:var(--muted)}
+@media(max-width:520px),(max-height:720px){
+  .member-mobile-app .member-topbar{padding-block:calc(7px + env(safe-area-inset-top)) 7px}
+  .member-mobile-app .member-app-scroll{padding-block-start:10px}
+}
+
+/* The member app has its own vertical scrollport; the document needs no gutter. */
+html:has(.member-mobile-app){scrollbar-gutter:auto}
