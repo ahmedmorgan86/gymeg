@@ -47,7 +47,12 @@ export async function deliverOtp(params: {
     const memberships = (
       await client.query('SELECT tenant_id,role FROM gymos.tenant_memberships WHERE user_id=$1 AND NOT revoked ORDER BY tenant_id', [params.userId])
     ).rows as Membership[];
-    if (!memberships.length) return { ok: false, reason: 'unknownAccount' };
+    if (!memberships.length) {
+      // End the transaction before leaving: release() alone would hand the pool a
+      // connection still inside BEGIN, with app.actor set for the next caller.
+      await client.query('ROLLBACK');
+      return { ok: false, reason: 'unknownAccount' };
+    }
 
     const text = otpMessage(params.code, params.lang ?? 'ar');
     let sawClub = false;
