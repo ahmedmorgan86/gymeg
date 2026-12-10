@@ -1,3 +1,4 @@
+import {automatedWhatsAppAllowed} from './whatsapp-quiet-hours';
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { getFirestoreDb } from './firestore-db.ts';
 import { firebaseMemberLicense } from './firebase-member-auth';
@@ -71,17 +72,19 @@ export async function runWhatsAppFirestore(owner: string, branch?: string, deadl
   const all = await query.get(); if (all.size > 100) throw Error('WhatsApp rule capacity exceeded');
   for (const doc of all.docs) {
     const parsed = whatsappRule.safeParse(doc.data().payload); if (!parsed.success || branch && parsed.data.branch !== branch) continue;
-    for (const job of dueMessages(state, parsed.data, new Date().toISOString())) {
+    const dueAt = new Date().toISOString();
+    for (const job of dueMessages(state, parsed.data, dueAt)) {
       const ref = outbox().doc(id(owner, parsed.data.id, job.member, job.occurrence));
-      try { await ref.create({ owner_id: owner, branch: parsed.data.branch, member_id: job.member, rule_id: parsed.data.id, occurrence: job.occurrence, status: 'pending', payload: { to: job.to, parameters: job.parameters }, updated_at: new Date().toISOString() }); }
+      try { await ref.create({ owner_id: owner, branch: parsed.data.branch, member_id: job.member, rule_id: parsed.data.id, occurrence: job.occurrence, status: 'pending', payload: { to: job.to, parameters: job.parameters, dueAt }, updated_at: new Date().toISOString() }); }
       catch (error) { if ((error as { code?: number }).code !== 6) throw error; }
     }
   }
+  if (!automatedWhatsAppAllowed(Date.now(), state.settings.timezone)) return {sent: 0};
   const pending = await outbox().where('owner_id', '==', owner).where('status', '==', 'pending').orderBy('updated_at').limit(21).get();
   if (pending.size > 20) throw Error('WhatsApp pending batch capacity exceeded');
   let sent = 0;
   for (const doc of pending.docs) {
-    if (Date.now() >= deadline) break;
+    if (Date.now() >= deadline || !automatedWhatsAppAllowed(Date.now(), state.settings.timezone)) break;
     const job = doc.data(); if (branch && job.branch !== branch) continue;
     const claim = await db().runTransaction(async tx => { const fresh = await tx.get(doc.ref); if (fresh.data()?.status !== 'pending') return false; tx.update(doc.ref, { status: 'sending', updated_at: new Date().toISOString() }); return true; });
     if (!claim) continue;
@@ -90,10 +93,15 @@ export async function runWhatsAppFirestore(owner: string, branch?: string, deadl
       const [current, conn, ruleDoc] = await Promise.all([readSpace(owner), connection(owner, job.branch).get(), rules().doc(id(owner, job.rule_id)).get()]);
       const member = current.state.members.find(m => m.id === job.member_id && m.branch === job.branch && !m.archived && !m.demo);
       const rule = whatsappRule.safeParse(ruleDoc.data()?.payload);
-      const due = rule.success ? dueMessages(current.state, rule.data, new Date().toISOString()).find(x => x.member === job.member_id && x.occurrence === job.occurrence) : null;
+      const dueAt = job.payload?.dueAt ?? job.updated_at ?? new Date().toISOString();
+      const due = rule.success ? dueMessages(current.state, rule.data, dueAt).find(x => x.member === job.member_id && x.occurrence === job.occurrence) : null;
       const phoneHash = whatsappPhoneDigest(String(job.payload?.to ?? ''));
       if (!conn.exists || !member?.whatsapp?.enabled || whatsappPhone(member.phone) !== job.payload?.to || !due || phoneHash && await whatsappOptedOutFirestore(owner, phoneHash)) { status = 'cancelled'; error = null; }
       else if (rule.success) {
+        if (!automatedWhatsAppAllowed(Date.now(), current.state.settings.timezone)) {
+          await doc.ref.update({status: 'pending', 'payload.dueAt': dueAt, updated_at: new Date().toISOString()});
+          break;
+        }
         const c = conn.data()!;
         const response = await fetch(`https://graph.facebook.com/${c.api_version}/${c.phone_id}/messages`, { method: 'POST', headers: { Authorization: 'Bearer ' + open(c.token_cipher), 'Content-Type': 'application/json' }, body: JSON.stringify(templateMessage(rule.data, due.to, due.parameters)), signal: AbortSignal.timeout(15000) });
         const data = await response.json();

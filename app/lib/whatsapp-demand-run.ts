@@ -17,7 +17,7 @@ export async function enqueueWhatsAppPage(scope:Scope,q:{owner:string;rule:Whats
   const page=await readWhatsAppJobPage((owner,work)=>work(c),{owner:q.owner,rule:q.rule,now:q.now,after:previous?.cursor??undefined});
   if(page.status!=='ok')throw new WhatsAppDeferred(page.reason);
   remaining(q.deadline);
-  const jobs=page.jobs.map(job=>({id:createHash('sha256').update(JSON.stringify([q.owner,q.rule.id,job.member,job.occurrence])).digest('hex'),member:job.member,occurrence:job.occurrence,payload:{to:job.to,rule:q.rule,parameters:job.parameters}}));
+  const jobs=page.jobs.map(job=>({id:createHash('sha256').update(JSON.stringify([q.owner,q.rule.id,job.member,job.occurrence])).digest('hex'),member:job.member,occurrence:job.occurrence,payload:{to:job.to,rule:q.rule,parameters:job.parameters,dueAt:q.now}}));
   if(jobs.length)await c.query("INSERT INTO gymos.whatsapp_outbox(owner_id,id,branch,member_id,rule_id,occurrence,status,payload) SELECT $1,j.id,$2,j.member,$3,j.occurrence,'pending',j.payload FROM jsonb_to_recordset($4::jsonb) AS j(id text,member text,occurrence text,payload jsonb) ON CONFLICT DO NOTHING",[q.owner,q.rule.branch,q.rule.id,JSON.stringify(jobs)]);
   // Deadline throws before cursor advancement and rolls the batch back too.
   remaining(q.deadline);

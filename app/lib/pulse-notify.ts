@@ -1,3 +1,4 @@
+import {automatedWhatsAppAllowed} from './whatsapp-quiet-hours';
 import {readSpaceCore} from './server-workspace';
 import {sendCommunityPush} from './web-push';
 import {dayAt,newPulseInsights} from './domain';
@@ -9,6 +10,7 @@ import {dayAt,newPulseInsights} from './domain';
  */
 export async function notifyPulseUpdates(owner:string,nowIso=new Date().toISOString()){
  const {state}=await readSpaceCore(owner);
+ if(!automatedWhatsAppAllowed(nowIso,state.settings.timezone))return 0;
  const day=dayAt(nowIso,state.settings.timezone);
  let sent=0;
  for(const branch of state.branches){
