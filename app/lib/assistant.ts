@@ -95,7 +95,17 @@ export type AskOptions = {
   systemPrompt?: string;
   /** Per-attempt ceiling. Public traffic runs a shorter one so a retry still fits the route budget. */
   timeoutMs?: number;
+  /**
+   * Absolute epoch milliseconds this call must be finished by, retries included.
+   * Without it a caller that retries in series can add attempt ceilings together
+   * and run past the route's own budget, which is how a 30s function used to
+   * spend up to 48s waiting on the model.
+   */
+  deadline?: number;
 };
+
+/** No attempt starts with less time than this left before the deadline. */
+export const MIN_ATTEMPT_MS = 1500;
 
 /** One question, one answer. No history: each request stands alone. */
 export async function askAssistant(options: AskOptions): Promise<AssistantResult> {
@@ -108,6 +118,10 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
   // returns no parts at all. Repeating the same question once turns that into a
   // normal answer, and the user never sees the empty one.
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (options.deadline !== undefined && options.deadline - Date.now() < MIN_ATTEMPT_MS) {
+      console.warn(`[assistant] deadline reached before attempt ${attempt + 1} (${options.model})`);
+      return {ok: false, reason: 'upstream'};
+    }
     const started = Date.now();
     const result = await askOnce(transport, url, options);
     const ran = Date.now() - started;
@@ -119,13 +133,21 @@ export async function askAssistant(options: AskOptions): Promise<AssistantResult
   return {ok: false, reason: 'empty'};
 }
 
+/** One attempt never outlives the caller's deadline, whatever the per-attempt ceiling says. */
+function attemptTimeout(options: AskOptions): number {
+  const ceiling = options.timeoutMs ?? 20000;
+  if (options.deadline === undefined) return ceiling;
+  const left = options.deadline - Date.now();
+  return Math.max(250, Math.min(ceiling, left));
+}
+
 async function askOnce(transport: typeof fetch, url: string, options: AskOptions): Promise<AssistantResult> {
   let response: Response;
   try {
     response = await transport(url, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(options.timeoutMs ?? 20000),
+      signal: AbortSignal.timeout(attemptTimeout(options)),
       headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
       body: JSON.stringify({
         systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang)}]},

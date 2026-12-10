@@ -13,6 +13,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Per visitor address, per day. Small on purpose: this endpoint is public and
 // runs on the free model tier.
 const DAILY_LIMIT = Math.max(1, Number(process.env.GYMOS_PUBLIC_ASSISTANT_DAILY_LIMIT || 15) || 15);
+// Wall clock this route may spend on the model, retries included. maxDuration is
+// 30s, so this leaves room to serialise the answer and still respond.
+const TOTAL_BUDGET_MS = 20000;
 const MODEL = process.env.GYMOS_PUBLIC_ASSISTANT_MODEL || process.env.GYMOS_ASSISTANT_MODEL || 'gemini-3.1-flash-lite';
 
 const CAP_AR = 'وصلت للحد اليومي لأسئلة المساعد. تقدر ترجع بكرة، أو تراسل الدعم من صفحة طلبات الدعم.';
@@ -94,15 +97,17 @@ export async function POST(request: Request) {
 
   const message = redactText(parsed.data.message);
   const systemPrompt = buildPublicSystemPrompt(lang);
-  // The free tier drops a request now and then. One retry turns a visible
-  // failure into a slow answer, which is the trade this endpoint wants.
+  // One overall deadline, well inside maxDuration above, and every attempt and
+  // retry spends from it instead of adding to it. Three calls of 8s in series,
+  // each of which could retry once internally, was up to 48s of waiting behind a
+  // 30s ceiling: the function was killed before it could answer.
   const ATTEMPT_MS = 8000;
-  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
+  // One retry for a soft failure, spent from the same deadline: the second call
+  // starts with whatever is left, so retrying can never run past the budget.
   if (!result.ok && (result.reason === 'upstream' || result.reason === 'empty')) {
-    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
-  }
-  if (!result.ok && result.reason === 'upstream') {
-    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS });
+    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
   }
 
   if (!result.ok) {
