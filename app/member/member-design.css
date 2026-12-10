@@ -158,3 +158,5 @@
 .member-mobile-app .pin-boxes-row input.pin-box{min-height:52px;width:100%;min-width:0;padding:0;text-align:center;font:900 22px/1 Cairo,sans-serif;letter-spacing:0;background:var(--surface-soft,var(--surface));color:var(--text);border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
 .member-mobile-app .pin-boxes-row input.pin-box:focus-visible{outline:3px solid #8270cf;outline-offset:2px}
 @media(max-width:360px){.pin-boxes-row{gap:6px}.member-mobile-app .pin-boxes-row input.pin-box{min-height:48px;font-size:19px}}
+/* The account menu holds sign-out; keep the topbar at the top of the scrollport so sign-out never needs a scroll. */
+.member-mobile-app .member-topbar{position:sticky;top:0;z-index:6;background:var(--bg)}
