@@ -24,7 +24,7 @@ import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 
 /** Member-only HTTPS shell. Native notifications use strict URL interception, not a JS bridge. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements BiometricBridge.Flow {
  private static final String HOST=BuildConfig.WEB_HOST;
  private static final String HOME="https://"+HOST+"/member";
  private FrameLayout root; private LinearLayout gatePanel; private android.widget.ImageView splash; private WebView web; private ProgressBar progress; private LinearLayout error;
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView v,int value){if(value>=100&&splash!=null)splash.setVisibility(View.GONE);progress.setProgress(value);progress.setVisibility(value<100?View.VISIBLE:View.GONE);}});
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){if(oauthStart(request.getUrl())){startOAuth(request.getUrl());return true;}if(trusted(request.getUrl())&&request.getUrl().getPath()!=null&&request.getUrl().getPath().endsWith(".apk")){android.widget.Toast.makeText(MainActivity.this,"تطبيق Android مثبت بالفعل / Android app is already installed",android.widget.Toast.LENGTH_LONG).show();return true;}return !memberPage(request.getUrl());}
-   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u);if(biometric!=null)return biometric;String asset=u.toString();if(trusted(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u,MainActivity.this);if(biometric!=null)return biometric;String asset=u.toString();if(trusted(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
    @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);if(url!=null&&url.startsWith(HOME)&&!hasMemberCookie()){getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE).edit().putBoolean(BiometricGate.ENABLED,false).putBoolean(BiometricGate.OFFERED,false).apply();}maybeOfferBiometric(url);}
    @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError e){if(request.isForMainFrame())showError();}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showError();}
@@ -144,6 +144,124 @@ public final class MainActivity extends Activity {
    .setNegativeButton("لاحقًا / Not now",null)
    .show();
  }
+ // ---- Fingerprint sign-in (BiometricCredential): the server issues a device token
+ // once, right after a phone+PIN sign-in; it is sealed with an Android Keystore AES
+ // key that needs a biometric for every use, then traded back for a member session.
+ // The page waits on the bridge answers, so both flows block the WebView's background
+ // thread while the prompt and the server round trip run - never the UI thread.
+ private static final String DEVICE_ENROLL="/api/member-device/enroll",DEVICE_SESSION="/api/member-device/session",DEVICE_REVOKE="/api/member-device/revoke";
+ private static final long BIOMETRIC_WAIT_MS=180000L;
+
+ @Override public String enrollBiometric(){
+  if(!hasMemberCookie()||!BiometricGate.deviceReady(this))return "cancelled";
+  final javax.crypto.Cipher cipher;
+  try{cipher=BiometricCredential.encryptCipher();}catch(Exception e){BiometricCredential.clear(this);return "cancelled";}
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  final String[] status={"cancelled"};
+  runOnUiThread(new Runnable(){@Override public void run(){
+   BiometricGate.prompt(MainActivity.this,cipher,"تأكيد البصمة / Confirm fingerprint","إلغاء / Cancel",new BiometricGate.Callback(){
+    @Override public void onSuccess(){
+     new Thread(new Runnable(){@Override public void run(){
+      try{
+       String token=enrolDevice();
+       if(token==null)status[0]="cancelled";
+       else{BiometricCredential.store(MainActivity.this,token,cipher);status[0]="enrolled";}
+      }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="cancelled";}
+      latch.countDown();
+     }}).start();
+    }
+    @Override public void onFailure(boolean cancelled){status[0]="cancelled";latch.countDown();}
+   });
+  }});
+  try{latch.await(BIOMETRIC_WAIT_MS,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException e){return "cancelled";}
+  return status[0];
+ }
+
+ @Override public String signInBiometric(){
+  if(!BiometricCredential.enrolled(this))return "no_credential";
+  final javax.crypto.Cipher cipher;
+  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){BiometricCredential.clear(this);return "no_credential";}
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  final String[] status={"cancelled"};
+  runOnUiThread(new Runnable(){@Override public void run(){
+   BiometricGate.prompt(MainActivity.this,cipher,"دخول بالبصمة / Fingerprint sign-in","استخدام رقم الموبايل / Use phone + PIN",new BiometricGate.Callback(){
+    @Override public void onSuccess(){
+     new Thread(new Runnable(){@Override public void run(){
+      try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,cipher));}
+      catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="no_credential";}
+      latch.countDown();
+     }}).start();
+    }
+    @Override public void onFailure(boolean cancelled){status[0]="cancelled";latch.countDown();}
+   });
+  }});
+  try{latch.await(BIOMETRIC_WAIT_MS,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException e){return "cancelled";}
+  return status[0];
+ }
+
+ @Override public void revokeBiometric(){
+  final String cookie=CookieManager.getInstance().getCookie("https://"+HOST);
+  BiometricCredential.clear(this);
+  new Thread(new Runnable(){@Override public void run(){
+   try{
+    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_REVOKE).openConnection();
+    c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+    if(cookie!=null)c.setRequestProperty("Cookie",cookie);
+    c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+    c.getOutputStream().write("{}".getBytes("UTF-8"));
+    c.getResponseCode();
+    c.disconnect();
+   }catch(Exception ignored){}
+  }}).start();
+ }
+
+ private String enrolDevice(){
+  try{
+   java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_ENROLL).openConnection();
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   String cookie=CookieManager.getInstance().getCookie("https://"+HOST);
+   if(cookie!=null)c.setRequestProperty("Cookie",cookie);
+   c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+   c.getOutputStream().write("{}".getBytes("UTF-8"));
+   int status=c.getResponseCode();
+   if(status!=200&&status!=201){c.disconnect();return null;}
+   java.io.InputStream in=c.getInputStream();
+   java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+   byte[] buffer=new byte[4096];int read;
+   while((read=in.read(buffer))>0)out.write(buffer,0,read);
+   in.close();
+   c.disconnect();
+   String token=new org.json.JSONObject(new String(out.toByteArray(),"UTF-8")).optString("deviceToken","");
+   return token.matches("[A-Za-z0-9_-]{43}")?token:null;
+  }catch(Exception e){return null;}
+ }
+
+ private String exchangeDeviceToken(String token){
+  try{
+   java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_SESSION).openConnection();
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
+   c.getOutputStream().write(("{\"deviceToken\":\""+token+"\"}").getBytes("UTF-8"));
+   int status=c.getResponseCode();
+   String set=c.getHeaderField("Set-Cookie");
+   c.disconnect();
+   if(status==204){
+    if(set==null||!set.startsWith("gymos_member="))return "expired";
+    installMemberCookie(set);
+    return "signed_in";
+   }
+   if(status==401||status==410){BiometricCredential.clear(this);return "expired";}
+   return "cancelled";
+  }catch(Exception e){return "cancelled";}
+ }
+
+ private void installMemberCookie(String cookie){
+  final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+  CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){latch.countDown();}});
+  try{latch.await(10000L,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException ignored){}
+  CookieManager.getInstance().flush();
+ }
+
  @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent==null)return;if(handleHandoffIntent(intent))return;if("com.pushtorq.members.OPEN_FCM".equals(intent.getAction()))loadHome();}
  private void showError(){if(splash!=null)splash.setVisibility(View.GONE);runOnUiThread(new Runnable(){@Override public void run(){progress.setVisibility(View.GONE);web.setVisibility(View.GONE);error.setVisibility(View.VISIBLE);}});}
  private void handleBack(){if(web!=null){web.evaluateJavascript("(function(){var b=document.querySelector('.modal-backdrop button[aria-label], .mobile-overlay');if(b){b.click();return true;}return false;})()",val->{if(!"true".equals(val)){if(web.canGoBack())web.goBack();else finish();}});}else finish();}

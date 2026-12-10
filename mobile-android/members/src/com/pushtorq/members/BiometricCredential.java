@@ -1,0 +1,110 @@
+package com.pushtorq.members;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.security.SecureRandom;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+/**
+ * Device-bound member credential for fingerprint sign-in.
+ *
+ * The secret is 32 random bytes made on this device. It is sealed with an
+ * Android Keystore AES-256-GCM key whose every use requires a biometric, so the
+ * ciphertext on disk is useless without the member's fingerprint, and enrolling
+ * a new fingerprint invalidates the key. The secret leaves the device only to be
+ * exchanged with the server for a member session; the server is expected to keep
+ * a hash of it, never the secret itself.
+ *
+ * This class holds no policy: the caller authenticates first (BiometricGate with
+ * the Cipher from encryptCipher/decryptCipher) and only then reads or writes.
+ */
+final class BiometricCredential {
+ static final String PREFS="gymeg_biometric_credential", CIPHERTEXT="ciphertext", IV="iv";
+ private static final String ALIAS="gymeg-biometric-signin", KEYSTORE="AndroidKeyStore";
+
+ private BiometricCredential(){}
+
+ /** True when a sealed secret exists on this device. */
+ static boolean enrolled(Context c){
+  if(c==null)return false;
+  SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+  return p.contains(CIPHERTEXT)&&p.contains(IV);
+ }
+
+ /** A fresh enrolment secret: 32 random bytes, base64url without padding. */
+ static String newSecret(){
+  byte[] raw=new byte[32];
+  new SecureRandom().nextBytes(raw);
+  return Base64.encodeToString(raw,Base64.NO_WRAP|Base64.URL_SAFE|Base64.NO_PADDING);
+ }
+
+ /** Sealing cipher; pass it to the prompt as the CryptoObject. */
+ static Cipher encryptCipher() throws Exception{
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+  cipher.init(Cipher.ENCRYPT_MODE,key());
+  return cipher;
+ }
+
+ /** Opening cipher; pass it to the prompt as the CryptoObject. */
+ static Cipher decryptCipher(Context c) throws Exception{
+  SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+  String iv=p.getString(IV,null);
+  if(iv==null)throw new IllegalStateException("no stored credential");
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+  cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP)));
+  return cipher;
+ }
+
+ /** Seals the secret with the cipher the member just authenticated. */
+ static void store(Context c,String secret,Cipher cipher) throws Exception{
+  byte[] sealed=cipher.doFinal(secret.getBytes(StandardCharsets.UTF_8));
+  c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+   .putString(CIPHERTEXT,Base64.encodeToString(sealed,Base64.NO_WRAP))
+   .putString(IV,Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)).apply();
+ }
+
+ /** Opens the stored secret with the cipher the member just authenticated. */
+ static String open(Context c,Cipher cipher) throws Exception{
+  String sealed=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(CIPHERTEXT,null);
+  if(sealed==null)throw new IllegalStateException("no stored credential");
+  return new String(cipher.doFinal(Base64.decode(sealed,Base64.NO_WRAP)),StandardCharsets.UTF_8);
+ }
+
+ /** Drops the sealed secret and the key behind it. */
+ static void clear(Context c){
+  if(c!=null)c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().clear().apply();
+  try{
+   KeyStore store=KeyStore.getInstance(KEYSTORE);
+   store.load(null);
+   if(store.containsAlias(ALIAS))store.deleteEntry(ALIAS);
+  }catch(Exception ignored){}
+ }
+
+ private static SecretKey key() throws Exception{
+  KeyStore store=KeyStore.getInstance(KEYSTORE);
+  store.load(null);
+  KeyStore.Entry entry=store.getEntry(ALIAS,null);
+  if(entry instanceof KeyStore.SecretKeyEntry)return ((KeyStore.SecretKeyEntry)entry).getSecretKey();
+  KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,KEYSTORE);
+  KeyGenParameterSpec.Builder spec=new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+   .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+   .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+   .setKeySize(256)
+   .setUserAuthenticationRequired(true)
+   .setInvalidatedByBiometricEnrollment(true);
+  if(Build.VERSION.SDK_INT>=30)spec.setUserAuthenticationParameters(0,KeyProperties.AUTH_BIOMETRIC_STRONG);
+  generator.init(spec.build());
+  return generator.generateKey();
+ }
+}
