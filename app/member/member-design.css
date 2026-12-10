@@ -187,3 +187,18 @@
 
 /* The member app has its own vertical scrollport; the document needs no gutter. */
 html:has(.member-mobile-app){scrollbar-gutter:auto}
+
+/* Change PIN opens in its own window: a centred card on wide screens, a bottom
+   sheet on phones, with the page behind it held still. */
+.member-pin-backdrop{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:#100c1fcc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.member-pin-dialog{position:relative;width:min(440px,100%);max-height:min(88dvh,780px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 70px #0b0718a6}
+.member-pin-dialog .member-pin-form{margin:0;padding:16px 16px 18px;background:transparent;border:0;box-shadow:none}
+.member-pin-dialog .member-pin-form h2{padding-inline:40px;margin:0 0 6px;font-size:19px;line-height:1.4}
+.member-pin-dialog .member-pin-form>p{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.member-pin-close{position:absolute;top:10px;inset-inline-end:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.member-pin-close:hover,.member-pin-close:focus-visible{background:var(--surface-soft);color:var(--text)}
+.member-pin-dialog-footer{display:flex;justify-content:center;padding:0 16px 18px}
+@media(max-width:520px){
+ .member-pin-backdrop{align-items:flex-end;padding:0}
+ .member-pin-dialog{width:100%;max-height:92dvh;padding:4px 4px calc(10px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+}

@@ -16,7 +16,7 @@ import MemberDashboard from './member-dashboard';
 import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
 import AccountMenu from '../account-menu';
-import MemberPinForm from './member-pin-form';
+import MemberPinDialog from './member-pin-dialog';
 import MemberBiometricSignIn from './member-biometric-signin';
 import MemberDigitalPass from './member-digital-pass';
 import MemberHealthPanel from '../member-health-panel';
@@ -137,7 +137,6 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
 
 
   </section>}
-  {mustChangePin&&!staffMode&&<><MemberPinForm ar={ar} mandatory onChanged={pinChanged}/><button className="button secondary" disabled={busy} onClick={()=>void signOut()}>{t('تسجيل الخروج','Sign out')}</button></>}
   {data&&<>
    <MemberPresence data={data} ar={ar}/>
    <section className="member-hero"><div className="member-hero-label"><span className="member-status"><ShieldCheck size={15}/>{data.membership.issue===null?t('العضوية سارية','MEMBERSHIP ACTIVE'):data.membership.issue==='frozen'?t('العضوية مجمدة','MEMBERSHIP FROZEN'):data.membership.issue==='quota'?t('اكتملت الزيارات المتاحة','VISIT LIMIT REACHED'):t('راجع حالة الاشتراك','CHECK MEMBERSHIP')}</span><span>GymEG</span></div><p className="member-greeting">{t('أهلًا بك،','Welcome back,')}</p><div className="member-identity">{data.member.photo&&<Image src={data.member.photo} width={64} height={64} unoptimized alt={t('صورتك الشخصية','Your profile photo')}/>}<h2>{trainingText(data.member.name,ar)}</h2></div><p className="member-branch">{trainingText(data.branch?.name??'',ar)}</p><div className="member-hero-bottom"><div><small>{t('الاشتراك حتى','VALID THROUGH')}</small><b dir="ltr">{data.member.awaitingSubscription?t('بانتظار باقة','Awaiting package'):displayDate(data.member.expires)}</b></div><button className="member-pass-button" aria-expanded={showPass} onClick={()=>{setShowPass(!showPass);if(!showPass)requestAnimationFrame(()=>pass.current?.scrollIntoView({block:"start",behavior:"instant"}));}}><QrCode size={22}/>{showPass?t('إخفاء الكارت','Hide pass'):t('كارت الدخول','Open my pass')}<ArrowUpRight size={19}/></button></div></section>
@@ -155,7 +154,6 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
     {tab==='payments'&&<>{data.onlinePayment?.enabled&&<MemberOnlineCheckout plans={data.onlinePayment.plans} defaultProvider={data.onlinePayment.provider} instapayAddress={data.onlinePayment.instapayAddress} walletNumber={data.onlinePayment.walletNumber} currency={data.gym.currency} clubId={data.selected} ar={ar} readOnly={preview||staffMode}/>}<div className="member-balance"><small>{t('المتبقي في الفواتير','OUTSTANDING INVOICES')}</small><strong>{money(data.membership.outstanding)}</strong><p>{t('رصيد مقدم متاح','Available advance credit')}: {money(data.membership.credit)}</p></div>{!data.payments.length&&!data.invoices.length&&<p>{t('لا توجد معاملات مسجلة.','No transactions recorded.')}</p>}{data.invoices.map(i=><article key={i.id}><b>{trainingText(i.title,ar)}</b><p>{t('إجمالي الفاتورة','Invoice total')}: {money(i.total)} · {i.voided?t('ملغاة','Voided'):displayDate(i.due)}</p></article>)}{data.payments.map(p=><article key={p.id}><b>{money(p.minor)}</b><p>{displayDate(p.day)} · {p.voided?t('ملغى','Voided'):({cash:t('نقدي','Cash'),card:t('بطاقة','Card'),transfer:t('تحويل','Transfer')})[p.method]??p.method}</p></article>)}</>}
    </section>
    {data.clubs.length>1&&<label>{t('تغيير النادي','Switch club')}<select value={data.selected} onChange={e=>{setData(null);setShowPass(false);void load(e.target.value);}}>{data.clubs.map((c,i)=><option key={c.id} value={c.id}>{t('عضوية النادي','Club membership')} {i+1}</option>)}</select></label>}
-   {!staffMode&&!preview&&showPinForm&&<MemberPinForm ar={ar} mandatory={false} onChanged={pinChanged}/>}
 
    <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
   </>}
@@ -163,6 +161,8 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
 
  </div>
  {data&&!preview&&!staffMode&&<AutoPushRegistration/>}
+ {mustChangePin&&!staffMode&&<MemberPinDialog ar={ar} mandatory onChanged={pinChanged} footer={<button type="button" className="button secondary" disabled={busy} onClick={()=>void signOut()}>{t('تسجيل الخروج','Sign out')}</button>}/>}
+ {!staffMode&&!preview&&showPinForm&&<MemberPinDialog ar={ar} mandatory={false} onChanged={pinChanged} onClose={()=>setShowPinForm(false)}/>}
  {data&&(<nav ref={bottomBar} className="member-bottom-nav" aria-label={t('أقسام حساب العضو','Member sections')}>{sections.map(x=>{const Icon={profile:UserRound,health:Activity,attendance:CalendarDays,training:Dumbbell,payments:WalletCards,messages:MessageCircle}[x];const staffMsgs=x==='messages'?(tab==='messages'?0:(data.messages??[]).filter(m=>m.side==='staff'&&(!seenAt||m.at>seenAt)).length):0;return <button key={x} aria-label={x==='messages'&&staffMsgs>0?`${names[x]} · ${t(`${staffMsgs} رسائل جديدة`,`${staffMsgs} new messages`)}`:names[x]} onClick={()=>navigate(x)} aria-current={tab===x?'page':undefined} className={tab===x?'selected':''} style={{position:'relative'}}><Icon size={22} strokeWidth={2}/><span>{navNames[x]}</span>{x==='messages'&&staffMsgs>0&&tab!=='messages'&&<span aria-hidden="true" style={{position:'absolute',top:'2px',insetInlineEnd:'10px',minWidth:'16px',height:'16px',padding:'0 4px',borderRadius:'999px',background:'#a855f7',color:'#fff',fontSize:'10px',fontWeight:700,lineHeight:'16px',textAlign:'center'}}>{staffMsgs}</span>}</button>;})}</nav>)}
  </main>;
 }
