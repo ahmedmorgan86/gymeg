@@ -61,7 +61,7 @@ final class BiometricGate {
     .build();
    prompt.authenticate(new CancellationSignal(),executor,new BiometricPrompt.AuthenticationCallback(){
     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){callback.onSuccess();}
-    @Override public void onAuthenticationError(int code,CharSequence message){callback.onFailure(code==BiometricPrompt.BIOMETRIC_ERROR_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON);}
+    @Override public void onAuthenticationError(int code,CharSequence message){/* 13 is the negative-button code; the framework class exposes no constant for it. */callback.onFailure(code==BiometricPrompt.BIOMETRIC_ERROR_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED||code==13);}
     @Override public void onAuthenticationFailed(){}
    });
    return;
