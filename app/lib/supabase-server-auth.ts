@@ -125,6 +125,25 @@ function openSession(store: CookieStore, payload: SessionPayload): { access_toke
   return { access_token: encoded.access_token };
 }
 
+/**
+ * Fire a phone OTP without a browser session.
+ *
+ * The login route writes the attempt and answers at once, so a process that is
+ * recycled in the moment after the answer would otherwise drop that send. The
+ * WhatsApp cron picks those attempts up and calls this, once or twice, before
+ * giving up and leaving the row marked failed for us to see.
+ */
+export async function refirePhoneOtp(phone: string): Promise<{ error: { status?: number } | null }> {
+  const config = supabaseConfig();
+  if (!config) return { error: { status: 503 } };
+  const result = await gotrue(config, '/otp', { body: { phone, create_user: false } });
+  if (!result.ok && (result.status === 429 || result.status >= 500 || result.status === 0)) {
+    logAuthDiagnostic('phone-otp-refire', result.status, result.code);
+    return { error: { status: result.status } };
+  }
+  return { error: null };
+}
+
 export function supabaseServerAuth(store: CookieStore) {
   // Cookies are read fresh on every call: a rotation by middleware or by an
   // earlier method on this same object must never leave a stale token behind.

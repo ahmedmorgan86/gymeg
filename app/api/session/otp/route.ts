@@ -10,7 +10,8 @@ import { sameOrigin } from '../../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../../lib/auth-rate-limit';
 import { normalizeOtpPhone } from '../../../lib/phone-otp';
 import { maskPhone } from '../../../lib/phone-otp';
-import { publicSendResponse, SEND_REPLY_TOTAL_MS, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
+import { publicSendResponse, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
+import { recordAttempt } from '../../../lib/otp-attempts';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -27,7 +28,6 @@ const SEND_LIMIT = Math.max(1, Number(process.env.GYMOS_PHONE_OTP_SEND_LIMIT || 
 const VERIFY_LIMIT = Math.max(1, Number(process.env.GYMOS_PHONE_OTP_VERIFY_LIMIT || 10) || 10);
 
 export async function POST(request: Request) {
-  const started = Date.now();
   if (process.env.GYMOS_PHONE_OTP !== '1') return reply({ error: 'notEnabled' }, 503);
   if (!sameOrigin(request)) return reply({ error: 'origin' }, 403);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({ error: 'invalid' }, 415);
@@ -63,27 +63,35 @@ export async function POST(request: Request) {
       response.headers.set('Retry-After', String(limit.retryAfter));
       return response;
     }
-    const result = await auth.sendPhoneOtp(phone);
-    const error = result.error as { status?: number } | null;
-    if (error) {
-      const status = error.status === 429 ? 429 : (error.status ?? 0) >= 500 ? 503 : 400;
-      const response = reply({ error: status === 429 ? 'rate_limit' : status === 503 ? 'connection' : 'otp_failed' }, status);
-      if (status === 429) response.headers.set('Retry-After', '60');
-      return response;
-    }
-    // The provider answers "sent" even when our hook refused the delivery, so
-    // ask what the hook actually did before telling anyone a code is coming.
-    // One answer for every case: no account, no channel, provider failure, and
-    // a delivered code all look the same from outside, and the floor below
-    // makes the timing the same too. Anything that varied here would let a
-    // stranger ask whether a number is registered with a club.
-    const outcome = await waitForDeliveryOutcome(phone, SEND_REPLY_TOTAL_MS - (Date.now() - started));
-    const remaining = SEND_REPLY_TOTAL_MS - (Date.now() - started);
-    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
-    if (outcome && outcome !== 'delivered') {
-      console.warn('[gymeg-otp] send not delivered', { phone: maskPhone(phone), reason: outcome });
-    }
-    return reply(publicSendResponse(outcome), 200);
+    // The attempt is written and committed before the provider is called and
+    // before we answer, so a send is never lost if this process is recycled in
+    // the moment after the reply: the row stays 'requested' and the WhatsApp cron
+    // re-fires it. Both paths do exactly this one write, so the clock says
+    // nothing about whether the number is registered.
+    await recordAttempt(phone);
+    // The provider call and its outcome belong to the background: waiting for
+    // them made a registered number answer later than an unregistered one by
+    // exactly the provider's round trip, and a pad long enough to hide that has
+    // to be re-tuned after every measurement.
+    void auth
+      .sendPhoneOtp(phone)
+      .then(async (result) => {
+        const error = (result as { error?: { status?: number } } | null)?.error;
+        if (error) {
+          console.warn('[gymeg-otp] send rejected', { phone: maskPhone(phone), status: error.status ?? 0 });
+          return;
+        }
+        const outcome = await waitForDeliveryOutcome(phone, 5000);
+        if (outcome && outcome !== 'delivered') {
+          console.warn('[gymeg-otp] send not delivered', { phone: maskPhone(phone), reason: outcome });
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn('[gymeg-otp] send threw', { phone: maskPhone(phone), error: String(error) });
+      });
+    // One answer for every case: no account, no channel, provider failure and a
+    // delivered code all look the same from outside, on the same clock.
+    return reply(publicSendResponse(null), 200);
   }
 
   const token = typeof body.token === 'string' ? body.token.trim() : '';

@@ -5,6 +5,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {isFirestorePersistence} from '../../../lib/firestore-db';
 import {markWhatsAppRun,runWhatsAppFirestore,whatsappOwners} from '../../../lib/firestore-whatsapp';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
+import {noteRefire,staleAttempts} from '../../../lib/otp-attempts';
+import {refirePhoneOtp} from '../../../lib/supabase-server-auth';
 export const maxDuration=60;
 const CRON_NAME='whatsapp';
 // Vercel Cron sends Authorization: Bearer $CRON_SECRET when CRON_SECRET is set.
@@ -27,12 +29,30 @@ export async function GET(request:Request){
   await cronRunStart(CRON_NAME,cronSource(request));
   try{
     const sent=await runDue();
+    const refired=await refireLoginSends();
     await cronRunFinish(CRON_NAME,'ok',{sent});
-    return reply({sent});
+    return reply({sent,refired});
   }catch(error){
     await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
     throw error;
   }
+}
+
+/** Login sends the request fired but never finished: re-fire them once or twice. */
+async function refireLoginSends():Promise<number>{
+  if(isFirestorePersistence())return 0;
+  let refired=0;
+  try{
+    for(const attempt of await staleAttempts()){
+      const result=await refirePhoneOtp(attempt.phone);
+      await noteRefire(attempt.phone);
+      if(result.error)console.warn('[gymeg-otp] refire rejected',{refires:attempt.refires+1,status:result.error.status??0});
+      else refired++;
+    }
+  }catch(error){
+    console.warn('[gymeg-otp] refire pass failed',{error:String(error)});
+  }
+  return refired;
 }
 
 async function runDue():Promise<number>{
