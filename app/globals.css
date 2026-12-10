@@ -622,3 +622,17 @@ table th{font-size:12px;font-weight:600}
    broken panel. */
 .app-shell.rail .sidebar{scrollbar-width:none;-ms-overflow-style:none}
 .app-shell.rail .sidebar::-webkit-scrollbar{width:0;height:0;display:none}
+
+/* One scroll treatment for every surface that scrolls: 6px, no track, a rounded thumb in
+   our own palette at low opacity that brightens on hover and while dragging. The browser
+   puts the vertical bar on the correct edge for the direction, so RTL needs no mirror.
+   Firefox gets the same colours through scrollbar-color; scrollbar-gutter keeps the page
+   from shifting when the bar appears. The 70px collapsed rail keeps its hidden bar, which
+   was a deliberate change of its own. */
+html{scrollbar-gutter:stable}
+*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb,rgba(124,92,255,.35)) transparent}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll-thumb,rgba(124,92,255,.35));border-radius:999px;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover,rgba(124,92,255,.6))}
+*::-webkit-scrollbar-thumb:active{background:var(--scroll-thumb-active,rgba(124,92,255,.85))}
