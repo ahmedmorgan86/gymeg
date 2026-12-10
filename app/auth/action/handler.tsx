@@ -33,7 +33,7 @@ export default function ActionHandler(){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[mode,oobCode,sessionReset]);
  const invalidLink=t('الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.','This link is invalid or expired. Request a fresh one.');
- return <main className="auth-shell" dir={ar?'rtl':'ltr'}><section className="auth-card"><button onClick={()=>setAr(!ar)}>{ar?'EN':'ع'}</button><p className="eyebrow">GymEG</p>
+ return <main className="auth-shell" dir={ar?'rtl':'ltr'}><section className="auth-card"><div style={{display:'flex',gap:'8px',justifyContent:'space-between',alignItems:'center',marginBottom:'18px'}}><p className="eyebrow" style={{margin:0,fontSize:'14px',fontWeight:900,letterSpacing:'0.22em',color:'var(--pt-text)'}}>GymEG</p><button onClick={()=>setAr(!ar)}>{ar?'EN':'ع'}</button></div>
   <h1>{isVerify?t('تأكيد البريد الإلكتروني','Confirm email'):t('كلمة مرور جديدة','New password')}</h1>
   {state==='loading'&&<p role="status">{t('جارٍ التحقق من الرابط…','Checking the link…')}</p>}
   {state==='error'&&<><p role="alert">{message||invalidLink}</p><a href="/forgot-password">{t('طلب رابط جديد','Request a fresh link')}</a></>}
