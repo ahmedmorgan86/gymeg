@@ -10,12 +10,12 @@ test('Platform support, management and members download metadata map to latest d
   assert.equal(variant.url,`/downloads/${variant.filename}`);
   assert.equal(existsSync(new URL('../public'+variant.url,import.meta.url)),true,`Missing APK artifact for ${variant.id}: ${variant.url}`);
  }
- assert.equal(supportApkVersion,'1.0.15');
- assert.equal(managementApkVersion,'1.1.15');
+ assert.equal(supportApkVersion,'1.0.14');
+ assert.equal(managementApkVersion,'1.1.14');
  assert.equal(membersApkVersion,'1.1.17');
  const managementRelease=JSON.parse(readFileSync(new URL('../public/downloads/gymeg-management-android.json',import.meta.url),'utf8'));
- assert.equal(managementRelease.versionCode,20);
- assert.equal(managementRelease.requiresReinstallFromPreviousBrand,false);
+ assert.equal(managementRelease.versionCode,19);
+ assert.equal(managementRelease.requiresReinstallFromPreviousBrand,true);
  assert.equal(supportApkUrl,`/downloads/${supportApkFilename}`);
  assert.equal(managementApkUrl,`/downloads/${managementApkFilename}`);
  assert.equal(membersApkUrl,`/downloads/${membersApkFilename}`);
