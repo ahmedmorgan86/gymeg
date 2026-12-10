@@ -578,3 +578,9 @@ table th{font-size:12px;font-weight:600}
 .rail-toggle:hover{color:var(--purple)}
 @media(max-width:1000px){.rail-toggle{display:none}}
 .theme-light{--pt-background:#f6f7fb;--pt-panel:#ffffff;--pt-panel-raised:#fafbfe;--pt-lavender:#242338;--pt-text:#242338;--pt-muted:#6c6b80;--pt-line:#e4e4ee;--bg:#f6f7fb;--surface:#ffffff;--surface-soft:#fafbfe;--text:#242338;--muted:#6c6b80;--line:#e9e9f2;--purple-soft:#f1ecff;--shadow:none;color-scheme:light}
+
+.signout-visible{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.signout-visible-label{font-weight:700;font-size:calc(12px * var(--reading-scale,1))}
+.topbar .signout-topbar{color:#9590a7}
+.topbar .signout-topbar:hover{background:var(--purple-soft);color:var(--purple)}
+@media(max-width:480px){.signout-visible-label{display:none}}
