@@ -16,7 +16,7 @@ import {displayDate} from './lib/display-date';
 import AccountMenu from './account-menu';
 import AccountCard from './account-card';
 
-export default function CommercialPanel({platform=false,initialData}:{platform?:boolean;initialData?:Directory}){
+export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone=''}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language','ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
@@ -135,7 +135,7 @@ export default function CommercialPanel({platform=false,initialData}:{platform?:
   </article>;
  }
 
- if(!platform&&data)return <ClubHub data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')} theme={theme} onTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>;
+ if(!platform&&data)return <ClubHub paymobAvailable={paymobAvailable} billingPhone={billingPhone} data={data} ar={ar} busy={busy} message={message} failed={failed} onAction={send} onLanguage={()=>setLang(ar?'en':'ar')} theme={theme} onTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>;
 
  return <main className="commercial-shell" data-color-mode={theme} dir={ar?'rtl':'ltr'}>
   <header>

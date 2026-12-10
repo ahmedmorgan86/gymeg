@@ -263,6 +263,8 @@ export function firebaseServerAuth(store: CookieStore) {
         return { error: { message: 'Avatar upload is not supported on this backend', status: 501 } };
       },
 
+      async updateBillingPhone(_phone: string) { return false; },
+
       async updateUser(data: { password?: string }) {
         const user = await this.getUser();
         if (!user.data.user || !data.password || !isFirebaseConfigured()) return { data: { user: null }, error: { message: 'Unauthorized', status: 401 } };
