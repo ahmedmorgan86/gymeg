@@ -17,6 +17,7 @@ import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
 import AccountMenu from '../account-menu';
 import MemberPinForm from './member-pin-form';
+import MemberPinDialog from './member-pin-dialog';
 import MemberBiometricSignIn from './member-biometric-signin';
 import MemberDigitalPass from './member-digital-pass';
 import MemberHealthPanel from '../member-health-panel';
@@ -145,7 +146,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
     {tab==='payments'&&<>{data.onlinePayment?.enabled&&<MemberOnlineCheckout plans={data.onlinePayment.plans} defaultProvider={data.onlinePayment.provider} instapayAddress={data.onlinePayment.instapayAddress} walletNumber={data.onlinePayment.walletNumber} currency={data.gym.currency} clubId={data.selected} ar={ar} readOnly={preview||staffMode}/>}<div className="member-balance"><small>{t('المتبقي في الفواتير','OUTSTANDING INVOICES')}</small><strong>{money(data.membership.outstanding)}</strong><p>{t('رصيد مقدم متاح','Available advance credit')}: {money(data.membership.credit)}</p></div>{!data.payments.length&&!data.invoices.length&&<p>{t('لا توجد معاملات مسجلة.','No transactions recorded.')}</p>}{data.invoices.map(i=><article key={i.id}><b>{trainingText(i.title,ar)}</b><p>{t('إجمالي الفاتورة','Invoice total')}: {money(i.total)} · {i.voided?t('ملغاة','Voided'):displayDate(i.due)}</p></article>)}{data.payments.map(p=><article key={p.id}><b>{money(p.minor)}</b><p>{displayDate(p.day)} · {p.voided?t('ملغى','Voided'):({cash:t('نقدي','Cash'),card:t('بطاقة','Card'),transfer:t('تحويل','Transfer')})[p.method]??p.method}</p></article>)}</>}
    </section>
    {data.clubs.length>1&&<label>{t('تغيير النادي','Switch club')}<select value={data.selected} onChange={e=>{setData(null);setShowPass(false);void load(e.target.value);}}>{data.clubs.map((c,i)=><option key={c.id} value={c.id}>{t('عضوية النادي','Club membership')} {i+1}</option>)}</select></label>}
-   {!staffMode&&!preview&&showPinForm&&<MemberPinForm ar={ar} mandatory={false} onChanged={pinChanged}/>}
+   {!staffMode&&!preview&&showPinForm&&<MemberPinDialog ar={ar} close={()=>setShowPinForm(false)} onChanged={pinChanged}/>}
 
    <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
   </>}
