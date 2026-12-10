@@ -53,7 +53,6 @@ export default function AccountCard({name,email,ar,photo=null,uploaded=false,onP
    <div><dt>{t('الاسم','Name')}</dt><dd>{name||'—'}</dd></div>
    <div><dt>{t('البريد الإلكتروني','Email')}</dt><dd dir="ltr">{email||'—'}</dd></div>
   </dl>
-  <p className="form-note">{t('تسجيل الخروج ينهي الجلسة على هذا الجهاز، وتحتاج لتسجيل الدخول من جديد لفتح أنديتك.','Signing out ends the session on this device. You will need to sign in again to open your clubs.')}</p>
-  <Link href="/sign-out" className="account-signout-row">{t('تسجيل الخروج من الحساب','Sign out of this account')}</Link>
+  
  </section>;
 }

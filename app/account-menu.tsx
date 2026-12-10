@@ -2,16 +2,22 @@
 import BrandImage from './brand-image';
 import {photoNeedsFetch} from './lib/account-photo';
 import {useEffect,useRef,useState} from 'react';
-import {LogOut,Settings} from 'lucide-react';
+import {KeyRound,LogOut,Settings} from 'lucide-react';
+import type {ReactNode} from 'react';
 
-// The avatar in the top bar opens a small account menu. Signing out lived only at
-// the bottom of the sidebar, which on a phone sits at the end of a drawer the user
-// has to open first, so the club owner could not find it.
-export default function AccountMenu({initial,photo,ar,onSettings,onSignOut,defaultOpen=false}:{
+// The avatar in the top bar opens the account menu, and it is the only place a
+// person signs out: member app, admin console and support shell all use it. It also
+// carries the password/PIN change and, where the device has it, the biometric
+// switch, so the three things people look for are one tap from any screen.
+export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,biometric,onSignOut,defaultOpen=false}:{
  initial:string;
  photo?:string|null;
  ar:boolean;
  onSettings:()=>void;
+ /** Shown when the account can change its own password or PIN. */
+ onChangePin?:()=>void;
+ /** The biometric switch, when this device and app have one. */
+ biometric?:ReactNode;
  onSignOut:()=>void;
  defaultOpen?:boolean;
 }){
@@ -40,6 +46,8 @@ export default function AccountMenu({initial,photo,ar,onSettings,onSignOut,defau
   <button type="button" className="user-avatar" aria-haspopup="menu" aria-expanded={open} aria-label={t('إعدادات الحساب','Account settings')} onClick={()=>setOpen(v=>!v)}><BrandImage src={shown} label={initial} imgClassName="user-avatar-photo"/></button>
   {open&&<div className="account-menu" role="menu">
    <button type="button" role="menuitem" className="account-menu-item" onClick={()=>{setOpen(false);onSettings();}}><Settings size={16}/>{t('إعدادات الحساب','Account settings')}</button>
+   {onChangePin&&<button type="button" role="menuitem" className="account-menu-item" onClick={()=>{setOpen(false);onChangePin();}}><KeyRound size={16}/>{t('تغيير الرقم السري','Change password')}</button>}
+   {biometric&&<div className="account-menu-biometric">{biometric}</div>}
    <button type="button" role="menuitem" className="account-menu-item signout-item" onClick={()=>{setOpen(false);onSignOut();}}><LogOut size={16}/>{t('تسجيل الخروج','Sign out')}</button>
   </div>}
  </div>;
