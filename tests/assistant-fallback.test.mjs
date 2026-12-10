@@ -14,8 +14,8 @@ import {
 } from '../app/lib/assistant-fallback.ts';
 
 test('a plain question about adding a member finds the members screen', () => {
-  assert.equal(matchSection('ازاي اضيف عضو'), 'members');
-  assert.equal(matchSection('إضافة عضو جديد'), 'members');
+  assert.equal(matchSection('ازاي اضيف عضو'), 'memberConsole');
+  assert.equal(matchSection('إضافة عضو جديد'), 'memberConsole');
 });
 
 test('the club WhatsApp and the revenue reports find their own screens', () => {
@@ -31,7 +31,7 @@ test('a question the guide does not cover returns no section rather than a wrong
 
 test('the guide answers in the member voice and names the screen it offers', () => {
   const answer = guideAnswer('ازاي اضيف عضو', 'ar');
-  assert.equal(answer.section, 'members');
+  assert.equal(answer.section, 'memberConsole');
   assert.match(answer.reply, /الأعضاء/);
   assert.match(answer.reply, /يفتحه/);
   assert.ok(!answer.reply.includes('مش قادر'), 'the fallback never says it cannot answer');
