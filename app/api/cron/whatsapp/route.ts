@@ -30,7 +30,7 @@ export async function GET(request:Request){
   // ?owner= runs one club only. It needs the same cron secret, and it exists so a
   // run can be proved on a test club without touching a real gym's members.
   const owner=new URL(request.url).searchParams.get('owner');
-  if(owner!==null&&!/^[A-Za-z0-9._-]{1,120}$/.test(owner))return reply({error:'invalid'},400);
+  if(owner!==null&&!/^[A-Za-z0-9._:-]{1,120}$/.test(owner))return reply({error:'invalid'},400);
   try{
     const result=await runDue(owner??undefined);
     await refireLoginSends();
