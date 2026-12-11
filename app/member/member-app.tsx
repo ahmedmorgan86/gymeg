@@ -15,6 +15,7 @@ import {useNetworkStatus,usePreference} from '../use-preference';
 import MemberDashboard from './member-dashboard';
 import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
+import MemberAssistant from './member-assistant';
 import MemberWhatsappCard from './member-whatsapp-card';
 import CountUp from './count-up';
 import AccountMenu from '../account-menu';
@@ -169,6 +170,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
    {data.clubs.length>1&&<label>{t('تغيير النادي','Switch club')}<select value={data.selected} onChange={e=>{setData(null);setShowPass(false);void load(e.target.value);}}>{data.clubs.map((c,i)=><option key={c.id} value={c.id}>{t('عضوية النادي','Club membership')} {i+1}</option>)}</select></label>}
    {!staffMode&&!preview&&showPinForm&&<MemberPinDialog ar={ar} close={()=>setShowPinForm(false)} onChanged={pinChanged}/>}
 
+   {!preview&&!staffMode&&<MemberAssistant data={data} ar={ar}/>}
    <div className="member-legal-links" style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
   </>}
 
