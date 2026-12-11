@@ -18,3 +18,9 @@
 /public/downloads/GymEG-Support-Android-1.0.16.apk
 /public/downloads/GymEG-Support-Android-1.0.17.apk
 /public/downloads/GymEG-Support-Android-1.0.18.apk
+
+# The music masters and the documentation are repository content, not runtime files.
+# Default music is served from the Supabase Storage bucket gymeg-assets (next.config.ts
+# redirects /music/defaults/* there), and nothing in app/ imports from assets/.
+/assets
+/docs
