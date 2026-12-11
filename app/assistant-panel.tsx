@@ -47,6 +47,37 @@ export default function AssistantPanel({
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [open, setOpen] = useState(false);
+  /* The pill's label has to be readable on whatever accent the club picked, so the ink is chosen
+     from the accent's own luminance rather than being fixed white. Both this and the one-time tip
+     are read once at first render, so there is no effect that sets state on mount. */
+  const [ink] = useState(() => {
+    try {
+      if (typeof window === 'undefined') return '#ffffff';
+      const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+        || getComputedStyle(document.body).getPropertyValue('--accent').trim();
+      const hex = raw.replace('#', '');
+      const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+      if (full.length < 6) return '#ffffff';
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+      const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      return luminance > 0.45 ? '#14131c' : '#ffffff';
+    } catch {
+      return '#ffffff';
+    }
+  });
+  const [hint, setHint] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem('gymos.assistant.hint') !== '1';
+    } catch {
+      return false;
+    }
+  });
+  function dismissHint() {
+    setHint(false);
+    try { localStorage.setItem('gymos.assistant.hint', '1'); } catch {}
+  }
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -228,11 +259,38 @@ export default function AssistantPanel({
 
   if (!open) {
     return (
-      <button type="button" className={styles.launcher} onClick={() => setOpen(true)} aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}>
-        <span className={styles.orb} aria-hidden="true" />
-        <span className={styles.launcherText}>{t('اسأل مساعد GymEG', 'Ask GymEG')}</span>
-        <kbd className={styles.kbd}>{ar ? 'Ctrl J' : 'Ctrl J'}</kbd>
-      </button>
+      <div className={styles.launcherWrap}>
+        {hint && (
+          <div className={styles.hint} role="note">
+            <span className={styles.hintOrb} aria-hidden="true" />
+            <div className={styles.hintBody}>
+              <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
+              <span>
+                {t(
+                  'اسألني عن أي شاشة أو خطوة في التطبيق، وأنا أوديك لها.',
+                  'Ask me about any screen or step in the app and I will take you there.'
+                )}
+              </span>
+            </div>
+            <button type="button" className={styles.hintClose} onClick={dismissHint} aria-label={t('إغلاق التوضيح', 'Dismiss the tip')}>
+              ✕
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className={styles.launcher}
+          style={{ color: ink }}
+          onClick={() => {
+            dismissHint();
+            setOpen(true);
+          }}
+          aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}
+        >
+          <span className={styles.orb} aria-hidden="true" />
+          <span className={styles.launcherText}>{t('مساعد GymEG', 'GymEG assistant')}</span>
+        </button>
+      </div>
     );
   }
 
