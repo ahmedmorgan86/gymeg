@@ -250,3 +250,10 @@
    it does not scale, so the name truncates instead of pushing the bar taller. */
 .member-mobile-app .member-topbar{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .member-mobile-app .member-topbar h1{line-height:32px;max-height:32px}
+
+/* The section heading must land below the pinned top bar, not under it: the tab
+   buttons scroll the section into view and the top bar sits over the scroll area. */
+.member-mobile-app .member-app-scroll{scroll-padding-block-start:72px}
+.member-content{scroll-margin-top:72px}
+/* A voided payment says so on its own line rather than leaving a bare amount. */
+.member-tag-void{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#fde8e8;color:#b42318;font-size:11px;font-weight:800;vertical-align:middle}
