@@ -200,7 +200,7 @@ export default function FeaturesSite({en}:{en:boolean}){
     <Link href="/member">{t('دخول العضو','Member sign-in')}</Link>
     <Link href={'/terms'+(en?'?lang=en':'')}>{t('شروط الخدمة','Terms of Service')}</Link>
     <Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link>
-    <span>© Ahmed Morgan {new Date().getUTCFullYear()}</span>
+    <span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span>
    </div>
   </footer>
  </main>;
