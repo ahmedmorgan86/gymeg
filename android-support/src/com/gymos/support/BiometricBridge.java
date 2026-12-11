@@ -2,6 +2,7 @@ package com.gymos.support;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.webkit.WebResourceResponse;
 
@@ -41,12 +42,15 @@ final class BiometricBridge {
   if(!rest.isEmpty()&&!rest.equals("/on")&&!rest.equals("/enroll")&&!rest.equals("/off")&&!rest.equals("/signin")&&!rest.equals("/signin/state"))return null;
 
   try{
+  SharedPreferences prefs=activity.getSharedPreferences(BiometricGate.PREFS,Activity.MODE_PRIVATE);
   if(rest.equals("/off")){
    if(flow!=null)flow.revokeBiometric();
+   prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();
    return json(200,"{\"state\":\"off\"}");
   }
   if(rest.equals("/on")||rest.equals("/enroll")){
    String status=flow==null?"no_credential":flow.enrollBiometric();
+   if("enrolled".equals(status)&&BiometricGate.deviceReady(activity))prefs.edit().putBoolean(BiometricGate.ENABLED,true).apply();
    return json(200,"{\"state\":\""+("enrolled".equals(status)?"on":"off")+"\"}");
   }
   if(rest.equals("/signin/state")){
@@ -63,7 +67,8 @@ final class BiometricBridge {
   }
   boolean enrolled=BiometricCredential.enrolled(activity);
   boolean ready=BiometricGate.deviceReady(activity);
-  return json(200,"{\"state\":\""+(enrolled?"on":"off")+"\",\"ready\":"+(ready?"true":"false")+",\"enrolled\":"+(enrolled?"true":"false")+"}");
+  boolean enabled=prefs.getBoolean(BiometricGate.ENABLED,false);
+  return json(200,"{\"state\":\""+(enabled?"on":"off")+"\",\"ready\":"+(ready?"true":"false")+",\"enrolled\":"+(enabled?"true":"false")+"}");
   }catch(Throwable t){
    // A bridge failure must reach the page as a state, never as a dead process.
    return json(200,"{\"state\":\"off\",\"ready\":false,\"enrolled\":false}");

@@ -27,7 +27,7 @@ import java.io.ByteArrayInputStream;
 public final class MainActivity extends Activity implements BiometricBridge.Flow {
  private static final String HOST=BuildConfig.WEB_HOST;
  private static final String HOME="https://"+HOST+"/platform";
- private android.widget.ImageView splash;private android.webkit.ValueCallback<Uri[]> fileCallback;private android.webkit.PermissionRequest cameraRequest;private static final int PICK_FILE=7001,CAMERA_PERMISSION=7002;
+ private FrameLayout root; private LinearLayout gatePanel; private android.widget.ImageView splash;private android.webkit.ValueCallback<Uri[]> fileCallback;private android.webkit.PermissionRequest cameraRequest;private static final int PICK_FILE=7001,CAMERA_PERMISSION=7002;
  private WebView web; private ProgressBar progress; private LinearLayout error;
  private static boolean trusted(Uri uri){return uri!=null&&"https".equals(uri.getScheme())&&HOST.equalsIgnoreCase(uri.getHost())&&(uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null;}
  private void openExternal(Uri uri){if(uri==null||!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||(uri.getPort()!=-1&&uri.getPort()!=443))return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}catch(Exception e){android.widget.Toast.makeText(this,"تعذر فتح الرابط / Cannot open link",android.widget.Toast.LENGTH_LONG).show();}}
@@ -80,7 +80,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private void exchange(final String code,final String verifier){new Thread(new Runnable(){@Override public void run(){try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+"/api/auth/mobile/exchange").openConnection();c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);String body="{\"code\":\""+code+"\",\"verifier\":\""+verifier+"\",\"client\":\""+OAUTH_CLIENT+"\"}";c.getOutputStream().write(body.getBytes("UTF-8"));int status=c.getResponseCode();final String cookie=c.getHeaderField("Set-Cookie");c.disconnect();if(status==204&&cookie!=null&&cookie.startsWith("gymos_session=")){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(!attemptCurrent(verifier))return;installingVerifier=verifier;CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){if(!verifier.equals(installingVerifier))return;installingVerifier=null;if(Boolean.TRUE.equals(accepted)){clearPendingVerifierIfMatches(verifier);CookieManager.getInstance().flush();loadHome();}else if(attemptCurrent(verifier)){web.loadUrl("https://"+HOST+"/support-login?error=google_failed");}}});}});}else{runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/support-login?error=google_failed");}});}}catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/support-login?error=google_failed");}});}}}).start();}
  @Override public void onCreate(Bundle state){super.onCreate(state);
   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-  FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(245,246,252));setContentView(root);
+  root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(245,246,252));setContentView(root);
   if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){@Override public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;}});}
   web=new WebView(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,8);pp.gravity=android.view.Gravity.TOP;root.addView(progress,pp);
@@ -106,7 +106,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   });
   // Never restore an externally supplied URL or save HTML/account data in the activity bundle.
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,new android.window.OnBackInvokedCallback(){@Override public void onBackInvoked(){handleBack();}});
-  refreshFcmToken();if(!handleHandoffIntent(getIntent()))loadHome();
+  refreshFcmToken();if(!handleHandoffIntent(getIntent()))startGate();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
  private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);String target=getIntent()!=null?getIntent().getStringExtra("gymeg_url"):null;web.loadUrl("/support-requests".equals(target)?"https://"+HOST+"/support-requests":HOME);}
@@ -144,6 +144,32 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);notifyPermissionResult(code,permissions,grants);}
  @Override protected void onResume(){super.onResume();askNotifications();if(web!=null){web.resumeTimers();web.onResume();}}
  @Override protected void onDestroy(){if(web!=null){web.stopLoading();((ViewGroup)web.getParent()).removeView(web);web.destroy();}if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}if(cameraRequest!=null){cameraRequest.deny();cameraRequest=null;}super.onDestroy();}
+
+ // The launch gate, ported from the member shell: with the flag on, the prompt runs
+ // before the page loads, so a signed-in cold start cannot reach the dashboard without
+ // the fingerprint. The flag is written by the bridge on /on and /off.
+ private void startGate(){
+  android.content.SharedPreferences prefs=getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE);
+  if(!prefs.getBoolean(BiometricGate.ENABLED,false)){loadHome();return;}
+  if(!BiometricGate.deviceReady(this)){prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();loadHome();return;}
+  BiometricGate.prompt(this,"فتح GymEG بالبصمة / Unlock GymEG","استخدام كلمة المرور / Use password",new BiometricGate.Callback(){
+   @Override public void onSuccess(){hideGateFallback();loadHome();}
+   @Override public void onFailure(boolean cancelled){showGateFallback();}
+  });
+ }
+ private void showGateFallback(){
+  if(splash!=null)splash.setVisibility(View.GONE);
+  if(gatePanel==null&&root!=null){
+   gatePanel=new LinearLayout(this);gatePanel.setOrientation(LinearLayout.VERTICAL);gatePanel.setGravity(android.view.Gravity.CENTER);gatePanel.setPadding(48,48,48,48);gatePanel.setBackgroundColor(Color.rgb(18,16,28));
+   TextView title=new TextView(this);title.setText("لم يتم فتح القفل بالبصمة\nFingerprint unlock was not completed");title.setTextSize(19);title.setTextColor(Color.rgb(245,243,255));title.setGravity(android.view.Gravity.CENTER);gatePanel.addView(title);
+   Button again=new Button(this);again.setText("إعادة المحاولة / Try again");again.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){startGate();}});gatePanel.addView(again);
+   Button password=new Button(this);password.setText("الدخول بكلمة المرور / Use password");password.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){forgetSession();hideGateFallback();loadHome();}});gatePanel.addView(password);
+   root.addView(gatePanel,new FrameLayout.LayoutParams(-1,-1));
+  }
+  if(gatePanel!=null)gatePanel.setVisibility(View.VISIBLE);
+ }
+ private void hideGateFallback(){if(gatePanel!=null)gatePanel.setVisibility(View.GONE);}
+ private void forgetSession(){try{CookieManager.getInstance().setCookie("https://"+HOST,"gymos_session=; Max-Age=0; Path=/");CookieManager.getInstance().flush();}catch(RuntimeException ignored){}}
 
  // ---- Fingerprint sign-in (BiometricCredential + BiometricBridge) ----
  // The server issues a device token while the person is signed in; it is sealed
