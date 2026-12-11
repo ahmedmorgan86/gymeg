@@ -19,7 +19,6 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
    </div>
   </header>
   <section className="install-intro" style={{textAlign:en?'left':'right',maxWidth:'820px',margin:'0 auto 24px'}}>
-   <small>GymEG · {t('الوثائق القانونية','LEGAL')}</small>
    <h1>{title}</h1>
    <p>{t('آخر تحديث: 1 ديسمبر 2026 · تطبق على منصة GymEG وتطبيقات الويب وWindows وAndroid.','Last updated: 1 Dec 2026 · Applies to the GymEG platform, Web, Windows, and Android apps.')}</p>
    {settings.support&&<p><strong>{t('جهة الدعم:','Support contact:')}</strong> {settings.support}</p>}
