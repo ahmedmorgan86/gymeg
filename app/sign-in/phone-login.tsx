@@ -52,7 +52,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       if (status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('لو الرقم ده متسجل عندنا، كود من ٦ أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
+        setNotice(t('لو الرقم ده متسجل عندنا، كود من 6 أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
       } else {
         setError(message(status, data.error));
       }
@@ -99,7 +99,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
             placeholder="01xxxxxxxxx"
           />
         </label>
-        <p>{t('هنبعت كود من ٦ أرقام على واتساب النادي، ولو مفيش على SMS.', 'We send a 6-digit code on the club WhatsApp, or by SMS if WhatsApp is not connected.')}</p>
+        <p>{t('هنبعت كود من 6 أرقام على واتساب النادي، ولو مفيش على SMS.', 'We send a 6-digit code on the club WhatsApp, or by SMS if WhatsApp is not connected.')}</p>
         {error && <p role="alert">{error}</p>}
         <button className={'primary ' + styles.submit} disabled={busy}>
           {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}

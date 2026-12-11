@@ -51,7 +51,7 @@ test('demo page accepts a language query parameter and translates every UI strin
   assert.match(demoSource, /dir=\{ar\?'rtl':'ltr'\} lang=\{ar\?'ar':'en'\}/);
   assert.doesNotMatch(demoSource, /<div dir="ltr">/);
   for (const marker of [
-    "t('جرّب GymEG لمدة ٣٠ يومًا مجانًا','Try GymEG free for 30 days')",
+    "t('جرّب GymEG لمدة 30 يومًا مجانًا','Try GymEG free for 30 days')",
     "t('أنشئ حساب المالك أو سجّل الدخول.','Create an owner account or sign in.')",
     "t('إنشاء حساب وبدء التجربة','Create an account and start the trial')",
     "t('العودة للرئيسية','Back to home')",
@@ -64,8 +64,8 @@ test('demo page renders the requested language', async () => {
   assert.match(en, /dir="ltr" lang="en"/);
   assert.match(en, /Try GymEG free for 30 days/);
   assert.match(en, /Create an account and start the trial/);
-  assert.doesNotMatch(en, /جرّب GymEG لمدة ٣٠ يومًا مجانًا/);
+  assert.doesNotMatch(en, /جرّب GymEG لمدة 30 يومًا مجانًا/);
   const ar = renderToStaticMarkup(await Trial({searchParams: Promise.resolve({lang: 'ar'})}));
   assert.match(ar, /dir="rtl" lang="ar"/);
-  assert.match(ar, /جرّب GymEG لمدة ٣٠ يومًا مجانًا/);
+  assert.match(ar, /جرّب GymEG لمدة 30 يومًا مجانًا/);
 });

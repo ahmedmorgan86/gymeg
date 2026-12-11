@@ -269,7 +269,7 @@ function AutomaticWhatsAppPanel({
                   <ol className="small muted">
                     <li>{t('افتح واتساب على هذا الموبايل ← الأجهزة المرتبطة.', 'Open WhatsApp on this phone → Linked devices.')}</li>
                     <li>{t('اضغط «ربط جهاز» ثم «الربط باستخدام رقم الهاتف بدلًا من ذلك».', 'Tap "Link a device", then "Link with phone number instead".')}</li>
-                    <li>{t('اكتب الكود المكوّن من ٨ خانات الذي يظهر هنا (يحتاج بضع ثوانٍ).', 'Type the 8-character code shown here (it takes a few seconds to appear).')}</li>
+                    <li>{t('اكتب الكود المكوّن من 8 خانات الذي يظهر هنا (يحتاج بضع ثوانٍ).', 'Type the 8-character code shown here (it takes a few seconds to appear).')}</li>
                   </ol>
                 </form>
               )}
