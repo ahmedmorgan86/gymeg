@@ -49,28 +49,32 @@ export default function AssistantPanel({
   const [open, setOpen] = useState(false);
   /* One short tip the first time the assistant is seen, then never again: dismissed or used, it is gone. */
   const [hint, setHint] = useState(false);
-  /* The pill's label has to be readable on whatever accent the club picked, so the ink is
-     chosen from the accent's own luminance instead of being fixed white. */
-  const [ink, setInk] = useState('#ffffff');
-  useEffect(() => {
+  /* The pill's label has to be readable on whatever accent the club picked, so the ink is chosen
+     from the accent's own luminance rather than being fixed white. Both this and the one-time tip
+     are read once at first render, so there is no effect that sets state on mount. */
+  const [ink] = useState(() => {
     try {
+      if (typeof window === 'undefined') return '#ffffff';
       const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
         || getComputedStyle(document.body).getPropertyValue('--accent').trim();
       const hex = raw.replace('#', '');
       const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
-      if (full.length < 6) return;
+      if (full.length < 6) return '#ffffff';
       const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
       const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
       const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-      setInk(luminance > 0.45 ? '#14131c' : '#ffffff');
-    } catch {}
-  }, []);
-
-  useEffect(() => {
+      return luminance > 0.45 ? '#14131c' : '#ffffff';
+    } catch {
+      return '#ffffff';
+    }
+  });
+  const [hint, setHint] = useState(() => {
     try {
-      if (localStorage.getItem('gymos.assistant.hint') !== '1') setHint(true);
-    } catch {}
-  }, []);
+      return typeof window !== 'undefined' && localStorage.getItem('gymos.assistant.hint') !== '1';
+    } catch {
+      return false;
+    }
+  });
   function dismissHint() {
     setHint(false);
     try { localStorage.setItem('gymos.assistant.hint', '1'); } catch {}
