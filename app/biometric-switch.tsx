@@ -45,16 +45,30 @@ export default function BiometricSwitch({ar}:{ar:boolean}){
   <small role="status">{t('البصمة غير متاحة على هذا الجهاز. تأكد من وجود قفل شاشة وبصمة مسجّلة في إعدادات الموبايل.','Fingerprint sign-in is not available on this device. Check that a screen lock and a fingerprint are set up in the phone settings.')}</small>
  </div>;
 
+ // The shell answers 200 {"state":"off"} for every refusal it makes (a cancelled
+ // fingerprint, no cookie, a refused authority, a server with no key), so the status
+ // code alone cannot explain a dead tap. Name the case and record the answer.
+ function reason(status:number){
+  if(status===401)return t('سجّل الدخول تاني.','Sign in again.');
+  if(status===403)return t('حسابك مش مسموح له يفعل البصمة في التطبيق ده.','Your account is not allowed to enable fingerprint sign-in in this app.');
+  if(status===503)return t('مش متاح على السيرفر لسه.','Not available on this server yet.');
+  return t('تعذر تفعيل البصمة. حاول مجددًا.','Could not enable fingerprint sign-in. Try again.');
+ }
  async function enable(){
   setBusy(true);setNote('');
   try{
    const response=await fetch('/__gymeg/biometric/on',{cache:'no-store'});
    const data=await response.json().catch(()=>null) as {state?:string}|null;
    if(response.ok&&data?.state==='on'){setState('on');loadDevices();return;}
-   setNote(response.status===503
-    ?t('الدخول بالبصمة غير متاح على هذا الخادم الآن.','Fingerprint sign-in is not available on this server yet.')
-    :t('تعذر تفعيل البصمة. حاول مجددًا.','Could not enable fingerprint sign-in. Try again.'));
-  }catch{setNote(t('تعذر الاتصال.','Connection failed.'));}
+   // Readable from the app without a debugger attached: the answer and its reason.
+   console.info('[gymeg-biometric] enable',{status:response.status,state:data?.state??null,reason:response.ok?'bridge-off':response.status});
+   setNote(response.ok
+    ?t('البصمة ما اتقبلتش. جرّب البصمة تاني أو استخدم كلمة المرور.','The fingerprint was cancelled or not accepted. Try again, or use your password.')
+    :reason(response.status));
+  }catch(error){
+   console.info('[gymeg-biometric] enable failed',{error:String(error)});
+   setNote(t('تعذر الاتصال.','Connection failed.'));
+  }
   finally{setBusy(false);}
  }
 
