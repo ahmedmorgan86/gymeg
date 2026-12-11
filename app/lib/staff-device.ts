@@ -54,6 +54,14 @@ export async function staffAuthority(userId:string):Promise<StaffAuthority>{
  try{
   const platform=(await client.query('SELECT 1 FROM gymos.platform_admins WHERE user_id=$1 LIMIT 1',[userId])).rowCount===1;
   if(platform)return'platform';
+  // A club's people are kept where the clubs are kept. In a Firestore deployment the
+  // Postgres membership table below is empty, so asking only it would deny every real
+  // owner and manager the manager app's biometric sign-in.
+  const {isFirestorePersistence}=await import('./firestore-db.ts');
+  if(isFirestorePersistence()){
+   const {firestoreClubAuthority}=await import('./firestore-commercial.ts');
+   return(await firestoreClubAuthority(userId))?'club':null;
+  }
   const club=(await client.query(
    "SELECT 1 FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND NOT m.revoked AND t.name NOT LIKE '[deleted]%' LIMIT 1",
    [userId],

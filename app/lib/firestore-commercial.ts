@@ -6,6 +6,7 @@ import { CommercialError, licenseGrant, limits, priceMinor, type License } from 
 import { OWNER_FREE_LIMITS, OWNER_FREE_PLAN } from './platform-owner-license';
 import type { ChatGPTUser } from '../chatgpt-auth';
 import type { CommercialClub, CommercialDirectory, Order, Plan } from './commercial-types';
+import { clubMembershipGrantsStaff, type ClubMembershipFields } from './club-staff.ts';
 
 const DEFAULT_LIMITS = { branches: 5, members: 1000, staff: 20 };
 const text = (value: unknown, max = 120) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new CommercialError('invalid'); return value.trim(); };
@@ -14,6 +15,31 @@ const database = () => getFirestoreDb();
 const licenseRef = (id: string) => database().collection('tenant_licenses').doc(id);
 const memberRef = (id: string, uid: string) => database().collection('tenant_memberships').doc(membershipId(id, uid));
 const tenantRef = (id: string) => database().collection('tenants').doc(id);
+
+/**
+ * Who counts as a club's staff for device authority: an owner or a manager.
+ *
+ * Pure so it can be pinned without a database, and shared by the Firestore read
+ * below. A revoked membership never counts, and neither does a role the manager
+ * app has no business enrolling (reception and coach are staff, not managers).
+ */
+/**
+ * Club authority for staff device sign-in, read from where the clubs actually live.
+ *
+ * The owner of a club holds a tenant_memberships document with role 'owner' (see
+ * firebaseClub), so ownership is visible here too. A membership in a club that has
+ * been deleted grants nothing.
+ */
+export async function firestoreClubAuthority(userId: string): Promise<boolean> {
+  const found = await database().collection('tenant_memberships').where('user_id', '==', userId).get();
+  const staff = found.docs.map(doc => doc.data() as ClubMembershipFields).filter(clubMembershipGrantsStaff);
+  for (const fields of staff) {
+    const tenant = await tenantRef(String(fields.tenant_id)).get();
+    const name = tenant.data()?.name;
+    if (tenant.exists && typeof name === 'string' && !name.startsWith('[deleted]')) return true;
+  }
+  return false;
+}
 const auditRef = () => database().collection('commercial_audit').doc();
 const audit = (actor: string, tenant: string | null, action: string, details: unknown = {}) => ({ actor, tenant_id: tenant, action, details, at: new Date().toISOString() });
 const defaultLicense = (id: string): License => ({ tenant_id: id, plan_id: 'custom', mode: 'monthly', status: 'pending', starts_at: null, ends_at: null, maintenance_until: null, limits: DEFAULT_LIMITS, revision: 0 });

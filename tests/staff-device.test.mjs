@@ -5,6 +5,7 @@ import {StaffDeviceUnconfigured, mintStaffSession, staffDeviceMinterConfig, staf
 import {authorityAllows, deviceTokenShape, digestToken, isStaffDeviceClient, staffAuthority, STAFF_DEVICE_TTL_DAYS} from '../app/lib/staff-device.ts';
 import {platformOwnerAccountId} from '../app/lib/platform-owner-license.ts';
 import {decodeSession} from '../app/lib/supabase-session-codec.ts';
+import {clubMembershipGrantsStaff} from '../app/lib/club-staff.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sessionRoute = read('../app/api/staff-device/session/route.ts');
@@ -168,4 +169,20 @@ test('the owner binding is the one place staff authority learns the owner', () =
   assert.match(lib, /platformOwnerAccountId\(\)===userId/, 'the owner check reads the licence binding');
   assert.match(lib, /import \{platformOwnerAccountId\} from '\.\/platform-owner-license\.ts'/, 'and it comes from the licence module, not a literal');
   assert.doesNotMatch(lib, /fbf6cf7d-0c30-487e-93b7-a2b772e524c8/, 'no hard-coded owner id in the authority path');
+});
+
+test('a club owner or manager carries club authority wherever the clubs are kept', async () => {
+  assert.equal(clubMembershipGrantsStaff({role: 'owner', revoked: false}), true, 'the club owner is staff authority');
+  assert.equal(clubMembershipGrantsStaff({role: 'manager', revoked: false}), true, 'so is a manager');
+  assert.equal(clubMembershipGrantsStaff({role: 'owner', revoked: 0}), true, 'a Firestore falsey revoked flag still counts');
+  assert.equal(clubMembershipGrantsStaff({role: 'reception', revoked: false}), false, 'reception is not manager authority');
+  assert.equal(clubMembershipGrantsStaff({role: 'coach', revoked: false}), false, 'a coach is not manager authority');
+  assert.equal(clubMembershipGrantsStaff({role: 'owner', revoked: true}), false, 'a revoked membership grants nothing');
+  assert.equal(clubMembershipGrantsStaff({}), false, 'no role is no authority');
+  const lib = read('../app/lib/staff-device.ts');
+  assert.match(lib, /isFirestorePersistence\(\)/, 'authority asks which backend the deployment uses');
+  assert.match(lib, /firestoreClubAuthority\(userId\)/, 'and reads club membership from the store the clubs are in');
+  const firestore = read('../app/lib/firestore-commercial.ts');
+  assert.match(firestore, /collection\('tenant_memberships'\)\.where\('user_id', '==', userId\)/, 'the membership read is scoped to this user');
+  assert.match(firestore, /startsWith\('\[deleted\]'\)/, 'a deleted club grants nothing');
 });
