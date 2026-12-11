@@ -24,14 +24,15 @@ test('the heartbeat trace is readable without exposing anything but timing',()=>
  assert.doesNotMatch(endpoint,/owner|member|phone/i,'no club data in a public trace');
 });
 
-test('the daily job is a Vercel Schedule, not a legacy cron, so it keeps execution history',()=>{
+test('the daily whatsapp job has exactly one trigger: the VM at 20:00 UTC',()=>{
  const config=JSON.parse(read('vercel.json'));
  assert.ok(!config.crons,'crons and schedules must not coexist or the route runs twice');
- assert.equal(config.schedules['whatsapp-daily'].path,'/api/cron/whatsapp');
- assert.equal(config.schedules['whatsapp-daily'].schedule,'0 8 * * *');
- assert.equal(config.schedules['whatsapp-daily'].requestMethod,'GET','the route handler is a GET');
+ const entry=Object.values(config.schedules??{}).find(item=>item.path==='/api/cron/whatsapp');
+ assert.equal(entry,undefined,'a platform schedule next to the VM cron is a second sender on the same day');
+ const guard=read('deploy/gymeg-whatsapp-cron.sh');
+ assert.match(guard,/cron: 0 20 \* \* \* root/,'the VM entry keeps the 20:00 UTC slot');
  const heartbeat=read('app/lib/cron-heartbeat.ts');
- assert.match(heartbeat,/x-vercel-cron-schedule/,'a schedule run is attributed to the platform');
+ assert.match(heartbeat,/x-vercel-cron-schedule/,'a platform run is still attributed to the platform if one is ever added back');
 });
 
 test('the vm fallback skips on a fresh trace and runs when there is none',()=>{
