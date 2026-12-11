@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 export default function MobileCallbackPage() {
   return (
     <main dir="rtl" lang="ar" style={{ fontFamily: 'sans-serif', padding: '2rem', textAlign: 'center' }}>
-      <h1>تم تسجيل الدخول</h1>
+      <h1>تسجيل الدخول يكتمل في التطبيق</h1>
       <p>ارجع إلى تطبيق GymEG لإكمال تسجيل الدخول.</p>
-      <p dir="ltr" lang="en">Sign-in complete. Please return to the GymEG app to finish signing in.</p>
+      <p dir="ltr" lang="en">Sign-in finishes in the app. Return to the GymEG app to finish signing in.</p>
     </main>
   );
 }
