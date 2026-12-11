@@ -349,7 +349,7 @@
   border: 0;
   border-radius: 18px;
   background: var(--accent, #6658ee);
-  color: #fff;
+  color: #fff; /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
   font-family: 'Cairo', sans-serif;
   font-size: 14px;

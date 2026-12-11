@@ -49,6 +49,23 @@ export default function AssistantPanel({
   const [open, setOpen] = useState(false);
   /* One short tip the first time the assistant is seen, then never again: dismissed or used, it is gone. */
   const [hint, setHint] = useState(false);
+  /* The pill's label has to be readable on whatever accent the club picked, so the ink is
+     chosen from the accent's own luminance instead of being fixed white. */
+  const [ink, setInk] = useState('#ffffff');
+  useEffect(() => {
+    try {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+        || getComputedStyle(document.body).getPropertyValue('--accent').trim();
+      const hex = raw.replace('#', '');
+      const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+      if (full.length < 6) return;
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+      const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      setInk(luminance > 0.45 ? '#14131c' : '#ffffff');
+    } catch {}
+  }, []);
+
   useEffect(() => {
     try {
       if (localStorage.getItem('gymos.assistant.hint') !== '1') setHint(true);
@@ -261,6 +278,7 @@ export default function AssistantPanel({
         <button
           type="button"
           className={styles.launcher}
+          style={{ color: ink }}
           onClick={() => {
             dismissHint();
             setOpen(true);
