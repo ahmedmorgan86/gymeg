@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {StaffDeviceUnconfigured, mintStaffSession, staffDeviceMinterConfig, staffSessionCookieParts} from '../app/lib/staff-device-session.ts';
-import {authorityAllows, deviceTokenShape, digestToken, isStaffDeviceClient, STAFF_DEVICE_TTL_DAYS} from '../app/lib/staff-device.ts';
+import {authorityAllows, deviceTokenShape, digestToken, isStaffDeviceClient, staffAuthority, STAFF_DEVICE_TTL_DAYS} from '../app/lib/staff-device.ts';
+import {platformOwnerAccountId} from '../app/lib/platform-owner-license.ts';
 import {decodeSession} from '../app/lib/supabase-session-codec.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -141,4 +142,30 @@ test('the table, its policy and its grants follow the member migration', () => {
   assert.match(migration, /GRANT SELECT, INSERT, UPDATE, DELETE ON gymos\.staff_device_credentials TO gymos_app/);
   assert.match(migration, /LANGUAGE sql SECURITY DEFINER/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION gymos\.staff_device_login\(text\) TO gymos_app/);
+});
+
+test('the platform owner carries platform authority without a gymos.platform_admins row', async () => {
+  const owner = '1b7b6ae8-0bd2-438a-b9a3-4ea7f8a4655c';
+  const previous = process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID;
+  try {
+    process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID = owner;
+    // No database is reachable in this test: the owner binding must answer before any pool is asked.
+    assert.equal(await staffAuthority(owner), 'platform', 'the bound owner is the platform authority');
+    assert.equal(authorityAllows('android-support', await staffAuthority(owner)), true, 'so the support app may enrol');
+    // An invalid or absent binding grants nothing: the licence module returns null, so the owner
+    // check cannot match anyone and authority falls through to the membership lookup.
+    process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID = 'not-a-uuid';
+    assert.equal(platformOwnerAccountId(), null, 'an invalid binding is no binding');
+    delete process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID;
+    assert.equal(platformOwnerAccountId(), null, 'an absent binding is no binding');
+  } finally {
+    if (previous === undefined) delete process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID; else process.env.GYMOS_PLATFORM_OWNER_ACCOUNT_ID = previous;
+  }
+});
+
+test('the owner binding is the one place staff authority learns the owner', () => {
+  const lib = read('../app/lib/staff-device.ts');
+  assert.match(lib, /platformOwnerAccountId\(\)===userId/, 'the owner check reads the licence binding');
+  assert.match(lib, /import \{platformOwnerAccountId\} from '\.\/platform-owner-license\.ts'/, 'and it comes from the licence module, not a literal');
+  assert.doesNotMatch(lib, /fbf6cf7d-0c30-487e-93b7-a2b772e524c8/, 'no hard-coded owner id in the authority path');
 });
