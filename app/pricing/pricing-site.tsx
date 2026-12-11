@@ -41,7 +41,6 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   </header>
 
   <section className={styles.hero}>
-   <p className={styles.eyebrow}>{t('الأسعار والباقات','Pricing')}</p>
    <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
