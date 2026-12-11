@@ -45,15 +45,15 @@ function cronRequest(token) {
   return new Request('https://gym.example/api/cron/whatsapp', {headers});
 }
 
-test('B07: the WhatsApp worker is scheduled on a Hobby-compatible daily cadence', async () => {
+test('B07: the WhatsApp worker has one trigger, the VM fallback, and no platform schedule', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  // Schedules replaced legacy Cron Jobs: same route, same cadence, plus execution history.
+  // Two triggers on the same day is a duplicate-send risk on real members, so the
+  // platform schedule is gone and the VM at 20:00 UTC is the only caller.
   const entry = Object.values(config.schedules ?? {}).find(item => item.path === '/api/cron/whatsapp');
-  assert.ok(entry, 'vercel.json must schedule /api/cron/whatsapp');
+  assert.equal(entry, undefined, 'vercel.json must not schedule /api/cron/whatsapp');
   assert.ok(!config.crons, 'crons and schedules must not coexist or the route runs twice');
-  assert.equal(entry.requestMethod, 'GET', 'the route handler is a GET');
-  // Vercel Hobby allows one run per day only; a */N expression fails deployment.
-  assert.match(entry.schedule, /^\d{1,2} \d{1,2} \* \* \*$/);
+  const guard = await readFile(new URL('../deploy/gymeg-whatsapp-cron.sh', import.meta.url), 'utf8');
+  assert.match(guard, /cron: 0 20 \* \* \* root/, 'the one trigger is the VM cron at 20:00 UTC');
 });
 
 test('B07: unauthenticated and wrong-secret cron calls are rejected without a DB lookup', async () => {
