@@ -6,7 +6,7 @@ import Copyright from './copyright';
 import PlanEditor from './plan-editor';
 import Image from 'next/image';
 import Link from 'next/link';
-import {useRouter,useSearchParams} from 'next/navigation';
+import {useRouter} from 'next/navigation';
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent} from 'react';
 import {usePreference} from './use-preference';
 import {LogOut,Moon,Sun} from 'lucide-react';
@@ -19,7 +19,7 @@ import AccountCard from './account-card';
 
 export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone='',initialLang}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string;initialLang?:'ar'|'en'}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
- const searchParams=useSearchParams(),appliedLang=useRef<string|null>(null),urlLang=searchParams?.get('lang')??null,langKey=(urlLang==='ar'||urlLang==='en')?urlLang:null;const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language',initialLang??'ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);useEffect(()=>{if(!langKey||appliedLang.current===langKey)return;appliedLang.current=langKey;if(lang!==langKey)setLang(langKey);},[langKey,lang,setLang]);useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';},[lang]);
+ const appliedLang=useRef<string|null>(null);const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language',initialLang??'ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);useEffect(()=>{if(typeof window==='undefined')return;const next=new URLSearchParams(window.location.search).get('lang');if((next!=='ar'&&next!=='en')||appliedLang.current===next)return;appliedLang.current=next;if(lang!==next)setLang(next);},[lang,setLang]);useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';},[lang]);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
  const [qrSources,setQrSources]=useState<Record<AndroidVariantId,string>>({support:supportFallbackQrPath,management:managementFallbackQrPath,members:membersFallbackQrPath});
  const router=useRouter();
