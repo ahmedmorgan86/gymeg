@@ -41,7 +41,7 @@ function BranchSummary({state:s,ar,today,onBranch}:{state:GymState;ar:boolean;to
 }
 const normSearch=(s:string)=>s.normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670]/g,'').trim().toLocaleLowerCase();
 import type {Role} from './lib/access';
-type Task='add'|'renew'|'collect'|'checkin'|'members'|'reports'|'team'|'settings'|'classes'|'training';
+type Task='add'|'renew'|'collect'|'checkin'|'freeze'|'members'|'reports'|'team'|'settings'|'classes'|'training';
 const RECEPTION_LABELS:Record<string,string>={'member.register':'تسجيل عضو','member.details':'تعديل بيانات','visit.add':'حضور يدوي','visit.scan':'حضور بالكارت','visit.exit':'تسجيل خروج','payment.add':'تسجيل دفعة','invoice.pay':'تحصيل فاتورة','card.replace':'كارت بديل','card.serial':'تعديل باركود','card.restore':'استعادة كارت','backup.restore':'استعادة نسخة','member.freeze':'تجميد وفك تجميد','member.unfreeze':'تجميد وفك تجميد','class.book':'حجز حصة','class.cancel':'إلغاء حصة','device.check':'فحص الأجهزة'};
 const RECEPTION_LABELS_EN:Record<string,string>={'member.register':'register a member','member.details':'edit details','visit.add':'manual check-in','visit.scan':'card check-in','visit.exit':'check-out','payment.add':'record a payment','invoice.pay':'collect an invoice','card.replace':'replacement card','card.serial':'edit a barcode','card.restore':'restore a card','backup.restore':'restore a backup','member.freeze':'freeze and unfreeze','member.unfreeze':'freeze and unfreeze','class.book':'book a class','class.cancel':'cancel a class','device.check':'run a device check'};
 export default function DailyHome({state,branch,role,ar,today,canEdit,admin,grants=[],onTask,onMember,owner,onBranch}:{owner?:string;state:GymState;branch:string;role:Role;ar:boolean;today:string;canEdit:boolean;admin:boolean;grants?:string[];onTask:(task:Task)=>void;onMember:(member:Member)=>void;onBranch?:(branch:string)=>void}){
@@ -61,7 +61,8 @@ export default function DailyHome({state,branch,role,ar,today,canEdit,admin,gran
  {id:'members',title:t('3. أعضاؤك','3. Your members'),detail:t('ملفات الأعضاء المسندين إليك','Profiles of the members assigned to you')}
 ]:role==='reception'?[
  {id:'members',title:t('البحث عن عضو','Find a member'),detail:t('بيانات العضو وحالة اشتراكه','Member details and membership status')},
- {id:'classes',title:t('جدول الحصص','Class schedule'),detail:t('مواعيد الحصص والحجوزات','Class times and bookings')}
+ {id:'classes',title:t('جدول الحصص','Class schedule'),detail:t('مواعيد الحصص والحجوزات','Class times and bookings')},
+ ...(grants.includes('member.freeze')?[{id:'freeze' as Task,perm:'member.freeze',title:t('تجميد وفك تجميد','Freeze and unfreeze'),detail:t('أوقف اشتراك عضو أو ارجعه','Pause a membership or bring it back'),write:true}]:[])
  ]:[
  {id:'add',perm:'member.register',title:t('1. إضافة عضو','1. Add member'),detail:t('أنشئ الملف، ثم اختر الاشتراك','Create a profile, then choose a membership'),write:true},
  {id:'renew',perm:'plan.assign',title:t('2. اشتراك أو تجديد','2. Subscribe or renew'),detail:t('اختر العضو والباقة وتاريخ البداية','Choose the member, package and start date'),write:true},
