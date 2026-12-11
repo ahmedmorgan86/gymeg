@@ -243,3 +243,10 @@
 .member-mobile-app .member-topbar .account-menu-wrap{max-height:100%;display:flex;align-items:center}
 .member-mobile-app .member-topbar .member-theme-switch{height:32px;min-height:0;max-height:32px;padding-block:0}
 .member-mobile-app .member-topbar .button{height:32px;min-height:0;max-height:32px;padding-block:0}
+
+/* The remaining way a 48px bar can grow is text: an Android WebView with a large
+   system font scale inflates the club name's line box, and a bar sized by its
+   contents follows it. The row is pinned to the bar's height and text sizing inside
+   it does not scale, so the name truncates instead of pushing the bar taller. */
+.member-mobile-app .member-topbar{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.member-mobile-app .member-topbar h1{line-height:32px;max-height:32px}

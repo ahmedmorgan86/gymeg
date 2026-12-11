@@ -154,3 +154,12 @@ test('no control in the member header is taller than the bar', () => {
   assert.match(css, /\.member-mobile-app \.member-topbar \.member-theme-switch\{height:32px;min-height:0;max-height:32px/, 'the theme switch is 32px tall');
   assert.ok(!/\.member-topbar \.user-avatar\{width:44px;height:44px/.test(css), 'the 44px avatar that grew the bar is gone');
 });
+
+// The last way a fixed bar can still grow is text: an Android WebView with a large
+// system font scale inflates the club name's line box. The row is pinned and text
+// sizing inside it does not scale, so the name truncates instead of growing the bar.
+test('text scaling inside the member header cannot grow the bar', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-mobile-app \.member-topbar\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/, 'the bar opts out of text autosizing');
+  assert.match(css, /\.member-mobile-app \.member-topbar h1\{line-height:32px;max-height:32px\}/, 'the club name keeps one 32px line box inside the bar');
+});
