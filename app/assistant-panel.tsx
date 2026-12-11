@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { guideFor } from './lib/assistant-guide';
+import { matchSection } from './lib/assistant-fallback';
 import { suggestionsFor } from './lib/assistant-suggestions';
 import styles from './assistant-panel.module.css';
 
@@ -83,6 +84,16 @@ export default function AssistantPanel({
       setOpening(null);
       openSection(id);
     }, AUTO_OPEN_DELAY_MS);
+  };
+
+  /**
+   * The screen the question itself names. When the model is slow, busy or down,
+   * the panel still takes the member where they asked to go instead of answering
+   * with a chip they have to press.
+   */
+  const askedFor = (question: string) => {
+    const guess = matchSection(question, ar ? 'ar' : 'en');
+    return guess && guideFor(guess) ? guess : undefined;
   };
 
   const sectionName = (id: string) => {
@@ -158,27 +169,42 @@ export default function AssistantPanel({
           action: guideFor(section) ? section : undefined,
         });
       } else if (data.error === 'notEnabled' || data.error === 'notConfigured') {
-        setNote({
-          text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
-          action: guideFor(section) ? section : undefined,
-        });
+        const guess = askedFor(question);
+        if (guess && guess !== section) {
+          openSection(guess);
+        } else {
+          setNote({
+            text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
+            action: guideFor(section) ? section : undefined,
+          });
+        }
       } else if (response.status === 401) {
         setNote({
           text: t('الجلسة انتهت. سجّل دخول تاني وأنا هنا.', 'Your session ended. Sign in again and I am here.'),
         });
       } else {
-        setNote({
-          text: t(
-            'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
-            'I cannot reach the assistant right now. The screen you are on covers most of what you are asking about.'
-          ),
-          action: guideFor(section) ? section : undefined,
-        });
+        const guess = askedFor(question);
+        if (guess && guess !== section) {
+          openSection(guess);
+        } else {
+          setNote({
+            text: t(
+              'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
+              'I cannot reach the assistant right now. The screen you are on covers most of what you are asking about.'
+            ),
+            action: guideFor(section) ? section : undefined,
+          });
+        }
       }
     } catch {
-      setNote({
-        text: t('النت قطع. جرّب تاني.', 'The connection dropped. Try again.'),
-      });
+      const guess = askedFor(question);
+      if (guess && guess !== section) {
+        openSection(guess);
+      } else {
+        setNote({
+          text: t('النت قطع. جرّب تاني.', 'The connection dropped. Try again.'),
+        });
+      }
     } finally {
       setBusy(false);
     }
