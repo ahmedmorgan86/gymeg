@@ -547,7 +547,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           aria-label={t('بحث عن عضو','Search members')}
           value={search}
           onChange={e=>setSearch(e.target.value)}
-          placeholder={t('ابحث بالاسم، رقم الهاتف أو الكارت للوصول السريع…','Search member by name or phone...')}
+          placeholder={t('ابحث عن عضو','Search a member')} title={t('البحث بالاسم أو رقم الهاتف أو الكارت','Search by name, phone or card')}
           style={{fontSize:'1rem',padding:'10px 14px',borderRadius:10,width:'100%'}}
         />
       </div>
