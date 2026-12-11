@@ -76,7 +76,7 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch keeps a name and a tooltip when its word is hidden');
-  assert.match(app, /<h1 title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
+  assert.match(app, /<h1 dir="auto" title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
 
 test('in English the language control is the globe alone below 420px, so the name has room', () => {
@@ -85,4 +85,12 @@ test('in English the language control is the globe alone below 420px, so the nam
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /aria-label=\{t\('تغيير اللغة','Switch to Arabic'\)\} title=\{t\('تغيير اللغة','Switch to Arabic'\)\} className="button secondary member-lang"/, 'the globe keeps a name and a tooltip when its label is hidden');
   assert.match(app, /<span className="member-lang-text">/, 'the label is its own element so it can be hidden without losing the icon');
+});
+
+// A Latin club name inside the Arabic header must keep its own direction, so the
+// ellipsis lands at the end of the name instead of eating its first words.
+test('the club name in the member header takes the direction of its own text', () => {
+  const tag = app.match(/<h1[^>]*>\{data\?\.gym\.name\?\?'GymEG'\}<\/h1>/)?.[0] ?? '';
+  assert.ok(tag, 'the header club name is a single h1');
+  assert.match(tag, /dir="auto"/, 'without dir=auto a Latin name is laid out RTL and loses its head, not its tail');
 });
