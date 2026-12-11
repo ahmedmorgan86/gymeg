@@ -186,3 +186,12 @@ test('a club owner or manager carries club authority wherever the clubs are kept
   assert.match(firestore, /collection\('tenant_memberships'\)\.where\('user_id', '==', userId\)/, 'the membership read is scoped to this user');
   assert.match(firestore, /startsWith\('\[deleted\]'\)/, 'a deleted club grants nothing');
 });
+
+test('club authority is read inside the row-level-security scope, not around it', () => {
+  const lib = read('../app/lib/staff-device.ts');
+  assert.match(lib, /set_config\('app\.actor',\$1,true\)/, 'the transaction names the user as the actor');
+  assert.match(lib, /await client\.query\('BEGIN'\)/, 'inside a transaction, so the setting is local');
+  assert.match(lib, /await client\.query\('COMMIT'\)/, 'and the read is committed');
+  assert.match(lib, /ROLLBACK/, 'a failure rolls back rather than leaking the scope');
+  assert.doesNotMatch(lib, /set_config\('app\.platform'/, 'authority never grants itself the platform scope');
+});
