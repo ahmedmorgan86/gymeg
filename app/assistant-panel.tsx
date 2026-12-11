@@ -47,6 +47,18 @@ export default function AssistantPanel({
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [open, setOpen] = useState(false);
+  /* One short tip the first time the assistant is seen, then never again: dismissed or used, it is gone. */
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('gymos.assistant.hint') !== '1') setHint(true);
+    } catch {}
+  }, []);
+  function dismissHint() {
+    setHint(false);
+    try { localStorage.setItem('gymos.assistant.hint', '1'); } catch {}
+  }
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -228,11 +240,37 @@ export default function AssistantPanel({
 
   if (!open) {
     return (
-      <button type="button" className={styles.launcher} onClick={() => setOpen(true)} aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}>
-        <span className={styles.orb} aria-hidden="true" />
-        <span className={styles.launcherText}>{t('اسأل مساعد GymEG', 'Ask GymEG')}</span>
-        <kbd className={styles.kbd}>{ar ? 'Ctrl J' : 'Ctrl J'}</kbd>
-      </button>
+      <div className={styles.launcherWrap}>
+        {hint && (
+          <div className={styles.hint} role="note">
+            <span className={styles.hintOrb} aria-hidden="true" />
+            <div className={styles.hintBody}>
+              <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
+              <span>
+                {t(
+                  'اسألني عن أي شاشة أو خطوة في التطبيق، وأنا أوديك لها.',
+                  'Ask me about any screen or step in the app and I will take you there.'
+                )}
+              </span>
+            </div>
+            <button type="button" className={styles.hintClose} onClick={dismissHint} aria-label={t('إغلاق التوضيح', 'Dismiss the tip')}>
+              ✕
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className={styles.launcher}
+          onClick={() => {
+            dismissHint();
+            setOpen(true);
+          }}
+          aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}
+        >
+          <span className={styles.orb} aria-hidden="true" />
+          <span className={styles.launcherText}>{t('مساعد GymEG', 'GymEG assistant')}</span>
+        </button>
+      </div>
     );
   }
 
