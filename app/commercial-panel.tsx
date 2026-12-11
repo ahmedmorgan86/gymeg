@@ -17,9 +17,9 @@ import AccountMenu from './account-menu';
 import BiometricSwitch from './biometric-switch';
 import AccountCard from './account-card';
 
-export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone=''}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string}){
+export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone='',initialLang}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string;initialLang?:'ar'|'en'}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
- const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language','ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+ const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language',initialLang??'ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
  const [qrSources,setQrSources]=useState<Record<AndroidVariantId,string>>({support:supportFallbackQrPath,management:managementFallbackQrPath,members:membersFallbackQrPath});
  const router=useRouter();
