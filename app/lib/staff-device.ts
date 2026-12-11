@@ -52,22 +52,33 @@ export async function staffAuthority(userId:string):Promise<StaffAuthority>{
  const {getPool}=await import('./database.ts');
  const client=await getPool().connect();
  try{
+  // gymos.tenants and gymos.tenant_memberships are FORCE row-level-security tables: their
+  // policy only shows rows for the current actor, tenant, gym owner or platform. An unscoped
+  // connection sees nothing at all, which read every real membership as absent and denied
+  // every club owner and manager. Naming this user as the actor makes the policy show exactly
+  // their own memberships, which is what this check wants, and grants nothing wider.
+  await client.query('BEGIN');
+  await client.query("SELECT set_config('app.actor',$1,true)",[userId]);
   const platform=(await client.query('SELECT 1 FROM gymos.platform_admins WHERE user_id=$1 LIMIT 1',[userId])).rowCount===1;
-  if(platform)return'platform';
-  // A club's people are kept where the clubs are kept. In a Firestore deployment the
-  // Postgres membership table below is empty, so asking only it would deny every real
-  // owner and manager the manager app's biometric sign-in.
+  if(platform){await client.query('COMMIT');return'platform';}
+  let authority:StaffAuthority=null;
+  // A club's people are kept where the clubs are kept: in a Firestore deployment the
+  // Postgres membership table below is empty, so asking only it would deny every owner.
   const {isFirestorePersistence}=await import('./firestore-db.ts');
   if(isFirestorePersistence()){
    const {firestoreClubAuthority}=await import('./firestore-commercial.ts');
-   return(await firestoreClubAuthority(userId))?'club':null;
+   authority=(await firestoreClubAuthority(userId))?'club':null;
+  }else{
+   const club=(await client.query(
+    "SELECT 1 FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND NOT m.revoked AND t.name NOT LIKE '[deleted]%' LIMIT 1",
+    [userId],
+   )).rowCount===1;
+   authority=club?'club':null;
   }
-  const club=(await client.query(
-   "SELECT 1 FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND NOT m.revoked AND t.name NOT LIKE '[deleted]%' LIMIT 1",
-   [userId],
-  )).rowCount===1;
-  return club?'club':null;
- }finally{client.release();}
+  await client.query('COMMIT');
+  return authority;
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{client.release();}
 }
 
 /** The support app needs platform authority; the manager app needs either. */
