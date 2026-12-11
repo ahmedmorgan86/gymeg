@@ -123,3 +123,34 @@ test('the member header is 48px of content plus the safe area', () => {
 test('the topbar language button adds no block margin to the header height', () => {
   assert.match(css, /\.member-mobile-app \.member-topbar \.member-lang\{margin-block:0\}/, 'the shared button margin is cancelled inside the topbar');
 });
+
+// A member whose account carries a profile photo is what broke the 48px bar: the
+// photo sat in a 44px avatar, the bar only had a min-height, and the row grew to
+// 62-67px on his phone. The height is the bar's own number now, and every child is
+// capped so no account can grow it.
+test('the member header has a fixed height that no child can grow', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  const rule = topbarRule();
+  assert.match(rule, /height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the bar sets its own height, not only a minimum');
+  assert.match(rule, /max-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'a maximum keeps an oversized child from stretching it');
+  assert.match(rule, /overflow:hidden/, 'anything that still overflows is clipped inside the bar');
+  assert.match(rule, /align-items:center/, 'the row is centred inside the fixed height');
+});
+
+test('the member avatar and the club mark are capped at 32px', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  const avatar = css.match(/\.member-mobile-app \.member-topbar \.user-avatar,[^{]*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(avatar, /width:32px;height:32px/, 'the avatar is 32px, not 44px');
+  assert.match(avatar, /max-width:32px;max-height:32px/, 'a profile photo may not exceed the cap');
+  const mark = css.match(/\.member-mobile-app \.member-topbar \.member-mark,[^{]*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(mark, /max-width:32px;max-height:32px/, 'the club mark is capped the same way as the avatar');
+  assert.match(css, /\.member-mobile-app \.member-topbar \.user-avatar-photo\{object-fit:cover/, 'the photo is cropped to the circle instead of stretching the button');
+});
+
+test('no control in the member header is taller than the bar', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-mobile-app \.member-topbar>\*\{max-height:100%;min-height:0\}/, 'every direct child is bounded by the bar');
+  assert.match(css, /\.member-mobile-app \.member-topbar \.button\{height:32px;min-height:0;max-height:32px/, 'the language button is 32px tall, not a 44px target that fills the bar');
+  assert.match(css, /\.member-mobile-app \.member-topbar \.member-theme-switch\{height:32px;min-height:0;max-height:32px/, 'the theme switch is 32px tall');
+  assert.ok(!/\.member-topbar \.user-avatar\{width:44px;height:44px/.test(css), 'the 44px avatar that grew the bar is gone');
+});
