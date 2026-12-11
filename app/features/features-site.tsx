@@ -100,14 +100,7 @@ export default function FeaturesSite({en}:{en:boolean}){
   <WhatsAppContact en={en} page="features"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={42} height={42} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
-   <nav aria-label={t('القائمة الرئيسية','Main navigation')}>
-    <Link href={en?'/en/about':'/'}>{t('الرئيسية','Home')}</Link>
-    <a href="#owner">{t('للمالك','Owners')}</a>
-    <a href="#staff">{t('للفريق','Staff')}</a>
-    <a href="#member">{t('للعضو','Members')}</a>
-    <a href="#apps">{t('التطبيقات','Apps')}</a>
-    <a href="#buy">{t('الشراء','Purchase')}</a>
-   </nav>
+   <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'} aria-current="page">{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'}>{t('الباقات','Pricing')}</Link><a href={en?'/en/about#downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
    <div className={styles.headerTools}>
     <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     <Link href={en?'/features':'/en/features'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link>
