@@ -18,7 +18,9 @@ export default function CountUp({value,className,duration=260,format}:{value:num
     const from=0,start=performance.now();
     let frame=0;
     const step=(now:number)=>{
-      const p=Math.min(1,(now-start)/duration);
+      // The first frame can arrive with a timestamp slightly before the start we
+      // recorded, which made the eased value negative and flashed a negative balance.
+      const p=Math.min(1,Math.max(0,(now-start)/duration));
       const eased=1-Math.pow(1-p,3);
       setShown(Math.round(from+(value-from)*eased));
       if(p<1)frame=requestAnimationFrame(step);
