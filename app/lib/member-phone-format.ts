@@ -1,4 +1,4 @@
-export function latinDigits(value:string){return value.replace(/[0-9۰-۹]/g,c=>String('0123456789'.includes(c)?'0123456789'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
+export function latinDigits(value:string){return value.replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.includes(c)?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
 export function normalizeMemberPhone(value:unknown){
  if(typeof value!=='string'||value.length>50)return null;
  let phone=latinDigits(value).replace(/[\s().-]/g,'').replace(/^00/,'+');

@@ -7,7 +7,7 @@ export type MembershipCard={code:string;status:'active'|'lost'|'replaced'|'cance
 export type ReceptionPolicy={autoExitMinutes:number;warningDays:number;blockDebt:boolean};
 export const defaultReceptionPolicy:ReceptionPolicy={autoExitMinutes:120,warningDays:5,blockDebt:false};
 export function receptionPolicy(s:GymState):ReceptionPolicy{return {...defaultReceptionPolicy,...s.settings.reception};}
-export function normalizeDigits(v:string){return v.replace(/[0-9۰-۹]/g,c=>String('0123456789'.includes(c)?'0123456789'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
+export function normalizeDigits(v:string){return v.replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.includes(c)?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
 export function normalizeArabic(v:string){return normalizeDigits(typeof v==='string'?v:'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F]/g,'');}
 export function fullName(v:unknown){const name=typeof v==='string'?v.replace(/\s+/gu,' ').trim():'';if(name.length>150||name.split(' ').filter(Boolean).length<2)throw new RuleError('fullName');return name;}
 export function memberPhone(v:unknown,optional=false){const p=normalizeDigits(typeof v==='string'?v:'').trim();if(optional&&!p)return '';if(!/^\d{11}$/.test(p)&&!/^\+[1-9]\d{7,14}$/.test(p))throw new RuleError('phone11');return p;}

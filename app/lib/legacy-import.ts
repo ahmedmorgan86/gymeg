@@ -12,7 +12,7 @@ export function parseCSV(text:string):string[][]{
  if(quoted)throw Error('Unclosed CSV quote');row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
  if(rows.length<2||rows.length>501||rows.some(r=>r.length!==rows[0].length))throw Error('Use a header and up to 500 equal-width rows');return rows;
 }
-const digits=(s:string)=>s.replace(/[0-9]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
+const digits=(s:string)=>s.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
 function date(s:string){s=digits(s);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s))||new Date(s+'T12:00:00Z').toISOString().slice(0,10)!==s)throw Error('Date must be YYYY-MM-DD');return s;}
 function money(s:string){s=digits(s);if(!/^\d{1,9}(\.\d{1,2})?$/.test(s))throw Error('Amount: use a positive number with at most 2 decimals');const [a,b='']=s.split('.');const n=Number(a)*100+Number(b.padEnd(2,'0'));if(n<1||n>1e10)throw Error('Amount out of range');return n;}
 function integer(s:string,max:number){const n=Number(digits(s));if(!/^\d+$/.test(digits(s))||!Number.isSafeInteger(n)||n<1||n>max)throw Error('Invalid positive integer');return n;}

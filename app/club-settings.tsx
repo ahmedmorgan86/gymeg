@@ -148,7 +148,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
           {code?<div className="club-code"><bdi dir="ltr">{code}</bdi><CopyButton value={code} label={t('نسخ','Copy')} done={t('تم النسخ','Copied')}/></div>
             :<button type="button" className="button secondary" disabled={!owner||codeBusy} onClick={()=>void createCode()}>{codeBusy?t('جارٍ الإنشاء…','Creating…'):t('إنشاء كود دعوة للاستقبال','Create a reception invite code')}</button>}
           {codeNote&&<p role="alert" className="small">{codeNote}</p>}
-          <p className="small muted">{t('الكود صالح 24 ساعة ولمرة واحدة، ويبدأ بصلاحيات عرض فقط. عدّل الدور والفروع من صفحة المستخدمين.','The code is valid for 24 hours and once, and starts read-only. Change the role and branches on the users page.')}</p>
+          <p className="small muted">{t('الكود صالح ٢٤ ساعة ولمرة واحدة، ويبدأ بصلاحيات عرض فقط. عدّل الدور والفروع من صفحة المستخدمين.','The code is valid for 24 hours and once, and starts read-only. Change the role and branches on the users page.')}</p>
         </section>
 
         <section className="card">

@@ -39,7 +39,7 @@ export default function ProductGallery({en}:{en:boolean}){
    </div>)}
    <p className={styles.privacy}><ShieldCheck size={15}/>{t('معاينات للهوية الجديدة. بيانات توضيحية وليست سجلات عملاء.','New identity previews. Illustrative data, not customer records.')}</p>
   </div>
-  <div className={styles.bottom}><div><span>{t('جرّب النظام ببيانات ناديك','TRY IT WITH YOUR OWN CLUB')}</span><h3>{t('جرّب إضافة عضو وتجديد اشتراك وتسجيل حضور.','Try registering a member, renewing and checking in.')}</h3></div><Link href="/demo">{t('ابدأ تجربتك 30 يومًا','Start your 30-day trial')}<ArrowUpRight size={22}/></Link></div>
+  <div className={styles.bottom}><div><span>{t('جرّب النظام ببيانات ناديك','TRY IT WITH YOUR OWN CLUB')}</span><h3>{t('جرّب إضافة عضو وتجديد اشتراك وتسجيل حضور.','Try registering a member, renewing and checking in.')}</h3></div><Link href="/demo">{t('ابدأ تجربتك ٣٠ يومًا','Start your 30-day trial')}<ArrowUpRight size={22}/></Link></div>
   <dialog ref={dialog} className={styles.lightbox} aria-label={t('لقطة مكبرة من واجهة التطبيق','Enlarged application interface screenshot')} onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}><button type="button" className={styles.close} onClick={()=>dialog.current?.close()} aria-label={t('إغلاق الصورة','Close screenshot')}><X size={24}/></button><Image src={screen.src} width={screen.w} height={screen.h} sizes="95vw" alt={en?screen.en:screen.ar}/></dialog>
  </section>;
 }
