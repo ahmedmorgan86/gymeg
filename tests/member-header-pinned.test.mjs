@@ -119,3 +119,7 @@ test('the member header is 48px of content plus the safe area', () => {
   assert.doesNotMatch(css, /min-height:calc\(56px \+ env\(safe-area-inset-top\)\)/, 'the old 56px band is gone');
   assert.match(css, /\.member-mobile-app \.member-app-scroll\{padding-top:var\(--member-header-h,48px\)\}/, 'the scroll clearance equals the measured header, with no added gap');
 });
+
+test('the topbar language button adds no block margin to the header height', () => {
+  assert.match(css, /\.member-mobile-app \.member-topbar \.member-lang\{margin-block:0\}/, 'the shared button margin is cancelled inside the topbar');
+});
