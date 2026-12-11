@@ -97,8 +97,8 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
    @Override public void onProgressChanged(WebView v,int value){progress.setProgress(value);progress.setVisibility(value<100?View.VISIBLE:View.GONE);if(value>=100)splash.setVisibility(View.GONE);}});
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){if(oauthStart(request.getUrl())){startOAuth(request.getUrl());return true;}if(trusted(request.getUrl())&&request.getUrl().getPath()!=null&&request.getUrl().getPath().endsWith(".apk")){if(request.hasGesture())openExternal(request.getUrl());return true;}if(memberPage(request.getUrl()))return false;if(request.hasGesture())openExternal(request.getUrl());return true;}
-   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u,MainActivity.this);if(biometric!=null)return biometric;if(trusted(u)&&"/__native_announcements__".equals(u.getPath())){String payload=u.getQueryParameter("payload");if(payload!=null)new AnnouncementBridge(MainActivity.this).syncAnnouncements(payload);return new WebResourceResponse("application/json","UTF-8",200,"OK",java.util.Collections.emptyMap(),new ByteArrayInputStream("{\"ok\":true}".getBytes()));}String asset=u.toString();if(trusted(u)||authResource(u)||imageResource(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
-   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);nudgeServiceWorker();}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse theme=applyPageTheme(u);if(theme!=null)return theme;WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u,MainActivity.this);if(biometric!=null)return biometric;if(trusted(u)&&"/__native_announcements__".equals(u.getPath())){String payload=u.getQueryParameter("payload");if(payload!=null)new AnnouncementBridge(MainActivity.this).syncAnnouncements(payload);return new WebResourceResponse("application/json","UTF-8",200,"OK",java.util.Collections.emptyMap(),new ByteArrayInputStream("{\"ok\":true}".getBytes()));}String asset=u.toString();if(trusted(u)||authResource(u)||imageResource(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);nudgeServiceWorker();applyThemeWatcher();}
    @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError e){if(request.isForMainFrame())showError();}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showError();}
    @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError e){handler.cancel();showError();}
@@ -305,6 +305,39 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private volatile String loadedBuild;
  private String buildQuery(){String b=loadedBuild;return b==null||b.isEmpty()?"":"?build="+android.net.Uri.encode(b);}
  private void nudgeServiceWorker(){try{web.evaluateJavascript("if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){for(var i=0;i<r.length;i++){r[i].update();}});}",null);}catch(Exception ignored){}}
+ // The status and navigation bars follow the page's own background, so a light page in light
+ // mode gets dark icons and a light bar instead of the app's dark navy. The page reports its
+ // computed background through the same-origin bridge below, and reports again on a theme change.
+ private WebResourceResponse applyPageTheme(Uri u){
+  if(!trusted(u)||!"/__native_theme__".equals(u.getPath()))return null;
+  final String c=u.getQueryParameter("c");
+  if(c!=null)runOnUiThread(new Runnable(){@Override public void run(){applyChromeColor(c);}});
+  return new WebResourceResponse("application/json","UTF-8",200,"OK",java.util.Collections.emptyMap(),new ByteArrayInputStream("{\"ok\":true}".getBytes()));
+ }
+ private void applyChromeColor(String css){
+  int r,g,b;String s=css==null?"":css.trim();
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)(?:\\s*,\\s*([0-9.]+))?").matcher(s);
+  if(m.find()){
+   if(m.group(4)!=null&&Float.parseFloat(m.group(4))<0.5f)return;
+   r=Integer.parseInt(m.group(1));g=Integer.parseInt(m.group(2));b=Integer.parseInt(m.group(3));
+  }else{
+   m=java.util.regex.Pattern.compile("#([0-9a-fA-F]{6})").matcher(s);
+   if(!m.find())return;
+   int v=Integer.parseInt(m.group(1),16);r=(v>>16)&255;g=(v>>8)&255;b=v&255;
+  }
+  boolean light=(0.299*r+0.587*g+0.114*b)>140;
+  getWindow().setStatusBarColor(android.graphics.Color.rgb(r,g,b));
+  getWindow().setNavigationBarColor(android.graphics.Color.rgb(r,g,b));
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   android.view.WindowInsetsController ctl=getWindow().getInsetsController();
+   if(ctl!=null){int mask=android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;ctl.setSystemBarsAppearance(light?mask:0,mask);}
+  }else{
+   int flags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+   int cur=getWindow().getDecorView().getSystemUiVisibility();
+   getWindow().getDecorView().setSystemUiVisibility(light?(cur|flags):(cur&~flags));
+  }
+ }
+ private void applyThemeWatcher(){try{web.evaluateJavascript("(function(){if(window.__gymegChrome)return;window.__gymegChrome=1;var last='';function bg(){var c='';try{var b=document.body?getComputedStyle(document.body).backgroundColor:'';if(b&&b!=='rgba(0, 0, 0, 0)')c=b;else{var d=document.documentElement;c=d?getComputedStyle(d).backgroundColor:'';}}catch(e){}return c||'';}function report(){var c=bg();if(c&&c!==last){last=c;try{fetch('https://"+HOST+"/__native_theme__?c='+encodeURIComponent(c),{cache:'no-store'}).catch(function(){});}catch(e){}}}report();setInterval(report,1200);try{new MutationObserver(report).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme','data-mode']});if(document.body)new MutationObserver(report).observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});}catch(e){}})()",null);}catch(Exception ignored){}}
  private void rememberBuild(){new Thread(new Runnable(){@Override public void run(){String build=serverBuild();if(build!=null)loadedBuild=build;}}).start();}
  private String serverBuild(){
   java.net.HttpURLConnection c=null;
