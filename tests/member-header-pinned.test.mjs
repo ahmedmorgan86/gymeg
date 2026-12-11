@@ -75,7 +75,7 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(css, /@media\(max-width:480px\)\{\.member-theme-switch-text\{display:none\}/, 'the switch word must go below 480px');
   assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch keeps a name and a tooltip when its word is hidden');
+  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{memberTheme==='dark'\?t\('الوضع النهاري','Day mode'\):t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch names the mode it will switch to');
   assert.match(app, /<h1 dir="auto" title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
 
@@ -83,8 +83,8 @@ test('in English the language control is the globe alone below 420px, so the nam
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   assert.match(css, /\[dir="ltr"\] \.member-lang-text\{display:none\}/, 'the English label must step aside below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /aria-label=\{ar\?t\('التبديل إلى الإنجليزية','Switch to English'\):t\('تغيير اللغة','Switch to Arabic'\)\} title=\{ar\?/, 'the pill keeps a full name and a tooltip naming the language it switches to');
-  assert.match(app, /<span className="member-lang-letter" aria-hidden="true">\{ar\?'E':'ع'\}<\/span>/, 'the pill shows only the target language letter');
+  assert.match(app, /aria-label=\{t\('تغيير اللغة','Switch to Arabic'\)\} title=\{t\('تغيير اللغة','Switch to Arabic'\)\} className="button secondary member-lang"/, 'the globe keeps a name and a tooltip when its label is hidden');
+  assert.match(app, /<span className="member-lang-text">/, 'the label is its own element so it can be hidden without losing the icon');
 });
 
 // A Latin club name inside the Arabic header must keep its own direction, so the
@@ -104,7 +104,10 @@ test('the mark and the club name are one lockup with a fixed gap', () => {
   assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
 });
 
-test('the language control is a pill the size of the theme switch', () => {
+// The theme toggle must say which mode the app is in without reading the tiny word.
+test('the theme switch shows a sun in light mode and a moon in dark mode', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  assert.match(css, /\.member-topbar \.member-lang\{width:42px;min-height:44px/, 'the pill matches the theme switch footprint');
+  assert.match(app, /<span className="member-theme-icon" aria-hidden="true">\{memberTheme==='dark'\?<Moon size=\{16\}\/>:<Sun size=\{16\}\/>\}<\/span>/, 'the glyph follows the current mode');
+  assert.match(css, /\.member-theme-icon\{display:inline-flex/, 'the glyph sits in its own fixed box so the switch does not jump between modes');
+  assert.match(app, /Moon,Sun\} from 'lucide-react'/, 'both glyphs are imported');
 });

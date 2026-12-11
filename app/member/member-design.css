@@ -217,8 +217,6 @@
    happens to sit near the logo. The controls keep the opposite edge. */
 .member-brand{gap:8px;flex:0 1 auto;justify-content:flex-start}
 .member-brand h1{min-width:0}
-/* The language control is a compact pill the same size as the theme switch, showing
-   only the letter of the language it switches to: «E» in the Arabic app, «ع» in the
-   English one. The full name stays on the button for screen readers and tooltips. */
-.member-topbar .member-lang{width:42px;min-height:44px;padding:0;gap:0;justify-content:center;font-size:14px;font-weight:900;letter-spacing:0}
-.member-lang-letter{line-height:1}
+/* The theme toggle says which mode the app is in at a glance: a sun while it is in
+   light mode, a moon while it is in dark mode. The hit target is unchanged. */
+.member-theme-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex-shrink:0;line-height:1}
