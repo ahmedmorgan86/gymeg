@@ -11,7 +11,7 @@ export default function MemberCamera({initial,ar,onPendingChange}:{initial?:stri
  const uploadInput=useRef<HTMLInputElement>(null),photoVersion=useRef(0);const [uploading,setUploading]=useState(false);
  useEffect(()=>{onPendingChange?.(uploading);},[uploading,onPendingChange]);
  useEffect(()=>()=>{photoVersion.current++;},[]);
- async function upload(file?:File){if(!file)return;const version=++photoVersion.current;setError('');setUploading(true);stop();try{const value=await memberPhotoFromFile(file);if(version===photoVersion.current)setPhoto(value);}catch{if(version===photoVersion.current)setError(t('اختر صورة JPG أو PNG أو WebP سليمة لا تتجاوز ١٢ ميجابايت.','Choose a valid JPG, PNG or WebP image up to 12 MB.'));}finally{if(version===photoVersion.current)setUploading(false);}}
+ async function upload(file?:File){if(!file)return;const version=++photoVersion.current;setError('');setUploading(true);stop();try{const value=await memberPhotoFromFile(file);if(version===photoVersion.current)setPhoto(value);}catch{if(version===photoVersion.current)setError(t('اختر صورة JPG أو PNG أو WebP سليمة لا تتجاوز 12 ميجابايت.','Choose a valid JPG, PNG or WebP image up to 12 MB.'));}finally{if(version===photoVersion.current)setUploading(false);}}
  function stop(){camera.stop();}
  function open(){setError('');camera.start();}
  useEffect(()=>{if(camera.stream&&video.current){video.current.srcObject=camera.stream;void video.current.play().catch(()=>setError(t('اضغط تشغيل الفيديو ثم أعد المحاولة.','Play the video and try again.')));}},[camera.stream,t]);

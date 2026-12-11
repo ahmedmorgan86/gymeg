@@ -734,7 +734,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
           })}
         </div>
         <p style={{fontSize:'0.82rem',color:'var(--muted)',marginTop:'12px'}}>
-          {t('استخدم مربع البحث بالأعلى للوصول الفوري للعضو؛ تعرض القائمة حتى ٥٠ نتيجة لتوفير أعلى سرعة.','Use search above to find members; up to 50 are shown for maximum performance.')}
+          {t('استخدم مربع البحث بالأعلى للوصول الفوري للعضو؛ تعرض القائمة حتى 50 نتيجة لتوفير أعلى سرعة.','Use search above to find members; up to 50 are shown for maximum performance.')}
         </p>
       </section>
     )}
