@@ -70,7 +70,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  // Returns true when the intent carried a handoff link (whether or not the
  // exchange later succeeds); the caller then skips the default loadHome().
  private boolean handleHandoffIntent(android.content.Intent intent){if(intent==null)return false;Uri uri=intent.getData();if(uri==null||!handoffLink(uri))return false;intent.setData(null);String code=uri.getQueryParameter("code");String client=uri.getQueryParameter("client");if(code==null||!code.matches("[A-Za-z0-9_-]{43}")||!OAUTH_CLIENT.equals(client)){web.loadUrl("https://"+HOST+"/member?error=google_failed");return true;}final String verifier=readPendingVerifier();if(verifier==null){web.loadUrl("https://"+HOST+"/member?error=google_failed");return true;}if(inflightVerifier!=null||installingVerifier!=null)return true;inflightVerifier=verifier;exchange(code,verifier);return true;}
- private void exchange(final String code,final String verifier){new Thread(new Runnable(){@Override public void run(){try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+"/api/auth/mobile/exchange").openConnection();c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);String body="{\"code\":\""+code+"\",\"verifier\":\""+verifier+"\",\"client\":\""+OAUTH_CLIENT+"\"}";c.getOutputStream().write(body.getBytes("UTF-8"));int status=c.getResponseCode();final String cookie=c.getHeaderField("Set-Cookie");c.disconnect();if(status==204&&cookie!=null&&cookie.startsWith("gymos_session=")){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(!attemptCurrent(verifier))return;installingVerifier=verifier;CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){if(!verifier.equals(installingVerifier))return;installingVerifier=null;if(Boolean.TRUE.equals(accepted)){clearPendingVerifierIfMatches(verifier);CookieManager.getInstance().flush();loadHome();}else if(attemptCurrent(verifier)){web.loadUrl("https://"+HOST+"/member?error=google_failed");}}});}});}else{runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}}).start();}
+ private void exchange(final String code,final String verifier){new Thread(new Runnable(){@Override public void run(){try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+"/api/auth/mobile/exchange").openConnection();c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Origin","https://"+HOST);c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);String body="{\"code\":\""+code+"\",\"verifier\":\""+verifier+"\",\"client\":\""+OAUTH_CLIENT+"\"}";c.getOutputStream().write(body.getBytes("UTF-8"));int status=c.getResponseCode();final String cookie=c.getHeaderField("Set-Cookie");c.disconnect();if(status==204&&cookie!=null&&cookie.startsWith("gymos_session=")){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(!attemptCurrent(verifier))return;installingVerifier=verifier;CookieManager.getInstance().setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>(){@Override public void onReceiveValue(Boolean accepted){if(!verifier.equals(installingVerifier))return;installingVerifier=null;if(Boolean.TRUE.equals(accepted)){clearPendingVerifierIfMatches(verifier);CookieManager.getInstance().flush();loadHome();}else if(attemptCurrent(verifier)){web.loadUrl("https://"+HOST+"/member?error=google_failed");}}});}});}else{runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){if(!verifier.equals(inflightVerifier))return;inflightVerifier=null;if(attemptCurrent(verifier))web.loadUrl("https://"+HOST+"/member?error=google_failed");}});}}}).start();}
  @Override public void onCreate(Bundle state){super.onCreate(state);
   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(18,16,28));setContentView(root);
@@ -205,7 +205,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   new Thread(new Runnable(){@Override public void run(){
    try{
     java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_REVOKE).openConnection();
-    c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+    c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Origin","https://"+HOST);
     if(cookie!=null)c.setRequestProperty("Cookie",cookie);
     c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
     c.getOutputStream().write("{}".getBytes("UTF-8"));
@@ -219,7 +219,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private String[] enrolDevice(){
   try{
    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_ENROLL).openConnection();
-   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Origin","https://"+HOST);
    String cookie=CookieManager.getInstance().getCookie("https://"+HOST);
    if(cookie!=null)c.setRequestProperty("Cookie",cookie);
    c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
@@ -243,7 +243,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private String exchangeDeviceToken(String token){
   try{
    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+DEVICE_SESSION).openConnection();
-   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
+   c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Origin","https://"+HOST);
    c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(15000);
    c.getOutputStream().write(("{\"deviceToken\":\""+token+"\"}").getBytes("UTF-8"));
    int status=c.getResponseCode();
