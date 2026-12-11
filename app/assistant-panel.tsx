@@ -47,8 +47,6 @@ export default function AssistantPanel({
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [open, setOpen] = useState(false);
-  /* One short tip the first time the assistant is seen, then never again: dismissed or used, it is gone. */
-  const [hint, setHint] = useState(false);
   /* The pill's label has to be readable on whatever accent the club picked, so the ink is chosen
      from the accent's own luminance rather than being fixed white. Both this and the one-time tip
      are read once at first render, so there is no effect that sets state on mount. */
