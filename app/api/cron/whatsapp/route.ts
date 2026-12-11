@@ -27,11 +27,17 @@ export async function GET(request:Request){
   // Every authorized run leaves a trace, so a cron that silently stops firing is
   // visible to the VM fallback instead of looking like a quiet day.
   await cronRunStart(CRON_NAME,cronSource(request));
+  // ?owner= runs one club only. It needs the same cron secret, and it exists so a
+  // run can be proved on a test club without touching a real gym's members.
+  const owner=new URL(request.url).searchParams.get('owner');
+  if(owner!==null&&!/^[A-Za-z0-9._-]{1,120}$/.test(owner))return reply({error:'invalid'},400);
   try{
-    const sent=await runDue();
+    const result=await runDue(owner??undefined);
     await refireLoginSends();
-    await cronRunFinish(CRON_NAME,'ok',{sent});
-    return reply({sent});
+    await cronRunFinish(CRON_NAME,'ok',{sent:result.sent});
+    // The scheduled run keeps its old body; a scoped run also names the clubs it
+    // visited and what each one sent, which is what proves a run on a test club.
+    return reply(owner===null?{sent:result.sent}:result);
   }catch(error){
     await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
     throw error;
@@ -44,24 +50,25 @@ async function refireLoginSends():Promise<number>{
   return refireStaleAttempts(refirePhoneOtp);
 }
 
-async function runDue():Promise<number>{
+async function runDue(only?:string):Promise<{sent:number;owners:{owner:string;sent:number}[]}>{
+  const perOwner:{owner:string;sent:number}[]=[];
   if(isFirestorePersistence()){
     let sent=0;const deadline=Date.now()+40000;
-    for(const owner of await whatsappOwners()){if(Date.now()>deadline)break;try{sent+=(await runWhatsAppFirestore(owner,undefined,deadline)).sent;await markWhatsAppRun(owner);}catch{/* isolate tenant failures */}}
-    return sent;
+    for(const owner of await whatsappOwners()){if(only&&owner!==only)continue;if(Date.now()>deadline)break;try{const r=(await runWhatsAppFirestore(owner,undefined,deadline)).sent;sent+=r;perOwner.push({owner,sent:r});await markWhatsAppRun(owner);}catch{/* isolate tenant failures */}}
+    return {sent,owners:perOwner};
   }
   const client=await getPool().connect();
   let owners;
-  try{await client.query('BEGIN');await client.query("SELECT set_config('app.messaging_worker','1',true)");owners=(await client.query("SELECT owner_id FROM gymos.whatsapp_connections GROUP BY owner_id ORDER BY min(COALESCE(last_run_at,'1970-01-01'::timestamptz)) LIMIT 100")).rows;await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+  try{await client.query('BEGIN');await client.query("SELECT set_config('app.messaging_worker','1',true)");owners=(await client.query("SELECT owner_id FROM gymos.whatsapp_connections WHERE ($1::text IS NULL OR owner_id=$1) GROUP BY owner_id ORDER BY min(COALESCE(last_run_at,'1970-01-01'::timestamptz)) LIMIT 100",[only??null])).rows;await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
   let sent=0;const deadline=Date.now()+40000;
   // Pulse also covers clubs that only have a linked WPPConnect number (they have no gymos.whatsapp_connections row).
   let pulseOwners=owners;
-  try{const pc=await getPool().connect();try{await pc.query('BEGIN');await pc.query("SELECT set_config('app.messaging_worker','1',true)");const more=(await pc.query("SELECT DISTINCT owner_id FROM gymos.whatsapp_provider_connections WHERE provider='wppconnect' AND status='CONNECTED' LIMIT 100")).rows;await pc.query('COMMIT');const seen=new Set(owners.map((o:{owner_id:string})=>o.owner_id));pulseOwners=[...owners,...more.filter((o:{owner_id:string})=>!seen.has(o.owner_id))];}catch{await pc.query('ROLLBACK');}finally{pc.release();}}catch{/* keep the default list */}
+  try{const pc=await getPool().connect();try{await pc.query('BEGIN');await pc.query("SELECT set_config('app.messaging_worker','1',true)");const more=(await pc.query("SELECT DISTINCT owner_id FROM gymos.whatsapp_provider_connections WHERE provider='wppconnect' AND status='CONNECTED' AND ($1::text IS NULL OR owner_id=$1) LIMIT 100",[only??null])).rows;await pc.query('COMMIT');const seen=new Set(owners.map((o:{owner_id:string})=>o.owner_id));pulseOwners=[...owners,...more.filter((o:{owner_id:string})=>!seen.has(o.owner_id))];}catch{await pc.query('ROLLBACK');}finally{pc.release();}}catch{/* keep the default list */}
   for(const row of pulseOwners){try{await (await import('../../../lib/whatsapp-server')).sweepApprovedPulse(row.owner_id);}catch{/* isolate tenant failures */}}
-  for(const row of owners){if(Date.now()>deadline)break;try{sent+=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
+  for(const row of owners){if(Date.now()>deadline)break;try{const n=(await runWhatsApp(row.owner_id,undefined,deadline)).sent;sent+=n;perOwner.push({owner:row.owner_id,sent:n});await clientUpdate(row.owner_id);}catch{/* isolate tenant failures */}}
   let pulse=0;const pulseDeadline=Date.now()+12000;
   for(const row of pulseOwners){if(Date.now()>pulseDeadline)break;try{pulse+=await (await import('../../../lib/pulse-notify')).notifyPulseUpdates(row.owner_id);}catch{/* isolate tenant failures */}}
-  return sent;
+  return {sent,owners:perOwner};
 }
 
 async function clientUpdate(owner:string){const {withScope}=await import('../../../lib/database');await withScope(owner,c=>c.query('UPDATE gymos.whatsapp_connections SET last_run_at=now() WHERE owner_id=$1',[owner]));}
