@@ -49,5 +49,6 @@ test('attendance panel and the rows beside it read one source',()=>{
  const panel=readFileSync(new URL('../app/attendance-presence.tsx',import.meta.url),'utf8');
  assert.match(panel,/visits\?\{\.\.\.state,visits\}:state/,'the panel prefers the server rows when they are present');
  const page=readFileSync(new URL('../app/workspace.tsx',import.meta.url),'utf8');
- assert.match(page,/<AttendancePresence state=\{s!\} visits=\{att\?\.rows\}/,'the attendance page hands the panel the same rows the table renders');
+ assert.match(page,/<AttendancePresence state=\{s!\} visits=\{att\?\.rows\?withOptimisticVisits\(att\.rows\):undefined\}/,'the attendance page hands the panel the same rows the table renders, including the optimistic overlay');
+ assert.match(page,/shownVisits=withOptimisticVisits\(att\?att\.rows/,'the table beside the panel renders those same optimistic rows');
 });
