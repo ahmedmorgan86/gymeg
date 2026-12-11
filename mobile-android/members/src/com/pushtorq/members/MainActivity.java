@@ -81,13 +81,13 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   error=new LinearLayout(this);error.setOrientation(LinearLayout.VERTICAL);error.setGravity(android.view.Gravity.CENTER);error.setPadding(40,40,40,40);error.setBackgroundColor(Color.rgb(18,16,28));
   TextView title=new TextView(this);title.setText("تعذر الاتصال بالنادي\nCheck your internet connection");title.setTextSize(21);title.setTextColor(Color.rgb(245,243,255));title.setGravity(android.view.Gravity.CENTER);error.addView(title);
   Button retry=new Button(this);retry.setText("إعادة المحاولة / Retry");retry.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){if(web!=null&&web.getUrl()!=null){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.reload();}else loadHome();}});error.addView(retry);error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-1));
-  WebView.setWebContentsDebuggingEnabled(false);WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setSafeBrowsingEnabled(true);settings.setSupportMultipleWindows(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setMediaPlaybackRequiresUserGesture(false);settings.setUserAgentString(settings.getUserAgentString()+" GymEGMembersAndroid/1.1.8");
+  WebView.setWebContentsDebuggingEnabled(false);WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setSafeBrowsingEnabled(true);settings.setSupportMultipleWindows(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setMediaPlaybackRequiresUserGesture(false);settings.setCacheMode(WebSettings.LOAD_NO_CACHE);settings.setUserAgentString(settings.getUserAgentString()+" GymEGMembersAndroid/1.1.8");web.clearCache(true);
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView v,int value){if(value>=100&&splash!=null)splash.setVisibility(View.GONE);progress.setProgress(value);progress.setVisibility(value<100?View.VISIBLE:View.GONE);}});
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){if(oauthStart(request.getUrl())){startOAuth(request.getUrl());return true;}if(trusted(request.getUrl())&&request.getUrl().getPath()!=null&&request.getUrl().getPath().endsWith(".apk")){android.widget.Toast.makeText(MainActivity.this,"تطبيق Android مثبت بالفعل / Android app is already installed",android.widget.Toast.LENGTH_LONG).show();return true;}return !memberPage(request.getUrl());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){Uri u=request.getUrl();WebResourceResponse notification=NotificationBridge.intercept(MainActivity.this,u);if(notification!=null)return notification;WebResourceResponse biometric=BiometricBridge.intercept(MainActivity.this,u,MainActivity.this);if(biometric!=null)return biometric;String asset=u.toString();if(trusted(u)||asset.startsWith("blob:https://"+HOST+"/")||(asset.length()<8000000&&(asset.startsWith("data:image/png;base64,")||asset.startsWith("data:image/jpeg;base64,")||asset.startsWith("data:image/webp;base64,")||asset.startsWith("data:audio/wav;base64,")||asset.startsWith("data:audio/mpeg;base64,")||asset.startsWith("data:audio/mp3;base64,")||asset.startsWith("data:audio/ogg;base64,"))))return null;return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
-   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);if(url!=null&&url.startsWith(HOME)&&!hasMemberCookie()){getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE).edit().putBoolean(BiometricGate.ENABLED,false).putBoolean(BiometricGate.OFFERED,false).apply();}maybeOfferBiometric(url);}
+   @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(splash!=null)splash.setVisibility(View.GONE);nudgeServiceWorker();if(url!=null&&url.startsWith(HOME)&&!hasMemberCookie()){getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE).edit().putBoolean(BiometricGate.ENABLED,false).putBoolean(BiometricGate.OFFERED,false).apply();}maybeOfferBiometric(url);}
    @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError e){if(request.isForMainFrame())showError();}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showError();}
    @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError e){handler.cancel();showError();}
@@ -98,7 +98,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   refreshFcmToken();if(!handleHandoffIntent(getIntent()))startGate();rememberBuild();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
- private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(HOME);}
+ private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.clearCache(true);web.loadUrl(HOME+buildQuery());}
  // ---- Opt-in fingerprint unlock (BiometricGate). Bound to the member session:
  // the flag is dropped whenever the member cookie is gone (expiry, sign-out,
  // PIN change or access revocation, all of which delete the server session).
@@ -303,6 +303,8 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  // One small request on resume, compared with the build this page was loaded with: reload only
  // on a real change, never while a field is being typed into, and a network error changes nothing.
  private volatile String loadedBuild;
+ private String buildQuery(){String b=loadedBuild;return b==null||b.isEmpty()?"":"?build="+android.net.Uri.encode(b);}
+ private void nudgeServiceWorker(){try{web.evaluateJavascript("if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){for(var i=0;i<r.length;i++){r[i].update();}});}",null);}catch(Exception ignored){}}
  private void rememberBuild(){new Thread(new Runnable(){@Override public void run(){String build=serverBuild();if(build!=null)loadedBuild=build;}}).start();}
  private String serverBuild(){
   java.net.HttpURLConnection c=null;
@@ -328,7 +330,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
     web.evaluateJavascript("(function(){var a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)?'typing':'idle';})()",new android.webkit.ValueCallback<String>(){
      @Override public void onReceiveValue(String value){
       if(value!=null&&value.contains("typing"))return;
-      loadedBuild=build;web.loadUrl(HOME);
+      loadedBuild=build;web.clearCache(true);web.loadUrl(HOME+buildQuery());
      }
     });
    }});
