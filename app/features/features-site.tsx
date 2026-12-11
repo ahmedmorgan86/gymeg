@@ -41,7 +41,7 @@ const groups:Group[]=[
   f(Smartphone,'تطبيق عضو مستقل','A separate member app','دخول برقم الهاتف ورمز مؤقت من النادي، مع تغيير إجباري للرمز عند أول دخول.','Sign-in with the phone number and a temporary PIN from the club, with a forced PIN change on first use.',['تثبيت على أندرويد، أو إضافته من Safari على iPhone','دخول بالهاتف والرمز','تغيير الرمز عند أول دخول'],['Install on Android, or from Safari on iPhone','Sign in with the phone number and PIN','Change the PIN on first sign-in']),
   f(QrCode,'الكارت الرقمي','Digital pass','كارت العضو بباركود وQR جاهز للمسح عند الباب.','The member pass with barcode and QR, ready to scan at the door.',['QR وباركود على الشاشة','حالة العضوية والفرع','يعمل من الموبايل مباشرة'],['QR and barcode on screen','Membership status and branch','Works straight from the phone']),
   f(CalendarDays,'اشتراكي','My membership','الباقة والأيام المتبقية والزيارات المتاحة.','The package, remaining days and available visits.',['الفترة الحالية وتاريخ الانتهاء','الزيارات المستخدمة والمتبقية','تفاصيل الباقة'],['The current period and end date','Visits used and remaining','Package details']),
-  f(Activity,'حضوري','My attendance','ملخص آخر ٧ أيام وسجل الزيارات كامل.','A last-seven-days summary and the full visit history.',['ملخص الأسبوع','سجل الزيارات','عدد المتواجدين في الفرع تقديريًا'],['Weekly summary','Visit history','An estimate of who is currently in the branch']),
+  f(Activity,'حضوري','My attendance','ملخص آخر 7 أيام وسجل الزيارات كامل.','A last-seven-days summary and the full visit history.',['ملخص الأسبوع','سجل الزيارات','عدد المتواجدين في الفرع تقديريًا'],['Weekly summary','Visit history','An estimate of who is currently in the branch']),
   f(CalendarClock,'حصصي وحجوزاتي','My classes and bookings','الحجز القادم وجدول الحصص المتاحة.','The next booking and the schedule of available classes.',['عرض الحجز القادم','حجز الحصص المتاحة','السياسة تحددها أنت'],['See the next booking','Book available classes','You set the booking policy']),
   f(Dumbbell,'برنامجي وقياساتي','My program and measurements','تمارين العضو اليومية وتقدم القياسات.','The member’s daily workouts and measurement progress.',['برنامج التدريب بأيامه','تسجيل تنفيذ التمارين','قياسات الجسم ومتابعة التقدم'],['The training program by day','Logging completed exercises','Body measurements and progress']),
   f(Wallet,'فواتيري ومدفوعاتي','My invoices and payments','المستحق والمدفوع وسجل الفواتير.','What is due, what is paid, and the invoice history.',['رصيد الفواتير المتبقي','سجل المدفوعات','الدفع الإلكتروني عند تفعيله'],['The remaining invoice balance','Payment history','Online payment when enabled']),
@@ -70,8 +70,8 @@ const groups:Group[]=[
   f(LifeBuoy,'جلسات دعم للقراءة فقط','Read-only support sessions','فريق الدعم يرى المشكلة دون أن يغيّر تشغيل النادي.','Support sees the problem without changing club operations.',['وصول مقيد بالقراءة','لا عمليات كتابة أثناء الجلسة','كل جلسة مسجلة'],['Access limited to reading','No writes during the session','Every session is recorded']),
   f(Users,'معاينات ببيانات وهمية','Previews use fictional data','لقطات الموقع والتطبيقات ببيانات توضيحية فقط.','Screenshots on the site and in the apps use demonstration data only.',['لا بيانات عملاء في التسويق','معاينة تطبيق العضو ببيانات وهمية','إخفاء التفاصيل في اللقطات'],['No customer data in marketing','A member-app preview with fictional records','Details obscured in screenshots'])
  ]},
- {id:'buy',tagAr:'التجربة والشراء',tagEn:'Trial and purchase',titleAr:'جرّب على ناديك ثم اختر باقتك',titleEn:'Try it on your club, then pick a plan',leadAr:'تجربة ٣٠ يومًا بالنظام الكامل، ثم باقة ⁦Basic⁩ أو ⁦Standard⁩ أو ⁦Pro⁩ بالأسعار المعلنة. لا تحصيل تلقائي.',leadEn:'A 30-day trial on the full system, then a Basic, Standard or Pro plan at the published prices. No automatic charge.',items:[
-  f(CalendarClock,'تجربة ٣٠ يومًا','A 30-day trial','نفس النظام الكامل بنادٍ مستقل وبياناتك أنت.','The full system in an independent club with your own data.',['فرع واحد و1000 عضو و5 موظفين','٣٠ يومًا من التفعيل','بدون تحصيل تلقائي'],['One branch, 1,000 members, 5 staff','30 days from activation','No automatic charge']),
+ {id:'buy',tagAr:'التجربة والشراء',tagEn:'Trial and purchase',titleAr:'جرّب على ناديك ثم اختر باقتك',titleEn:'Try it on your club, then pick a plan',leadAr:'تجربة 30 يومًا بالنظام الكامل، ثم باقة ⁦Basic⁩ أو ⁦Standard⁩ أو ⁦Pro⁩ بالأسعار المعلنة. لا تحصيل تلقائي.',leadEn:'A 30-day trial on the full system, then a Basic, Standard or Pro plan at the published prices. No automatic charge.',items:[
+  f(CalendarClock,'تجربة 30 يومًا','A 30-day trial','نفس النظام الكامل بنادٍ مستقل وبياناتك أنت.','The full system in an independent club with your own data.',['فرع واحد و1000 عضو و5 موظفين','30 يومًا من التفعيل','بدون تحصيل تلقائي'],['One branch, 1,000 members, 5 staff','30 days from activation','No automatic charge']),
   f(Receipt,'التفعيل بباقة معلنة','Activation on a published plan','⁦Basic⁩ أو ⁦Standard⁩ أو ⁦Pro⁩، شهريًا أو سنويًا.','Basic, Standard or Pro, monthly or yearly.',['ترخيص شهري أو سنوي','الأسعار في صفحة الباقات','طلب التفعيل من حساب النادي'],['Monthly or yearly licence','Prices on the Pricing page','Request activation from the club account']),
   f(CreditCard,'التحويل والدفع','Transfer and payment','تحويل InstaPay، أو عرض سعر وتحويل بنكي بمراجعة.','InstaPay transfer, or a quotation and bank transfer under review.',['InstaPay','عرض سعر وتحويل مع مراجعة'],['InstaPay','Quotation and transfer with review']),
   f(LifeBuoy,'دعم فني وتطبيق دعم','Support app and requests','طلبات من حساب النادي وتطبيق دعم مستقل لصاحب المنصة.','Requests from the club account, and a separate support app for the platform owner.',['تذكرة من حساب النادي','متابعة الحالة والرد','تطبيق دعم مستقل'],['A ticket from the club account','Status tracking and replies','A separate support app']),
@@ -119,10 +119,10 @@ export default function FeaturesSite({en}:{en:boolean}){
    <h1>{t('كل ما يفعله GymEG بالتفصيل الذي تحتاجه قبل الشراء.','Everything GymEG does, in the detail you need before you buy.')}</h1>
    <p className={own.heroLead}>{t('هذه الصفحة ليست قائمة مزايا مختصرة: كل ما هو مكتوب هنا موجود في النظام الفعلي، ومجموعة حسب من يستخدمه — صاحب النادي، الفريق، والعضو — مع ما يحتاج إعدادًا عندك مذكورًا بصراحة.','This is not a short feature list: everything written here exists in the real system, grouped by who uses it — the owner, the staff and the member — and what needs setting up on your side is stated plainly.')}</p>
    <div className={own.stats}>
-    <div className={own.stat}><b>{t('٢٦ قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
-    <div className={own.stat}><b>{t('٣ تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
+    <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
+    <div className={own.stat}><b>{t('3 تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
     <div className={own.stat}><b>{t('عربي / English','Arabic / English')}</b><span>{t('لكل واجهة','every screen')}</span></div>
-    <div className={own.stat}><b>{t('٣٠ يومًا','30 days')}</b><span>{t('تجربة كاملة','full trial')}</span></div>
+    <div className={own.stat}><b>{t('30 يومًا','30 days')}</b><span>{t('تجربة كاملة','full trial')}</span></div>
    </div>
   </section>
 
@@ -182,7 +182,7 @@ export default function FeaturesSite({en}:{en:boolean}){
   <section className={own.cta}>
    <div>
     <span style={{fontSize:11,fontWeight:900,letterSpacing:'.06em',color:'#9de0ca'}}>{t('الخطوة التالية','Next step')}</span>
-    <h2>{t('جرّب كل هذا على ناديك لمدة ٣٠ يومًا','Try all of this on your own club for 30 days')}</h2>
+    <h2>{t('جرّب كل هذا على ناديك لمدة 30 يومًا','Try all of this on your own club for 30 days')}</h2>
     <p>{t('أنشئ حساب المالك، أكّد بريدك، وسمِّ ناديك. التطبيقات اختيارية ويمكنك العمل من المتصفح.','Create the owner account, confirm your email and name your club. The apps are optional; you can work from the browser.')}</p>
     <small>{t('لقطات الشاشة ببيانات توضيحية. الباقات والأسعار في صفحة الباقات.','Screenshots use demonstration data. Plans and prices are on the Pricing page.')}</small>
    </div>

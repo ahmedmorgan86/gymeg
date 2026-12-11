@@ -57,7 +57,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
    case 'license':return t('الاشتراك موقوف، والإرسال مقفول.','The subscription is not active, so sending is blocked.');
    case 'confirmLarge':return t(`الشريحة فيها ${arabicCount(d.recipients??0,arabicForms.member)}. لازم تأكد الإرسال لعدد كبير.`,`${d.recipients??0} members in this segment. Confirm the large send.`);
    case 'dailyLimit':return t(`حد الرسايل اليومي مش كافي (فاضل ${d.remaining??0}).`,`Today's message limit is not enough (${d.remaining??0} left).`);
-   case 'tooMany':return t('الحد الأقصى ٥٠٠ عضو في المرة الواحدة.','At most 500 members in one send.');
+   case 'tooMany':return t('الحد الأقصى 500 عضو في المرة الواحدة.','At most 500 members in one send.');
    case 'noRecipients':return t('مفيش عضو في الشريحة دي عنده رقم وواتساب مفعّل.','No member in this segment has a number with WhatsApp enabled.');
    case 'forbidden':return t('مش مسموح لك بالإرسال.','You are not allowed to send.');
    default:return t('تعذر تجهيز الإرسال. جرّب تاني.','Could not prepare the send. Try again.');
@@ -109,7 +109,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
   {confirming&&<div className="segment-send" role="group" aria-label={t('تأكيد إرسال الشريحة','Confirm segment send')}>
    <p><b>{t(`هتتبعت رسالة واحدة لـ ${arabicCount(reachable.length,arabicForms.member)} في شريحة ${segmentLabels[segment].ar}.`,`One message will go to ${reachable.length} members in the ${segmentLabels[segment].en} segment.`)}</b></p>
    <p className="small">{t('الإرسال بيتم من رقم واتساب الكلوب نفسه، وواتساب مش بيعترف بالطريقة دي رسميًا، فممكن يحظر الرقم لو الرسايل كتير أو الأعضاء عملوا بلوك. الرسالة مش بتوصل لحد قافل واتساب أو طالب وقف الرسايل.','This goes out from the club’s own WhatsApp number. WhatsApp does not officially support this method, so the number can be banned if a lot is sent or members block it. Members with WhatsApp switched off, or who asked to stop messages, are skipped.')}</p>
-   {large&&<label className="checkbox"><input type="checkbox" checked={confirmedLarge} onChange={e=>setConfirmedLarge(e.target.checked)}/><span>{t('أؤكد الإرسال لأكتر من ٥٠ عضو في مرة واحدة.','I confirm sending to more than 50 members at once.')}</span></label>}
+   {large&&<label className="checkbox"><input type="checkbox" checked={confirmedLarge} onChange={e=>setConfirmedLarge(e.target.checked)}/><span>{t('أؤكد الإرسال لأكتر من 50 عضو في مرة واحدة.','I confirm sending to more than 50 members at once.')}</span></label>}
    <div className="segment-send-actions">
     <button type="button" className="button primary" disabled={sending||(large&&!confirmedLarge)} onClick={()=>void send()}>{sending?t('جاري التحضير…','Preparing…'):t('تأكيد الإرسال','Confirm send')}</button>
     <button type="button" className="button secondary" disabled={sending} onClick={()=>{setConfirming(false);setConfirmedLarge(false);}}>{t('إلغاء','Cancel')}</button>

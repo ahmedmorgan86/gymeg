@@ -696,3 +696,7 @@ html{scrollbar-gutter:stable}
    bunched at one end it read as an empty broken box in the dark theme. Now a pill at the start of
    the row, with the action beside the text, and nothing tinted where there is nothing to say. */
 .demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
+
+/* The assistant launcher floats over the page; the content keeps room for it so the
+   last row of controls is never underneath it at 360 or 390. */
+@media(max-width:520px){.main-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))}}
