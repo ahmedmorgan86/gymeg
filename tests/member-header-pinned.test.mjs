@@ -32,7 +32,7 @@ test('no other rule leaves the header sticky or relative in the page flow', () =
 test('page content starts below the pinned header and then scrolls underneath it', () => {
   const rule = css.match(/\.member-mobile-app \.member-app-scroll\{[^}]*padding-top[^}]*\}/g) ?? [];
   assert.equal(rule.length, 1, 'the scroll area needs one top padding sized to the header');
-  assert.match(rule[0], /padding-top:calc\(var\(--member-header-h,72px\)/, 'clearance must come from the measured header, not a fixed guess');
+  assert.match(rule[0], /padding-top:var\(--member-header-h,48px\)/, 'clearance must come from the measured header, not a fixed guess, and with no extra gap');
   assert.match(app, /setProperty\('--member-header-h'/, 'the app must publish the header height it actually rendered');
   assert.match(app, /ResizeObserver/, 'a row that grows when a label gets longer has to re-measure itself');
 });
@@ -110,4 +110,12 @@ test('the theme switch shows a sun in light mode and a moon in dark mode', () =>
   assert.match(app, /<span className="member-theme-icon" aria-hidden="true">\{memberTheme==='dark'\?<Moon size=\{16\}\/>:<Sun size=\{16\}\/>\}<\/span>/, 'the glyph follows the current mode');
   assert.match(css, /\.member-theme-icon\{display:inline-flex/, 'the glyph sits in its own fixed box so the switch does not jump between modes');
   assert.match(app, /Moon,Sun\} from 'lucide-react'/, 'both glyphs are imported');
+});
+
+// The header is the height of the controls, not a band with air in it.
+test('the member header is 48px of content plus the safe area', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-mobile-app \.member-topbar\{[^}]*min-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the pinned header must be 48px plus the notch, not 56px');
+  assert.doesNotMatch(css, /min-height:calc\(56px \+ env\(safe-area-inset-top\)\)/, 'the old 56px band is gone');
+  assert.match(css, /\.member-mobile-app \.member-app-scroll\{padding-top:var\(--member-header-h,48px\)\}/, 'the scroll clearance equals the measured header, with no added gap');
 });
