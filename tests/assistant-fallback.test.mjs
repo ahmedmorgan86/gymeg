@@ -21,6 +21,9 @@ test('a plain question about adding a member finds the members screen', () => {
 test('the club WhatsApp and the revenue reports find their own screens', () => {
   assert.equal(matchSection('إزاي أربط واتساب النادي؟'), 'whatsapp');
   assert.equal(matchSection('فين تقارير الإيرادات؟'), 'reports');
+  // The panel relies on these two to move the member when the model is slow or down.
+  assert.equal(matchSection('عايز أشوف المتواجدين دلوقتي في النادي'), 'attendance');
+  assert.equal(matchSection('فين أضيف عضو جديد؟'), 'memberConsole');
   assert.equal(matchSection('where are the revenue reports'), 'reports');
 });
 
