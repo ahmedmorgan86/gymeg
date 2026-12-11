@@ -197,3 +197,11 @@ test('club authority is read inside the row-level-security scope, not around it'
   assert.match(lib, /ROLLBACK/, 'a failure rolls back rather than leaking the scope');
   assert.doesNotMatch(lib, /set_config\('app\.platform'/, 'authority never grants itself the platform scope');
 });
+
+test('the one-time token is read from the shape the auth server actually returns', () => {
+  const lib = read('../app/lib/staff-device-session.ts');
+  assert.match(lib, /link\.json\.hashed_token/, 'the top-level hashed_token is what GoTrue returns');
+  assert.match(lib, /properties\?\.hashed_token/, 'the older nested shape stays supported');
+  assert.match(lib, /token_hash:hashed/, 'and that token is what gets redeemed');
+  assert.match(lib, /\/verify/, 'through the verify endpoint');
+});

@@ -76,8 +76,13 @@ export async function mintStaffSession(email:string):Promise<MintedStaffSession|
  const config=requireStaffDeviceMinter();
  const link=await adminCall(config,'/admin/generate_link',{body:{type:'magiclink',email}});
  if(!link.ok)return null;
+ // GoTrue returns the one-time token at the top level of the generate_link answer
+ // (alongside action_link, email_otp and verification_type). Older servers nested it
+ // under properties, so that shape is still accepted, but reading only properties
+ // made every mint fail on the current server and answered 503 to a valid device.
+ const top=link.json.hashed_token;
  const properties=link.json.properties as Record<string,unknown>|undefined;
- const hashed=typeof properties?.hashed_token==='string'?properties.hashed_token:null;
+ const hashed=typeof top==='string'?top:(typeof properties?.hashed_token==='string'?properties.hashed_token:null);
  if(!hashed)return null;
  const verified=await adminCall(config,'/verify',{body:{type:'magiclink',token_hash:hashed}});
  if(!verified.ok)return null;
