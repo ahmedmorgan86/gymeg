@@ -211,3 +211,14 @@
      (aria-label and title say what it does), and the club name takes the room - real clubs sign
      up with longer names than the rehearsal one. Arabic keeps its «English» label. */
   [dir="ltr"] .member-lang-text{display:none}}
+
+/* The club lockup: the mark and the name are one object at the start edge, a fixed
+   8px apart, so the name reads as the club's name and not as a separate label that
+   happens to sit near the logo. The controls keep the opposite edge. */
+.member-brand{gap:8px;flex:0 1 auto;justify-content:flex-start}
+.member-brand h1{min-width:0}
+/* The language control is a compact pill the same size as the theme switch, showing
+   only the letter of the language it switches to: «E» in the Arabic app, «ع» in the
+   English one. The full name stays on the button for screen readers and tooltips. */
+.member-topbar .member-lang{width:42px;min-height:44px;padding:0;gap:0;justify-content:center;font-size:14px;font-weight:900;letter-spacing:0}
+.member-lang-letter{line-height:1}

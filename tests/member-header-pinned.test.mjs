@@ -83,8 +83,8 @@ test('in English the language control is the globe alone below 420px, so the nam
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   assert.match(css, /\[dir="ltr"\] \.member-lang-text\{display:none\}/, 'the English label must step aside below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /aria-label=\{t\('تغيير اللغة','Switch to Arabic'\)\} title=\{t\('تغيير اللغة','Switch to Arabic'\)\} className="button secondary member-lang"/, 'the globe keeps a name and a tooltip when its label is hidden');
-  assert.match(app, /<span className="member-lang-text">/, 'the label is its own element so it can be hidden without losing the icon');
+  assert.match(app, /aria-label=\{ar\?t\('التبديل إلى الإنجليزية','Switch to English'\):t\('تغيير اللغة','Switch to Arabic'\)\} title=\{ar\?/, 'the pill keeps a full name and a tooltip naming the language it switches to');
+  assert.match(app, /<span className="member-lang-letter" aria-hidden="true">\{ar\?'E':'ع'\}<\/span>/, 'the pill shows only the target language letter');
 });
 
 // A Latin club name inside the Arabic header must keep its own direction, so the
@@ -93,4 +93,18 @@ test('the club name in the member header takes the direction of its own text', (
   const tag = app.match(/<h1[^>]*>\{data\?\.gym\.name\?\?'GymEG'\}<\/h1>/)?.[0] ?? '';
   assert.ok(tag, 'the header club name is a single h1');
   assert.match(tag, /dir="auto"/, 'without dir=auto a Latin name is laid out RTL and loses its head, not its tail');
+});
+
+// The club name is the logo's neighbour, not a label that happens to be nearby.
+test('the mark and the club name are one lockup with a fixed gap', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-brand\{gap:8px;flex:0 1 auto;justify-content:flex-start\}/, 'the brand must not stretch, so no slack opens between the mark and the name');
+  assert.match(app, /<div className="member-brand"><span className=\{"member-mark"/, 'the mark comes first in the lockup');
+  assert.match(app, /<\/span><h1 dir="auto" title=/, 'the name follows the mark directly, with no eyebrow between them');
+  assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
+});
+
+test('the language control is a pill the size of the theme switch', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-topbar \.member-lang\{width:42px;min-height:44px/, 'the pill matches the theme switch footprint');
 });
