@@ -8,7 +8,7 @@ test('the whatsapp cron records a trace for every authorized run',()=>{
  const route=read('app/api/cron/whatsapp/route.ts');
  assert.match(route,/import \{cronRunFinish,cronRunStart,cronSource\} from '\.\.\/\.\.\/\.\.\/lib\/cron-heartbeat'/);
  assert.match(route,/await cronRunStart\(CRON_NAME,cronSource\(request\)\)/,'the run is traced before any work starts');
- assert.match(route,/await cronRunFinish\(CRON_NAME,'ok',\{sent:result\.sent\}\)/);
+ assert.match(route,/await cronRunFinish\(CRON_NAME,'ok',\{sent:result\.sent,skipped:result\.skipped\}\)/);
  assert.match(route,/await cronRunFinish\(CRON_NAME,'error'/,'a failed run is traced as failed');
  assert.ok(
   route.indexOf('cronRunStart(CRON_NAME') < route.indexOf('runDue(owner'),

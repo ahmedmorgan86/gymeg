@@ -24,7 +24,7 @@ export async function cronRunStart(name: string, source: string) {
   }
 }
 
-export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string} = {}) {
+export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string; skipped?: number | {noConsent: number; phone: number}} = {}) {
   try {
     await getPool().query(
       `UPDATE gymos.messaging_cron_runs SET
