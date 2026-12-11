@@ -55,16 +55,23 @@ for (const viewport of VIEWPORTS) {
   for (const spec of PAGES) {
     if (only && !only.includes(spec.path)) continue;
     const page = await context.newPage();
+    // The Android and iOS shells answer the /__gymeg/ bridge paths inside their webview;
+    // in a browser those paths are a deliberate 404, and the browser logs it as a console
+    // error as well. Counting them failed the sign-in page on every run for a request the
+    // page is supposed to make.
+    const SHELL_BRIDGE = /\/__gymeg\//;
     const consoleErrors = [];
     const pageErrors = [];
     const failedRequests = [];
     page.on('console', (m) => {
-      if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 400));
+      if (m.type() !== 'error') return;
+      if (SHELL_BRIDGE.test(m.location()?.url || '')) return;
+      consoleErrors.push(m.text().slice(0, 400));
     });
     page.on('pageerror', (e) => pageErrors.push(String(e.message || e).slice(0, 400)));
     // Next.js prefetches every link it can see and aborts most of them on purpose. Those
     // are not failures, and counting them would bury the real ones.
-    const noise = (url, text) => /[?&]_rsc=/.test(url) || (/ERR_ABORTED/.test(text || '') && /[?&]_rsc=/.test(url));
+    const noise = (url, text) => SHELL_BRIDGE.test(url || '') || /[?&]_rsc=/.test(url) || (/ERR_ABORTED/.test(text || '') && /[?&]_rsc=/.test(url));
     page.on('requestfailed', (r) => {
       const text = r.failure()?.errorText || '';
       if (noise(r.url(), text)) return;
