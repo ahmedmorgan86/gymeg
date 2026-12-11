@@ -31,6 +31,9 @@
 
 /* All member sections share the member's saved day/night preference. */
 .member-display-controls{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;justify-content:flex-end;min-width:0}
+/* The language button carries a 4px block margin from the shared button rule, which is what kept the
+   topbar at 52px instead of its 48px content height. The row is centred, so the margin only adds slack. */
+.member-mobile-app .member-topbar .member-lang{margin-block:0}
 .member-mobile-app[data-color-mode]{background:var(--bg);color:var(--text)}
 .member-mobile-app[data-color-mode] .member-topbar .button,.member-mobile-app[data-color-mode] .card,.member-mobile-app[data-color-mode] .member-overview>div,.member-mobile-app[data-color-mode] .member-term-card,.member-mobile-app[data-color-mode] .member-focus-card,.member-mobile-app[data-color-mode] .member-quick-actions button{background:var(--surface);color:var(--text);border-color:var(--line)}
 .member-mobile-app[data-color-mode] .member-bottom-nav{background:var(--surface);border-color:var(--line)}
