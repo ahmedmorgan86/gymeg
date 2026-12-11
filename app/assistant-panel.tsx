@@ -96,6 +96,31 @@ export default function AssistantPanel({
     return guess && guideFor(guess) ? guess : undefined;
   };
 
+  /**
+   * Take the member where the question asked to go and say so in the same words
+   * a person would use, never an error line beside a screen that just moved.
+   * Returns false when the question names no screen, which is the only case
+   * that keeps the chips.
+   */
+  const moveAsAsked = (question: string) => {
+    const guess = askedFor(question);
+    if (!guess) return false;
+    const name = sectionName(guess);
+    if (guess === section) {
+      setMessages((current) => [
+        ...current,
+        { role: 'assistant', text: t(`إنت بالفعل في قسم «${name}».`, `You are already in “${name}”.`), source: 'guide' },
+      ]);
+      return true;
+    }
+    setMessages((current) => [
+      ...current,
+      { role: 'assistant', text: t(`ودتك لقسم «${name}».`, `I took you to “${name}”.`), action: guess, source: 'guide' },
+    ]);
+    takeToSection(guess);
+    return true;
+  };
+
   const sectionName = (id: string) => {
     const entry = guideFor(id);
     if (!entry) return id;
@@ -169,10 +194,7 @@ export default function AssistantPanel({
           action: guideFor(section) ? section : undefined,
         });
       } else if (data.error === 'notEnabled' || data.error === 'notConfigured') {
-        const guess = askedFor(question);
-        if (guess && guess !== section) {
-          openSection(guess);
-        } else {
+        if (!moveAsAsked(question)) {
           setNote({
             text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
             action: guideFor(section) ? section : undefined,
@@ -183,10 +205,7 @@ export default function AssistantPanel({
           text: t('الجلسة انتهت. سجّل دخول تاني وأنا هنا.', 'Your session ended. Sign in again and I am here.'),
         });
       } else {
-        const guess = askedFor(question);
-        if (guess && guess !== section) {
-          openSection(guess);
-        } else {
+        if (!moveAsAsked(question)) {
           setNote({
             text: t(
               'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
@@ -197,10 +216,7 @@ export default function AssistantPanel({
         }
       }
     } catch {
-      const guess = askedFor(question);
-      if (guess && guess !== section) {
-        openSection(guess);
-      } else {
+      if (!moveAsAsked(question)) {
         setNote({
           text: t('النت قطع. جرّب تاني.', 'The connection dropped. Try again.'),
         });
