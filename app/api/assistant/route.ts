@@ -15,6 +15,9 @@ const DAILY_LIMIT = Math.max(1, Number(process.env.GYMOS_ASSISTANT_DAILY_LIMIT_P
 // Same proven default as the public assistant: the free-tier model that answers
 // reliably for this project. A club can still pin another one with the env var.
 const MODEL = process.env.GYMOS_ASSISTANT_MODEL || 'gemini-3.1-flash-lite';
+// One manager must not be able to spend the whole club's day. The per-person
+// bucket sits under the club cap, so the club keeps a ceiling of its own.
+const DAILY_LIMIT_PER_USER = Math.max(1, Number(process.env.GYMOS_ASSISTANT_DAILY_LIMIT_PER_USER || 15) || 15);
 
 const bodySchema = z
   .object({
@@ -59,6 +62,21 @@ export async function POST(request: Request) {
     DAY_MS,
     Date.now()
   );
+  const perUser = await consumeWithStore(
+    store === 'local' ? null : store,
+    `assistant:user:${ctx.tenantId}:${ctx.user.userId}`,
+    DAILY_LIMIT_PER_USER,
+    DAY_MS,
+    Date.now()
+  );
+  const person = quotaOutcome(perUser);
+  if (person.state === 'limit') {
+    console.warn('[assistant] daily cap reached for this person');
+    const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
+    response.headers.set('Retry-After', String(person.retryAfter));
+    response.headers.set('x-assistant-quota', 'person');
+    return response;
+  }
   const counter = quotaOutcome(quota);
   if (counter.state === 'outage') {
     // Our counter store is down. That is not the member's daily cap, and it is
