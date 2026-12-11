@@ -32,7 +32,7 @@ test('no other rule leaves the header sticky or relative in the page flow', () =
 test('page content starts below the pinned header and then scrolls underneath it', () => {
   const rule = css.match(/\.member-mobile-app \.member-app-scroll\{[^}]*padding-top[^}]*\}/g) ?? [];
   assert.equal(rule.length, 1, 'the scroll area needs one top padding sized to the header');
-  assert.match(rule[0], /padding-top:calc\(var\(--member-header-h,72px\)/, 'clearance must come from the measured header, not a fixed guess');
+  assert.match(rule[0], /padding-top:var\(--member-header-h,48px\)/, 'clearance must come from the measured header, not a fixed guess, and with no extra gap');
   assert.match(app, /setProperty\('--member-header-h'/, 'the app must publish the header height it actually rendered');
   assert.match(app, /ResizeObserver/, 'a row that grows when a label gets longer has to re-measure itself');
 });
@@ -75,7 +75,7 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(css, /@media\(max-width:480px\)\{\.member-theme-switch-text\{display:none\}/, 'the switch word must go below 480px');
   assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch keeps a name and a tooltip when its word is hidden');
+  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{memberTheme==='dark'\?t\('الوضع النهاري','Day mode'\):t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch names the mode it will switch to');
   assert.match(app, /<h1 dir="auto" title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
 
@@ -93,4 +93,29 @@ test('the club name in the member header takes the direction of its own text', (
   const tag = app.match(/<h1[^>]*>\{data\?\.gym\.name\?\?'GymEG'\}<\/h1>/)?.[0] ?? '';
   assert.ok(tag, 'the header club name is a single h1');
   assert.match(tag, /dir="auto"/, 'without dir=auto a Latin name is laid out RTL and loses its head, not its tail');
+});
+
+// The club name is the logo's neighbour, not a label that happens to be nearby.
+test('the mark and the club name are one lockup with a fixed gap', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-brand\{gap:8px;flex:0 1 auto;justify-content:flex-start\}/, 'the brand must not stretch, so no slack opens between the mark and the name');
+  assert.match(app, /<div className="member-brand"><span className=\{"member-mark"/, 'the mark comes first in the lockup');
+  assert.match(app, /<\/span><h1 dir="auto" title=/, 'the name follows the mark directly, with no eyebrow between them');
+  assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
+});
+
+// The theme toggle must say which mode the app is in without reading the tiny word.
+test('the theme switch shows a sun in light mode and a moon in dark mode', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(app, /<span className="member-theme-icon" aria-hidden="true">\{memberTheme==='dark'\?<Moon size=\{16\}\/>:<Sun size=\{16\}\/>\}<\/span>/, 'the glyph follows the current mode');
+  assert.match(css, /\.member-theme-icon\{display:inline-flex/, 'the glyph sits in its own fixed box so the switch does not jump between modes');
+  assert.match(app, /Moon,Sun\} from 'lucide-react'/, 'both glyphs are imported');
+});
+
+// The header is the height of the controls, not a band with air in it.
+test('the member header is 48px of content plus the safe area', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  assert.match(css, /\.member-mobile-app \.member-topbar\{[^}]*min-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the pinned header must be 48px plus the notch, not 56px');
+  assert.doesNotMatch(css, /min-height:calc\(56px \+ env\(safe-area-inset-top\)\)/, 'the old 56px band is gone');
+  assert.match(css, /\.member-mobile-app \.member-app-scroll\{padding-top:var\(--member-header-h,48px\)\}/, 'the scroll clearance equals the measured header, with no added gap');
 });
