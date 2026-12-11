@@ -132,7 +132,7 @@
 /* Member sign-in fits one viewport (owner review, 2026-12-10): a smaller mark and heading, tighter
    fields, and the terms/privacy line visible at the bottom instead of below the fold. */
 @media (max-width:520px),(max-height:720px){
-  .member-mobile-app .member-app-scroll{padding:12px 14px 16px}
+  .member-mobile-app .member-app-scroll{padding:12px 14px calc(96px + env(safe-area-inset-bottom))}
   .member-mobile-app .member-login{padding:14px 14px;border-radius:18px}
   .member-login-icon{width:38px;height:38px;border-radius:12px;margin:0 auto 8px}
   .member-mobile-app .member-login h2{font-size:19px;margin:2px 0 2px}
@@ -147,7 +147,7 @@
 
 /* Short phones: trim the last few pixels so the terms line still lands inside the viewport. */
 @media (max-height:700px){
-  .member-mobile-app .member-app-scroll{padding:8px 12px 12px}
+  .member-mobile-app .member-app-scroll{padding:8px 12px calc(96px + env(safe-area-inset-bottom))}
   .member-mobile-app .member-login{padding:12px 14px}
   .member-login-icon{width:32px;height:32px;border-radius:10px;margin:0 auto 6px}
   .member-mobile-app .member-login h2{font-size:18px}
@@ -257,3 +257,7 @@
 .member-content{scroll-margin-top:72px}
 /* A voided payment says so on its own line rather than leaving a bare amount. */
 .member-tag-void{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#fde8e8;color:#b42318;font-size:11px;font-weight:800;vertical-align:middle}
+
+/* The tab bar is the last thing on the screen: the scroll area keeps room for it so
+   the final card and the legal links never end underneath it, at 360 and 390. */
+@media(max-width:520px){.member-mobile-app .member-app-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
