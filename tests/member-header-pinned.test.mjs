@@ -163,3 +163,25 @@ test('text scaling inside the member header cannot grow the bar', () => {
   assert.match(css, /\.member-mobile-app \.member-topbar\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/, 'the bar opts out of text autosizing');
   assert.match(css, /\.member-mobile-app \.member-topbar h1\{line-height:32px;max-height:32px\}/, 'the club name keeps one 32px line box inside the bar');
 });
+
+// The staff shells (manager and support) use the shared .topbar. Below 480 it used
+// to become two rows: the tools took a full-width second row and the language
+// control dropped under the toggle and avatar. It is one row now, one centre.
+test('the staff topbar keeps one row and one centre on a phone', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const block = css.match(/@media\(max-width:480px\)\{\.topbar\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(block, /height:56px;min-height:56px;max-height:56px/, 'the staff bar has a fixed height, not a minimum');
+  assert.match(block, /flex-wrap:nowrap/, 'the tools must not wrap to a second row');
+  assert.match(block, /align-items:center/, 'every item shares one vertical centre');
+  assert.ok(!/\.topbar\{[^}]*flex-wrap:wrap/.test(css), 'no rule may wrap the staff bar again');
+  assert.match(css, /\.topbar-tools\{width:auto;flex:0 0 auto;flex-wrap:nowrap/, 'the tools stay on the same row as the breadcrumb');
+});
+
+test('the account menu sits above the notification panel instead of under it', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const menu = css.match(/\.account-menu\{[^}]*z-index:(\d+)/)?.[1];
+  const panel = css.match(/\.notification-panel\{[^}]*z-index:(\d+)/)?.[1];
+  assert.ok(menu && panel, 'both layers must declare a z-index');
+  assert.ok(Number(menu) > Number(panel), 'the settings menu was painted under the notification panel');
+  assert.match(css, /@media\(max-width:480px\)\{[^@]*\.notification-panel\{inset-block-start:64px\}/, 'the panel opens just below the 56px bar, not at 122px');
+});
