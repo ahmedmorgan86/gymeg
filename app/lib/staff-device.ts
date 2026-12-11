@@ -1,4 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
+import {platformOwnerAccountId} from './platform-owner-license.ts';
 
 /**
  * Shared pieces of staff device sign-in: which app a device belongs to, the
@@ -42,6 +43,11 @@ export type StaffAuthority='platform'|'club'|null;
  * membership and a deleted club do not count.
  */
 export async function staffAuthority(userId:string):Promise<StaffAuthority>{
+ // The platform owner is bound by GYMOS_PLATFORM_OWNER_ACCOUNT_ID (app/lib/platform-owner-license.ts),
+ // which is how the owner is identified everywhere else in the app. That binding IS the grant: the
+ // owner carries platform authority even when gymos.platform_admins has no row for them, and an
+ // unset or invalid binding grants nothing, so this fails closed exactly like the licence module.
+ if(platformOwnerAccountId()===userId)return'platform';
  // Loaded lazily so this module stays importable (and testable) without a pool.
  const {getPool}=await import('./database.ts');
  const client=await getPool().connect();
