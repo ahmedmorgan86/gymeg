@@ -68,7 +68,7 @@ test('B07: unauthenticated and wrong-secret cron calls are rejected without a DB
 test('B07: the configured CRON_SECRET authorizes the Vercel invocation', async () => {
   const response = await GET(cronRequest('vercel-cron-secret-0123456789'));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {sent: 0});
+  assert.deepEqual(await response.json(), {sent: 0, skipped: {noConsent: 0, phone: 0}});
 });
 
 test('B07: the legacy Vault-validated token still authorizes the disabled pg_cron path', async () => {

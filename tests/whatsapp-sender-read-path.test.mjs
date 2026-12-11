@@ -44,9 +44,9 @@ test('default-OFF sender retains full read and fresh consent cancellation; enabl
  const prior=process.env.GYMOS_WHATSAPP_READS,fetch=globalThis.fetch,realNow=Date.now;Date.now=()=>inWindow;
  globalThis.fetch=async()=>{assert.fail('No external sending is allowed in this test');};
  try{
-  delete process.env.GYMOS_WHATSAPP_READS;const legacy=setup('legacy-consent');assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0});assert.equal(legacy.status,'cancelled');assert.equal(legacy.full,2);assert.equal(legacy.pages.length,0);
+  delete process.env.GYMOS_WHATSAPP_READS;const legacy=setup('legacy-consent');assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0,skipped:[]});assert.equal(legacy.status,'cancelled');assert.equal(legacy.full,2);assert.equal(legacy.pages.length,0);
   process.env.GYMOS_WHATSAPP_READS='1';
-  for(const mode of ['consent','phone','optout','rule-disabled','rule-branch','unavailable']){const w=setup(mode);assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0,deferred:mode==='unavailable'},mode);assert.equal(w.status,mode==='unavailable'?'pending':'cancelled',mode);assert.equal(w.full,0,mode);assert.equal(w.ids.size,1,mode);if(mode!=='rule-branch')assert.equal(w.pages[1].memberId,'synthetic');}
+  for(const mode of ['consent','phone','optout','rule-disabled','rule-branch','unavailable']){const w=setup(mode);assert.deepEqual(await runWhatsApp('synthetic-owner','main'),{sent:0,deferred:mode==='unavailable',skipped:[]},mode);assert.equal(w.status,mode==='unavailable'?'pending':'cancelled',mode);assert.equal(w.full,0,mode);assert.equal(w.ids.size,1,mode);if(mode!=='rule-branch')assert.equal(w.pages[1].memberId,'synthetic');}
  }finally{Date.now=realNow;globalThis.fetch=fetch;if(prior===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prior;}
 });
 test('expensive resumable enumeration leaves a delivery reserve for an already pending job',async()=>{
