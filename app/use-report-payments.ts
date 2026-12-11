@@ -25,7 +25,7 @@ export async function pullReportPayments(owner:string,branch:string,from:string,
     const rows:ReportPaymentRow[]=[];let url=base,version='',restart=false;
     for(;;){
       let d:{status?:string;version?:string;rows?:ReportPaymentRow[];next?:Cur|null}|null=null;
-      try{const r=await fetch(url,{headers:{'X-GymOS-Tenant':owner},cache:'no-store',signal});if(!r.ok&&r.status===503){const j=await r.json().catch(()=>null);if(j&&j.error==='budget')return'tooLarge';}d=r.ok?await r.json():null;}catch{return null;}
+      try{const r=await fetch(url,{headers:{'X-GymOS-Tenant':owner},cache:'no-store',signal});if(!r.ok&&r.status===501){const j=await r.json().catch(()=>null);if(j&&j.error==='unsupported')return{unsupported:'legacy-layout'};}if(!r.ok&&r.status===503){const j=await r.json().catch(()=>null);if(j&&j.error==='budget')return'tooLarge';}d=r.ok?await r.json():null;}catch{return null;}
       if(!d)return null;if(d.status==='stale'){restart=true;break;}
       if(d.status==='unavailable')return{unsupported:typeof (d as {reason?:string}).reason==='string'?(d as {reason?:string}).reason as string:'unsupported'}; // deterministic: this branch holds a record the lazy view cannot show exactly; Retry cannot change it
       if(d.status!=='ok'||!Array.isArray(d.rows)||typeof d.version!=='string'||(version&&d.version!==version))return null;
