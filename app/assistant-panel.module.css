@@ -313,3 +313,20 @@
     padding: 10px;
   }
 }
+
+/* At 640 and below the launcher joins the page flow instead of floating. A floating
+   button sits over whatever scrolls beneath it, and at these widths that includes the
+   console's own search field, its export button and the filter chips. Above 640 the
+   page is wide enough that the corner is clear, so it floats there. */
+@media (max-width: 640px) {
+  .launcher {
+    position: static;
+    inset: auto;
+    margin: 16px 0 4px;
+    align-self: flex-start;
+  }
+  .launcherText,
+  .kbd {
+    display: inline;
+  }
+}
