@@ -8,7 +8,7 @@ import {useEffect,useRef,useState} from 'react';
  * the number later snaps to it instead of re-animating, because a value the member is
  * reading should never be moving underneath them.
  */
-export default function CountUp({value,className,duration=260}:{value:number;className?:string;duration?:number}){
+export default function CountUp({value,className,duration=260,format}:{value:number;className?:string;duration?:number;format?:(n:number)=>string}){
   const [shown,setShown]=useState(value);
   const started=useRef(false);
   useEffect(()=>{
@@ -26,5 +26,5 @@ export default function CountUp({value,className,duration=260}:{value:number;cla
     frame=requestAnimationFrame(step);
     return()=>cancelAnimationFrame(frame);
   },[value,duration]);
-  return <span className={className}>{shown}</span>;
+  return <span className={className}>{format?format(shown):shown}</span>;
 }
