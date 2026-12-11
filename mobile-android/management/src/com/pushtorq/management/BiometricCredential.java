@@ -88,6 +88,11 @@ final class BiometricCredential {
   return new String(cipher.doFinal(Base64.decode(sealed,Base64.NO_WRAP)),StandardCharsets.UTF_8);
  }
 
+ /** Drops the keystore key alone; a stored credential is left where it is. */
+ static void clearKey(Context c){
+  try{KeyStore store=KeyStore.getInstance(KEYSTORE);store.load(null);if(store.containsAlias(ALIAS))store.deleteEntry(ALIAS);}catch(Exception ignored){}
+ }
+
  /** Drops the sealed secret and the key behind it. */
  static void clear(Context c){
   if(c!=null)c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().clear().apply();

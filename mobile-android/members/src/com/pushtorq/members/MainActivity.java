@@ -153,9 +153,17 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private static final long BIOMETRIC_WAIT_MS=180000L;
 
  @Override public String enrollBiometric(){
-  if(!hasMemberCookie()||!BiometricGate.deviceReady(this))return "cancelled";
-  final javax.crypto.Cipher cipher;
-  try{cipher=BiometricCredential.encryptCipher();}catch(Exception e){BiometricCredential.clear(this);return "cancelled";}
+  if(!hasMemberCookie()||!BiometricGate.deviceReady(this))return "not_ready";
+  if(!BiometricCredential.enrolled(this))BiometricCredential.clearKey(this);
+  javax.crypto.Cipher acquired;
+  try{acquired=BiometricCredential.encryptCipher();}
+  catch(Exception first){
+   // A key left unusable by an earlier attempt that never stored a credential must not cost
+   // the person a second tap: drop it and make a fresh one inside this same attempt.
+   BiometricCredential.clear(this);
+   try{acquired=BiometricCredential.encryptCipher();}catch(Exception second){return "key_error";}
+  }
+  final javax.crypto.Cipher cipher=acquired;
   final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
   final String[] status={"cancelled"};
   runOnUiThread(new Runnable(){@Override public void run(){
@@ -164,9 +172,9 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
      new Thread(new Runnable(){@Override public void run(){
       try{
        String[] device=enrolDevice();
-       if(device==null)status[0]="cancelled";
+       if(device==null)status[0]="enrol_failed";
        else{BiometricCredential.store(MainActivity.this,device[0],device[1],cipher);status[0]="enrolled";}
-      }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="cancelled";}
+      }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="store_failed";}
       latch.countDown();
      }}).start();
     }

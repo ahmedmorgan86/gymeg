@@ -55,8 +55,11 @@ final class BiometricBridge {
    prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();
   }
   if(rest.equals("/on")||rest.equals("/enroll")){
+   // The answer comes from the enrolment that just ran, never from a later read: a state read
+   // taken a moment after the write is how the first tap used to report off after landing.
    String status=flow==null?"no_credential":flow.enrollBiometric();
-   if("enrolled".equals(status)&&BiometricGate.deviceReady(activity))prefs.edit().putBoolean(BiometricGate.ENABLED,true).apply();
+   if("enrolled".equals(status))prefs.edit().putBoolean(BiometricGate.ENABLED,true).apply();
+   return json(200,"{\"state\":\""+("enrolled".equals(status)?"on":"off")+"\",\"reason\":\""+status+"\"}");
   }
   if(rest.equals("/signin/state")){
    boolean available=BiometricCredential.enrolled(activity)&&BiometricGate.deviceReady(activity);
