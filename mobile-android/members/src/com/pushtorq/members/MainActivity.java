@@ -95,7 +95,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   });
   // Never restore an externally supplied URL or save HTML/account data in the activity bundle.
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,new android.window.OnBackInvokedCallback(){@Override public void onBackInvoked(){handleBack();}});
-  refreshFcmToken();if(!handleHandoffIntent(getIntent()))startGate();
+  refreshFcmToken();if(!handleHandoffIntent(getIntent()))startGate();rememberBuild();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
  private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(HOME);}
@@ -297,6 +297,42 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   else if(!shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS))prefs.edit().putBoolean("blocked",true).putLong("settings_at",System.currentTimeMillis()).apply();
  }
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);notifyPermissionResult(code,permissions,grants);}
- @Override protected void onResume(){super.onResume();askNotifications();if(web!=null){web.resumeTimers();web.onResume();}}
+ @Override protected void onResume(){super.onResume();askNotifications();reloadIfBuildChanged();if(web!=null){web.resumeTimers();web.onResume();}}
  @Override protected void onDestroy(){if(web!=null){web.stopLoading();((ViewGroup)web.getParent()).removeView(web);web.destroy();}super.onDestroy();}
+ // A returning user must land on the build the server is serving now, without a force-stop.
+ // One small request on resume, compared with the build this page was loaded with: reload only
+ // on a real change, never while a field is being typed into, and a network error changes nothing.
+ private volatile String loadedBuild;
+ private void rememberBuild(){new Thread(new Runnable(){@Override public void run(){String build=serverBuild();if(build!=null)loadedBuild=build;}}).start();}
+ private String serverBuild(){
+  java.net.HttpURLConnection c=null;
+  try{
+   c=(java.net.HttpURLConnection)new java.net.URL("https://"+HOST+"/api/version").openConnection();
+   c.setConnectTimeout(4000);c.setReadTimeout(4000);c.setUseCaches(false);
+   if(c.getResponseCode()!=200)return null;
+   java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+   byte[] buf=new byte[512];int n;
+   while((n=in.read(buf))>0&&out.size()<4096)out.write(buf,0,n);
+   in.close();
+   java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"build\"\\s*:\\s*\"([^\"]+)\"").matcher(new String(out.toByteArray(),"UTF-8"));
+   return m.find()?m.group(1):null;
+  }catch(Exception e){return null;}
+  finally{if(c!=null)try{c.disconnect();}catch(Exception ignored){}}
+ }
+ private void reloadIfBuildChanged(){
+  new Thread(new Runnable(){@Override public void run(){
+   final String build=serverBuild();
+   if(build==null||loadedBuild==null||build.equals(loadedBuild))return;
+   runOnUiThread(new Runnable(){@Override public void run(){
+    if(web==null)return;
+    web.evaluateJavascript("(function(){var a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)?'typing':'idle';})()",new android.webkit.ValueCallback<String>(){
+     @Override public void onReceiveValue(String value){
+      if(value!=null&&value.contains("typing"))return;
+      loadedBuild=build;web.loadUrl(HOME);
+     }
+    });
+   }});
+  }}).start();
+ }
+
 }
