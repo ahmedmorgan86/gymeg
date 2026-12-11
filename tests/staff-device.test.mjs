@@ -113,9 +113,11 @@ test('authority is re-read at sign-in, not trusted from enrolment', () => {
   assert.match(sessionRoute, /revoked=true WHERE token_hash=\$1/, 'a removed person loses the device');
   assert.match(sessionRoute, /error:'expired'\},401/, 'and is told to sign in again');
   const lib = read('../app/lib/staff-device.ts');
-  assert.match(lib, /NOT m\.revoked/, 'a revoked membership does not count');
+  assert.match(lib, /NOT revoked AND role IN \('owner','manager'\)/, 'only a live owner or manager membership counts');
   assert.match(lib, /FROM gymos\.platform_admins/, 'and a missing platform row does not count');
   assert.match(lib, /NOT LIKE '\[deleted\]%'/, 'a deleted club does not count');
+  assert.match(lib, /set_config\('app\.tenant',\$1,true\)/, 'the club check is scoped to that one tenant');
+  assert.doesNotMatch(lib, /JOIN gymos\.tenants/, 'the membership read does not join a table it has no scope for');
 });
 
 test('sign out everywhere bumps the epoch, which invalidates every device at once', () => {
