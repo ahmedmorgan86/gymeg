@@ -39,7 +39,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{lang?:s
  const {lang}=await searchParams,en=lang==='en';
  if(!await allowed())notFound();
  const t=(a:string,e:string)=>en?e:a;
- const block=(title:string,items:Item[])=><section style={{marginTop:28}}><h2>{title}</h2>{items.map(x=><article key={x.name} style={{margin:'14px 0',padding:'12px 14px',border:'1px solid #ddd',borderRadius:10}}><h3 style={{margin:0}}>{x.name} <small>({label[x.state][en?1:0]})</small></h3><p>{en?x.en:x.ar}</p><p><a href={x.url} target="_blank" rel="noreferrer noopener" dir="ltr">{x.url}</a></p></article>)}</section>;
+ const block=(title:string,items:Item[])=><section style={{marginTop:28}}><h2>{title}</h2>{items.map(x=><article key={x.name} style={{margin:'14px 0',padding:'12px 14px',border:'1px solid #ddd',borderRadius:10}}><h3 style={{margin:0}}>{x.name} <small>({label[x.state][en?1:0]})</small></h3><p>{en?x.en:x.ar}</p><p style={{overflowWrap:'anywhere'}}><a href={x.url} target="_blank" rel="noreferrer noopener" dir="ltr">{x.url}</a></p></article>)}</section>;
  return <main dir={en?'ltr':'rtl'} style={{maxWidth:820,margin:'0 auto',padding:'20px 16px 60px',lineHeight:1.8}}>
   <header style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><Link href="/">GymEG</Link><a href={'?lang='+(en?'ar':'en')}>{en?'العربية':'English'}</a></header>
   <h1>{t('البوابات والأجهزة المدعومة','Supported gates and devices')}</h1>
