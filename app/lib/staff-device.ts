@@ -69,11 +69,20 @@ export async function staffAuthority(userId:string):Promise<StaffAuthority>{
    const {firestoreClubAuthority}=await import('./firestore-commercial.ts');
    authority=(await firestoreClubAuthority(userId))?'club':null;
   }else{
-   const club=(await client.query(
-    "SELECT 1 FROM gymos.tenant_memberships m JOIN gymos.tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND NOT m.revoked AND t.name NOT LIKE '[deleted]%' LIMIT 1",
+   // Read the membership on its own: the join to gymos.tenants would need a tenant or
+   // gym-owner scope the person does not carry, and the join would then hide a membership
+   // that the actor scope already makes visible. The club is checked in a second read,
+   // scoped to that one tenant, so nothing outside the person's own club is reachable.
+   const membership=(await client.query(
+    "SELECT tenant_id FROM gymos.tenant_memberships WHERE user_id=$1 AND NOT revoked AND role IN ('owner','manager') LIMIT 1",
     [userId],
-   )).rowCount===1;
-   authority=club?'club':null;
+   )).rows[0] as {tenant_id?:unknown}|undefined;
+   const tenantId=typeof membership?.tenant_id==='string'?membership.tenant_id:null;
+   if(tenantId){
+    await client.query("SELECT set_config('app.tenant',$1,true)",[tenantId]);
+    const live=(await client.query("SELECT 1 FROM gymos.tenants WHERE id=$1 AND name NOT LIKE '[deleted]%' LIMIT 1",[tenantId])).rowCount===1;
+    authority=live?'club':null;
+   }
   }
   await client.query('COMMIT');
   return authority;
