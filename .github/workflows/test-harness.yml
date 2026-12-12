@@ -37,6 +37,12 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      # Pin npm itself: the harness lock is validated by whatever npm the image
+      # happens to carry, and a newer npm resolves the @axe-core/playwright peer
+      # (playwright-core ">= 1.0.0") to the registry's latest and then refuses it
+      # as missing from the lock. 11.21.3 is the version that generated this lock.
+      - name: Pin npm
+        run: npm install -g npm@11.21.3
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix tests/harness
       - name: Install Chromium
@@ -76,6 +82,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Pin npm
+        run: npm install -g npm@11.21.3
       # the bundle needs the app's own dependencies (react, next, lucide)
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix tests/harness
