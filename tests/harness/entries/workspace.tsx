@@ -88,6 +88,8 @@ window.fetch = async (input: any, init?: any) => {
     return new Response(JSON.stringify({status: 'ok', stored, invoices: [], payments: []}), {status: 200, headers: {'content-type': 'application/json'}});
   }
   if (url.startsWith('/api/workspace')) {
+    // ?splash=1 holds the packet back so the loading screen can be inspected.
+    if (params.get('splash') === '1') await new Promise((resolve) => setTimeout(resolve, 120000));
     return new Response(JSON.stringify(packet), {status: 200, headers: {'content-type': 'application/json'}});
   }
   if (url.startsWith('/api/')) {
@@ -96,4 +98,8 @@ window.fetch = async (input: any, init?: any) => {
   return realFetch(input, init);
 };
 
+if (params.get('splash') === '1') {
+  const brandName = params.get('brandName') ?? 'Morgan Club';
+  localStorage.setItem('gymos.branding.last', JSON.stringify({owner: 't-A', name: brandName, logo: params.get('logo') ?? null}));
+}
 createRoot(document.getElementById('r')!).render(React.createElement(Workspace));
