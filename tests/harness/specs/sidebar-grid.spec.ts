@@ -68,12 +68,34 @@ async function open(page: Page, cell: Cell) {
   await page.evaluate(async () => {
     await document.fonts.ready;
     const style = document.createElement('style');
-    style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    // -webkit-text-size-adjust: the phone project runs with isMobile, and Chrome's text
+    // autosizing decides on its own whether to enlarge text between runs. Pinning it keeps
+    // every label the same size in the screenshot as it is in the app.
+    style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}';
     document.head.appendChild(style);
   });
   if (cell.textSize) {
     await page.evaluate((size) => document.documentElement.setAttribute('data-text-size', size), cell.textSize);
   }
+  // Every cell starts from the same state: the default section is the active one, the
+  // reading scale is 1 and no text-size override is in play. Without this a screenshot can
+  // be taken with a different active item or a different scale and still look plausible.
+  const active = page.locator('aside.sidebar nav button.active');
+  if (!cell.role) {
+    // the coach role cannot open the default section, so that one cell has no active item
+    await expect(active).toHaveCount(1);
+    expect(await active.getAttribute('aria-label')).toBe('إدارة الأعضاء والحضور');
+  }
+  if (!cell.textSize) {
+    const scale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--reading-scale').trim() || '1');
+    expect(scale).toBe('1');
+    expect(await page.evaluate(() => document.documentElement.dataset.textSize ?? 'normal')).toBe('normal');
+  }
+  // The section search field is the last thing in the sidebar to settle, and its label and
+  // magnifier arrive with it; wait for that state instead of screenshotting whatever is there.
+  const searchField = page.locator('aside.sidebar .section-search input');
+  await expect(searchField).toBeVisible();
+  await expect(searchField).toHaveAttribute('placeholder', /اسم القسم|Section name/);
   await page.waitForTimeout(250);
 }
 
