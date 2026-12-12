@@ -300,5 +300,7 @@
  .member-mobile-app .member-topbar{position:static;height:auto;max-height:none;min-height:44px;padding-block:6px}
  .member-app-scroll{overflow:visible;flex:none;height:auto;padding-top:12px}
  .member-mobile-app .member-bottom-nav{position:static;width:calc(100% - 28px);max-width:630px;margin:8px auto calc(64px + env(safe-area-inset-bottom));border-radius:23px}
- .member-assistant{inset-block-end:calc(8px + env(safe-area-inset-bottom))}
+ /* In short windows, keep the assistant in its own row after the pass instead
+    of floating over whichever control the member scrolls to. */
+ .member-assistant{position:static;margin:12px 0 0}
 }

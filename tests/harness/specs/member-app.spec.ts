@@ -237,3 +237,45 @@ for (const width of [320, 360, 390]) {
     });
   }
 }
+
+// A narrow-height window scrolls the whole member page. In RTL and LTR the pass
+// must remain clickable even when scrolling moves it across the launcher's old dock.
+for (const [width, height] of [[1280, 130], [1280, 250], [1280, 400], [390, 844]]) {
+  for (const lang of ['ar', 'en'] as const) {
+    test(`assistant never intercepts entry pass at ${width}x${height} ${lang}`, async ({page}, info) => {
+      test.skip((width === 1280) !== (info.project.name === 'desktop-1280'), 'one device profile per width');
+      await page.setViewportSize({width, height});
+      await open(page, {lang, theme: 'dark'});
+      const pass = page.locator('.member-pass-button');
+      const launcher = page.locator('.member-assistant-pill');
+      await expect(pass).toBeVisible();
+      await expect(launcher).toBeVisible();
+
+      for (const fraction of [0, .25, .5, .75, 1]) {
+        if (height <= 480 && fraction > 0) {
+          await pass.evaluate((element, f) => {
+            const box = element.getBoundingClientRect();
+            const center = (box.top + box.bottom) / 2 + scrollY;
+            scrollTo({top: center - innerHeight * f, behavior: 'instant'});
+          }, fraction);
+        }
+        const geometry = await pass.evaluate((element) => {
+          const button = document.querySelector('.member-assistant-pill')!;
+          const a = button.getBoundingClientRect(), p = element.getBoundingClientRect();
+          const overlaps = Math.min(a.right, p.right) - Math.max(a.left, p.left) > .5 &&
+            Math.min(a.bottom, p.bottom) - Math.max(a.top, p.top) > .5;
+          const x = (p.left + p.right) / 2, y = (p.top + p.bottom) / 2;
+          const hit = y > 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+          return {overlaps, intercepts: !!hit && button.contains(hit)};
+        });
+        expect(geometry).toEqual({overlaps: false, intercepts: false});
+      }
+
+      await pass.click();
+      await expect(page.locator('.member-pass-panel')).toBeVisible();
+      await expect(pass).toHaveAttribute('aria-expanded', 'true');
+      await launcher.click();
+      await expect(page.locator('.member-assistant-panel')).toBeVisible();
+    });
+  }
+}
