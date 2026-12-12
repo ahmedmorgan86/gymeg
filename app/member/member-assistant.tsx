@@ -84,6 +84,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   }
 
   return (
+    <div className="member-assistant">
     <section className="member-assistant-panel" aria-label={t('مساعد GymEG', 'GymEG assistant')}>
       <header>
         <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
@@ -104,5 +105,6 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
         </div>
       )}
     </section>
+    </div>
   );
 }

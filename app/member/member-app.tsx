@@ -65,8 +65,8 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const clubDesign=data?.gym.design&&validClubDesign(data.gym.design)?data.gym.design:undefined;
  /** A club without a saved design still has a preset, and the club's look is what members see. */
  const clubTheme=data?.gym.theme;
- const clubBackground=clubDesign?clubDesign.background:(themes.find(x=>x.id===clubTheme)?.bg??'#F6F6F8');
- const clubIsDark=contrast(clubBackground,'#ffffff')<3;
+ const clubBackground=clubDesign?clubDesign.background:(themes.find(x=>x.id===clubTheme)??themes[0]).bg;
+ const clubIsDark=contrast(clubBackground,'#ffffff')>=3;
  const memberTheme=themeOverride??(clubIsDark?'dark':'light');
  const [phone,setPhone]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]),[loginMessage,setLoginMessage]=useState('');
  const [selectedBranch,setSelectedBranch]=useState('');

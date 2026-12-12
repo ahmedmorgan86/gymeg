@@ -157,6 +157,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 
 /* Contain wide management tables without widening a mobile screen. */
 .table-scroll,.table-wrap{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+/* Admin tables: the header row stays pinned under the top bar while the rows scroll. The wrapper must not
+   create its own scroll container or sticky would pin to the wrapper instead of the page, and a second
+   scrollbar would appear. Above the card breakpoint the wrapper therefore clips horizontally only. */
+:root{--admin-topbar-h:82px}
+@media(max-width:1000px){:root{--admin-topbar-h:70px}}
+@media(max-width:720px){:root{--admin-topbar-h:65px}}
+@media(max-width:480px){:root{--admin-topbar-h:56px}}
+@media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
+.app-shell table thead th{position:sticky;top:var(--admin-topbar-h);z-index:6}
+.app-shell .table-scroll thead th,.app-shell .table-wrap thead th{background:var(--surface-soft)}
+@media print{.app-shell table thead th{position:static}}
+
 @media(max-width:650px){
  .main-content,.content-area,.shop-page,.reports-page,.training-page{min-width:0;max-width:100%}
  .table-scroll:focus-visible,.table-wrap:focus-visible{outline:3px solid var(--purple);outline-offset:-3px}
