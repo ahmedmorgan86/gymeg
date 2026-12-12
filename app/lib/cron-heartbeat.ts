@@ -26,12 +26,25 @@ export async function cronRunStart(name: string, source: string) {
 
 export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string; skipped?: number | {noConsent: number; phone: number}} = {}) {
   try {
+    // One row per job, so the previous run is written into recent before it is
+    // overwritten. Five entries answer "did the 22:00 run fire" without a log table.
     await getPool().query(
       `UPDATE gymos.messaging_cron_runs SET
          last_finished_at=now(),
          last_status=$2,
          last_sent=COALESCE($3,last_sent),
          last_detail=COALESCE($4::jsonb,last_detail),
+         recent=(
+           SELECT COALESCE(jsonb_agg(entry ORDER BY at DESC),'[]'::jsonb) FROM (
+             SELECT entry, at FROM (
+               SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
+                                         'sent',$3::int,'started',last_started_at) AS entry, now() AS at
+               UNION ALL
+               SELECT value AS entry, (value->>'at')::timestamptz AS at
+                 FROM jsonb_array_elements(recent) AS value
+             ) AS combined ORDER BY at DESC LIMIT 5
+           ) AS kept
+         ),
          updated_at=now()
        WHERE name=$1`,
       [name, status, typeof detail.sent === 'number' ? detail.sent : null, JSON.stringify(detail)],
@@ -49,11 +62,12 @@ export type CronRunTrace = {
   last_source: string | null;
   last_sent: number | null;
   age_seconds: number | null;
+  recent: {at: string; status: string; source: string | null; sent: number | null; started: string | null}[];
 };
 
 export async function readCronRun(name: string): Promise<CronRunTrace | null> {
   const result = await getPool().query(
-    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,
+    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,recent,
             EXTRACT(EPOCH FROM (now()-COALESCE(last_finished_at,last_started_at)))::int AS age_seconds
        FROM gymos.messaging_cron_runs WHERE name=$1`,
     [name],
@@ -68,6 +82,7 @@ export async function readCronRun(name: string): Promise<CronRunTrace | null> {
     last_source: row.last_source ?? null,
     last_sent: row.last_sent ?? null,
     age_seconds: row.age_seconds === null || row.age_seconds === undefined ? null : Number(row.age_seconds),
+    recent: Array.isArray(row.recent) ? row.recent : [],
   };
 }
 
