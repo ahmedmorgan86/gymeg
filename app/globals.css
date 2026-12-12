@@ -701,3 +701,18 @@ html{scrollbar-gutter:stable}
    the row, with the action beside the text, and nothing tinted where there is nothing to say. */
 .demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
 
+
+/* Phone-width tables become stacked cards: each cell carries its own label, so a
+   column can never be invisible behind a sideways scroll on a phone. The order of
+   the values is the same as the wide table, so the screen does not have to be
+   relearned. */
+@media(max-width:700px){
+.table-stack{overflow-x:visible}
+.table-stack table,.table-stack thead,.table-stack tbody,.table-stack tr,.table-stack td{display:block;width:auto}
+.table-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.table-stack tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
+.table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline}
+.table-stack td::before{content:attr(data-label);color:var(--muted);font-size:calc(11px * var(--reading-scale,1));font-weight:600}
+.table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.table-stack td:first-child::before{display:none}
+}
