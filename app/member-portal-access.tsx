@@ -6,6 +6,8 @@ import {useConfirmDialog} from '../components/ui/use-confirm-dialog';
 
 type AccessProps = {member: string; owner: string; ar: boolean; busy: boolean; autoLoad?: boolean};
 
+/** Where this tab remembers the PIN it just issued for a member, until the member changes it. */
+const ISSUED_PIN_KEY='gymos.issuedPin.';
 export default function MemberPortalAccess(props: AccessProps) {
   return <MemberPhoneAccess key={props.owner + ':' + props.member} {...props} />;
 }
@@ -56,7 +58,15 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
       // was just issued on screen instead of letting the read wipe it, so the owner
       // can still read the six digits out to the member at the counter. It clears
       // as soon as the member changes it.
-      const keptPin = d.pin ?? (act === 'read' && !d.pinChanged ? credentials?.pin ?? null : null);
+      // The panel is remounted when the member data refreshes, so state alone is not
+      // enough: keep the issued PIN in this tab's session storage, keyed by member,
+      // until the member changes it. The server never stores it (pin_cipher stays
+      // NULL); closing the tab forgets it.
+      if (d.pin) { try { sessionStorage.setItem(ISSUED_PIN_KEY + member, d.pin); } catch { /* storage full or blocked */ } }
+      if (d.pinChanged) { try { sessionStorage.removeItem(ISSUED_PIN_KEY + member); } catch { /* ignore */ } }
+      let storedPin: string | null = null;
+      try { storedPin = sessionStorage.getItem(ISSUED_PIN_KEY + member); } catch { storedPin = null; }
+      const keptPin = d.pin ?? (d.pinChanged ? null : storedPin);
       setCredentials({
         phone: d.phone ?? credentials?.phone ?? '',
         pin: keptPin,
