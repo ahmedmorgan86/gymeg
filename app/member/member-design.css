@@ -166,7 +166,7 @@
 /* The account menu holds sign-out; keep the topbar at the top of the scrollport so sign-out never needs a scroll. */
 /* The member header is pinned to the very top edge of the screen: full-bleed, flush with
    the top and the sides, opaque in the page surface, with the page scrolling underneath it. */
-.member-mobile-app .member-topbar{position:fixed;inset-block-start:0;inset-inline:0;width:100%;z-index:40;height:calc(48px + env(safe-area-inset-top));min-height:calc(48px + env(safe-area-inset-top));max-height:calc(48px + env(safe-area-inset-top));overflow:visible;align-items:center;padding-block:env(safe-area-inset-top);padding-inline:max(14px,env(safe-area-inset-left));box-sizing:border-box;background:var(--bg)}
+.member-mobile-app .member-topbar{position:fixed;inset-block-start:0;inset-inline:0;width:100%;z-index:40;height:calc(48px + env(safe-area-inset-top));min-height:calc(48px + env(safe-area-inset-top));max-height:calc(48px + env(safe-area-inset-top));overflow:visible;align-items:center;padding-block:env(safe-area-inset-top);padding-inline:max(14px,env(safe-area-inset-left));box-sizing:border-box;background:var(--surface);border-block-end:1px solid var(--line)}
 /* Content starts below the pinned header and then slides underneath it while scrolling. */
 /* Flush with the header: the measured height is the clearance, with no extra gap,
    so the first card is fully visible and touches the header at every width. */
@@ -264,7 +264,7 @@
 
 /* Member assistant: the same labelled pill as the staff workspace, in the member's own
    layout, plus a panel that answers from the member's own data. */
-.member-assistant{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:22px 0 4px}
+.member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
 .member-assistant-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:0;border-radius:18px;background:var(--accent,#6658ee);color:#fff;box-shadow:0 10px 24px #18122e2e;font:800 14px Cairo,sans-serif;cursor:pointer}
 .member-assistant-pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .member-assistant-hint{position:relative;display:flex;align-items:flex-start;gap:10px;max-width:420px;padding:12px 40px 12px 14px;border:1px solid var(--line,#e7ebf4);border-radius:18px;background:#fff;color:#172540;box-shadow:0 8px 20px #18122e1a;font:400 13px/1.6 Cairo,sans-serif}
