@@ -106,7 +106,7 @@
 .member-mobile-app .member-pass-panel{padding-bottom:24px}
 .member-mobile-app .digital-member-pass{margin-bottom:24px;overflow:visible}
 .member-mobile-app .digital-member-pass footer{border-radius:0 0 26px 26px;min-height:64px}
-.member-mobile-app .member-bottom-nav{bottom:calc(18px + env(safe-area-inset-bottom));padding-bottom:8px}
+.member-mobile-app .member-bottom-nav{bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 
 
 /* Member login: the show/hide control sits inside the PIN field, matching the console login's
@@ -271,14 +271,14 @@
 .member-assistant-hint-mark{width:26px;height:26px;flex:0 0 26px;border-radius:9px;background:var(--accent,#6658ee)}
 .member-assistant-hint b{display:block;font-size:13px;font-weight:900}
 .member-assistant-hint button{position:absolute;inset-inline-end:8px;inset-block-start:8px;width:26px;height:26px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
-.member-assistant-panel{border:1px solid var(--line,#e7ebf4);border-radius:22px;background:#fff;box-shadow:0 8px 22px #18122e14;padding:18px;margin:22px 0 4px}
+.member-assistant-panel{border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);background-color:var(--surface,#fff);background-image:none;backdrop-filter:none;color:var(--text,#172540);box-shadow:0 8px 22px #18122e14;padding:18px;margin:22px 0 4px}
 .member-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:#172540}
-.member-assistant-panel header button{border:0;background:transparent;cursor:pointer;color:#5b6478}
-.member-assistant-lead{margin:6px 0 12px;font-size:12px;color:#5b6478}
+.member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:inherit}
+.member-assistant-panel header button{border:0;background:transparent;cursor:pointer;color:var(--member-label,#5b6478)}
+.member-assistant-lead{margin:6px 0 12px;font-size:12px;color:var(--member-label,#5b6478)}
 .member-assistant-chips{display:flex;flex-wrap:wrap;gap:8px}
-.member-assistant-chips button{border:1px solid var(--line,#e7ebf4);background:#f6f6f8;border-radius:999px;padding:8px 14px;font:700 12px Cairo,sans-serif;color:#172540;cursor:pointer}
-.member-assistant-chips button:hover{background:#eceaf7}
+.member-assistant-chips button{border:1px solid var(--line,#e7ebf4);background:var(--surface-soft,#f6f6f8);border-radius:999px;padding:8px 14px;font:700 12px Cairo,sans-serif;color:var(--text,#172540);cursor:pointer}
+.member-assistant-chips button:hover{border-color:var(--accent,#6658ee)}
 .member-assistant-answer{margin-top:14px;border-top:1px solid var(--line,#e7ebf4);padding-top:12px}
-.member-assistant-answer small{display:block;color:#5b6478;font-size:11px;margin-bottom:4px}
-.member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:#172540}
+.member-assistant-answer small{display:block;color:var(--member-label,#5b6478);font-size:11px;margin-bottom:4px}
+.member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:inherit}
