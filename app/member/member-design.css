@@ -264,13 +264,9 @@
 
 /* Member assistant: the same labelled pill as the staff workspace, in the member's own
    layout, plus a panel that answers from the member's own data. */
-.member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
+.member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
 .member-assistant-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:0;border-radius:18px;background:var(--accent,#6658ee);color:#fff;box-shadow:0 10px 24px #18122e2e;font:800 14px Cairo,sans-serif;cursor:pointer}
 .member-assistant-pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.member-assistant-hint{position:relative;display:flex;align-items:flex-start;gap:10px;max-width:420px;padding:12px 40px 12px 14px;border:1px solid var(--line,#e7ebf4);border-radius:18px;background:#fff;color:#172540;box-shadow:0 8px 20px #18122e1a;font:400 13px/1.6 Cairo,sans-serif}
-.member-assistant-hint-mark{width:26px;height:26px;flex:0 0 26px;border-radius:9px;background:var(--accent,#6658ee)}
-.member-assistant-hint b{display:block;font-size:13px;font-weight:900}
-.member-assistant-hint button{position:absolute;inset-inline-end:8px;inset-block-start:8px;width:26px;height:26px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
 .member-assistant-panel{width:min(340px,calc(100vw - 28px));max-height:min(58vh,420px);overflow:auto;border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);color:var(--text,#172540);box-shadow:0 18px 40px #18122e33;padding:18px;margin:0;overscroll-behavior:contain}
 .member-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:#172540}
@@ -296,3 +292,12 @@
 .member-hero-bottom small{color:#a9a3c4}
 .member-hero-bottom b{color:#fff}
 .member-pass-button{background:color-mix(in srgb,var(--hero-ink) 55%,#fff);color:#141220;border-color:#ffffff26}
+/* Short windows: the shell scrolls as a document, so the header and the bar cannot eat the whole
+   viewport and leave the body empty, and the assistant docks inside the shell instead of over the footer. */
+@media (max-height:480px){
+ .member-mobile-app{display:block;height:auto;min-height:100dvh;overflow:visible}
+ .member-mobile-app .member-topbar{position:static;height:auto;max-height:none;min-height:44px;padding-block:6px}
+ .member-app-scroll{overflow:visible;flex:none;height:auto;padding-top:12px}
+ .member-mobile-app .member-bottom-nav{position:static;width:calc(100% - 28px);max-width:630px;margin:8px auto calc(64px + env(safe-area-inset-bottom));border-radius:23px}
+ .member-assistant{inset-block-end:calc(8px + env(safe-area-inset-bottom))}
+}
