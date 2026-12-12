@@ -764,3 +764,12 @@ html{scrollbar-gutter:stable}
    (140px box, 229-275px of text), so a long name lost its ending. The preview
    shows two lines and clamps there; the member's own pass keeps its single line. */
 .app-shell [role="dialog"] .attendance-card .pass-identity h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+
+/* The member card carries the club's own mark first. When the club has uploaded a
+   logo it is the mark; when it has not, the club name is the mark and takes the
+   room the logo would have used. The GymEG app logo stays on the card as a small
+   badge at the end of the header, clear of the pass-type chip. */
+.attendance-card .pass-header>b.pass-club-primary{font-size:calc(15px * var(--reading-scale,1));letter-spacing:.2px}
+.attendance-card .pass-app-mark{display:grid;place-items:center;flex:0 0 5mm;width:5mm;height:5mm;margin-inline-start:auto;border-radius:1.4mm;background:var(--purple-soft,transparent);opacity:.95}
+.attendance-card .pass-app-mark img{width:4.4mm;height:4.4mm;object-fit:contain}
+.attendance-card.has-member-cover .pass-app-mark{background:#ffffff26}

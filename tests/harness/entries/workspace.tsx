@@ -19,7 +19,7 @@ const op = (state: any, type: string, extra: Record<string, unknown> = {}) =>
 function buildState() {
   let s: any = op(emptyState(), 'member.save', {name: 'عضو اختبار / Test member', phone: '01000000001', joined: day, expires: '2026-12-31'});
   s = op(s, 'card.issue', {id: s.members[0].id});
-  s = op(s, 'plan.save', {name: 'باقة اختبار / Test plan', days: 30, visits: null, minor: 10000});
+  s = op(s, 'plan.save', {name: 'باقة اختبار / Test plan', days: 60, visits: null, minor: 10000});
   s = op(s, 'plan.assign', {id: s.members[0].id, plan: s.plans[0].id, start: day, due: '2026-12-31', paid: 0, method: 'cash', startMode: 'replaceCurrent', confirmReplace: true});
   for (let i = 0; i < 6; i++) {
     s = op(s, 'class.add', {title: 'حصة ' + i + ' / Class ' + i, at: new Date(Date.parse(at) + (i % 5) * 864e5 + 36e5 * (i + 1)).toISOString(), capacity: 12, minutes: 60, coach: 'مدرب'});
@@ -38,6 +38,28 @@ function buildState() {
   // A long mixed-direction name for the card preview (?name=...).
   const overrideName = params.get('name');
   if (overrideName) s.members[0].name = overrideName;
+  const logoParam = params.get('logo');
+  if (logoParam) (s.settings as any).logo = logoParam;
+  if (params.get('demo') === '1') {
+    s = emptyState();
+    s.settings.name = 'Demo Fitness Club';
+    (s.settings as any).reception = {warningDays: 29, blockDebt: false};
+    s = op(s, 'plan.save', {name: 'Monthly plan', days: 60, visits: null, minor: 10000});
+    const plan = s.plans[s.plans.length - 1].id;
+    s = op(s, 'plan.save', {name: 'Short plan', days: 20, visits: null, minor: 10000});
+    const shortPlan = s.plans[s.plans.length - 1].id;
+    for (let i = 1; i <= 15; i++) {
+      const n = String(i).padStart(2, '0');
+      const expires = i === 1 ? '2026-03-16' : '2026-12-31';
+      s = op(s, 'member.save', {name: 'Demo member ' + n + ' / عضو تجريبي ' + n, phone: '0100000' + String(1000 + i), joined: '2026-01-10', expires});
+      const m = s.members[s.members.length - 1];
+      s = op(s, 'plan.assign', {id: m.id, plan: i === 1 ? shortPlan : plan, start: i === 1 ? '2026-02-17' : '2026-03-20', due: expires, paid: i >= 2 && i <= 7 ? 0 : 10000, method: 'cash', startMode: 'replaceCurrent', confirmReplace: true});
+    }
+    s.members[0].expires = '2026-03-17';
+    const pl = (s.members[0] as any).plan; if (pl) { pl.due = '2026-03-17'; pl.end = '2026-03-17'; }
+    const ps = (s.members[0] as any).periods;
+    if (Array.isArray(ps) && ps.length) { ps[ps.length - 1].due = '2026-03-17'; ps[ps.length - 1].end = '2026-03-17'; }
+  }
   s.settings.theme = params.get('theme') ?? 'pushtorq-light';
   if (params.get('design') === '1') s.settings.design = {...defaultClubDesign('pushtorq-light' as never), fontSize: 19};
   return s;

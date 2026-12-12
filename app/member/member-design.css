@@ -304,3 +304,6 @@
     of floating over whichever control the member scrolls to. */
  .member-assistant{position:static;margin:12px 0 0}
 }
+.digital-pass-brand .digital-pass-app-mark{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:8px;background:#ffffff14}
+.digital-pass-brand .digital-pass-app-mark img{width:22px;height:22px;object-fit:contain}
+.digital-pass-brand b.digital-club-primary{font-size:19px}
