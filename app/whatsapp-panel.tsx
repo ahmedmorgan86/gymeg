@@ -168,6 +168,23 @@ function AutomaticWhatsAppPanel({
     return () => clearInterval(id);
   }, []);
   const qrExpiresAt = data?.wppConnection?.qr_expires_at ? Date.parse(String(data.wppConnection.qr_expires_at)) : 0;
+  // A handshake must never be open-ended: the worker can die mid-connect and leave
+  // the row on CONNECTING forever. Time it, and when it overruns say so.
+  const [handshakeSince, setHandshakeSince] = useState(0);
+  const handshakeStatus = String(wppStatus ?? '').toUpperCase();
+  useEffect(() => {
+    if (['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(handshakeStatus)) {
+      setHandshakeSince((prev) => prev || Date.now());
+    } else {
+      setHandshakeSince(0);
+    }
+  }, [handshakeStatus]);
+  const handshakeSeconds = handshakeSince ? Math.max(0, Math.round((nowTick - handshakeSince) / 1000)) : 0;
+  const handshakeStuck = handshakeSeconds > 90;
+  const handshakeReason = data?.wppConnection?.last_error
+    ? t(`آخر خطأ من الخدمة: ${data.wppConnection.last_error}`, `Last error from the service: ${data.wppConnection.last_error}`)
+    : t('الخدمة ماردتش علينا خلال ٩٠ ثانية، فالجلسة عالقة مش بتكمل. اربط تاني لتبدأ جلسة جديدة، أو استخدم رقم الهاتف.', 'The service did not answer within 90 seconds, so the session is stuck. Reconnect to start a fresh one, or use the phone number instead.');
+
   const qrSecondsLeft = qrExpiresAt ? Math.round((qrExpiresAt - nowTick) / 1000) : 0;
   const qrExpired = Boolean(data?.wppConnection?.qr_data_url && qrExpiresAt && qrSecondsLeft <= 0);
   const qrCountdown = !data?.wppConnection?.qr_data_url
@@ -301,9 +318,31 @@ function AutomaticWhatsAppPanel({
                 <p role="alert" className="operation-notice">{t('آخر خطأ:', 'Last error:')} {wpp.last_error}</p>
               )}
               {qrWaiting && (
-                <div className="operation-notice" role="status" style={{ margin: '12px 0' }}>
-                  <b>{t('بنجهّز الكود…', 'Preparing the code…')}</b>{' '}
-                  {t('واتساب بيبدأ جلسة جديدة، وده بياخد من ثواني لأقل من دقيقة. الصفحة بتحدّث نفسها لوحدها.', 'WhatsApp is starting a new session; that takes seconds to under a minute. This page updates itself.')}
+                <div className={handshakeStuck ? 'operation-notice' : 'operation-notice'} role="status" style={{ margin: '12px 0' }}>
+                  <b>{handshakeStuck ? t('الجلسة عالقة', 'The session is stuck') : t('بنجهّز الكود…', 'Preparing the code…')}</b>{' '}
+                  {handshakeStuck
+                    ? handshakeReason
+                    : t('واتساب بيبدأ جلسة جديدة، وده بياخد من ثواني لأقل من دقيقة. الصفحة بتحدّث نفسها لوحدها.', 'WhatsApp is starting a new session; that takes seconds to under a minute. This page updates itself.')}
+                  {handshakeSince > 0 && (
+                    <> {' '}<span className="small muted">({t(`منذ ${handshakeSeconds} ثانية`, `${handshakeSeconds}s so far`)})</span></>
+                  )}
+                  {handshakeStuck && (
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy}
+                        onClick={async () => {
+                          await send({ action: 'wpp.disconnect' });
+                          await send({ action: 'wpp.connect' });
+                          setHandshakeSince(Date.now());
+                          setMessage(t('بنبدأ جلسة جديدة…', 'Starting a fresh session…'));
+                        }}
+                      >
+                        {t('إعادة الربط', 'Reconnect')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
               {wpp?.qr_data_url && (
