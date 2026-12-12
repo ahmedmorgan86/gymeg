@@ -52,9 +52,14 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
         throw Error(d?.error || 'requestFailed');
       }
 
+      // A plain read cannot return the PIN: storage is hash-only. Keep the one that
+      // was just issued on screen instead of letting the read wipe it, so the owner
+      // can still read the six digits out to the member at the counter. It clears
+      // as soon as the member changes it.
+      const keptPin = d.pin ?? (act === 'read' && !d.pinChanged ? credentials?.pin ?? null : null);
       setCredentials({
         phone: d.phone ?? credentials?.phone ?? '',
-        pin: d.pin ?? null,
+        pin: keptPin,
         pinChanged: Boolean(d.pinChanged),
         changeRequired: Boolean(d.changeRequired)
       });
