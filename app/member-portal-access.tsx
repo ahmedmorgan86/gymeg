@@ -338,6 +338,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
         >
           <RefreshCw size={ICON.md} style={{verticalAlign:"-2px"}}/> {t('إعادة تعيين رقم سري عشوائي', 'Reset Random PIN')}
         </button>
+        <p className="form-note" style={{marginBlock:'8px 0'}}>{t('لو الرقم ضاع، أصدر واحد جديد.', 'If the PIN is lost, issue a new one.')}</p>
 
         <button
           type="button"
