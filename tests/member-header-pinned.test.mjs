@@ -78,13 +78,13 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(css, /@media\(max-width:480px\)\{\.member-theme-switch-text\{display:none\}/, 'the switch word must go below 480px');
   assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(app, /role="switch"/, 'no mode switch to name, since the club sets the appearance');
+  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\}/, 'the member switch names the mode it will switch to');
   assert.match(app, /<h1 dir="auto" title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
 
 test('in English the language control is the globe alone below 420px, so the name has room', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  assert.match(css, /\[dir="ltr"\] \.member-lang-text\{display:none\}/, 'the English label must step aside below 420px');
+  assert.doesNotMatch(css, /\[dir="ltr"\] \.member-lang-text\{display:none\}/, 'the destination language stays written in both directions');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /aria-label=\{t\('تغيير اللغة','Switch to Arabic'\)\} title=\{t\('تغيير اللغة','Switch to Arabic'\)\} className="button secondary member-lang"/, 'the globe keeps a name and a tooltip when its label is hidden');
   assert.match(app, /<span className="member-lang-text">/, 'the label is its own element so it can be hidden without losing the icon');
@@ -109,11 +109,11 @@ test('the mark and the club name are one lockup with a fixed gap', () => {
 
 // The club decides the member app's appearance, so members get no mode switch of their own:
 // a control that cannot change the club's look is worse than no control.
-test('the member app has no theme switch and takes its colours from the club', () => {
-  assert.doesNotMatch(app, /member-theme-switch/, 'the per-member switch is gone');
-  assert.doesNotMatch(app, /member-theme-icon/, 'its glyph goes with it');
+test('the member app has a switch that overrides the club for that member only', () => {
+  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\}/, 'the header carries the member switch');
   assert.match(app, /clubDesignStyle\(clubDesign\)/, 'a club with a saved design gives members that design');
   assert.match(app, /presetThemeStyle\(clubTheme\)/, 'a club with only a preset gives members that preset');
+  assert.match(app, /usePreference<'club'\|'light'\|'dark'>\('gymos\.member-theme','club'\)/, 'the club is the default and the member choice is stored locally');
 });
 
 // The header is the height of the controls, not a band with air in it.
