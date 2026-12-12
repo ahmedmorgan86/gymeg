@@ -9,8 +9,8 @@ const hook=registerHooks({resolve(spec,ctx,next){try{return next(spec,ctx);}catc
 const {default:AccountMenu}=await import(component);
 hook.deregister();
 
-function render(ar,open){
- return renderToStaticMarkup(createElement(AccountMenu,{initial:'A',ar,onSettings:()=>{},onSignOut:()=>{},defaultOpen:open}));
+function render(ar,open,withPin=false){
+ return renderToStaticMarkup(createElement(AccountMenu,{initial:'A',ar,onSettings:()=>{},onChangePin:withPin?()=>{}:undefined,onSignOut:()=>{},defaultOpen:open}));
 }
 
 test('the avatar is a menu button that starts closed',()=>{
@@ -20,14 +20,14 @@ test('the avatar is a menu button that starts closed',()=>{
  assert.doesNotMatch(html,/تسجيل الخروج/,'a closed menu shows no items');
 });
 
-test('the open account menu carries sign out in Arabic next to account settings',()=>{
- const html=render(true,true);
+test('the open account menu carries change password and sign out in Arabic under account settings',()=>{
+ const html=render(true,true,true);
  assert.match(html,/role="menu"/);
  assert.match(html,/aria-expanded="true"/);
  assert.match(html,/إعدادات الحساب/);
  assert.match(html,/تسجيل الخروج/);
  const items=[...html.matchAll(/<button[^>]*role="menuitem"[^>]*>(.*?)<\/button>/g)].map(m=>m[1].replace(/<[^>]+>/g,''));
- assert.deepEqual(items,['إعدادات الحساب','تسجيل الخروج']);
+ assert.deepEqual(items,['إعدادات الحساب','تغيير الرقم السري','تسجيل الخروج']);
 });
 
 test('the open account menu carries sign out in English',()=>{
