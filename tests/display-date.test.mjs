@@ -44,7 +44,7 @@ function walk(dir){
 }
 test('no console screen formats a Date with toLocale* directly',()=>{
  const offenders=walk('app').filter(path=>{
-  if(ALLOW.has(path))return false;
+  if(ALLOW.has(path.replace(/\\/g,'/')))return false;
   return /new Date\([^)]*\)\.toLocale(String|TimeString|DateString)/.test(readFileSync(path,'utf8'));
  });
  assert.deepEqual(offenders,[],'use displayDate / displayTime / displayDateTime instead');
