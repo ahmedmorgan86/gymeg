@@ -92,6 +92,18 @@ window.fetch = async (input: any, init?: any) => {
     if (params.get('splash') === '1') await new Promise((resolve) => setTimeout(resolve, 120000));
     return new Response(JSON.stringify(packet), {status: 200, headers: {'content-type': 'application/json'}});
   }
+  // ?assistant=1 answers the assistant with a fixed reply that names a screen, so the
+  // auto-navigation can be driven without a model call.
+  if (url.startsWith('/api/assistant')) {
+    return new Response(
+      JSON.stringify({
+        reply: params.get('assistantReply') ?? 'هنا بتبدأ الباقات والحصص. فتحتلك الشاشة.',
+        action: {type: 'open', section: params.get('assistantSection') ?? 'operations'},
+        source: 'model',
+      }),
+      {status: 200, headers: {'content-type': 'application/json'}},
+    );
+  }
   if (url.startsWith('/api/')) {
     return new Response('{"error":"test-stub"}', {status: 404, headers: {'content-type': 'application/json'}});
   }
