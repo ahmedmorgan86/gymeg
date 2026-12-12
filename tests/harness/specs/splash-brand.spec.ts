@@ -61,3 +61,32 @@ for (const c of CASES) {
     expect(tilt.startsWith('matrix3d')).toBe(true);
   });
 }
+
+// With "reduce motion" on, the splash must stop entirely: no animation and no
+// pointer tilt. The club mark, the app mark and the names stay where they are.
+test.describe('reduce motion', () => {
+  for (const c of CASES) {
+    test(`the splash holds still when motion is reduced (${c.lang})`, async ({page}) => {
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      await openSplash(page, c);
+      const before = await page.evaluate(() => getComputedStyle(document.querySelector('.splash-tilt')!).transform);
+      await page.mouse.move(30, 30);
+      await page.mouse.move(1200, 820);
+      await page.waitForTimeout(350);
+      const after = await page.evaluate(() => getComputedStyle(document.querySelector('.splash-tilt')!).transform);
+      expect(before).toBe('none');
+      expect(after).toBe('none');
+      const animations = await page.evaluate(() =>
+        ['.splash-ring', '.splash-club', '.splash-app', '.splash-progress i'].map((sel) => {
+          const el = document.querySelector(sel);
+          return el ? getComputedStyle(el).animationName : 'missing';
+        }),
+      );
+      for (const name of animations) expect(name).toBe('none');
+      // The marks themselves are still there.
+      expect(await page.locator('.splash-club img').first().getAttribute('src')).toContain('data:image/png');
+      expect(await page.locator('.splash-app img').first().getAttribute('src')).toContain('brand-main.svg');
+      await expect(page.locator('.splash-app-name')).toHaveText('GymEG');
+    });
+  }
+});

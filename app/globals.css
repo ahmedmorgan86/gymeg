@@ -804,4 +804,4 @@ html{scrollbar-gutter:stable}
 @keyframes splash-fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes splash-scan{0%,100%{opacity:.2;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
 @keyframes splash-glow{0%,100%{opacity:.65}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
+@media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
