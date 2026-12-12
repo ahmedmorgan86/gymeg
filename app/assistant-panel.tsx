@@ -66,17 +66,6 @@ export default function AssistantPanel({
       return '#ffffff';
     }
   });
-  const [hint, setHint] = useState(() => {
-    try {
-      return typeof window !== 'undefined' && localStorage.getItem('gymos.assistant.hint') !== '1';
-    } catch {
-      return false;
-    }
-  });
-  function dismissHint() {
-    setHint(false);
-    try { localStorage.setItem('gymos.assistant.hint', '1'); } catch {}
-  }
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -260,31 +249,11 @@ export default function AssistantPanel({
   if (!open) {
     return (
       <div className={styles.launcherWrap}>
-        {hint && (
-          <div className={styles.hint} role="note">
-            <span className={styles.hintOrb} aria-hidden="true" />
-            <div className={styles.hintBody}>
-              <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
-              <span>
-                {t(
-                  'اسألني عن أي شاشة أو خطوة في التطبيق، وأنا أوديك لها.',
-                  'Ask me about any screen or step in the app and I will take you there.'
-                )}
-              </span>
-            </div>
-            <button type="button" className={styles.hintClose} onClick={dismissHint} aria-label={t('إغلاق التوضيح', 'Dismiss the tip')}>
-              ✕
-            </button>
-          </div>
-        )}
         <button
           type="button"
           className={styles.launcher}
           style={{ color: ink }}
-          onClick={() => {
-            dismissHint();
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
           aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}
         >
           <span className={styles.orb} aria-hidden="true" />
