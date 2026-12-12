@@ -4,11 +4,11 @@ import {arabicCount,arabicForms} from '../lib/arabic-count';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import {bottomBarReserve} from '../lib/member-bottom-space.ts';
 import Image from 'next/image';
-import {clubDesignStyle,validClubDesign} from '../lib/club-design';
+import {clubDesignStyle,presetThemeStyle,validClubDesign} from '../lib/club-design';
 import {displayDate,displayDateTime} from '../lib/display-date';
 import type {CSSProperties} from 'react';
 import Link from 'next/link';
-import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight,Globe,ShieldCheck,Users,MessageCircle,RefreshCw,Eye,EyeOff,Moon,Sun} from 'lucide-react';
+import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight,Globe,ShieldCheck,Users,MessageCircle,RefreshCw,Eye,EyeOff} from 'lucide-react';
 import type {memberView} from '../lib/member-view';
 import {trainingText} from '../lib/training';
 import {useNetworkStatus,usePreference} from '../use-preference';
@@ -51,7 +51,7 @@ function BiometricRow({ar,enabled}:{ar:boolean;enabled:boolean}){
 }
 
 export default function MemberApp({previewData,staffRequest}:{previewData?:View;staffRequest?:{member:string;club:string}}){
- const [savedTheme,setMemberTheme]=usePreference<'light'|'dark'>('gymos.member-theme','light');
+ const [savedTheme]=usePreference<'light'|'dark'>('gymos.member-theme','light');
  const memberTheme=savedTheme==='light'?'light':'dark';
  const preview=Boolean(previewData),staffMode=Boolean(staffRequest),online=useNetworkStatus();
  const [savedLang,setSavedLang]=usePreference<'ar'|'en'>('gymos.language','ar');
@@ -60,6 +60,8 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  /** The club's own design decides the member app's appearance when it has one, so the
  /** member theme switch would only be a dead control for those clubs and is not shown. */
  const clubDesign=data?.gym.design&&validClubDesign(data.gym.design)?data.gym.design:undefined;
+ /** A club without a saved design still has a preset, and the club's look is what members see. */
+ const clubTheme=data?.gym.theme;
  const [phone,setPhone]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]),[loginMessage,setLoginMessage]=useState('');
  const [selectedBranch,setSelectedBranch]=useState('');
  const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);const [showLoginPin,setShowLoginPin]=useState(false);
@@ -130,8 +132,8 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  function navigate(section:Section){setTab(section);if(section==='messages'&&data){const latest=(data.messages??[]).filter(m=>m.side==='staff').map(m=>m.at).sort().at(-1)??'';markThreadSeen(latest);}setShowPass(false);requestAnimationFrame(()=>content.current?.scrollIntoView({block:'start',behavior:'instant'}));}
  const names={profile:t('بياناتي','My profile'),health:t('قياساتي','Measurements'),attendance:t('حضوري','Attendance'),training:t('تدريبي','Training'),payments:t('مدفوعاتي','Payments'),messages:t('رسائلي','Messages')};
  const navNames={profile:t('بياناتي','Profile'),training:t('تدريبي','Train'),attendance:t('حضوري','Visits'),health:t('قياساتي','Health'),payments:t('مدفوعاتي','Wallet'),messages:t('رسائلي','Chat')};
- return <main className={"member-mobile-app feature-panel "+(clubDesign?"club-custom-design":"")} data-color-mode={memberTheme} style={{...clubDesignStyle(clubDesign),...(clubDesign?{}:{'--ink':'var(--pt-text)','--text':'var(--pt-text)','--sub':'var(--pt-muted)','--muted':'var(--pt-muted)','--bg':'var(--pt-background)','--background':'var(--pt-background)','--surface':'var(--pt-panel)','--surface-soft':'var(--pt-panel-raised)','--line':'var(--pt-line)'})} as CSSProperties & Record<`--${string}`,string|number>} data-club-motion={data?.gym.design?.motion===false?"off":undefined} dir={ar?'rtl':'ltr'}>
-  <header className="member-topbar" ref={topbar}><div className="member-brand"><span className={"member-mark"+(data?.gym.logo?"":" is-initial")} aria-hidden="true">{data?.gym.logo?<Image src={data.gym.logo} width={42} height={42} unoptimized alt=""/>:<span className="member-mark-initial">{(data?.gym.name??'GymEG').trim().charAt(0)||'G'}</span>}</span><h1 dir="auto" title={data?.gym.name??'GymEG'}>{data?.gym.name??'GymEG'}</h1></div><div className="member-display-controls">{!preview&&!staffMode&&data&&<AccountMenu initial={(data.member.name||'?').trim().charAt(0)} photo={data.member.photo??null} ar={ar} onSettings={()=>navigate('profile')} onChangePin={()=>setShowPinForm(true)} biometric={<BiometricRow ar={ar} enabled={!preview}/>} onSignOut={()=>void signOut()}/>}{!clubDesign&&<button type="button" role="switch" aria-checked={memberTheme==='dark'} aria-label={memberTheme==='dark'?t('الوضع النهاري','Day mode'):t('الوضع الليلي','Night mode')} title={memberTheme==='dark'?t('الوضع النهاري','Day mode'):t('الوضع الليلي','Night mode')} className="member-theme-switch" onClick={()=>setMemberTheme(memberTheme==='dark'?'light':'dark')}><span className="member-switch-track" aria-hidden="true"><span className="member-switch-knob"/></span><span className="member-theme-icon" aria-hidden="true">{memberTheme==='dark'?<Moon size={16}/>:<Sun size={16}/>}</span></button>}<button aria-label={t('تغيير اللغة','Switch to Arabic')} title={t('تغيير اللغة','Switch to Arabic')} className="button secondary member-lang" onClick={()=>setAr(!ar)}><Globe size={16}/><span className="member-lang-text">{ar?'English':'العربية'}</span></button></div></header>
+ return <main className={"member-mobile-app feature-panel "+(clubDesign?"club-custom-design":"")} data-color-mode={memberTheme} style={{'--ink':'var(--pt-text)','--text':'var(--pt-text)','--sub':'var(--pt-muted)','--muted':'var(--pt-muted)','--bg':'var(--pt-background)','--background':'var(--pt-background)','--surface':'var(--pt-panel)','--surface-soft':'var(--pt-panel-raised)','--line':'var(--pt-line)',...clubDesignStyle(clubDesign),...(clubDesign?{}:presetThemeStyle(clubTheme))} as CSSProperties & Record<`--${string}`,string|number>} data-club-motion={data?.gym.design?.motion===false?"off":undefined} dir={ar?'rtl':'ltr'}>
+  <header className="member-topbar" ref={topbar}><div className="member-brand"><span className={"member-mark"+(data?.gym.logo?"":" is-initial")} aria-hidden="true">{data?.gym.logo?<Image src={data.gym.logo} width={42} height={42} unoptimized alt=""/>:<span className="member-mark-initial">{(data?.gym.name??'GymEG').trim().charAt(0)||'G'}</span>}</span><h1 dir="auto" title={data?.gym.name??'GymEG'}>{data?.gym.name??'GymEG'}</h1></div><div className="member-display-controls">{!preview&&!staffMode&&data&&<AccountMenu initial={(data.member.name||'?').trim().charAt(0)} photo={data.member.photo??null} ar={ar} onSettings={()=>navigate('profile')} onChangePin={()=>setShowPinForm(true)} biometric={<BiometricRow ar={ar} enabled={!preview}/>} onSignOut={()=>void signOut()}/>}<button aria-label={t('تغيير اللغة','Switch to Arabic')} title={t('تغيير اللغة','Switch to Arabic')} className="button secondary member-lang" onClick={()=>setAr(!ar)}><Globe size={16}/><span className="member-lang-text">{ar?'English':'العربية'}</span></button></div></header>
   <div ref={scrollArea} className="member-app-scroll" role="region" aria-label={t('محتوى حساب العضو','Member account content')}>
   
   {preview&&<section className="member-preview-notice" role="note"><b>{t('معاينة تطبيق العضو — بيانات وهمية','Member app preview — fictional data')}</b><p>{t('معاينة للشكل فقط. الكارت والأعداد للتوضيح ولا يسجلان حضورًا.','Visual preview only. The pass and counts are illustrative and cannot check in.')}</p><a href="/member">{t('الدخول ببياناتك الحقيقية','Sign in to your real records')}</a></section>}
