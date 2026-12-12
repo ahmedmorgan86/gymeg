@@ -9,6 +9,8 @@
 import {readFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 
+test.use({deviceScaleFactor: 1});
+
 // global-setup.ts starts one bundled server per direction and writes their URLs here.
 const servers: {rtl: string; ltr: string} = JSON.parse(readFileSync('test-results/servers.json', 'utf8'));
 
@@ -61,16 +63,18 @@ async function open(page: Page, cell: Cell) {
   await page.addInitScript(([lang, rail]) => {
     localStorage.setItem('gymos.language', lang as string);
     localStorage.setItem('gymos.rail', rail as string);
+    localStorage.setItem('gymos.text-size', 'normal');
   }, [cell.lang ?? 'ar', cell.rail ? '1' : '0']);
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.goto(`${server}?role=${cell.role ?? 'owner'}${cell.design ? '&design=1' : ''}`);
   await page.waitForSelector('.sidebar nav button', {timeout: 30_000});
-  await page.evaluate(async () => {
+  await page.evaluate(async (pinDrawer) => {
     await document.fonts.ready;
     const style = document.createElement('style');
     style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    if (pinDrawer) style.textContent += 'html{zoom:1!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}';
     document.head.appendChild(style);
-  });
+  }, cell.name === 'drawer-ar-open');
   if (cell.textSize) {
     await page.evaluate((size) => document.documentElement.setAttribute('data-text-size', size), cell.textSize);
   }
@@ -205,6 +209,22 @@ for (const cell of CELLS) {
     if (cell.viewport) await page.setViewportSize(cell.viewport);
     await open(page, cell);
     await apply(page, cell);
+
+    if (cell.name === 'drawer-ar-open') {
+      const drawer = page.locator('aside.sidebar.open');
+      const active = drawer.locator('nav button[aria-current="page"]');
+      await expect(active).toHaveCount(1);
+      await expect(active).toHaveAccessibleName('إدارة الأعضاء والحضور');
+      const search = drawer.locator('.section-search');
+      await expect(search.getByText('ابحث عن قسم', {exact: true})).toBeVisible();
+      await expect(search.getByRole('searchbox')).toHaveAttribute('placeholder', 'اسم القسم');
+      await expect(search.locator('svg')).toBeVisible();
+      expect(await page.evaluate(() => ({
+        dpr: devicePixelRatio,
+        zoom: getComputedStyle(document.documentElement).zoom,
+        readingScale: getComputedStyle(document.documentElement).getPropertyValue('--reading-scale').trim(),
+      }))).toEqual({dpr: 1, zoom: '1', readingScale: '1'});
+    }
 
     expect(await problems(page)).toEqual([]);
 

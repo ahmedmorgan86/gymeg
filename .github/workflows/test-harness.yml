@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,19 +51,10 @@ jobs:
       - name: Regenerate the committed screenshots
         run: npm run browser:update
         working-directory: tests/harness
-      - name: Commit them back to this branch
-        run: |
-          git config user.name 'GymEG test harness'
-          git config user.email 'test-harness@users.noreply.github.com'
-          git add tests/harness/specs/__screenshots__
-          if git diff --cached --quiet; then
-            echo 'Screenshots already match this runner.'
-          else
-            git commit -m 'test: screenshots generated on the runner [skip ci]'
-            git push
-          fi
-      - name: Keep them when the commit cannot happen
-        if: failure()
+      # The baselines are never committed by the runner. A pipeline that rewrites its own
+      # expectations will eventually swallow a real regression, so regeneration is deliberate:
+      # download this artifact, look at every changed image, and commit it by hand.
+      - name: Publish the regenerated screenshots for review
         uses: actions/upload-artifact@v4
         with:
           name: harness-baselines
