@@ -35,12 +35,15 @@ export async function cronRunFinish(name: string, status: CronRunStatus, detail:
          last_sent=COALESCE($3,last_sent),
          last_detail=COALESCE($4::jsonb,'{}'::jsonb) || jsonb_build_object('recent',(
            SELECT COALESCE(jsonb_agg(entry ORDER BY at DESC),'[]'::jsonb) FROM (
-             SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
-                                       'sent',$3::int,'started',last_started_at) AS entry, now() AS at
-             UNION ALL
-             SELECT value AS entry, (value->>'at')::timestamptz AS at
-               FROM jsonb_array_elements(COALESCE(last_detail->'recent','[]'::jsonb)) AS value
-           ) AS combined
+             SELECT entry, at FROM (
+               SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
+                                         'sent',$3::int,'started',last_started_at) AS entry, now() AS at
+               UNION ALL
+               SELECT value AS entry, (value->>'at')::timestamptz AS at
+                 FROM jsonb_array_elements(COALESCE(last_detail->'recent','[]'::jsonb)) AS value
+             ) AS combined
+             ORDER BY at DESC LIMIT 5
+           ) AS retained
          )),
          updated_at=now()
        WHERE name=$1`,
