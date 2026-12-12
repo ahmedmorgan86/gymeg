@@ -106,7 +106,7 @@
 .member-mobile-app .member-pass-panel{padding-bottom:24px}
 .member-mobile-app .digital-member-pass{margin-bottom:24px;overflow:visible}
 .member-mobile-app .digital-member-pass footer{border-radius:0 0 26px 26px;min-height:64px}
-.member-mobile-app .member-bottom-nav{bottom:calc(18px + env(safe-area-inset-bottom));padding-bottom:8px}
+.member-mobile-app .member-bottom-nav{bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 
 
 /* Member login: the show/hide control sits inside the PIN field, matching the console login's
@@ -267,17 +267,18 @@
 .member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
 .member-assistant-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:0;border-radius:18px;background:var(--accent,#6658ee);color:#fff;box-shadow:0 10px 24px #18122e2e;font:800 14px Cairo,sans-serif;cursor:pointer}
 .member-assistant-pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.member-assistant-panel{width:min(340px,calc(100vw - 28px));max-height:min(58vh,420px);overflow:auto;border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);color:var(--text,#172540);box-shadow:0 18px 40px #18122e33;padding:18px;margin:0;overscroll-behavior:contain}
+.member-assistant-panel{width:min(340px,calc(100vw - 28px));max-height:min(58vh,420px);overflow:auto;border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);background-image:none;backdrop-filter:none;color:var(--text,#172540);box-shadow:0 18px 40px #18122e33;padding:18px;margin:0;overscroll-behavior:contain}
 .member-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:#172540}
-.member-assistant-panel header button{border:0;background:transparent;cursor:pointer;color:#5b6478}
-.member-assistant-lead{margin:6px 0 12px;font-size:12px;color:#5b6478}
+.member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:inherit}
+.member-assistant-panel header button{border:0;background:transparent;cursor:pointer;color:var(--member-label,#5b6478)}
+.member-assistant-lead{margin:6px 0 12px;font-size:12px;color:var(--member-label,#5b6478)}
 .member-assistant-chips{display:flex;flex-wrap:wrap;gap:8px}
-.member-assistant-chips button{border:1px solid var(--line,#e7ebf4);background:#f6f6f8;border-radius:999px;padding:8px 14px;font:700 12px Cairo,sans-serif;color:#172540;cursor:pointer}
-.member-assistant-chips button:hover{background:#eceaf7}
+.member-assistant-chips button{border:1px solid var(--line,#e7ebf4);background:var(--surface-soft,#f6f6f8);border-radius:999px;padding:8px 14px;font:700 12px Cairo,sans-serif;color:var(--text,#172540);cursor:pointer}
+.member-assistant-chips button:hover{border-color:var(--accent,#6658ee)}
 .member-assistant-answer{margin-top:14px;border-top:1px solid var(--line,#e7ebf4);padding-top:12px}
-.member-assistant-answer small{display:block;color:#5b6478;font-size:11px;margin-bottom:4px}
-.member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:#172540}
+.member-assistant-answer small{display:block;color:var(--member-label,#5b6478);font-size:11px;margin-bottom:4px}
+.member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:inherit}
+
 
 /* 60/30/10: the membership card keeps its own weight without carrying a
    saturated accent over a third of the phone screen. Measured on the member

@@ -1,7 +1,7 @@
 "use client";
 import DateField from './date-field';
 import ManualWhatsApp from './manual-whatsapp';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
@@ -111,10 +111,15 @@ function AutomaticWhatsAppPanel({
   const url = '/api/whatsapp?branch=' + encodeURIComponent(branch);
   const headers = { 'Content-Type': 'application/json', 'X-GymOS-Tenant': owner };
 
+  const [handshakeSince, setHandshakeSince] = useState(0);
+
   async function load() {
     const r = await fetch(url, { headers, cache: 'no-store' });
     if (!r.ok) throw Error();
-    setData(await r.json());
+    const next: NonNullable<typeof data> = await r.json();
+    const active = ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(next.wppConnection?.status ?? '');
+    setHandshakeSince(previous => active ? (previous || Date.now()) : 0);
+    setData(next);
   }
 
   const refresh = useEffectEvent(() => {
@@ -130,18 +135,90 @@ function AutomaticWhatsAppPanel({
   // connect or a status refresh, so a session that is already linked on the phone
   // shows up here without the owner having to scan anything again.
   const wppStatus = data?.wppConnection?.status;
+  const wppHasQr = Boolean(data?.wppConnection?.qr_data_url);
   useEffect(() => {
     const handshaking = Boolean(wppStatus && ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(wppStatus));
     if (!handshaking && !watching) return;
     // A pairing takes minutes on the server, so refresh fast while it is running
     // and keep watching for the whole handshake window afterwards.
-    const id = setInterval(() => refresh(), handshaking ? 2000 : 8000);
+    const id = setInterval(() => refresh(), handshaking ? (wppHasQr ? 5000 : 1200) : 8000);
     const stop = watching ? setTimeout(() => setWatching(false), 600000) : null;
     return () => {
       clearInterval(id);
       if (stop) clearTimeout(stop);
     };
-  }, [wppStatus, watching]);
+  }, [wppStatus, wppHasQr, watching]);
+
+  function statusWord(status: string | undefined) {
+    const words: Record<string, [string, string]> = {
+      DISCONNECTED: ['مش متصل', 'Not connected'],
+      STARTING: ['بيبدأ الربط مع واتساب…', 'Starting the WhatsApp link…'],
+      WAITING_FOR_QR: ['مستني مسح رمز QR', 'Waiting for a QR scan'],
+      CONNECTING: ['بيتصل…', 'Connecting…'],
+      RECONNECTING: ['بيحاول يتصل تاني…', 'Reconnecting…'],
+      CONNECTED: ['متصل', 'Connected'],
+      FAILED: ['فشل الاتصال', 'Connection failed'],
+    };
+    const pair = words[String(status ?? 'DISCONNECTED').toUpperCase()];
+    return pair ? t(pair[0], pair[1]) : String(status ?? '');
+  }
+
+  // The QR only exists once the session is up on the server, so the page has to
+  // say it is working on it instead of showing an empty box, and it has to keep
+  // the code alive: WhatsApp codes expire about every 20 seconds.
+  const qrWaiting = Boolean(wppStatus && ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(String(wppStatus))) && !data?.wppConnection?.qr_data_url;
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const qrExpiresAt = data?.wppConnection?.qr_expires_at ? Date.parse(String(data.wppConnection.qr_expires_at)) : 0;
+  // A handshake must never be open-ended: the worker can die mid-connect and leave
+  // the row on CONNECTING forever. Time it, and when it overruns say so.
+  const handshakeSeconds = handshakeSince ? Math.max(0, Math.floor((nowTick - handshakeSince) / 1000)) : 0;
+  const handshakeStuck = handshakeSeconds >= 90;
+  const handshakeReason = data?.wppConnection?.last_error
+    ? t(`آخر خطأ من الخدمة: ${data.wppConnection.last_error}`, `Last error from the service: ${data.wppConnection.last_error}`)
+    : t('الخدمة ماردتش علينا خلال ٩٠ ثانية، فالجلسة عالقة مش بتكمل. اربط تاني لتبدأ جلسة جديدة، أو استخدم رقم الهاتف.', 'The service did not answer within 90 seconds, so the session is stuck. Reconnect to start a fresh one, or use the phone number instead.');
+
+  const qrSecondsLeft = qrExpiresAt ? Math.ceil((qrExpiresAt - nowTick) / 1000) : 0;
+  const qrExpired = Boolean(data?.wppConnection?.qr_data_url && qrExpiresAt && nowTick >= qrExpiresAt);
+  const qrCountdown = !data?.wppConnection?.qr_data_url
+    ? ''
+    : qrExpired
+      ? t('الكود ده انتهت صلاحيته.', 'This code has expired.')
+      : qrExpiresAt
+        ? t(`الكود صالح ${qrSecondsLeft} ثانية كمان.`, `Code valid for another ${qrSecondsLeft}s.`)
+        : '';
+  // Check for a replacement close to expiry; a status read does not generate a code.
+  const regeneratedFor = useRef('');
+  useEffect(() => {
+    if (!qrExpiresAt || !wppHasQr || nowTick < qrExpiresAt - 5000 || wppStatus === 'CONNECTED') return;
+    const stamp = `${owner}|${branch}|${qrExpiresAt}`;
+    if (regeneratedFor.current === stamp) return;
+    regeneratedFor.current = stamp;
+    void refresh();
+  }, [nowTick, qrExpiresAt, wppHasQr, wppStatus, owner, branch]);
+
+  // A pairing request can come back ok and still never produce a code: the phone
+  // is offline, the number is linked elsewhere, or the session fails on the server.
+  // The screen must say that in words instead of leaving a raw status on screen.
+  const [pairingAskedAt, setPairingAskedAt] = useState(0);
+  useEffect(() => {
+    if (!pairingAskedAt) return;
+    const id = setTimeout(() => {
+      const status = String(data?.wppConnection?.status ?? '').toUpperCase();
+      const code = data?.wppConnection?.pairing_code;
+      if (code || status === 'CONNECTED') return;
+      const why = data?.wppConnection?.last_error
+        ? t(`واتساب رفض طلب الربط: ${data.wppConnection.last_error}`, `WhatsApp refused the link request: ${data.wppConnection.last_error}`)
+        : t('واتساب ماردش بكود الربط. اتأكد إن الموبايل متصل بالإنترنت، أو اربط بمسح رمز QR من «الأجهزة المرتبطة».',
+            'WhatsApp did not return a link code. Check that the phone is online, or link by scanning the QR from Linked devices.');
+      setMessage(why);
+      setPairingAskedAt(0);
+    }, Math.max(0, pairingAskedAt + 90000 - Date.now()));
+    return () => clearTimeout(id);
+  }, [pairingAskedAt, data?.wppConnection?.status, data?.wppConnection?.pairing_code, data?.wppConnection?.last_error]);
 
   async function send(body: unknown) {
     setBusy(true);
@@ -159,7 +236,9 @@ function AutomaticWhatsAppPanel({
               : t('تعذر تنفيذ الطلب؛ راجع الحقول وحالة الاتصال.', 'Request failed; check fields and connection.')
         );
       }
-      setMessage(t('تم تنفيذ الطلب', 'Request completed'));
+      setMessage((body as {action?: string}).action === 'wpp.connect'
+        ? t('طلب الربط اتبعت. الكود هيظهر هنا لو بقى جاهز.', 'Link request submitted. The code will appear here if it becomes available.')
+        : t('تم تنفيذ الطلب', 'Request completed'));
       await load();
       return d;
     } catch (e) {
@@ -226,7 +305,7 @@ function AutomaticWhatsAppPanel({
               <h2>{t('ربط واتساب عبر QR Code (WPPConnect)', 'Connect WhatsApp via QR Code (WPPConnect)')}</h2>
               <p>
                 {t('الحالة الحالية:', 'Status:')}{' '}
-                <b>{wpp?.status ?? 'DISCONNECTED'}</b>
+                <b>{statusWord(wpp?.status)}</b>
                 {wpp?.connected_phone && <> · <bdi>{wpp.connected_phone}</bdi></>}
               </p>
               {wpp?.last_connected_at && (
@@ -235,11 +314,44 @@ function AutomaticWhatsAppPanel({
               {wpp?.last_error && (
                 <p role="alert" className="operation-notice">{t('آخر خطأ:', 'Last error:')} {wpp.last_error}</p>
               )}
-              {wpp?.status === 'WAITING_FOR_QR' && wpp.qr_data_url && (
+              {qrWaiting && (
+                <div className="operation-notice" role="status" style={{ margin: '12px 0' }}>
+                  <b>{handshakeStuck ? t('الجلسة عالقة', 'The session is stuck') : t('بنجهّز الكود…', 'Preparing the code…')}</b>{' '}
+                  {handshakeStuck
+                    ? handshakeReason
+                    : t('واتساب بيبدأ جلسة جديدة، وده بياخد من ثواني لأقل من دقيقة. الصفحة بتحدّث نفسها لوحدها.', 'WhatsApp is starting a new session; that takes seconds to under a minute. This page updates itself.')}
+                  {handshakeSince > 0 && (
+                    <> {' '}<span className="small muted">({t(`منذ ${handshakeSeconds} ثانية`, `${handshakeSeconds}s so far`)})</span></>
+                  )}
+                  {handshakeStuck && (
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setHandshakeSince(Date.now());
+                          setWatching(true);
+                          void send({ action: 'wpp.connect' });
+                        }}
+                      >
+                        {t('حاول الربط تاني', 'Retry linking')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {wpp?.qr_data_url && (
                 <div style={{ margin: '12px 0' }}>
                   <p>{t('امسح رمز QR من تطبيق واتساب على هاتفك (الأجهزة المرتبطة):', 'Scan this QR code from WhatsApp → Linked Devices:')}</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={wpp.qr_data_url} alt="WhatsApp QR" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--line)' }} />
+                  {!qrExpired && <img src={wpp.qr_data_url} alt="WhatsApp QR" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--line)' }} />}
+                  <p className="small muted" role="status">{qrCountdown}</p>
+                  {qrExpired && (
+                    <button type="button" className="button secondary" disabled={busy} onClick={() => { setWatching(true); void send({ action: 'wpp.connect' }); }}>
+                      {t('اطلب كود جديد', 'Request a new code')}
+                    </button>
+                  )}
                 </div>
               )}
               {wpp?.status !== 'CONNECTED' && wpp?.pairing_code && (
@@ -256,6 +368,8 @@ function AutomaticWhatsAppPanel({
                     e.preventDefault();
                     const f = new FormData(e.currentTarget);
                     setWatching(true);
+                    setPairingAskedAt(Date.now());
+                    setMessage(t('بنطلب كود من واتساب… استنى لحد ٩٠ ثانية.', 'Asking WhatsApp for a code… this can take up to 90 seconds.'));
                     void send({ action: 'wpp.connect', phone: String(f.get('pairphone') ?? '') });
                   }}
                 >
