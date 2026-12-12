@@ -120,9 +120,9 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
   {reachable.length>0
    ? <p>{t('الشريحة فيها','Segment has')} <b>{chosen.length}</b> {t('عضو، منهم','members, of whom')} <b>{reachable.length}</b> {t('لهم رقم واتساب. العضو الحالي:','have a WhatsApp number. Current member:')} <b>{current?.name}</b> ({position+1}/{reachable.length})</p>
    : <p className="muted small">{t('مفيش أعضاء بأرقام في الشريحة دي.','No members with numbers in this segment.')}</p>}
-  <div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
+  <div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
    <table><thead><tr><th>{t('العضو','Member')}</th><th>{t('الهاتف','Phone')}</th><th>{t('واتساب','WhatsApp')}</th></tr></thead>
-    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td>{m.name}</td><td dir="ltr">{m.phone||'—'}</td><td>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>
+    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td data-label={t('العضو','Member')}>{m.name}</td><td dir="ltr" data-label={t('الهاتف','Phone')}>{m.phone||'—'}</td><td data-label={t('واتساب','WhatsApp')}>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>
    </table>
   </div>
  </section>;
