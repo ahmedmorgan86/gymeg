@@ -114,8 +114,12 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
   const sync=()=>{const bar=bottomBar.current,area=scrollArea.current;if(!bar||!area)return;
    const style=window.getComputedStyle(bar);
    if(style.position!=='fixed'&&style.position!=='absolute'){area.style.paddingBottom='';return;}
-   const rect=bar.getBoundingClientRect();
-   area.style.paddingBottom=bottomBarReserve(window.innerHeight,rect.top)+'px';};
+   // The assistant floats above the bar, so the reserve starts at whichever of the two
+   // is higher on screen; otherwise the pill sits on top of the last card for good.
+   let top=bar.getBoundingClientRect().top;
+   const assistant=area.querySelector('.member-assistant');
+   if(assistant){const pill=assistant.getBoundingClientRect();if(pill.height>0&&pill.top<top)top=pill.top;}
+   area.style.paddingBottom=bottomBarReserve(window.innerHeight,top)+'px';};
   sync();
   window.addEventListener('resize',sync);
   window.addEventListener('orientationchange',sync);
