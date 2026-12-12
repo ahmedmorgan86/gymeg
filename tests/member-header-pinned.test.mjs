@@ -18,7 +18,10 @@ test('the member header is pinned to the very top edge, not scrolling in the pag
   assert.match(rule, /inset-block-start:0/, 'it must sit flush with the top edge of the screen');
   assert.match(rule, /inset-inline:0/, 'it must be full-bleed to both sides, with no strip of page colour');
   assert.match(rule, /width:100%/, 'it must span the whole width');
-  assert.match(rule, /background:var\(--bg\)/, 'it needs the page surface so content passes underneath it');
+  // It must be opaque so content passes underneath it, and it carries its own surface so
+  // the bar reads as a header in both appearances instead of vanishing into the page.
+  assert.match(rule, /background:var\(--surface\)/, 'the header carries the surface, not the page background');
+  assert.doesNotMatch(rule, /background:transparent/, 'content must not show through the header');
   assert.match(rule, /z-index:\d+/, 'it must paint above the page content it covers');
 });
 
