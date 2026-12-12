@@ -20,17 +20,6 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [open, setOpen] = useState(false);
   const [answer, setAnswer] = useState<{q: string; a: string} | null>(null);
-  const [hint, setHint] = useState(() => {
-    try {
-      return typeof window !== 'undefined' && localStorage.getItem('gymos.member.assistant.hint') !== '1';
-    } catch {
-      return false;
-    }
-  });
-  function dismissHint() {
-    setHint(false);
-    try { localStorage.setItem('gymos.member.assistant.hint', '1'); } catch {}
-  }
   const money = (minor: number) => new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'EGP', maximumFractionDigits: minor % 100 ? 2 : 0}).format(minor / 100);
   const tz = data.gym.timezone ?? 'Africa/Cairo';
   const lastVisit = [...data.visits].sort((a, b) => Date.parse(b.activeAt ?? b.at ?? '') - Date.parse(a.activeAt ?? a.at ?? ''))[0];
@@ -82,20 +71,10 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   if (!open) {
     return (
       <div className="member-assistant">
-        {hint && (
-          <div className="member-assistant-hint" role="note">
-            <span className="member-assistant-hint-mark" aria-hidden="true" />
-            <div>
-              <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
-              <span>{t('اسألني عن اشتراكك وحضورك ومدفوعاتك، وأنا أجاوبك من بياناتك.', 'Ask me about your membership, visits and payments; I answer from your own data.')}</span>
-            </div>
-            <button type="button" aria-label={t('إغلاق التوضيح', 'Dismiss the tip')} onClick={dismissHint}><X size={14} /></button>
-          </div>
-        )}
         <button
           type="button"
           className="member-assistant-pill"
-          onClick={() => { dismissHint(); setOpen(true); }}
+          onClick={() => setOpen(true)}
         >
           <Sparkles size={18} aria-hidden="true" />
           <span>{t('مساعد GymEG', 'GymEG assistant')}</span>
