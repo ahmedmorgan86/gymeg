@@ -38,6 +38,8 @@ function buildState() {
   // A long mixed-direction name for the card preview (?name=...).
   const overrideName = params.get('name');
   if (overrideName) s.members[0].name = overrideName;
+  const logoParam = params.get('logo');
+  if (logoParam) (s.settings as any).logo = logoParam;
   s.settings.theme = params.get('theme') ?? 'pushtorq-light';
   if (params.get('design') === '1') s.settings.design = {...defaultClubDesign('pushtorq-light' as never), fontSize: 19};
   return s;
