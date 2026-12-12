@@ -11,12 +11,16 @@ export default async function globalSetup() {
   const ltr = await serveBundle(await bundle('workspace.tsx', {define: ASSISTANT}), {lang: 'en', dir: 'ltr'});
   const memberAr = await serveBundle(await bundle('member.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
   const memberEn = await serveBundle(await bundle('member.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
+  const signinAr = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
+  const signinEn = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
   mkdirSync('test-results', {recursive: true});
-  writeFileSync('test-results/servers.json', JSON.stringify({rtl: rtl.url, ltr: ltr.url, memberAr: memberAr.url, memberEn: memberEn.url}));
+  writeFileSync('test-results/servers.json', JSON.stringify({rtl: rtl.url, ltr: ltr.url, memberAr: memberAr.url, memberEn: memberEn.url, signinAr: signinAr.url, signinEn: signinEn.url}));
   return async () => {
     await rtl.close();
     await ltr.close();
     await memberAr.close();
     await memberEn.close();
+    await signinAr.close();
+    await signinEn.close();
   };
 }
