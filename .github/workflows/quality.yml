@@ -13,8 +13,10 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Pinned, not ubuntu-latest: Playwright 1.56 refuses to install Chromium on 26.04,
+    # and this job now runs the browser suite itself.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,6 +41,15 @@ jobs:
       - name: Verify Android release signatures and original publisher
         run: node scripts/verify-android-signatures.mjs
       - run: npm run build
+      # The browser suite belongs in this job. While it lived in its own workflow it was
+      # red on main for hours and every merge landed without a browser regression pass.
+      - run: npm ci --prefix tests/harness
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/harness
+      - name: Browser regression suite
+        run: npm run browser
+        working-directory: tests/harness
   windows-devices:
     runs-on: windows-latest
     timeout-minutes: 30
