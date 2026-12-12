@@ -35,6 +35,9 @@ function buildState() {
     s = op(s, 'card.replace', {id: firstId, confirm: true, reason: 'Lost card', code: 'SAMPLE-00002'});
     s = op(s, 'card.restore', {id: firstId, confirm: true, reason: 'Old card found', code: s.members[0].card});
   }
+  // A long mixed-direction name for the card preview (?name=...).
+  const overrideName = params.get('name');
+  if (overrideName) s.members[0].name = overrideName;
   s.settings.theme = params.get('theme') ?? 'pushtorq-light';
   if (params.get('design') === '1') s.settings.design = {...defaultClubDesign('pushtorq-light' as never), fontSize: 19};
   return s;

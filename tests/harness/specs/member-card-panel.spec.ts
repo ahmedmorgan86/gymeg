@@ -14,9 +14,9 @@ const CASES = [
   {lang: 'en' as const, url: servers.ltr, tab: /Member management/, details: /View details/, cards: /Cards & Barcode/, head: /Employee and reason/},
 ];
 
-async function openCards(page: Page, c: (typeof CASES)[number], theme: string) {
+async function openCards(page: Page, c: (typeof CASES)[number], theme: string, name?: string) {
   await page.addInitScript((l) => localStorage.setItem('gymos.language', l), c.lang);
-  await page.goto(`${c.url}?members=1&cards=1&theme=${theme}`);
+  await page.goto(`${c.url}?members=1&cards=1&theme=${theme}${name ? '&name=' + encodeURIComponent(name) : ''}`);
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: c.tab}).first().click();
   await page.locator('#console-members-table').waitFor();
@@ -70,10 +70,36 @@ for (const c of CASES) {
       expect(m.error, JSON.stringify(m)).toBeUndefined();
       // The heading row sits at the top of its own table: no row is drawn above it.
       expect(m.headerTop, JSON.stringify(m)).toBeLessThanOrEqual(m.firstRowTop);
-      // A table wider than the panel keeps its far column reachable by scrolling.
-      if (m.tableWidth > m.panelWidth) expect(['auto', 'scroll'], JSON.stringify(m)).toContain(m.overflowX);
+      // The table fits the panel: the action column is fully visible, no clipped edge.
+      expect(m.tableWidth, JSON.stringify(m)).toBeLessThanOrEqual(m.panelWidth);
       // Row text is readable in both appearances.
       expect(m.contrast, JSON.stringify(m)).toBeGreaterThanOrEqual(4.5);
     });
   }
+}
+
+// A long member name used to be cut to one line on the card preview (140px box,
+// 229-275px of text). Two lines with a clamp show the whole name without pushing
+// the expiry line off the card.
+for (const c of CASES) {
+  test(`card preview shows a long name (${c.lang})`, async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 900});
+    await openCards(page, c, 'pushtorq-dark', c.lang === 'ar' ? 'دينا حسن حسين عبد الرحمن التجريبية' : 'Dina Hassan Hussein Abdelrahman AlTajribeya');
+    const m = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('h3')].find((e) => e.closest('.pass-identity')) as HTMLElement | null;
+      if (!h) return {error: 'no card name'};
+      const cs = getComputedStyle(h);
+      const line = parseFloat(cs.lineHeight) || 20;
+      const card = h.closest('.pass-body') as HTMLElement | null;
+      return {
+        clipped: h.scrollWidth > h.clientWidth + 1,
+        lines: Math.round(h.getBoundingClientRect().height / line),
+        expiryVisible: Boolean(card && [...card.querySelectorAll('p')].some((p) => p.getBoundingClientRect().height > 0)),
+      };
+    });
+    expect(m.error, JSON.stringify(m)).toBeUndefined();
+    expect(m.clipped, JSON.stringify(m)).toBe(false);
+    expect(m.lines, JSON.stringify(m)).toBeLessThanOrEqual(2);
+    expect(m.expiryVisible, JSON.stringify(m)).toBe(true);
+  });
 }

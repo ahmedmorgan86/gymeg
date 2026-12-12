@@ -753,3 +753,14 @@ html{scrollbar-gutter:stable}
 .app-shell [role="dialog"] table thead th{position:static;top:auto}
 .app-shell [role="dialog"] .table-scroll,.app-shell [role="dialog"] .table-stack{overflow-x:auto!important;overflow-y:visible!important}
 .app-shell [role="dialog"] table td{color:var(--text)}
+/* The card-history table in the dialog still ran wider than the panel, so the
+   action column sat past the edge until it was scrolled. Tighter cells and
+   wrapping text let the whole table fit the panel width. */
+.app-shell [role="dialog"] .table-scroll table{min-width:0}
+.app-shell [role="dialog"] .table-scroll th,.app-shell [role="dialog"] .table-scroll td{padding:7px 8px;white-space:normal}
+.app-shell [role="dialog"] .table-scroll td bdi{overflow-wrap:anywhere}
+
+/* On the card preview inside the member profile the name was cut to one line
+   (140px box, 229-275px of text), so a long name lost its ending. The preview
+   shows two lines and clamps there; the member's own pass keeps its single line. */
+.app-shell [role="dialog"] .attendance-card .pass-identity h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
