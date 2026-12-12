@@ -195,7 +195,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
             <div><h2>{t('الفروع','Branches')}</h2><p>{t('كل فرع بمديره وحضوره المستقل.','Every branch with its own attendance.')}</p></div>
             <button type="button" className="button secondary" disabled={!admin} onClick={()=>onModal({type:'branch'})}>{t('فرع جديد','New branch')}</button>
           </div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول الفروع','Branches table')}>
+          <div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول الفروع','Branches table')}>
             <table>
               <thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('حضور اليوم','Today'),''].map((head,index)=><th key={head||index}>{head}</th>)}</tr></thead>
               <tbody>
@@ -203,10 +203,10 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
                   const branchMembers=members.filter(member=>member.branch===item.id).length;
                   const branchToday=state.visits.filter(visit=>visit.branch===item.id&&visit.day===today).length;
                   return <tr key={item.id}>
-                    <td><b>{item.name}</b>{branch===item.id&&<span className="badge active">{t('المفتوح','Open')}</span>}</td>
-                    <td>{num(branchMembers)}</td>
-                    <td>{num(branchToday)}</td>
-                    <td><button type="button" className="text-button" onClick={()=>onBranch(item.id)} disabled={branch===item.id}>{t('عرض','Open')}</button></td>
+                    <td data-label={t('الفرع','Branch')}><b>{item.name}</b>{branch===item.id&&<span className="badge active">{t('المفتوح','Open')}</span>}</td>
+                    <td data-label={t('الأعضاء','Members')}>{num(branchMembers)}</td>
+                    <td data-label={t('حضور اليوم','Today')}>{num(branchToday)}</td>
+                    <td data-label={t('إجراءات','Actions')}><button type="button" className="text-button" onClick={()=>onBranch(item.id)} disabled={branch===item.id}>{t('عرض','Open')}</button></td>
                   </tr>;
                 })}
               </tbody>
@@ -225,15 +225,15 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
           {owner&&staffState==='loading'&&<p role="status" className="small">{t('جارٍ تحميل الفريق…','Loading the team…')}</p>}
           {owner&&staffState==='failed'&&<p role="alert" className="small">{t('تعذر تحميل الفريق. أعد المحاولة من صفحة المستخدمين.','Could not load the team. Try again from the users page.')}</p>}
           {owner&&staffState==='ready'&&!staff.length&&<p className="small muted">{t('لا يوجد مستخدمون مرتبطون بعد. أنشئ دعوة للبدء.','No staff have joined yet. Create an invitation to begin.')}</p>}
-          {owner&&staffState==='ready'&&staff.length>0&&<div className="table-scroll" tabIndex={0} role="region" aria-label={t('جدول الفريق','Team table')}>
+          {owner&&staffState==='ready'&&staff.length>0&&<div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول الفريق','Team table')}>
             <table>
               <thead><tr>{[t('العضو','Member'),t('الصلاحية','Access'),t('الفروع','Branches'),t('الحالة','Status')].map(head=><th key={head}>{head}</th>)}</tr></thead>
               <tbody>
                 {staff.slice(0,6).map(person=><tr key={person.user_id}>
-                  <td><b>{person.name}</b></td>
-                  <td><span className="badge">{roleLabel(person.role)}</span></td>
-                  <td>{person.role==='owner'?t('كل الفروع','All branches'):(branchNames(person.branches)||'—')}</td>
-                  <td>{person.revoked?t('موقوف','Revoked'):t('نشط','Active')}</td>
+                  <td data-label={t('العضو','Member')}><b>{person.name}</b></td>
+                  <td data-label={t('الصلاحية','Access')}><span className="badge">{roleLabel(person.role)}</span></td>
+                  <td data-label={t('الفروع','Branches')}>{person.role==='owner'?t('كل الفروع','All branches'):(branchNames(person.branches)||'—')}</td>
+                  <td data-label={t('الحالة','Status')}>{person.revoked?t('موقوف','Revoked'):t('نشط','Active')}</td>
                 </tr>)}
               </tbody>
             </table>
