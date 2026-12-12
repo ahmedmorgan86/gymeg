@@ -26,25 +26,22 @@ export async function cronRunStart(name: string, source: string) {
 
 export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string; skipped?: number | {noConsent: number; phone: number}} = {}) {
   try {
-    // One row per job, so the previous run is written into recent before it is
-    // overwritten. Five entries answer "did the 22:00 run fire" without a log table.
+    // The run history lives inside last_detail, which the table already has, so recording
+    // it needs no schema change and a deploy can never land ahead of its migration.
     await getPool().query(
       `UPDATE gymos.messaging_cron_runs SET
          last_finished_at=now(),
          last_status=$2,
          last_sent=COALESCE($3,last_sent),
-         last_detail=COALESCE($4::jsonb,last_detail),
-         recent=(
+         last_detail=COALESCE($4::jsonb,'{}'::jsonb) || jsonb_build_object('recent',(
            SELECT COALESCE(jsonb_agg(entry ORDER BY at DESC),'[]'::jsonb) FROM (
-             SELECT entry, at FROM (
-               SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
-                                         'sent',$3::int,'started',last_started_at) AS entry, now() AS at
-               UNION ALL
-               SELECT value AS entry, (value->>'at')::timestamptz AS at
-                 FROM jsonb_array_elements(recent) AS value
-             ) AS combined ORDER BY at DESC LIMIT 5
-           ) AS kept
-         ),
+             SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
+                                       'sent',$3::int,'started',last_started_at) AS entry, now() AS at
+             UNION ALL
+             SELECT value AS entry, (value->>'at')::timestamptz AS at
+               FROM jsonb_array_elements(COALESCE(last_detail->'recent','[]'::jsonb)) AS value
+           ) AS combined
+         )),
          updated_at=now()
        WHERE name=$1`,
       [name, status, typeof detail.sent === 'number' ? detail.sent : null, JSON.stringify(detail)],
@@ -67,7 +64,8 @@ export type CronRunTrace = {
 
 export async function readCronRun(name: string): Promise<CronRunTrace | null> {
   const result = await getPool().query(
-    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,recent,
+    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,
+            COALESCE(last_detail->'recent','[]'::jsonb) AS recent,
             EXTRACT(EPOCH FROM (now()-COALESCE(last_finished_at,last_started_at)))::int AS age_seconds
        FROM gymos.messaging_cron_runs WHERE name=$1`,
     [name],
