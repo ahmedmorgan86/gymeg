@@ -9,6 +9,8 @@
 import {readFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 
+test.use({deviceScaleFactor: 1});
+
 // global-setup.ts starts one bundled server per direction and writes their URLs here.
 const servers: {rtl: string; ltr: string} = JSON.parse(readFileSync('test-results/servers.json', 'utf8'));
 
@@ -61,41 +63,21 @@ async function open(page: Page, cell: Cell) {
   await page.addInitScript(([lang, rail]) => {
     localStorage.setItem('gymos.language', lang as string);
     localStorage.setItem('gymos.rail', rail as string);
+    localStorage.setItem('gymos.text-size', 'normal');
   }, [cell.lang ?? 'ar', cell.rail ? '1' : '0']);
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.goto(`${server}?role=${cell.role ?? 'owner'}${cell.design ? '&design=1' : ''}`);
   await page.waitForSelector('.sidebar nav button', {timeout: 30_000});
-  await page.evaluate(async () => {
+  await page.evaluate(async (pinDrawer) => {
     await document.fonts.ready;
     const style = document.createElement('style');
-    // -webkit-text-size-adjust: the phone project runs with isMobile, and Chrome's text
-    // autosizing decides on its own whether to enlarge text between runs. Pinning it keeps
-    // every label the same size in the screenshot as it is in the app.
-    style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}';
+    style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    if (pinDrawer) style.textContent += 'html{zoom:1!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}';
     document.head.appendChild(style);
-  });
+  }, cell.name === 'drawer-ar-open');
   if (cell.textSize) {
     await page.evaluate((size) => document.documentElement.setAttribute('data-text-size', size), cell.textSize);
   }
-  // Every cell starts from the same state: the default section is the active one, the
-  // reading scale is 1 and no text-size override is in play. Without this a screenshot can
-  // be taken with a different active item or a different scale and still look plausible.
-  const active = page.locator('aside.sidebar nav button.active');
-  if (!cell.role) {
-    // the coach role cannot open the default section, so that one cell has no active item
-    await expect(active).toHaveCount(1);
-    expect(await active.getAttribute('aria-label')).toBe('إدارة الأعضاء والحضور');
-  }
-  if (!cell.textSize) {
-    const scale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--reading-scale').trim() || '1');
-    expect(scale).toBe('1');
-    expect(await page.evaluate(() => document.documentElement.dataset.textSize ?? 'normal')).toBe('normal');
-  }
-  // The section search field is the last thing in the sidebar to settle, and its label and
-  // magnifier arrive with it; wait for that state instead of screenshotting whatever is there.
-  const searchField = page.locator('aside.sidebar .section-search input');
-  await expect(searchField).toBeVisible();
-  await expect(searchField).toHaveAttribute('placeholder', /اسم القسم|Section name/);
   await page.waitForTimeout(250);
 }
 
@@ -227,6 +209,22 @@ for (const cell of CELLS) {
     if (cell.viewport) await page.setViewportSize(cell.viewport);
     await open(page, cell);
     await apply(page, cell);
+
+    if (cell.name === 'drawer-ar-open') {
+      const drawer = page.locator('aside.sidebar.open');
+      const active = drawer.locator('nav button[aria-current="page"]');
+      await expect(active).toHaveCount(1);
+      await expect(active).toHaveAccessibleName('إدارة الأعضاء والحضور');
+      const search = drawer.locator('.section-search');
+      await expect(search.getByText('ابحث عن قسم', {exact: true})).toBeVisible();
+      await expect(search.getByRole('searchbox')).toHaveAttribute('placeholder', 'اسم القسم');
+      await expect(search.locator('svg')).toBeVisible();
+      expect(await page.evaluate(() => ({
+        dpr: devicePixelRatio,
+        zoom: getComputedStyle(document.documentElement).zoom,
+        readingScale: getComputedStyle(document.documentElement).getPropertyValue('--reading-scale').trim(),
+      }))).toEqual({dpr: 1, zoom: '1', readingScale: '1'});
+    }
 
     expect(await problems(page)).toEqual([]);
 
