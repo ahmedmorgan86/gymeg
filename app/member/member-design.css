@@ -271,7 +271,7 @@
 .member-assistant-hint-mark{width:26px;height:26px;flex:0 0 26px;border-radius:9px;background:var(--accent,#6658ee)}
 .member-assistant-hint b{display:block;font-size:13px;font-weight:900}
 .member-assistant-hint button{position:absolute;inset-inline-end:8px;inset-block-start:8px;width:26px;height:26px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
-.member-assistant-panel{border:1px solid var(--line,#e7ebf4);border-radius:22px;background:#fff;box-shadow:0 8px 22px #18122e14;padding:18px;margin:22px 0 4px}
+.member-assistant-panel{width:min(340px,calc(100vw - 28px));max-height:min(58vh,420px);overflow:auto;border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);color:var(--text,#172540);box-shadow:0 18px 40px #18122e33;padding:18px;margin:0;overscroll-behavior:contain}
 .member-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:#172540}
 .member-assistant-panel header button{border:0;background:transparent;cursor:pointer;color:#5b6478}
