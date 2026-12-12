@@ -26,15 +26,22 @@ export async function cronRunStart(name: string, source: string) {
 
 export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string; skipped?: number | {noConsent: number; phone: number}} = {}) {
   try {
-    // One row per job, so the previous run is written into recent before it is
-    // overwritten. Five entries answer "did the 22:00 run fire" without a log table.
     await getPool().query(
       `UPDATE gymos.messaging_cron_runs SET
          last_finished_at=now(),
          last_status=$2,
          last_sent=COALESCE($3,last_sent),
          last_detail=COALESCE($4::jsonb,last_detail),
-         recent=(
+         updated_at=now()
+       WHERE name=$1`,
+      [name, status, typeof detail.sent === 'number' ? detail.sent : null, JSON.stringify(detail)],
+    );
+    // The run history is written separately, so a database that has not had the
+    // recent-column migration yet still records the run itself instead of losing it.
+    // One row per job, so the previous run is folded in before it is overwritten.
+    try {
+      await getPool().query(
+        `UPDATE gymos.messaging_cron_runs SET recent=(
            SELECT COALESCE(jsonb_agg(entry ORDER BY at DESC),'[]'::jsonb) FROM (
              SELECT entry, at FROM (
                SELECT jsonb_build_object('at',now(),'status',$2::text,'source',last_source,
@@ -44,11 +51,12 @@ export async function cronRunFinish(name: string, status: CronRunStatus, detail:
                  FROM jsonb_array_elements(recent) AS value
              ) AS combined ORDER BY at DESC LIMIT 5
            ) AS kept
-         ),
-         updated_at=now()
-       WHERE name=$1`,
-      [name, status, typeof detail.sent === 'number' ? detail.sent : null, JSON.stringify(detail)],
-    );
+         ) WHERE name=$1`,
+        [name, status, typeof detail.sent === 'number' ? detail.sent : null],
+      );
+    } catch {
+      // No recent column yet: the latest-run fields above are still the source of truth.
+    }
   } catch (error) {
     console.warn('cron heartbeat finish failed', error);
   }
@@ -66,12 +74,22 @@ export type CronRunTrace = {
 };
 
 export async function readCronRun(name: string): Promise<CronRunTrace | null> {
-  const result = await getPool().query(
-    `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,recent,
+  const base = `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,
             EXTRACT(EPOCH FROM (now()-COALESCE(last_finished_at,last_started_at)))::int AS age_seconds
-       FROM gymos.messaging_cron_runs WHERE name=$1`,
-    [name],
-  );
+       FROM gymos.messaging_cron_runs WHERE name=$1`;
+  let result;
+  try {
+    result = await getPool().query(
+      `SELECT name,last_status,last_finished_at,last_started_at,last_source,last_sent,recent,
+              EXTRACT(EPOCH FROM (now()-COALESCE(last_finished_at,last_started_at)))::int AS age_seconds
+         FROM gymos.messaging_cron_runs WHERE name=$1`,
+      [name],
+    );
+  } catch {
+    // A database without the recent column still answers the question that matters
+    // most: when the job last ran. The history is empty rather than the read failing.
+    result = await getPool().query(base, [name]);
+  }
   const row = result.rows[0];
   if (!row) return null;
   return {
