@@ -741,3 +741,15 @@ html{scrollbar-gutter:stable}
    toast has to sit above both instead of on top of the pill */
 .member-mobile-app{--assistant-clearance:170px}
 .app-shell{--assistant-clearance:84px}
+
+/* Inside the member dialog the page-level sticky table header pins at the admin
+   topbar offset, which lands in the middle of the panel: rows show above the
+   heading row and the heading covers them. A dialog scrolls its own body, so the
+   header belongs in the flow there. The dialog table can also be wider than the
+   panel, and the page rule clips it horizontally, which put the action column out
+   of reach; inside a dialog the wrapper scrolls instead. Row text there was the
+   muted grey on the panel surface (3.5:1 light, 4.9:1 dark at 12px), so it takes
+   the body colour and leaves the muted tone to labels. */
+.app-shell [role="dialog"] table thead th{position:static;top:auto}
+.app-shell [role="dialog"] .table-scroll,.app-shell [role="dialog"] .table-stack{overflow-x:auto!important;overflow-y:visible!important}
+.app-shell [role="dialog"] table td{color:var(--text)}
