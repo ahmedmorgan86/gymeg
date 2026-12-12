@@ -143,6 +143,40 @@ function AutomaticWhatsAppPanel({
     };
   }, [wppStatus, watching]);
 
+  function statusWord(status: string | undefined) {
+    const words: Record<string, [string, string]> = {
+      DISCONNECTED: ['مش متصل', 'Not connected'],
+      STARTING: ['بيبدأ الربط مع واتساب…', 'Starting the WhatsApp link…'],
+      WAITING_FOR_QR: ['مستني مسح رمز QR', 'Waiting for a QR scan'],
+      CONNECTING: ['بيتصل…', 'Connecting…'],
+      RECONNECTING: ['بيحاول يتصل تاني…', 'Reconnecting…'],
+      CONNECTED: ['متصل', 'Connected'],
+      FAILED: ['فشل الاتصال', 'Connection failed'],
+    };
+    const pair = words[String(status ?? 'DISCONNECTED').toUpperCase()];
+    return pair ? t(pair[0], pair[1]) : String(status ?? '');
+  }
+
+  // A pairing request can come back ok and still never produce a code: the phone
+  // is offline, the number is linked elsewhere, or the session fails on the server.
+  // The screen must say that in words instead of leaving a raw status on screen.
+  const [pairingAskedAt, setPairingAskedAt] = useState(0);
+  useEffect(() => {
+    if (!pairingAskedAt) return;
+    const id = setTimeout(() => {
+      const status = String(data?.wppConnection?.status ?? '').toUpperCase();
+      const code = data?.wppConnection?.pairing_code;
+      if (code || status === 'CONNECTED') return;
+      const why = data?.wppConnection?.last_error
+        ? t(`واتساب رفض طلب الربط: ${data.wppConnection.last_error}`, `WhatsApp refused the link request: ${data.wppConnection.last_error}`)
+        : t('واتساب ماردش بكود الربط. اتأكد إن الموبايل متصل بالإنترنت، أو اربط بمسح رمز QR من «الأجهزة المرتبطة».',
+            'WhatsApp did not return a link code. Check that the phone is online, or link by scanning the QR from Linked devices.');
+      setMessage(why);
+      setPairingAskedAt(0);
+    }, 90000);
+    return () => clearTimeout(id);
+  }, [pairingAskedAt, data?.wppConnection?.status, data?.wppConnection?.pairing_code, data?.wppConnection?.last_error]);
+
   async function send(body: unknown) {
     setBusy(true);
     try {
@@ -226,7 +260,7 @@ function AutomaticWhatsAppPanel({
               <h2>{t('ربط واتساب عبر QR Code (WPPConnect)', 'Connect WhatsApp via QR Code (WPPConnect)')}</h2>
               <p>
                 {t('الحالة الحالية:', 'Status:')}{' '}
-                <b>{wpp?.status ?? 'DISCONNECTED'}</b>
+                <b>{statusWord(wpp?.status)}</b>
                 {wpp?.connected_phone && <> · <bdi>{wpp.connected_phone}</bdi></>}
               </p>
               {wpp?.last_connected_at && (
@@ -256,6 +290,8 @@ function AutomaticWhatsAppPanel({
                     e.preventDefault();
                     const f = new FormData(e.currentTarget);
                     setWatching(true);
+                    setPairingAskedAt(Date.now());
+                    setMessage(t('بنطلب كود من واتساب… استنى لحد ٩٠ ثانية.', 'Asking WhatsApp for a code… this can take up to 90 seconds.'));
                     void send({ action: 'wpp.connect', phone: String(f.get('pairphone') ?? '') });
                   }}
                 >
