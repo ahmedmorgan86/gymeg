@@ -75,7 +75,7 @@ test('small phones give the club name the room: the switch word and the eyebrow 
   assert.match(css, /@media\(max-width:480px\)\{\.member-theme-switch-text\{display:none\}/, 'the switch word must go below 480px');
   assert.match(css, /@media\(max-width:420px\)\{\.member-brand small\{display:none\}/, 'the eyebrow must go below 420px');
   const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /role="switch" aria-checked=\{memberTheme==='dark'\} aria-label=\{memberTheme==='dark'\?t\('الوضع النهاري','Day mode'\):t\('الوضع الليلي','Night mode'\)\} title=/, 'the switch names the mode it will switch to');
+  assert.doesNotMatch(app, /role="switch"/, 'no mode switch to name, since the club sets the appearance');
   assert.match(app, /<h1 dir="auto" title=\{data\?\.gym\.name\?\?'GymEG'\}>/, 'the club name carries its full text in a title when it truncates');
 });
 
@@ -104,12 +104,13 @@ test('the mark and the club name are one lockup with a fixed gap', () => {
   assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
 });
 
-// The theme toggle must say which mode the app is in without reading the tiny word.
-test('the theme switch shows a sun in light mode and a moon in dark mode', () => {
-  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  assert.match(app, /<span className="member-theme-icon" aria-hidden="true">\{memberTheme==='dark'\?<Moon size=\{16\}\/>:<Sun size=\{16\}\/>\}<\/span>/, 'the glyph follows the current mode');
-  assert.match(css, /\.member-theme-icon\{display:inline-flex/, 'the glyph sits in its own fixed box so the switch does not jump between modes');
-  assert.match(app, /Moon,Sun\} from 'lucide-react'/, 'both glyphs are imported');
+// The club decides the member app's appearance, so members get no mode switch of their own:
+// a control that cannot change the club's look is worse than no control.
+test('the member app has no theme switch and takes its colours from the club', () => {
+  assert.doesNotMatch(app, /member-theme-switch/, 'the per-member switch is gone');
+  assert.doesNotMatch(app, /member-theme-icon/, 'its glyph goes with it');
+  assert.match(app, /clubDesignStyle\(clubDesign\)/, 'a club with a saved design gives members that design');
+  assert.match(app, /presetThemeStyle\(clubTheme\)/, 'a club with only a preset gives members that preset');
 });
 
 // The header is the height of the controls, not a band with air in it.
