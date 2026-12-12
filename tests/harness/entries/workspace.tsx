@@ -23,6 +23,11 @@ function buildState() {
   for (let i = 0; i < 6; i++) {
     s = op(s, 'class.add', {title: 'حصة ' + i + ' / Class ' + i, at: new Date(Date.parse(at) + (i % 5) * 864e5 + 36e5 * (i + 1)).toISOString(), capacity: 12, minutes: 60, coach: 'مدرب'});
   }
+  // Extra members on demand (?members=N) for table layering and scrolling checks.
+  const extraMembers = Number(params.get('members') ?? 0);
+  for (let i = 1; i <= extraMembers; i++) {
+    s = op(s, 'member.save', {name: 'Test member ' + i, phone: '010000001' + String(i).padStart(2, '0'), joined: day, expires: '2026-12-31'});
+  }
   s.settings.theme = params.get('theme') ?? 'pushtorq-light';
   if (params.get('design') === '1') s.settings.design = {...defaultClubDesign('pushtorq-light' as never), fontSize: 19};
   return s;
