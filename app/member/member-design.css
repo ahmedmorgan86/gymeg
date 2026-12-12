@@ -282,3 +282,17 @@
 .member-assistant-answer{margin-top:14px;border-top:1px solid var(--line,#e7ebf4);padding-top:12px}
 .member-assistant-answer small{display:block;color:#5b6478;font-size:11px;margin-bottom:4px}
 .member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:#172540}
+
+/* 60/30/10: the membership card keeps its own weight without carrying a
+   saturated accent over a third of the phone screen. Measured on the member
+   home at 390 the hero was 31.2% accent; with a dark tinted surface and white
+   text the accent area drops to the card's edge and its button. */
+.member-hero{color:#fff;background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--hero-ink) 30%,#141220),transparent 60%),linear-gradient(125deg,color-mix(in srgb,var(--hero-ink) 16%,#141220),#141220);border:1px solid color-mix(in srgb,var(--hero-ink) 35%,#141220);box-shadow:0 14px 35px #0006}
+.member-hero:after{border-color:color-mix(in srgb,var(--hero-ink) 18%,transparent)}
+.member-hero .member-hero-label{color:#c9c3e0}
+.member-mobile-app .member-hero h2{color:#fff}
+.member-mobile-app .member-branch{color:#a9a3c4}
+.member-hero-bottom{border-top-color:#ffffff1f}
+.member-hero-bottom small{color:#a9a3c4}
+.member-hero-bottom b{color:#fff}
+.member-pass-button{background:color-mix(in srgb,var(--hero-ink) 55%,#fff);color:#141220;border-color:#ffffff26}
