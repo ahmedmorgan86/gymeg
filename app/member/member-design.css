@@ -166,7 +166,7 @@
 /* The account menu holds sign-out; keep the topbar at the top of the scrollport so sign-out never needs a scroll. */
 /* The member header is pinned to the very top edge of the screen: full-bleed, flush with
    the top and the sides, opaque in the page surface, with the page scrolling underneath it. */
-.member-mobile-app .member-topbar{position:fixed;inset-block-start:0;inset-inline:0;width:100%;z-index:40;height:calc(48px + env(safe-area-inset-top));min-height:calc(48px + env(safe-area-inset-top));max-height:calc(48px + env(safe-area-inset-top));overflow:hidden;align-items:center;padding-block:env(safe-area-inset-top);padding-inline:max(14px,env(safe-area-inset-left));box-sizing:border-box;background:var(--bg)}
+.member-mobile-app .member-topbar{position:fixed;inset-block-start:0;inset-inline:0;width:100%;z-index:40;height:calc(48px + env(safe-area-inset-top));min-height:calc(48px + env(safe-area-inset-top));max-height:calc(48px + env(safe-area-inset-top));overflow:visible;align-items:center;padding-block:env(safe-area-inset-top);padding-inline:max(14px,env(safe-area-inset-left));box-sizing:border-box;background:var(--bg)}
 /* Content starts below the pinned header and then slides underneath it while scrolling. */
 /* Flush with the header: the measured height is the clearance, with no extra gap,
    so the first card is fully visible and touches the header at every width. */

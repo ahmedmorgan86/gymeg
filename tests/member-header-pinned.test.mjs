@@ -133,7 +133,10 @@ test('the member header has a fixed height that no child can grow', () => {
   const rule = topbarRule();
   assert.match(rule, /height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the bar sets its own height, not only a minimum');
   assert.match(rule, /max-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'a maximum keeps an oversized child from stretching it');
-  assert.match(rule, /overflow:hidden/, 'anything that still overflows is clipped inside the bar');
+  // The bar keeps its own height and maximum, so no child can stretch it. It must
+  // not clip what hangs out of it: the account menu opens below the bar and was
+  // invisible because the bar hid it.
+  assert.match(rule, /overflow:visible/, 'the bar must not clip the menu that opens under it');
   assert.match(rule, /align-items:center/, 'the row is centred inside the fixed height');
 });
 
