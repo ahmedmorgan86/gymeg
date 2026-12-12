@@ -103,3 +103,38 @@ for (const c of CASES) {
     expect(m.expiryVisible, JSON.stringify(m)).toBe(true);
   });
 }
+
+// The card carries the club's own mark first. With no uploaded club logo the club
+// name is the primary mark (not the GymEG app icon), and the app logo stays on the
+// card as a small badge.
+for (const c of CASES) {
+  test(`card header marks the club, app logo stays small (${c.lang})`, async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 900});
+    await openCards(page, c, 'pushtorq-light');
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('[role=dialog] .attendance-card');
+      if (!card) return {error: 'no card'};
+      const head = card.querySelector('.pass-header')!;
+      const mark = head.querySelector('.pass-app-mark') as HTMLElement | null;
+      const club = head.querySelector('b') as HTMLElement | null;
+      const logoImg = head.querySelector('.pass-logo-frame img') as HTMLImageElement | null;
+      return {
+        hasLogoFrame: Boolean(head.querySelector('.pass-logo-frame')),
+        primaryIsClubName: Boolean(club && club.classList.contains('pass-club-primary')),
+        clubFont: club ? parseFloat(getComputedStyle(club).fontSize) : 0,
+        appMark: mark ? {w: mark.getBoundingClientRect().width, h: mark.getBoundingClientRect().height} : null,
+        appMarkAlt: mark ? mark.querySelector('img')?.getAttribute('alt') ?? '' : '',
+        appIconInLogoSlot: logoImg ? /icon-192/.test(logoImg.getAttribute('src') ?? '') : false,
+      };
+    });
+    expect(m.error, JSON.stringify(m)).toBeUndefined();
+    expect(m.hasLogoFrame, JSON.stringify(m)).toBe(false);
+    expect(m.primaryIsClubName, JSON.stringify(m)).toBe(true);
+    expect(m.appIconInLogoSlot, JSON.stringify(m)).toBe(false);
+    expect(m.clubFont, JSON.stringify(m)).toBeGreaterThan(13);
+    expect(m.appMark, JSON.stringify(m)).not.toBeNull();
+    expect(m.appMark!.w, JSON.stringify(m)).toBeLessThan(30);
+    expect(m.appMark!.w, JSON.stringify(m)).toBeGreaterThan(14);
+    expect(m.appMarkAlt, JSON.stringify(m)).toBe('GymEG');
+  });
+}
