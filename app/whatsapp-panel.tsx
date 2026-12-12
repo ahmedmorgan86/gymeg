@@ -170,16 +170,20 @@ function AutomaticWhatsAppPanel({
   const qrExpiresAt = data?.wppConnection?.qr_expires_at ? Date.parse(String(data.wppConnection.qr_expires_at)) : 0;
   // A handshake must never be open-ended: the worker can die mid-connect and leave
   // the row on CONNECTING forever. Time it, and when it overruns say so.
-  const [handshakeSince, setHandshakeSince] = useState(0);
+  // The start of a handshake is kept in a ref, not state: the one-second tick above
+  // already re-renders this panel, and setting state from an effect here would only
+  // queue a second render per poll.
+  const handshakeSinceRef = useRef(0);
   const handshakeStatus = String(wppStatus ?? '').toUpperCase();
+  const handshaking = ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(handshakeStatus);
   useEffect(() => {
-    if (['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(handshakeStatus)) {
-      setHandshakeSince((prev) => prev || Date.now());
+    if (handshaking) {
+      if (!handshakeSinceRef.current) handshakeSinceRef.current = Date.now();
     } else {
-      setHandshakeSince(0);
+      handshakeSinceRef.current = 0;
     }
-  }, [handshakeStatus]);
-  const handshakeSeconds = handshakeSince ? Math.max(0, Math.round((nowTick - handshakeSince) / 1000)) : 0;
+  }, [handshaking]);
+  const handshakeSeconds = handshakeSinceRef.current ? Math.max(0, Math.round((nowTick - handshakeSinceRef.current) / 1000)) : 0;
   const handshakeStuck = handshakeSeconds > 90;
   const handshakeReason = data?.wppConnection?.last_error
     ? t(`آخر خطأ من الخدمة: ${data.wppConnection.last_error}`, `Last error from the service: ${data.wppConnection.last_error}`)
@@ -323,7 +327,7 @@ function AutomaticWhatsAppPanel({
                   {handshakeStuck
                     ? handshakeReason
                     : t('واتساب بيبدأ جلسة جديدة، وده بياخد من ثواني لأقل من دقيقة. الصفحة بتحدّث نفسها لوحدها.', 'WhatsApp is starting a new session; that takes seconds to under a minute. This page updates itself.')}
-                  {handshakeSince > 0 && (
+                  {handshakeSinceRef.current > 0 && (
                     <> {' '}<span className="small muted">({t(`منذ ${handshakeSeconds} ثانية`, `${handshakeSeconds}s so far`)})</span></>
                   )}
                   {handshakeStuck && (
@@ -335,7 +339,7 @@ function AutomaticWhatsAppPanel({
                         onClick={async () => {
                           await send({ action: 'wpp.disconnect' });
                           await send({ action: 'wpp.connect' });
-                          setHandshakeSince(Date.now());
+                          handshakeSinceRef.current = Date.now();
                           setMessage(t('بنبدأ جلسة جديدة…', 'Starting a fresh session…'));
                         }}
                       >
