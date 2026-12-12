@@ -215,7 +215,7 @@
   /* In English the language label «العربية» took 76px of the row. The globe keeps the control
      (aria-label and title say what it does), and the club name takes the room - real clubs sign
      up with longer names than the rehearsal one. Arabic keeps its «English» label. */
-  [dir="ltr"] .member-lang-text{display:none}}
+}
 
 /* The club lockup: the mark and the name are one object at the start edge, a fixed
    8px apart, so the name reads as the club's name and not as a separate label that
