@@ -17,16 +17,27 @@ async function legacyTokenValid(presented:string){
   if(!/^[a-f0-9]{64}$/.test(presented))return false;
   try{return Boolean((await getPool().query('SELECT gymos.messaging_cron_valid($1) AS valid',[presented])).rows[0]?.valid);}catch{return false;}
 }
-export async function GET(request:Request){
+export async function GET(request:Request){return run(request,false);}
+/**
+ * The Cloudflare failover worker fires this job every 30 minutes, because GitHub's
+ * scheduler fires the workflow a couple of times a day instead. It authenticates with
+ * the worker secret the app already shares for its other worker calls, and it is
+ * accepted here and only here: POST on this route, with the caller header set. GET,
+ * every other route and every other method still require CRON_SECRET exactly as before.
+ */
+export async function POST(request:Request){return run(request,true);}
+async function run(request:Request,workerAllowed:boolean){
   const actual=request.headers.get('authorization')??'';
   if(!/^Bearer [^\s]{16,}$/.test(actual))return reply({error:'forbidden'},403);
   const presented=actual.slice(7);
   const cronSecret=process.env.CRON_SECRET;
-  const authorized=Boolean(cronSecret&&secretEquals(presented,cronSecret))||!isFirestorePersistence()&&await legacyTokenValid(presented);
+  const workerSecret=workerAllowed?process.env.GYMEG_WPP_WORKER_SECRET:undefined;
+  const fromWorker=Boolean(workerSecret&&request.headers.get('x-gymeg-caller')==='worker'&&secretEquals(presented,workerSecret));
+  const authorized=fromWorker||Boolean(cronSecret&&secretEquals(presented,cronSecret))||!isFirestorePersistence()&&await legacyTokenValid(presented);
   if(!authorized)return reply({error:'forbidden'},403);
   // Every authorized run leaves a trace, so a cron that silently stops firing is
   // visible to the VM fallback instead of looking like a quiet day.
-  await cronRunStart(CRON_NAME,cronSource(request));
+  await cronRunStart(CRON_NAME,fromWorker?'worker':cronSource(request));
   // ?owner= runs one club only. It needs the same cron secret, and it exists so a
   // run can be proved on a test club without touching a real gym's members.
   const owner=new URL(request.url).searchParams.get('owner');

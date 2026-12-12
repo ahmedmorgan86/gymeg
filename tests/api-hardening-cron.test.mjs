@@ -26,12 +26,15 @@ registerHooks({
   }
 });
 
-const {GET} = await import('../app/api/cron/whatsapp/route.ts');
+const {GET, POST} = await import('../app/api/cron/whatsapp/route.ts');
 
 const previousSecret = process.env.CRON_SECRET;
+const previousWorkerSecret = process.env.GYMEG_WPP_WORKER_SECRET;
 after(() => {
   if (previousSecret === undefined) delete process.env.CRON_SECRET;
   else process.env.CRON_SECRET = previousSecret;
+  if (previousWorkerSecret === undefined) delete process.env.GYMEG_WPP_WORKER_SECRET;
+  else process.env.GYMEG_WPP_WORKER_SECRET = previousWorkerSecret;
 });
 
 beforeEach(() => {
@@ -81,6 +84,37 @@ test('B07: the legacy Vault-validated token still authorizes the disabled pg_cro
     globalThis.__cronQueries.some(query => /messaging_cron_valid/.test(query.sql)),
     'the legacy token is validated against the database',
   );
+});
+
+// The Cloudflare failover worker fires this job because GitHub's scheduler does not keep
+// a 30-minute cadence. Its secret is accepted on POST with the caller header and nowhere
+// else, so a leaked worker secret cannot be replayed against the Vercel cron path.
+test('B07: the worker secret authorizes POST with the caller header, and records the caller', async () => {
+  process.env.GYMEG_WPP_WORKER_SECRET = 'worker-shared-secret-0123456789';
+  const response = await POST(new Request('https://gym.example/api/cron/whatsapp', {
+    method: 'POST',
+    headers: {authorization: 'Bearer worker-shared-secret-0123456789', 'x-gymeg-caller': 'worker'},
+  }));
+  assert.equal(response.status, 200);
+  const start = globalThis.__cronQueries.find(query => /INSERT INTO gymos\.messaging_cron_runs/.test(query.sql));
+  assert.ok(start, 'the run leaves a trace');
+  assert.equal(start.params[1], 'worker', 'the heartbeat names the worker as the caller');
+});
+
+test('B07: the worker secret is refused without the caller header, on GET, and when unset', async () => {
+  process.env.GYMEG_WPP_WORKER_SECRET = 'worker-shared-secret-0123456789';
+  const noHeader = await POST(new Request('https://gym.example/api/cron/whatsapp', {
+    method: 'POST', headers: {authorization: 'Bearer worker-shared-secret-0123456789'},
+  }));
+  assert.equal(noHeader.status, 403, 'the header is part of the credential');
+  const onGet = await GET(cronRequest('worker-shared-secret-0123456789'));
+  assert.equal(onGet.status, 403, 'GET keeps requiring CRON_SECRET');
+  delete process.env.GYMEG_WPP_WORKER_SECRET;
+  const unset = await POST(new Request('https://gym.example/api/cron/whatsapp', {
+    method: 'POST',
+    headers: {authorization: 'Bearer worker-shared-secret-0123456789', 'x-gymeg-caller': 'worker'},
+  }));
+  assert.equal(unset.status, 403, 'no shared secret configured means no worker path at all');
 });
 
 test('B07: cron handler never logs the shared secret', async () => {
