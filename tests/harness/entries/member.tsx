@@ -16,7 +16,8 @@ const at = '2026-03-15T12:00:00.000Z';
 const op = (state: any, type: string, extra: Record<string, unknown> = {}) =>
   applyOperation(state, {type, branch: 'main', ...extra} as any, at, 'QA', randomUUID);
 
-let s: any = op(emptyState(), 'member.save', {name: 'عضو اختبار', phone: '01000000001', joined: '2026-01-01', expires: '2026-12-31'});
+let s: any = op(emptyState(), 'member.save', {name: 'Demo member 01 / عضو تجريبي 01', phone: '01000000001', joined: '2026-01-01', expires: '2026-12-31'});
+s.settings.name = 'Demo Fitness Club';
 s = op(s, 'card.issue', {id: s.members[0].id});
 const memberId = s.members[0].id;
 
