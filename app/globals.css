@@ -773,3 +773,35 @@ html{scrollbar-gutter:stable}
 .attendance-card .pass-app-mark{display:grid;place-items:center;flex:0 0 5mm;width:5mm;height:5mm;margin-inline-start:auto;border-radius:1.4mm;background:var(--purple-soft,transparent);opacity:.95}
 .attendance-card .pass-app-mark img{width:4.4mm;height:4.4mm;object-fit:contain}
 .attendance-card.has-member-cover .pass-app-mark{background:#ffffff26}
+
+/* Splash: the club's own mark for the current club, with the app's mark and name
+   beside it, moving rather than sitting still. The club logo is allowed here and
+   nowhere else in the app chrome; the sidebar, the tab icon and the manifest stay
+   the GymEG identity. */
+.loading-page.splash{--splash-x:0;--splash-y:0;gap:12px;overflow:hidden;position:relative}
+.loading-page.splash::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--pt-primary) 20%,transparent),transparent 62%);pointer-events:none;animation:splash-glow 5s ease-in-out infinite}
+.loading-page.splash .splash-tilt{transform:perspective(700px) rotateX(calc(var(--splash-y) * -7deg)) rotateY(calc(var(--splash-x) * 7deg));transition:transform .16s ease-out}
+.loading-page.splash .splash-stage{position:relative;width:152px;height:152px;display:grid;place-items:center;animation:splash-rise .55s cubic-bezier(.2,.7,.2,1) both}
+.loading-page.splash .splash-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 52%,var(--pt-primary) 80%,transparent 94%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));opacity:.9;animation:splash-spin 3.4s linear infinite}
+.loading-page.splash .splash-club{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#ffffff0d;border:1px solid #bda6d92a;box-shadow:0 18px 50px #15122333;animation:splash-float 3.2s ease-in-out infinite}
+.loading-page.splash .splash-club img{width:100%;height:100%;object-fit:contain;padding:12px}
+.loading-page.splash .splash-club-initial{font:800 42px 'Cairo',sans-serif;color:var(--pt-primary)}
+.loading-page.splash .splash-app{position:absolute;inset-inline-end:-10px;inset-block-end:-2px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surface);border:1px solid #bda6d92a;box-shadow:0 10px 26px #15122340;animation:splash-pulse 2.4s ease-in-out infinite}
+.loading-page.splash .splash-app img{width:30px;height:30px}
+.loading-page.splash .splash-words{display:flex;flex-direction:column;align-items:center;gap:2px;animation:splash-fade .6s .12s ease-out both}
+.loading-page.splash .splash-app-name{font:800 14px/1.4 'Cairo',sans-serif;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+.loading-page.splash .splash-app-name span{color:var(--pt-primary)}
+.loading-page.splash h1{font-size:calc(30px * var(--reading-scale,1));letter-spacing:-.8px;margin:0}
+.loading-page.splash small{color:var(--muted);font-size:calc(12px * var(--reading-scale,1));animation:splash-fade .6s .2s ease-out both}
+.loading-page.splash .splash-progress{display:flex;gap:6px;margin-top:8px;animation:splash-fade .6s .3s ease-out both}
+.loading-page.splash .splash-progress i{width:26px;height:3px;border-radius:99px;background:var(--pt-primary);opacity:.25;animation:splash-scan 1.15s ease-in-out infinite}
+.loading-page.splash .splash-progress i:nth-child(2){animation-delay:.15s}
+.loading-page.splash .splash-progress i:nth-child(3){animation-delay:.3s}
+@keyframes splash-rise{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes splash-spin{to{transform:rotate(360deg)}}
+@keyframes splash-float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes splash-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes splash-fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes splash-scan{0%,100%{opacity:.2;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
+@keyframes splash-glow{0%,100%{opacity:.65}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
