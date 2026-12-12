@@ -174,10 +174,10 @@ export async function POST(request: Request) {
           return true;
         }
         await c.query(
-          `INSERT INTO gymos.whatsapp_provider_connections(owner_id, branch, provider, session_id, status, desired_action, last_error, qr_data_url)
-           VALUES($1, $2, 'wppconnect', $3, 'STARTING', 'connect', NULL, NULL)
+          `INSERT INTO gymos.whatsapp_provider_connections(owner_id, branch, provider, session_id, status, desired_action, last_error, qr_data_url, pairing_phone)
+           VALUES($1, $2, 'wppconnect', $3, 'STARTING', 'connect', NULL, NULL, $4)
            ON CONFLICT(owner_id, branch) DO UPDATE
-           SET provider = 'wppconnect', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, pairing_phone = $4, pairing_code = NULL, pairing_code_expires_at = NULL, updated_at = now()`,
+           SET provider = 'wppconnect', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, qr_expires_at = NULL, pairing_phone = $4, pairing_code = NULL, pairing_code_expires_at = NULL, updated_at = now()`,
           [ctx.owner, branch, sessionId, pairingPhone]
         );
         await c.query(
