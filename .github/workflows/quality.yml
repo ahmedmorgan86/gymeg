@@ -18,7 +18,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
+      # Full history: the release record names the commit each published APK was built from,
+      # and the checksum test reads those files out of that commit.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
