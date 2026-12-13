@@ -47,5 +47,6 @@
     "src/freshtest/google-services.json": "8d9b54cfcf7e6e0a8d84e8c7b56e618be577a6cd62d94238222fa8177f4e7c8a",
     "src/freshtest/res/values/strings.xml": "3d855a79a8b9ab95621b3fd9a7d7fea3ec7a707ca0ca157736f951e78e3ed8d9",
     "src/gold/google-services.json": "8d9b54cfcf7e6e0a8d84e8c7b56e618be577a6cd62d94238222fa8177f4e7c8a"
-  }
+  },
+  "sourceCommit": "6eb1c87799ebb5dc5ca96418221ea3a17afd327e"
 }
