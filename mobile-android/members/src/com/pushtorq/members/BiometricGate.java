@@ -120,6 +120,7 @@ final class BiometricGate {
  static void prompt(final Activity a,final String title,final String negative,final Callback callback){
   if(a==null){callback.onFailure(true);return;}
   if(!permitted(a)){callback.onFailure(true);return;}
+  if(Build.VERSION.SDK_INT>=30&&!strongReady(a)){callback.onFailure(false);return;}
   final Cipher cipher;
   try{cipher=gateCipher();}catch(Throwable t){callback.onFailure(false);return;}
   prompt(a,cipher,title,negative,callback);
@@ -127,12 +128,17 @@ final class BiometricGate {
 
  static void prompt(final Activity a,final javax.crypto.Cipher cipher,final String title,final String negative,final Callback callback){
   if(a==null||cipher==null){callback.onFailure(false);return;}
+  // A cipher-backed prompt only works with a Class 3 biometric. From API 30 the framework rejects
+  // anything weaker outright, so ask first and let the caller take the password path instead of
+  // handing BiometricPrompt a combination it will refuse.
+  if(Build.VERSION.SDK_INT>=30&&!strongReady(a)){callback.onFailure(false);return;}
   if(Build.VERSION.SDK_INT>=28){
    final Executor executor=a.getMainExecutor();
    BiometricPrompt.Builder builder=new BiometricPrompt.Builder(a).setTitle(title);
-   if(Build.VERSION.SDK_INT>=30)builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+   if(Build.VERSION.SDK_INT>=30)builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
    builder.setNegativeButton(negative,executor,new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface dialog,int which){callback.onFailure(true);}});
    BiometricPrompt prompt=builder.build();
+   try{
    prompt.authenticate(new BiometricPrompt.CryptoObject(cipher),new CancellationSignal(),executor,new BiometricPrompt.AuthenticationCallback(){
     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
      if(!unlocked(result.getCryptoObject(),cipher)){callback.onFailure(false);return;}
@@ -141,6 +147,15 @@ final class BiometricGate {
     @Override public void onAuthenticationError(int code,CharSequence message){/* 13 is the negative-button code; the framework class exposes no constant for it. */callback.onFailure(code==BiometricPrompt.BIOMETRIC_ERROR_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED||code==13);}
     @Override public void onAuthenticationFailed(){}
    });
+   }catch(IllegalArgumentException refused){
+    // "Only Strong biometrics supported with crypto" and the other combinations a vendor ROM
+    // refuses: the caller falls back to the password instead of the app dying on the main thread.
+    callback.onFailure(false);
+   }catch(IllegalStateException busy){
+    callback.onFailure(false);
+   }catch(RuntimeException other){
+    callback.onFailure(false);
+   }
    return;
   }
   callback.onFailure(false);
