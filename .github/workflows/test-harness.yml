@@ -61,9 +61,10 @@ jobs:
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: tests/harness
+      - uses: ./.github/actions/playwright-browser
+        with:
+          working-directory: tests/harness
+          channel: chromium
       - name: Regenerate the committed screenshots
         run: npm run browser:update
         working-directory: tests/harness
@@ -110,9 +111,10 @@ jobs:
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: tests/harness
+      - uses: ./.github/actions/playwright-browser
+        with:
+          working-directory: tests/harness
+          channel: chromium
       - name: Sidebar and rail state grid
         run: npm run browser
         working-directory: tests/harness

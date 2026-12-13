@@ -57,11 +57,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Install the browser suite
         run: npm ci --prefix tests/e2e
-      # Pinned runner: Playwright 1.56 refuses to install Chromium on 26.04, the same
-      # reason quality.yml pins ubuntu-24.04.
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: tests/e2e
+      # The suite runs on the Chrome already in the runner image; the action only falls back
+      # to a cached Chromium, with a retry, when a runner has no Chrome. Runner pinned to
+      # 24.04 because Playwright 1.56 refuses to install Chromium on 26.04.
+      - uses: ./.github/actions/playwright-browser
       - name: Build the app the way production does
         run: npm run build
       - name: Serve the build
@@ -107,9 +106,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix tests/e2e
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: tests/e2e
+      - uses: ./.github/actions/playwright-browser
       - name: A demo account has to be configured
         run: |
           if [ -z "${{ secrets.E2E_DEMO_EMAIL }}" ] || [ -z "${{ secrets.E2E_DEMO_PASSWORD }}" ]; then

@@ -48,9 +48,10 @@ jobs:
       # The browser suite belongs in this job. While it lived in its own workflow it was
       # red on main for hours and every merge landed without a browser regression pass.
       - run: npm ci --prefix tests/harness
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: tests/harness
+      - uses: ./.github/actions/playwright-browser
+        with:
+          working-directory: tests/harness
+          channel: chromium
       - name: Browser regression suite
         run: npm run browser
         working-directory: tests/harness
