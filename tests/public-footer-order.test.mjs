@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+
+const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../app/public-site.module.css', import.meta.url), 'utf8');
+
+test('the public home page renders one footer, after the detailed-answers section', () => {
+  const footers = site.match(/<footer className=\{styles\.footer\}>/g) ?? [];
+  assert.equal(footers.length, 1, 'exactly one footer');
+  const answersAt = site.indexOf('<section className={styles.answers}');
+  const footerAt = site.indexOf('<footer className={styles.footer}>');
+  assert.ok(answersAt > 0, 'the detailed-answers section is rendered');
+  assert.ok(answersAt < footerAt, 'the detailed-answers section comes before the footer');
+  assert.ok(site.lastIndexOf('<SiteBadge/>') > answersAt, 'the single footer carries the site badge');
+});
+
+test('the detailed-answers list keeps page width and readable link colours in both themes', () => {
+  assert.match(css, /\.answers\{[^}]*max-width:900px/, 'the answers section shares the page column');
+  assert.match(css, /\.answerList a\{[^}]*color:var\(--landing-ink\)/, 'answer links use the theme ink colour');
+  assert.doesNotMatch(css, /\.answerList a\{[^}]*color:var\(--purple\)/, 'answer links no longer use the fixed purple');
+  assert.match(css, /\.answerList a:hover\{[^}]*var\(--landing-accent\)/, 'answer links accent on hover');
+});
