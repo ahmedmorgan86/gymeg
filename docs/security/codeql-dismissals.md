@@ -92,3 +92,25 @@ risk is if the assumption behind the reason ever stops holding.
 - **Risk accepted:** if this ever bound a routable interface, or shipped with a
   real certificate, the alert must be reopened.
 - **Date:** 13 Dec 2026. **Dismissed as:** won't fix, with this reason on the alert.
+
+## `actions/cache-poisoning/poisonable-step` in `.github/workflows/test-harness.yml`
+
+- **Alerts:** #32, #35, #42, #43.
+- **What the code does:** the harness jobs restore `~/.npm` with
+  `actions/cache/restore` and save it with `actions/cache/save`, both gated on
+  `github.ref == 'refs/heads/main'`, then run `npm ci` and the browser suite.
+- **Why it is dismissed:** the rule looks for a cache a pull request could fill and
+  a later run could execute from, and CodeQL does not evaluate the `if:` guard. The
+  guard is what makes it safe: on a pull request the restore step does not run at
+  all, so there is no cache to read, and the save step does not run either, so a
+  pull request cannot write one. Only a run on `main` can populate the cache, and
+  writing to `main` already requires repository write access. The key is built from
+  the lockfile hashes and the job name, never from a branch name.
+- **A structural split was considered and rejected:** moving the cache into a
+  separate `push`-only workflow clears the alert, but the pull request jobs then
+  install cold on every run, which is minutes of extra CI per pull request with no
+  security gain over the guard above. Dropping the cache entirely has the same cost.
+- **Risk accepted:** if the `if: github.ref == 'refs/heads/main'` guard is removed
+  from either step, or a cache key starts including a branch name or another value a
+  pull request controls, the assumption breaks and these alerts must be reopened.
+- **Date:** 13 Dec 2026. **Dismissed as:** won't fix, with this reason on the alert.
