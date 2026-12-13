@@ -30,11 +30,11 @@ export function featureMetadata(en=false):Metadata{
 // Each language gets its own absolute canonical and a hreflang pair so neither is treated as a
 // duplicate of the other.
 export function legalMetadata(kind:'terms'|'privacy',en=false):Metadata{
- const origin=siteOrigin(),path='/'+kind,canonical=origin+path+(en?'?lang=en':'');
+ const origin=siteOrigin(),path='/'+kind,enPath='/en/'+kind,canonical=origin+(en?enPath:path);
  const terms=kind==='terms';
  const title=terms?(en?'GymEG — Terms of Service':'GymEG — شروط الخدمة'):(en?'GymEG — Privacy Policy':'GymEG — سياسة الخصوصية');
  const description=terms?(en?'GymEG terms of service: subscription, trial, activation, support and what the club is responsible for.':'شروط استخدام GymEG: الاشتراك والتجربة والتفعيل والدعم ومسؤوليات النادي.'):(en?'GymEG privacy policy: what data is collected, how it is protected and when it is deleted.':'سياسة خصوصية GymEG: ما البيانات التي نجمعها وكيف نحميها ومتى نحذفها.');
- return{metadataBase:new URL(origin),title,description,robots:{index:true,follow:true},alternates:{canonical,languages:{ar:origin+path,en:origin+path+'?lang=en','x-default':origin+path}},openGraph:{type:'website',siteName:'GymEG',title,description,url:canonical,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:title}]},twitter:{card:'summary_large_image',title,description,images:[origin+shareImage]}};
+ return{metadataBase:new URL(origin),title,description,robots:{index:true,follow:true},alternates:{canonical,languages:{ar:origin+path,en:origin+enPath,'x-default':origin+path}},openGraph:{type:'website',siteName:'GymEG',title,description,url:canonical,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:title}]},twitter:{card:'summary_large_image',title,description,images:[origin+shareImage]}};
 }
 export function demoMetadata(en=false):Metadata{
  const origin=siteOrigin(),canonical=origin+'/demo'+(en?'?lang=en':'');
