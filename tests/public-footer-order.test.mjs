@@ -21,3 +21,14 @@ test('the detailed-answers list keeps page width and readable link colours in bo
   assert.doesNotMatch(css, /\.answerList a\{[^}]*color:var\(--purple\)/, 'answer links no longer use the fixed purple');
   assert.match(css, /\.answerList a:hover\{[^}]*var\(--landing-accent\)/, 'answer links accent on hover');
 });
+
+test('every public page installs the assistant button', () => {
+  const pages = ['../app/public-site.tsx', '../app/features/features-site.tsx', '../app/pricing/pricing-site.tsx'];
+  for (const path of pages) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /<PublicAssistantEmbed en=\{en\}/, `${path} renders the assistant button`);
+  }
+  const embed = readFileSync(new URL('../app/public-assistant-embed.tsx', import.meta.url), 'utf8');
+  assert.match(embed, /src="\/embed\/gymeg-assistant\.js"/, 'the embed loads the public script');
+  assert.match(embed, /data-lang=\{en \? 'en' : 'ar'\}/, 'the button follows the page language');
+});

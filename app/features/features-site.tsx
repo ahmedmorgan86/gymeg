@@ -10,6 +10,7 @@ import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
 import SiteBadge from '../site-badge';
 import own from './features.module.css';
+import PublicAssistantEmbed from '../public-assistant-embed';
 
 type Feature={icon:LucideIcon;ar:string;en:string;bodyAr:string;bodyEn:string;arPoints:string[];enPoints:string[]};
 type Group={id:string;tagAr:string;tagEn:string;titleAr:string;titleEn:string;leadAr:string;leadEn:string;items:Feature[]};
@@ -197,5 +198,6 @@ export default function FeaturesSite({en}:{en:boolean}){
     <span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span>
    </div>
   </footer>
+  <PublicAssistantEmbed en={en}/>
  </main>;
 }
