@@ -74,6 +74,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
         <button
           type="button"
           className="member-assistant-pill"
+          aria-label={t('افتح مساعد GymEG', 'Open the GymEG assistant')}
           onClick={() => setOpen(true)}
         >
           <Sparkles size={18} aria-hidden="true" />

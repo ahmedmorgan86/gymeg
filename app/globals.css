@@ -741,6 +741,10 @@ html{scrollbar-gutter:stable}
    toast has to sit above both instead of on top of the pill */
 .member-mobile-app{--assistant-clearance:170px}
 .app-shell{--assistant-clearance:84px}
+/* A floating assistant launcher sits over the end of the scroll on a phone, so the
+   shell and the member app reserve its clearance there; without it the last row of
+   controls can end up underneath the button. */
+@media (max-width: 640px){.app-shell,.member-mobile-app{padding-block-end:var(--assistant-clearance)}}
 
 /* Inside the member dialog the page-level sticky table header pins at the admin
    topbar offset, which lands in the middle of the panel: rows show above the
