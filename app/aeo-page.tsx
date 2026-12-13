@@ -4,6 +4,7 @@ import {notFound} from 'next/navigation';
 import {siteOrigin} from './lib/seo';
 import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
 import {inlineParts, splitParagraphs} from './lib/aeo-tables';
+import {PublicChrome} from './public-chrome';
 import styles from './aeo-page.module.css';
 
 // One answer page, rendered in whichever language the route asked for. The Arabic and English
@@ -58,13 +59,9 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
     },
   ];
   return (
-    <main className={styles.page} dir={en ? 'ltr' : 'rtl'}>
+    <PublicChrome en={en} otherHref={en ? page.slug : '/en' + page.slug}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
-      <header className={styles.top}>
-        <Link href={en ? '/en/about' : '/'} className={styles.brand}>GymEG</Link>
-        <Link href={en ? page.slug : '/en' + page.slug} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>{en ? 'عربي' : 'English'}</Link>
-      </header>
-      <article>
+      <article className={styles.page}>
         <h1>{copy.h1}</h1>
         <p className={styles.lead}>{copy.lead}</p>
         {copy.body.map((block) => (
@@ -100,6 +97,6 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
           <Link href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>
         </p>
       </article>
-    </main>
+    </PublicChrome>
   );
 }
