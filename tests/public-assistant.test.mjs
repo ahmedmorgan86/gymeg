@@ -113,3 +113,8 @@ test('the prompt states the WhatsApp and backup facts without promising a club h
   assert.match(prompt, /which you cannot see/, 'and the public assistant cannot see a club\'s connection');
   assert.match(prompt, /export a backup of its data and restore it/, 'backup exists');
 });
+
+test('the prompt says a failed WhatsApp message is not retried on its own', () => {
+  assert.match(prompt, /is not retried automatically/, 'no automatic retry after a failure');
+  assert.match(prompt, /only queued after the club approves them/, 'pulse needs approval');
+});

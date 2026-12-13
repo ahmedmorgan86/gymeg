@@ -29,6 +29,7 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
     '- Payment is an InstaPay or wallet transfer, and the licence is activated after the transfer is reviewed. There is no automatic charge.',
     '- A club can connect its own WhatsApp number and send its members messages and reminders through it. Whether a particular club has connected one is that club\'s data, which you cannot see.',
     '- A club can export a backup of its data and restore it; the backup file is checked before it is applied.',
+    '- A WhatsApp message that fails is marked failed and is not retried automatically, because a sender that crashed may already have delivered it. Pulse messages are only queued after the club approves them.',
     '',
     'Where to send people:',
     '- To see the published plans and their prices: /pricing (English: /en/pricing).',
