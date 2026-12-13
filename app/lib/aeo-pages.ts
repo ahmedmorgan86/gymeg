@@ -137,7 +137,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "What if the internet drops during check-in?",
-     "The management app records attendance locally on the phone when that option is enabled, then syncs when the connection returns. Sign-in and sync themselves need internet. ---"
+     "The management app records attendance locally on the phone when that option is enabled, then syncs when the connection returns. Sign-in and sync themselves need internet."
     ]
    ]
   }
@@ -254,7 +254,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "What stops one member using another member's card?",
-     "Face matching is optional and requires the member's consent, and its result depends on the device and lighting. In every case the attendance record is tied to the member, not to the card alone. ---"
+     "Face matching is optional and requires the member's consent, and its result depends on the device and lighting. In every case the attendance record is tied to the member, not to the card alone."
     ]
    ]
   }
@@ -373,7 +373,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Is support really in Arabic?",
-     "Yes. Requests come from the club account, there is a dedicated support app, and support is in Arabic. ---"
+     "Yes. Requests come from the club account, there is a dedicated support app, and support is in Arabic."
     ]
    ]
   }
@@ -486,7 +486,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Can I stop or edit a rule?",
-     "Yes. Rules are edited from the club settings and you can turn them off at any time. ---"
+     "Yes. Rules are edited from the club settings and you can turn them off at any time."
     ]
    ]
   }
@@ -601,7 +601,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Are branch numbers combined in one report?",
-     "Branches are run from one dashboard, and you can see each branch's reports and compare them. Each club's data is isolated from any other club on the platform. ---"
+     "Branches are run from one dashboard, and you can see each branch's reports and compare them. Each club's data is isolated from any other club on the platform."
     ]
    ]
   }
@@ -738,7 +738,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Is there a long commitment?",
-     "Monthly or yearly, your choice. Cancelling stops the renewal and the account keeps working to the end of the paid period. ---"
+     "Monthly or yearly, your choice. Cancelling stops the renewal and the account keeps working to the end of the paid period."
     ]
    ]
   }
@@ -865,7 +865,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Can I see who is inside the club right now?",
-     "Yes. The count is on screen and updates with every entry and exit, and a member counts as present until check-out or 120 minutes. ---"
+     "Yes. The count is on screen and updates with every entry and exit, and a member counts as present until check-out or 120 minutes."
     ]
    ]
   }
@@ -1032,7 +1032,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Can I see the system before signing up?",
-     "Yes. The features page has real screens from the system, and you can start the trial and see it on your own club. ---"
+     "Yes. The features page has real screens from the system, and you can start the trial and see it on your own club."
     ]
    ]
   }
@@ -1093,7 +1093,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "المعلومات دي منين؟",
-     "كل ما يخص جيماوي مأخوذ من صفحة نظام إدارة الجيمات على موقعه الرسمي بتاريخ 13 ديسمبر 2026، والرابط في قسم المصادر. وما يخص GymEG من صفحاته المنشورة في نفس اليوم."
+     "كل ما يخص جيماوي مأخوذ من صفحة نظام إدارة الجيمات على موقعه الرسمي بتاريخ 13 ديسمبر 2026: https://gymmawy.com/ar/gym-management-system. وما يخص GymEG من صفحاته المنشورة في نفس اليوم."
     ],
     [
      "هل معنى «غير معلن» إن الحاجة مش موجودة؟",
@@ -1159,7 +1159,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "Where does this information come from?",
-     "Everything about Gymmawy comes from its official gym management page on 13 December 2026, linked in the sources section. Everything about GymEG comes from its published pages on the same day."
+     "Everything about Gymmawy comes from its official gym management page on 13 December 2026: https://gymmawy.com/ar/gym-management-system. Everything about GymEG comes from its published pages on the same day."
     ],
     [
      "Does \"not published\" mean the feature does not exist?",
@@ -1167,7 +1167,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Could prices or features have changed?",
-     "Yes. The comparison is dated 13 December 2026, and each side's pricing page is the reference. ---"
+     "Yes. The comparison is dated 13 December 2026, and each side's pricing page is the reference."
     ]
    ]
   }
@@ -1238,7 +1238,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "المعلومات دي منين؟",
-     "من الصفحة الرئيسية وصفحة الأسعار على gym-engine.com بتاريخ 13 ديسمبر 2026، والروابط في قسم المصادر."
+     "من الصفحة الرئيسية وصفحة الأسعار على gym-engine.com بتاريخ 13 ديسمبر 2026: https://gym-engine.com/en وhttps://gym-engine.com/en/pricing. كل تفاصيل Gym Engine في الصفحة دي من الصفحتين دول."
     ]
    ]
   },
@@ -1306,7 +1306,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Where does this information come from?",
-     "From the home page and pricing page on gym-engine.com on 13 December 2026, linked in the sources section. --- ## مصادر المنافسين | المصدر | الرابط | اللي اتاخد منه | تاريخ الفحص | | --- | --- | --- | --- | | صفحة نظام إدارة الجيمات في جيماوي | https://gymmawy.com/ar/gym-management-system | الوحدات الستة، و+100 صالة، و5 دول، والحضور والتحقق من صلاحية الدخول، والتنبيهات التلقائية، والتقارير لكل فرع، والصلاحيات، والدعم 24/7، والديمو المجاني | 13 ديسمبر 2026 | | جيماوي: صفحات الأسعار | https://gymmawy.com/pricing و /plans و /prices | كلها ترجع 404، فالسعر مكتوب «غير معلن» | 13 ديسمبر 2026 | | Gym Engine: الصفحة الرئيسية | https://gym-engine.com/en | عربي وإنجليزي، نادي واحد أو فروع، الوحدات (Memberships, Attendance, Reports, Staff app, Member apps, Coaching & classes)، QR أو باركود بأجهزة مدعومة، تحصيل الأقساط، تطبيق البراند | 13 ديسمبر 2026 | | Gym Engine: الأسعار | https://gym-engine.com/en/pricing | «تسعير مخصص»، باقات Professional وMulti-branch، التطبيقات على الباقات المدفوعة، التطبيق ببراند النادي منفصل، التأسيس ونقل البيانات والتدريب، الخدمات الخارجية وAI credits | 13 ديسمبر 2026 | | GymEG: صفحة الأسعار | https://gymeg.com/pricing | الباقات والأسعار والتجربة والدفع والبيانات | 13 ديسمبر 2026 | | GymEG: الصفحة الرئيسية والأسئلة | https://gymeg.com/ | الميزات، التطبيقات، الحضور، الواتساب، الأسئلة الحالية | 13 ديسمبر 2026 | ## حقائق اتأكدت من الكود (13 ديسمبر 2026) 1. **الاستيراد موجود:** أعضاء وباقات ومدفوعات من CSV أو JSON، قالب جاهز، ربط أعمدة، معاينة قبل الحفظ، إضافة فقط مش استبدال، وملف إكسل يتحوّل CSV الأول. اتحدّثت صفحتا 1 و8، واتشالت كل جملة بتقول إنه غير موجود. 2. **الحضور بيرفض مش ينبّه:** اشتراك منتهٍ أو موقوف أو كوته خلص، وخيار منع الدخول لو على العضو مديونية. اتحدّثت صفحة 2. 3. **البوابة:** بعد تسجيل الحضور بيتبعت أمر فتح لريليه على شبكة النادي (http-relay / http-custom / tcp-relay / zkteco-pull) من تطبيق ويندوز. النظام بيضمن قرار الحضور، والفتح الفيزيائي بيتظبط مع الجهاز. اتحدّثت صفحتا 2 و7. 4. **واتساب:** مسارين، WhatsApp Cloud API ببيانات الحساب أو ربط رقم النادي بمسح QR، والقوالب بتتسجل جوه النظام. اتحدّثت صفحة 4. 5. **SMS:** عبر Twilio أو SMSGate على شريحة النادي، بحد يومي لكل فرع. اتحدّثت صفحة 3. 6. **حجز الحصص ونقطة البيع موجودين:** اتضافوا لجدول المقارنة مع جيماوي، واتشالت من أسباب اختيار جيماوي. 7. **جملة «المدير بياخد أي فرع جديد تلقائيًا»:** اتشالت من صفحة 5. ## بنود لسه محتاجة تأكيد 1. **ساعات الدعم:** غير معلنة. مكتوبة «غير معلن» في المقارنة، ومفيش وعد بساعات في أي صفحة. 2. **الأسعار والحدود:** أي تغيير في الباقات يتزامن مع صفحة الأسعار ومع الصفحات دي في نفس الوقت. ## ملاحظة على صفحة «أرخص نظام» الصفحة 6 بتستهدف السؤال، لكنها مابتقولش «إحنا الأرخص في مصر»، لأن الادعاء ده مش متحقق ومش ممكن إثباته. بدلًا منه: السعر المعلن كامل، واللي داخل والسعر، وخمس خطوات لمقارنة عرضين. ده بيجاوب على السؤال بصدق وبيخلي الصفحة قابلة للاقتباس في محركات البحث."
+     "From the home page and pricing page on gym-engine.com on 13 December 2026: https://gym-engine.com/en and https://gym-engine.com/en/pricing. Every Gym Engine detail on this page comes from those two pages."
     ]
    ]
   }
