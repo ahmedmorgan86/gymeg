@@ -75,29 +75,70 @@
   ].join('');
   document.head.appendChild(style);
 
-  var root = document.createElement('div');
-  root.className = 'gymeg-embed';
-  root.innerHTML =
-    '<span class="gymeg-embed__caption">' + label + '</span>' +
-    '<button type="button" class="gymeg-embed__button" aria-label="' + copy.open + '" aria-expanded="false">&#10022;</button>' +
-    '<section class="gymeg-embed__panel" role="dialog" aria-label="' + copy.title + '" data-open="0" dir="' + (ar ? 'rtl' : 'ltr') + '">' +
-      '<header class="gymeg-embed__head">' +
-        '<span class="gymeg-embed__lock" title="' + copy.secure + '">' + lock + '</span>' +
-        '<span class="gymeg-embed__headtext"><span class="gymeg-embed__title">' + copy.title + '</span>' +
-          '<span class="gymeg-embed__status"><span class="gymeg-embed__dot"></span>' + copy.online + '</span></span>' +
-        '<button type="button" class="gymeg-embed__close" aria-label="' + copy.close + '">&#215;</button>' +
-      '</header>' +
-      '<div class="gymeg-embed__log" role="log" aria-live="polite"></div>' +
-      '<form class="gymeg-embed__form"><input class="gymeg-embed__input" maxlength="300" placeholder="' + copy.placeholder + '" aria-label="' + copy.placeholder + '"><button type="submit" class="gymeg-embed__send">' + copy.send + '</button></form>' +
-      '<div class="gymeg-embed__powered">' + copy.powered + '</div>' +
-    '</section>';
+  // Built node by node: nothing from the page (the caption, the placeholder) is ever
+  // parsed as HTML, so a data-label attribute cannot inject markup.
+  var el = function (tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
 
-  var button = root.querySelector('.gymeg-embed__button');
-  var panel = root.querySelector('.gymeg-embed__panel');
-  var log = root.querySelector('.gymeg-embed__log');
-  var form = root.querySelector('.gymeg-embed__form');
-  var input = root.querySelector('.gymeg-embed__input');
-  var send = root.querySelector('.gymeg-embed__send');
+  var root = el('div', 'gymeg-embed');
+  var caption = el('span', 'gymeg-embed__caption', label);
+  var button = el('button', 'gymeg-embed__button', '\u2726');
+  button.type = 'button';
+  button.setAttribute('aria-label', copy.open);
+  button.setAttribute('aria-expanded', 'false');
+
+  var panel = el('section', 'gymeg-embed__panel');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', copy.title);
+  panel.setAttribute('data-open', '0');
+  panel.setAttribute('dir', ar ? 'rtl' : 'ltr');
+
+  var head = el('header', 'gymeg-embed__head');
+  var lockBadge = el('span', 'gymeg-embed__lock');
+  lockBadge.title = copy.secure;
+  lockBadge.innerHTML = lock; // a constant in this file, never page text
+  var headText = el('span', 'gymeg-embed__headtext');
+  var title = el('span', 'gymeg-embed__title', copy.title);
+  var status = el('span', 'gymeg-embed__status');
+  status.appendChild(el('span', 'gymeg-embed__dot'));
+  status.appendChild(document.createTextNode(copy.online));
+  headText.appendChild(title);
+  headText.appendChild(status);
+  var close = el('button', 'gymeg-embed__close', '\u00d7');
+  close.type = 'button';
+  close.setAttribute('aria-label', copy.close);
+  head.appendChild(lockBadge);
+  head.appendChild(headText);
+  head.appendChild(close);
+
+  var log = el('div', 'gymeg-embed__log');
+  log.setAttribute('role', 'log');
+  log.setAttribute('aria-live', 'polite');
+
+  var form = el('form', 'gymeg-embed__form');
+  var input = el('input', 'gymeg-embed__input');
+  input.maxLength = 300;
+  input.placeholder = copy.placeholder;
+  input.setAttribute('aria-label', copy.placeholder);
+  var send = el('button', 'gymeg-embed__send', copy.send);
+  send.type = 'submit';
+  form.appendChild(input);
+  form.appendChild(send);
+
+  var powered = el('div', 'gymeg-embed__powered', copy.powered);
+
+  panel.appendChild(head);
+  panel.appendChild(log);
+  panel.appendChild(form);
+  panel.appendChild(powered);
+  root.appendChild(caption);
+  root.appendChild(button);
+  root.appendChild(panel);
+
   var said = false;
 
   function say(text, side) {
@@ -115,7 +156,10 @@
     line.className = 'gymeg-embed__msg';
     line.setAttribute('data-side', 'assistant');
     line.setAttribute('aria-label', copy.typing);
-    line.innerHTML = '<span class="gymeg-embed__typing"><i></i><i></i><i></i></span>';
+    var dots = document.createElement('span');
+    dots.className = 'gymeg-embed__typing';
+    for (var index = 0; index < 3; index += 1) dots.appendChild(document.createElement('i'));
+    line.appendChild(dots);
     log.appendChild(line);
     log.scrollTop = log.scrollHeight;
     return line;
@@ -132,7 +176,7 @@
   }
 
   button.addEventListener('click', function () { toggle(true); });
-  root.querySelector('.gymeg-embed__close').addEventListener('click', function () { toggle(false); });
+  close.addEventListener('click', function () { toggle(false); });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && panel.getAttribute('data-open') === '1') toggle(false);
   });
