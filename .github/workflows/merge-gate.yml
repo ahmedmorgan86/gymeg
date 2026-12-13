@@ -1,0 +1,122 @@
+name: Merge gate
+
+# Two things have to be true before anything lands on main: the mandatory review list on
+# the pull request is complete, and the browser suite passes against a production build of
+# this branch. Both jobs are named "gate / ..." so they can be set as required checks.
+#
+# The signed-in app screens need a demo club owner, so they run on the live site on a
+# nightly schedule (and by hand) rather than on every pull request. Add E2E_DEMO_EMAIL and
+# E2E_DEMO_PASSWORD as repository secrets to turn that job on.
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # 23:45 Cairo (UTC+2). The nightly run is the signed-in screens against gymeg.com.
+    - cron: '45 21 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review-checklist:
+    name: gate / review checklist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Every mandatory review item is ticked
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node tests/e2e/check-pr-checklist.mjs
+
+  public-e2e:
+    name: gate / public e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install the browser suite
+        run: npm ci --prefix tests/e2e
+      # Pinned runner: Playwright 1.56 refuses to install Chromium on 26.04, the same
+      # reason quality.yml pins ubuntu-24.04.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/e2e
+      - name: Build the app the way production does
+        run: npm run build
+      - name: Serve the build
+        run: |
+          nohup npm start > /tmp/app.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+              echo "served after ${attempt} attempt(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "the app never answered on 127.0.0.1:3000"
+          tail -n 100 /tmp/app.log
+          exit 1
+      - name: Browser suite
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: npm run test:public
+        working-directory: tests/e2e
+      - name: Keep the report, the screenshots and the server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: merge-gate-e2e
+          path: |
+            tests/e2e/test-results
+            /tmp/app.log
+          retention-days: 14
+
+  app-screens:
+    name: gate / signed-in app screens
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix tests/e2e
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/e2e
+      - name: A demo account has to be configured
+        run: |
+          if [ -z "${{ secrets.E2E_DEMO_EMAIL }}" ] || [ -z "${{ secrets.E2E_DEMO_PASSWORD }}" ]; then
+            echo "::error::E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD are not set, so the signed-in screens cannot be walked."
+            exit 1
+          fi
+      - name: Walk the app screens on the live site
+        env:
+          E2E_BASE_URL: https://gymeg.com
+          E2E_DEMO_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          E2E_DEMO_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: npm run test:app
+        working-directory: tests/e2e
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: merge-gate-app-screens
+          path: tests/e2e/test-results
+          retention-days: 14
