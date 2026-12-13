@@ -13,7 +13,7 @@ test('All routes receive baseline defense-in-depth security headers',async()=>{
  assert.equal(headers['Referrer-Policy'],'strict-origin-when-cross-origin');
  assert.match(headers['Permissions-Policy'],/camera=\(self\)/);
  assert.match(headers['Strict-Transport-Security'],/max-age=/);
- const apk=rules.find(rule=>rule.source.startsWith('/downloads/'));
+ const apk=rules.find(rule=>rule.source==='/downloads/:file*.apk');
  assert.ok(apk?.headers.some(h=>h.key==='Content-Disposition'));
 });
 
