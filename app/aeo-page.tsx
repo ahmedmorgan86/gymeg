@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {siteOrigin} from './lib/seo';
 import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
-import {inlineParts, splitParagraphs, strongParts} from './lib/aeo-tables';
+import {inlineParts, splitParagraphs} from './lib/aeo-tables';
 import {PublicChrome} from './public-chrome';
 import styles from './aeo-page.module.css';
 
@@ -39,11 +39,6 @@ export function aeoMetadata(page: AeoPage, en: boolean): Metadata {
   };
 }
 
-// Text that carries **bold** lead-ins renders them bold; nothing else changes.
-function Bold({text}: {text: string}) {
-  return <>{strongParts(text).map((part, index) => part.strong ? <strong key={index}>{part.text}</strong> : part.text)}</>;
-}
-
 export default function AeoPageView({page, en}: {page: AeoPage | null; en: boolean}) {
   if (!page) notFound();
   const copy = en ? page.en : page.ar;
@@ -68,7 +63,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
       <article className={styles.page}>
         <h1>{copy.h1}</h1>
-        <p className={styles.lead}><Bold text={copy.lead} /></p>
+        <p className={styles.lead}>{copy.lead}</p>
         {copy.body.map((block) => (
           <section key={block.h}>
             {block.h ? <h2>{block.h}</h2> : null}
@@ -85,16 +80,16 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
                   </table>
                 </div>
               ) : (
-                <p key={item.text}><Bold text={item.text} /></p>
+                <p key={item.text}>{item.text}</p>
               )
             )}
-            {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}><Bold text={b} /></li>)}</ul> : null}
+            {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
           </section>
         ))}
         <section className={styles.faq}>
           <h2>{en ? 'Questions about this page' : 'أسئلة عن الصفحة دي'}</h2>
           {copy.questions.map(([q, a]) => (
-            <details key={q}><summary>{q}</summary><p><Bold text={a} /></p></details>
+            <details key={q}><summary>{q}</summary><p>{a}</p></details>
           ))}
         </section>
         <p className={styles.start}>
