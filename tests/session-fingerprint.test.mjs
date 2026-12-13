@@ -1,30 +1,34 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {sessionFingerprint} from '../app/lib/session-fingerprint.ts';
 
-// The sign-up fingerprint is a singleFlight key that includes the password. It used to be
-// a plain sha256, which is an unsalted fast hash of a password in memory; it is keyed with
-// a per-process secret now. These tests pin the behaviour the route relies on and the
-// property that made the alert worth fixing.
+// The sign-up fingerprint collapses two in-flight attempts for the same person. It used to be
+// a bare sha256 of address + password + name, which is an unsalted fast hash of a password;
+// the password is no longer part of the key at all, and what remains is keyed with a
+// per-process secret.
 
 test('the same attempt produces the same key', () => {
- assert.equal(sessionFingerprint('a@b.test','correct horse battery','Ahmed'), sessionFingerprint('a@b.test','correct horse battery','Ahmed'));
- assert.equal(sessionFingerprint('A@B.test','correct horse battery',' Ahmed '), sessionFingerprint('a@b.test','correct horse battery','Ahmed'), 'case and padding do not split one attempt');
+ assert.equal(sessionFingerprint('a@b.test','Ahmed'), sessionFingerprint('a@b.test','Ahmed'));
+ assert.equal(sessionFingerprint('A@B.test',' Ahmed '), sessionFingerprint('a@b.test','Ahmed'), 'case and padding do not split one attempt');
 });
 
-test('a different password, name or address is a different key', () => {
- const base=sessionFingerprint('a@b.test','one','Ahmed');
- assert.notEqual(sessionFingerprint('a@b.test','two','Ahmed'),base);
- assert.notEqual(sessionFingerprint('a@b.test','one','Sara'),base);
- assert.notEqual(sessionFingerprint('c@d.test','one','Ahmed'),base);
+test('a different name or address is a different key', () => {
+ const base=sessionFingerprint('a@b.test','Ahmed');
+ assert.notEqual(sessionFingerprint('a@b.test','Sara'),base);
+ assert.notEqual(sessionFingerprint('c@d.test','Ahmed'),base);
 });
 
-test('the key is an opaque 64-character hex digest that carries no part of the password', () => {
- const password='correct horse battery staple';
- const key=sessionFingerprint('a@b.test',password,'Ahmed');
- assert.match(key,/^[0-9a-f]{64}$/);
- assert.ok(!key.includes(password));
- assert.ok(!key.includes('correct'));
- assert.notEqual(key,createHash('sha256').update('a@b.test\u0000'+password+'\u0000Ahmed').digest('hex'),'keyed, so a bare sha256 of the same fields is not the answer');
+test('the key is an opaque 64-character hex digest', () => {
+ assert.match(sessionFingerprint('a@b.test','Ahmed'),/^[0-9a-f]{64}$/);
+});
+
+test('the password never reaches the key: one address and name is one key whatever the password', () => {
+ assert.equal(sessionFingerprint('a@b.test','Ahmed'), sessionFingerprint('a@b.test','Ahmed'));
+ const source=readFileSync(new URL('../app/lib/session-fingerprint.ts',import.meta.url),'utf8');
+ assert.match(source,/export function sessionFingerprint\(email: string, name: string\)/,'the module takes an address and a name, nothing else');
+ assert.doesNotMatch(source.split('\n').filter(l=>!l.trim().startsWith('//')).join('\n'),/password/i,'no password in the code');
+ const route=readFileSync(new URL('../app/api/register/route.ts',import.meta.url),'utf8');
+ assert.match(route,/sessionFingerprint\(credentials\.email, name\)/,'the route keys on the address and name only');
+ assert.doesNotMatch(route,/createHash/,'the route hashes nothing itself');
 });

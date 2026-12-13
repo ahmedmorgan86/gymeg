@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const limit = await consumeAuthRateLimit('session:register', request, credentials.email, 5);
     if (limit.outage) { const response = reply({ error: 'connection' }, 503); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
     if (!limit.allowed) { const response = reply({ error: 'rate_limit' }, 429); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
-    const fingerprint = sessionFingerprint(credentials.email, credentials.password, name);
+    const fingerprint = sessionFingerprint(credentials.email, name);
     const outcome = await singleFlight('register|' + fingerprint, 15_000, async () => {
       const auth = await serverAuth();
       const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', publicOrigin(request)).href });
