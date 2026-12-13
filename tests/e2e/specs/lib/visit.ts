@@ -28,8 +28,6 @@ export const PUBLIC_PAGES: PageSpec[] = [
     name: 'faq-ar',
     lang: 'ar',
     dir: 'rtl',
-    knownBroken:
-      "findPage('', '/faq') builds '//faq' so the page calls notFound(); the fix is in review (#641). Remove this entry in the pull request that merges the fix.",
   },
   {path: '/downloads', name: 'downloads-ar', lang: 'ar', dir: 'rtl', footer: true},
   {path: '/en/about', name: 'home-en', lang: 'en', dir: 'ltr'},
@@ -40,7 +38,6 @@ export const PUBLIC_PAGES: PageSpec[] = [
     name: 'faq-en',
     lang: 'en',
     dir: 'ltr',
-    knownBroken: 'The same defect as /faq; the fix is in review (#641). Remove this entry with it.',
   },
   {path: '/demo?lang=en', name: 'demo-en', lang: 'en', dir: 'ltr'},
 ];
