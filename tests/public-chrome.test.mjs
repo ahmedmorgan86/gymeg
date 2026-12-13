@@ -41,3 +41,17 @@ test('the shared chrome is bilingual and links the real pages', () => {
   assert.match(chrome, /<SiteBadge \/>/, 'the footer keeps the listing badge');
   assert.match(chrome, /'\/en\/pricing' : '\/pricing'/, 'pricing follows the language');
 });
+
+test('the answer pages carry the site header and footer', () => {
+  const page = read('app/aeo-page.tsx');
+  assert.match(page, /<PublicChrome/, 'the answer page renders the shared chrome');
+  assert.match(page, /otherHref=\{en \? page\.slug : '\/en' \+ page\.slug\}/, 'the language switch points at the twin page');
+  assert.doesNotMatch(page, /<header className=\{styles\.top\}>/, 'the old one-line header is gone');
+});
+
+test('the features section bar scrolls visibly instead of hiding its scrollbar', () => {
+  const css = read('app/features/features.module.css');
+  assert.doesNotMatch(css, /scrollbar-width:none/, 'the bar no longer hides its scrollbar');
+  assert.match(css, /scrollbar-width:thin/, 'the bar shows a thin scrollbar');
+  assert.match(css, /\.tocInner::-webkit-scrollbar-thumb/, 'the scrollbar has a visible thumb');
+});
