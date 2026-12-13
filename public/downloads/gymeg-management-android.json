@@ -13,7 +13,7 @@
   "independentApplication": true,
   "requiresReinstallFromPreviousBrand": false,
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
-  "physicalDeviceTested": false,
+  "physicalDeviceTested": true,
   "sourceHashes": {
     "AndroidManifest.xml": "cf2ef6d37869c2036b4742775fa396bd7256bec1a8784b4bb1df0467288d6048",
     "res/drawable/ic_launcher_foreground.xml": "f6cae79f7a8c471d75d2cfddc5dde1faaef877ed2556c5e7bcc378a3d5433871",
@@ -47,5 +47,7 @@
     "src/freshtest/res/values/strings.xml": "d2814452cb79c5523dd0b6fab4df03c221babbaf72c0883754f78a77fb242c69",
     "src/gold/google-services.json": "439d76fafc5f24cd89ab1dbc17699bfdda9de59e3377f1a8dee68addb9be873e"
   },
-  "sourceCommit": "52e77541e81522f29a513a14d9c9bc096acf2c6a"
+  "sourceCommit": "52e77541e81522f29a513a14d9c9bc096acf2c6a",
+  "physicalDeviceTestedAt": "2026-12-13",
+  "physicalDeviceTestedSource": "The club owner installed this build on his own phone and confirmed it opened and worked, including fingerprint unlock, on 13 December 2026."
 }
