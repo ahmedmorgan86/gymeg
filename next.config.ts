@@ -9,7 +9,24 @@ const securityHeaders=[
  {key:'Cross-Origin-Resource-Policy',value:'same-site'}
  // Content-Security-Policy (with per-request script nonce) is enforced dynamically in proxy.ts.
 ];
-const config:NextConfig={output:'standalone',images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true}];},
+
+// Older builds stay reachable by URL for a while after they leave the bundle: a mirror that pulls
+// the repository keeps serving files it already has. Every retired build now points at the build
+// that replaced it, so an old link can never hand someone an outdated installer.
+function staleDownloads(){
+ const retired:{app:string;versions:string[];current:string}[]=[
+  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27'],current:'1.1.28'},
+  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25'],current:'1.1.26'},
+  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25'],current:'1.0.26'},
+ ];
+ return retired.flatMap(({app,versions,current})=>versions.map(version=>({
+  source:`/downloads/GymEG-${app}-Android-${version}.apk`,
+  destination:`/downloads/GymEG-${app}-Android-${current}.apk`,
+  permanent:false,
+ })));
+}
+
+const config:NextConfig={output:'standalone',images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},...staleDownloads()];},
 async headers(){return[{source:'/:path*',headers:securityHeaders},{source:'/(fonts|icons|images|music|voices)/:path*',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/manuals/:path*',headers:[{key:'Cache-Control',value:'public, max-age=3600, stale-while-revalidate=86400'}]},{source:'/downloads/:file*.apk',headers:[{key:'Content-Type',value:'application/vnd.android.package-archive'},{key:'Content-Disposition',value:'attachment'},{key:'Cache-Control',value:'public, max-age=86400'}]}];},serverExternalPackages:['firebase-admin'],poweredByHeader:false,outputFileTracingRoot:process.cwd(),outputFileTracingIncludes:{'/*':['./public/icons/icon-512.png']},webpack(config){
   // Human's node export otherwise pulls native TensorFlow into the SSR build.
   // Camera inference is loaded only on demand in the client component.
