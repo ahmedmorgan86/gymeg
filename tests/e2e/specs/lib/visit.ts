@@ -1,14 +1,25 @@
 import type {Page} from '@playwright/test';
 
-export type PageSpec = {path: string; name: string; lang: 'ar' | 'en'; dir: 'rtl' | 'ltr'; knownBroken?: string};
+// footer: this page renders a <footer>, so its footer links are part of the contract. The
+// legal, demo and answer pages do not render one, so there is nothing to walk there.
+// knownBroken: a page that is expected to fail, with the reason and the fix. Playwright
+// fails an expected failure that starts passing, so the entry cannot outlive the bug.
+export type PageSpec = {
+  path: string;
+  name: string;
+  lang: 'ar' | 'en';
+  dir: 'rtl' | 'ltr';
+  footer?: boolean;
+  knownBroken?: string;
+};
 
 // The pages a person can reach without signing in. Each one is asserted at 390 and at
 // 1280 by the two projects in playwright.config.ts, so a page that only fits one width
 // fails the gate.
 export const PUBLIC_PAGES: PageSpec[] = [
-  {path: '/', name: 'home-ar', lang: 'ar', dir: 'rtl'},
-  {path: '/features', name: 'features-ar', lang: 'ar', dir: 'rtl'},
-  {path: '/pricing', name: 'pricing-ar', lang: 'ar', dir: 'rtl'},
+  {path: '/', name: 'home-ar', lang: 'ar', dir: 'rtl', footer: true},
+  {path: '/features', name: 'features-ar', lang: 'ar', dir: 'rtl', footer: true},
+  {path: '/pricing', name: 'pricing-ar', lang: 'ar', dir: 'rtl', footer: true},
   {path: '/demo', name: 'demo-ar', lang: 'ar', dir: 'rtl'},
   {path: '/terms', name: 'terms-ar', lang: 'ar', dir: 'rtl'},
   {path: '/privacy', name: 'privacy-ar', lang: 'ar', dir: 'rtl'},
@@ -17,18 +28,19 @@ export const PUBLIC_PAGES: PageSpec[] = [
     name: 'faq-ar',
     lang: 'ar',
     dir: 'rtl',
-    knownBroken: 'findPage(\'\', \'/faq\') builds "//faq" so the page calls notFound(); fixed in #641. Remove this entry in the pull request that merges the fix: Playwright fails an expected failure that starts passing, so this list cannot outlive the bug.',
+    knownBroken:
+      "findPage('', '/faq') builds '//faq' so the page calls notFound(); the fix is in review (#641). Remove this entry in the pull request that merges the fix.",
   },
-  {path: '/downloads', name: 'downloads-ar', lang: 'ar', dir: 'rtl'},
+  {path: '/downloads', name: 'downloads-ar', lang: 'ar', dir: 'rtl', footer: true},
   {path: '/en/about', name: 'home-en', lang: 'en', dir: 'ltr'},
-  {path: '/en/features', name: 'features-en', lang: 'en', dir: 'ltr'},
-  {path: '/en/pricing', name: 'pricing-en', lang: 'en', dir: 'ltr'},
+  {path: '/en/features', name: 'features-en', lang: 'en', dir: 'ltr', footer: true},
+  {path: '/en/pricing', name: 'pricing-en', lang: 'en', dir: 'ltr', footer: true},
   {
     path: '/en/faq',
     name: 'faq-en',
     lang: 'en',
     dir: 'ltr',
-    knownBroken: 'Same defect as /faq; fixed in #641. Remove this entry in the pull request that merges the fix.',
+    knownBroken: 'The same defect as /faq; the fix is in review (#641). Remove this entry with it.',
   },
   {path: '/demo?lang=en', name: 'demo-en', lang: 'en', dir: 'ltr'},
 ];
