@@ -10,7 +10,10 @@ test('the gate no longer wipes the enrolment from a cold-start cookie read', () 
   const gate = main.slice(main.indexOf('private void startGate()'), main.indexOf('private void showGateFallback()'));
   assert.doesNotMatch(gate, /if\(!hasMemberCookie\(\)\)/, 'no cookie test before a page has loaded');
   assert.match(gate, /if\(!enabled\)\{loadHome\(\);return;\}/, 'an unenrolled device loads straight through');
-  assert.match(gate, /BiometricGate\.prompt\(/, 'an enrolled device is prompted before the member page');
+  // The prompt is reached through GateBridge on purpose: a class-load failure in the gate must
+  // land on the phone-and-PIN fallback instead of taking the launch down.
+  assert.match(gate, /GateBridge\.unlock\(/, 'an enrolled device is prompted before the member page');
+  assert.doesNotMatch(gate, /BiometricGate\.prompt\(/, 'the launch path never names the gate directly');
 });
 
 test('the enrolment is cleared only after a loaded page shows no session', () => {

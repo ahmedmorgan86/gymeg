@@ -32,7 +32,7 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const file = path.join(dir, name);
   return statSync(file).isDirectory() ? walk(file) : [file];
 });
-const strip = (line) => line.replace(/\/\/.*$/, '').replace(/"(\\.|[^"])*"/g, '""');
+const strip = (line) => line.replace(/\/\/.*$/, '').replace(/"(?:[^"\\]|\\.)*"/g, '""');
 // Lines that are comment text, and anonymous callback overrides: an override lives inside an
 // inner class that is only instantiated from a guarded branch, so its signature is resolved when
 // that branch runs, not when the outer class is verified.
