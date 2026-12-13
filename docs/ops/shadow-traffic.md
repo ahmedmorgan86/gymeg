@@ -64,3 +64,12 @@ the deployed behaviour is identical.
 
 Unset `SHADOW_ENABLED` and redeploy. Nothing else is left running: no schedule,
 no queue, no table.
+
+## The public assistant flag is compared too
+
+`npm run shadow:compare` posts an empty body to `/api/public-assistant` on both hosts and
+compares the outcome. A host without `GYMOS_PUBLIC_ASSISTANT=1` answers `503 notEnabled`
+before it reads the body; a host with it answers `400 invalid` for an empty body. That
+compares the flag without a model call and without spending a visitor's daily allowance.
+`--no-assistant` skips it. On 13 Dec 2026 the two hosts differed exactly this way
+(`ref=400 candidate=503`, `enabled` against `notEnabled`) while `/api/version` matched.
