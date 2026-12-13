@@ -41,7 +41,7 @@ const VIEWPORTS = [
 rmSync(outDir, {recursive: true, force: true});
 mkdirSync(outDir, {recursive: true});
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.E2E_CHANNEL ? {channel: process.env.E2E_CHANNEL} : {});
 const results = [];
 const startedAt = Date.now();
 

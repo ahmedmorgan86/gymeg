@@ -64,7 +64,6 @@ jobs:
       - uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
-          channel: chromium
       - name: Regenerate the committed screenshots
         run: npm run browser:update
         working-directory: tests/harness
@@ -114,7 +113,6 @@ jobs:
       - uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
-          channel: chromium
       - name: Sidebar and rail state grid
         run: npm run browser
         working-directory: tests/harness

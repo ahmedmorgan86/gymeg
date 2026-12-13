@@ -21,10 +21,11 @@ test('every workflow that runs a browser suite uses the shared action', () => {
   }
 });
 
-test('the shared action prefers the runner Chrome, caches Chromium and retries the download', () => {
+test('the shared action runs on the runner Chrome and retries only when it is missing', () => {
   const action = read('.github/actions/playwright-browser/action.yml');
   assert.match(action, /E2E_CHANNEL=chrome/, 'it runs the suite on the Chrome already on the runner');
-  assert.match(action, /actions\/cache@v4/, 'the Chromium fallback is cached');
-  assert.match(action, /for attempt in 1 2 3/, 'the cold-cache download is retried');
-  assert.match(action, /chromium keeps Playwright/, 'a suite that launches Chromium directly can ask for it');
+  assert.match(action, /for attempt in 1 2 3/, 'a runner without Chrome retries the install');
+  assert.doesNotMatch(action, /actions\/cache/, 'it restores no cache, so a pull request cannot poison one');
+  const harness = read('tests/harness/ovl.mjs') + read('tests/harness/crawl.mjs');
+  assert.match(harness, /channel: process\.env\.E2E_CHANNEL/, 'the harness honours the same channel');
 });
