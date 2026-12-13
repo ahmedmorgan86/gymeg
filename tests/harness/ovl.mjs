@@ -2,7 +2,7 @@ import {chromium} from '@playwright/test';
 import {bundle} from './bundle.mjs';
 import {serveBundle} from './serve.mjs';
 import {ASSISTANT} from './define.mjs';
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.E2E_CHANNEL ? {channel: process.env.E2E_CHANNEL} : {});
 for (const lang of ['ar','en']) {
   const srv = await serveBundle(await bundle('workspace.tsx', {define: ASSISTANT}), {lang, dir: lang==='en'?'ltr':'rtl'});
   const ctx = await browser.newContext({viewport:{width:390,height:844}, locale: lang==='ar'?'ar-EG':'en'});

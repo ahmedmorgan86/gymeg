@@ -1,0 +1,36 @@
+name: Playwright browser
+description: >-
+  Give a browser suite a browser without downloading one at run time. The GitHub runner
+  image already carries Google Chrome, so every suite runs on that channel; only a runner
+  with no Chrome falls back to installing Playwright's Chromium, behind a retry. A required
+  check must never fail because a package mirror was briefly unreachable.
+
+inputs:
+  working-directory:
+    description: Where the browser suite's package.json lives.
+    required: false
+    default: tests/e2e
+
+runs:
+  using: composite
+  steps:
+    - name: Use the Google Chrome already on the runner
+      shell: bash
+      run: |
+        if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
+          echo "E2E_CHANNEL=chrome" >> "$GITHUB_ENV"
+          echo "Running the suite on the runner's Chrome: $(google-chrome --version 2>/dev/null || google-chrome-stable --version 2>/dev/null)"
+          exit 0
+        fi
+        echo "E2E_CHANNEL=" >> "$GITHUB_ENV"
+        echo "No system Chrome on this runner; installing Playwright's Chromium with retries."
+        cd "${{ inputs.working-directory }}"
+        for attempt in 1 2 3; do
+          if npx playwright install --with-deps chromium; then
+            exit 0
+          fi
+          echo "Chromium install attempt ${attempt} failed; retrying in 20s."
+          sleep 20
+        done
+        echo "::error::Chromium could not be installed after three attempts."
+        exit 1
