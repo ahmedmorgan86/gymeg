@@ -39,3 +39,5 @@ entry cannot outlive the bug.
 Adding a check: add the page to `PUBLIC_PAGES` in `specs/lib/visit.ts` and the button to the
 `CASES` table in `specs/cta-targets.spec.ts`. Keep the failure message naming the page and
 the label, because that name is what the person reading a red check sees first.
+
+<!-- The merge gate checks itself: this line exists only to open a pull request against main. -->
