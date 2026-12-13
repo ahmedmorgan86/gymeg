@@ -52,6 +52,7 @@
     "work",
     "outputs",
     "release",
-    "tests/harness"
+    "tests/harness",
+    "tests/e2e"
   ]
 }

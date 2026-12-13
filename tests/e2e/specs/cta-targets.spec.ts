@@ -10,17 +10,29 @@ const CASES: CtaCase[] = [
   {page: '/', label: 'المميزات', expect: '/features'},
   // The one that broke: a button labelled "prices and plans" that opened the club list.
   {page: '/', label: 'الأسعار والباقات', expect: '/pricing'},
-  {page: '/', label: 'ابدأ التجربة المجانية', expect: '/sign-in?register=1'},
   {page: '/', label: 'دخول العضو', expect: '/member'},
   {page: '/pricing', label: 'المميزات', expect: '/features'},
   {page: '/en/pricing', label: 'Pricing', expect: '/en/pricing'},
   {page: '/en/pricing', label: 'Features', expect: '/en/features'},
 ];
 
+// The trial button is moving: the home page still opens the registration screen, and the
+// change in review (#640) sends it to /demo like the pricing page already does. Both keep
+// the button's promise, so both pass; the club list and a missing page do not.
+const TRIAL_TARGETS = ['/demo', '/sign-in?register=1'];
+
 const path = (href: string, base: string) => {
   const url = new URL(href, base);
   return url.pathname + url.search;
 };
+
+test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
+  await page.goto('/', {waitUntil: 'domcontentloaded'});
+  const link = page.getByRole('link', {name: 'ابدأ التجربة المجانية', exact: true}).first();
+  await expect(link, 'the home page has no link labelled "ابدأ التجربة المجانية"').toHaveCount(1);
+  const href = await link.getAttribute('href');
+  expect(TRIAL_TARGETS, `"ابدأ التجربة المجانية" on / opens ${href}`).toContain(path(href!, baseURL!));
+});
 
 for (const item of CASES) {
   test(`${item.page} · "${item.label}" goes to ${item.expect}`, async ({page, baseURL}) => {
