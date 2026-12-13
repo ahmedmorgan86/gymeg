@@ -809,3 +809,28 @@ html{scrollbar-gutter:stable}
 @keyframes splash-scan{0%,100%{opacity:.2;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
 @keyframes splash-glow{0%,100%{opacity:.65}50%{opacity:1}}
 @media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
+
+/* Console navigation: one set of sizes and states, so the rail reads the same on every screen.
+   240px wide, a 40px row, 4px between items inside a group and 32px between groups, and a
+   finger of air around the icon. The active row keeps its tinted background and its edge bar,
+   every row answers the pointer, and the keyboard gets a ring it can see. Sizes only: no rule
+   here changes which sections exist, what they do, or who may open them. */
+:root{--sidebar:240px}
+.sidebar nav{gap:4px}
+.sidebar nav button{min-height:40px;padding:8px 14px;margin:0;gap:12px}
+.sidebar nav button svg{margin-inline:2px}
+.sidebar nav button:hover:not(.active){background:var(--surface-soft);color:var(--purple)}
+.sidebar nav button:focus-visible{outline:2px solid var(--pt-electric,var(--purple));outline-offset:2px}
+.sidebar nav button.active{background:var(--purple-soft);color:var(--pt-primary);font-weight:700}
+.sidebar nav .nav-group+.nav-group{margin-top:32px}
+.sidebar nav .nav-group>summary{min-height:28px;display:flex;align-items:center}
+/* Between 1001px and 1023px the sidebar is still on screen but has no room for labels: it keeps
+   its icons and answers the pointer with the same title the row already carries. A phone keeps
+   the drawer it had, because there the whole menu opens over the page. */
+@media(min-width:1001px) and (max-width:1023px){
+ .sidebar{width:78px;max-width:78px;padding-inline:9px}
+ .workspace{margin-inline-start:78px}
+ .sidebar nav button{justify-content:center;padding-inline:0;gap:0}
+ .sidebar nav button .nav-title,.sidebar .nav-label,.sidebar .brand-word,.sidebar .workspace-switch>span:nth-child(2){display:none}
+ .sidebar nav .nav-group>summary{justify-content:center;font-size:0}
+}
