@@ -59,3 +59,15 @@ change (`git log --diff-filter=D -- public/downloads/<name>` finds it, and
 
 `public/downloads` goes from 92 MB to about 12.5 MB, and `public/` from 111 MB to about 31 MB,
 which brings one deployment comfortably under the 40 MB target.
+
+## The three pinned identity builds moved, they did not disappear
+
+`docs/identity/android-signing-certificates.json` pins three old builds as the proof of the
+original publisher key: Manager 1.1.13, Members 1.1.12 and Support 1.0.13. The signature check in
+CI reads those files, so deleting them would have removed the evidence that the certificate never
+changed.
+
+They now live in `docs/identity/pinned-apks/`, and the pin file points there. They are only read by
+`scripts/verify-android-signatures.mjs`, never served, so moving them takes 9.6 MB out of every
+deployment while keeping the proof. `node scripts/verify-android-signatures.mjs` passes with all
+three reporting the release certificate `0607ea6a…cb9a`.
