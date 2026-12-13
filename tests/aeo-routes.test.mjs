@@ -25,3 +25,17 @@ test('no root-level catch-all route swallows the rest of the site', () => {
   assert.equal(existsSync(new URL('../app/[slug]/page.tsx', import.meta.url)), false, 'app/[slug] is gone');
   assert.equal(existsSync(new URL('../app/en/[slug]/page.tsx', import.meta.url)), false, 'app/en/[slug] is gone');
 });
+
+test('each route looks its page up by the slug without a leading slash', () => {
+  // findPage builds the lookup key itself, so passing "/faq" asked for "//faq", returned null,
+  // and the page answered 404 even though the route existed.
+  for (const slug of slugs) {
+    if (slug.startsWith('/compare/')) continue;
+    const name = slug.replace(/^\//, '');
+    for (const dir of [`app/${name}`, `app/en/${name}`]) {
+      const source = readFileSync(new URL(`../${dir}/page.tsx`, import.meta.url), 'utf8');
+      assert.match(source, new RegExp(`findPage\\('', '${name}'\\)`), `${dir} looks up "${name}"`);
+      assert.doesNotMatch(source, /findPage\('', '\//, `${dir} passes no leading slash`);
+    }
+  }
+});
