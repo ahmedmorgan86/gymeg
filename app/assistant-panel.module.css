@@ -313,30 +313,6 @@
   }
 }
 
-/* At 640 and below the launcher floats too: the owner asked for a moving entry point on
-   the phone, not one that scrolls away with the page. It keeps clear of the bottom safe
-   area, sits above the content with its own shadow, and the shell reserves room at the
-   end of the scroll so the last row of controls is never underneath it. */
-@media (max-width: 640px) {
-  .launcherWrap {
-    position: fixed;
-    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
-    inset-inline-end: 14px;
-    z-index: 70;
-    margin: 0;
-    animation: assistant-float 3.6s ease-in-out infinite;
-  }
-  .launcher {
-    padding: 0 16px;
-    min-height: 48px;
-    box-shadow: 0 14px 30px rgba(18, 13, 38, 0.34);
-  }
-  .launcherText,
-  .kbd {
-    display: inline;
-  }
-}
-
 /* A slow rise and fall, small enough to read as alive rather than as movement. Reduced
    motion keeps it perfectly still. */
 @keyframes assistant-float {
@@ -345,6 +321,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .launcherWrap { animation: none; }
+  .launcher { transition: none; }
 }
 
 /* The phone drawer covers the page while it is open, so the floating entry point is not
@@ -395,3 +372,59 @@
     inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.launcherLabel { display: none; }
+
+/* At 640 and below the launcher is a small circle stuck to the side of the screen, with a
+   small label above it: it takes a corner of the page instead of a band across it, and it
+   still opens the same panel. It keeps clear of the bottom safe area. */
+@media (max-width: 640px) {
+  .launcherWrap {
+    position: fixed;
+    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: 10px;
+    z-index: 70;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    animation: assistant-float 3.6s ease-in-out infinite;
+  }
+  .launcherLabel {
+    display: block;
+    max-width: 92px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #e7ebf4);
+    background: var(--surface, #fff);
+    color: var(--text, #172540);
+    font-family: 'Cairo', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .launcher {
+    position: static;
+    inset: auto;
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+    box-shadow: 0 12px 26px rgba(18, 13, 38, 0.34);
+    transition: transform 0.14s ease-out;
+  }
+  .launcher:active {
+    transform: scale(1.12);
+  }
+  .launcherText,
+  .kbd {
+    display: none;
+  }
+}
+

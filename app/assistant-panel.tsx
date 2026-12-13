@@ -249,6 +249,7 @@ export default function AssistantPanel({
   if (!open) {
     return (
       <div className={styles.launcherWrap}>
+        <span className={styles.launcherLabel} aria-hidden="true">{t('مساعد GymEG', 'GymEG assistant')}</span>
         <button
           type="button"
           className={styles.launcher}
