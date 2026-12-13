@@ -109,7 +109,10 @@ test('route helper: default-off, success matches the full path, every doubt fall
     assert.equal(await tryHotOperation(be,{...input,branches:['zzz']},NOW,ids('x')),null,'branch scope falls back');
     assert.equal(await tryHotOperation(be,{...input,role:'member'},NOW,ids('x')),null,'role not permitted falls back');
     // PGlite has one connection, so concurrent transactions would interleave: a true race is not provable here. Sequential stand-in: the second identical request carries the pre-write revision.
-    assert.deepEqual(await tryHotOperation(be,input,NOW,ids('x')),{revision:6});
+    const hot=await tryHotOperation(be,input,NOW,ids('x'));
+    assert.equal(hot?.revision,6,'hot path commits at the next revision');
+    assert.ok(hot?.before&&hot?.after,'hot path reports the state before and after the write');
+    assert.notDeepEqual(hot.before,hot.after,'the reported after state differs from the before state');
     assert.equal(await tryHotOperation(be,{...input,requestId:'req-10',digest:'dg10'},NOW,ids('y')),null,'second writer on the old revision falls back');
     assert.equal(await fullRun('F',op,9),true);
     const a=await dump('F'),b=await dump('S');
