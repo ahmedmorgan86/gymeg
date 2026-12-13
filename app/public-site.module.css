@@ -127,3 +127,8 @@
 .signInLine{margin-top:10px;font-size:13px}
 .signInLine a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .signInLine a:hover{color:var(--purple)}
+/* The listing badge from Machroui. It sits first in the footer, keeps its 240x56 box so the
+   page never shifts while it loads, and is plain markup in the HTML rather than something
+   injected after the page runs. */
+.footerBadge{display:flex;align-items:center;grid-column:1/-1;margin-bottom:18px}
+.footerBadge img{display:block;width:240px;height:56px}

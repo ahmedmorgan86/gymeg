@@ -9,6 +9,7 @@ import {usePreference} from '../use-preference';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
 import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
+import SiteBadge from '../site-badge';
 
 const featureOrder:PlanFeature[]=['sms','pulse','whatsappAutomation','gates'];
 const featureLabel:Record<PlanFeature,{ar:string;en:string;bodyAr:string;bodyEn:string}>={
@@ -100,7 +101,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    <div><h3>{t('الأسعار شاملة الضريبة؟','Do the prices include tax?')}</h3><p>{t('لأ، الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل، وأي مبلغ إضافي بيتوضح قبل التفعيل.','No. Prices are in Egyptian pounds before any tax or transfer fee, and any extra amount is shown before activation.')}</p></div>
   </section>
 
-  <footer className={styles.footer}>
+  <footer className={styles.footer}><SiteBadge/>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={30} height={30} alt=""/>GymEG</Link>
    <div><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href="/member">{t('دخول العضو','Member sign-in')}</Link><Link href={termLink}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link><span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span></div>
   </footer>
