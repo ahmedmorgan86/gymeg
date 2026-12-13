@@ -36,7 +36,19 @@ for (const release of releases) {
   assert.equal(typeof metadata.physicalDeviceTested, 'boolean', `${release.role}: physical-device status must be explicit`);
 
   const sourceDir = path.dirname(path.join(root, release.manifest));
-  const sourceIssues = await checkSourceHashes(metadata.sourceHashes, sourceDir, readFile);
+  // The hashes belong to the commit the APK was built from, not to today's tree: a later
+  // change to the app's source must not make a published file look wrong. A record without a
+  // readable commit fails here by name instead of passing quietly.
+  assert.match(String(metadata.sourceCommit), /^[0-9a-f]{40}$/, `${release.role}: the record must name the commit the APK was built from`);
+  const readFromCommit = async (absolute) => {
+    const relative = path.relative(root, absolute).split(path.sep).join('/');
+    try {
+      return execFileSync('git', ['show', `${metadata.sourceCommit}:${relative}`], {cwd: root, maxBuffer: 64 * 1024 * 1024});
+    } catch {
+      throw new Error(`${release.role}: source commit ${metadata.sourceCommit} is not in this checkout, so ${relative} cannot be checked`);
+    }
+  };
+  const sourceIssues = await checkSourceHashes(metadata.sourceHashes, sourceDir, readFromCommit);
   assert.deepEqual(sourceIssues, [], `${release.role}: source hash check failed — ${sourceIssues.join('; ')}`);
   const sourceCount = Object.keys(metadata.sourceHashes ?? {}).length;
   if (!sourceCount) console.log(`${release.role}: sourceHashes absent (nothing to verify locally)`);
