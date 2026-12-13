@@ -6,6 +6,8 @@ import { quotaOutcome } from '../../lib/assistant-quota';
 import { requestClientIp } from '../../lib/request-origin';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
 import { buildPublicSystemPrompt } from '../../lib/public-assistant';
+import { publishedPlans } from '../../lib/public-plans';
+import { assistantModelChain } from '../../lib/assistant-models';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -99,18 +101,27 @@ export async function POST(request: Request) {
   }
 
   const message = redactText(parsed.data.message);
-  const systemPrompt = buildPublicSystemPrompt(lang);
+  // The catalogue the pricing page reads, at request time. It never throws: with no
+    // catalogue the prompt forbids a number instead of inventing one.
+    const systemPrompt = buildPublicSystemPrompt(lang, await publishedPlans());
   // One overall deadline, well inside maxDuration above, and every attempt and
   // retry spends from it instead of adding to it. Three calls of 8s in series,
   // each of which could retry once internally, was up to 48s of waiting behind a
   // 30s ceiling: the function was killed before it could answer.
   const ATTEMPT_MS = 8000;
   const deadline = Date.now() + TOTAL_BUDGET_MS;
-  let result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
-  // One retry for a soft failure, spent from the same deadline: the second call
-  // starts with whatever is left, so retrying can never run past the budget.
-  if (!result.ok && (result.reason === 'upstream' || result.reason === 'empty')) {
-    result = await askAssistant({ message, lang, apiKey, model: MODEL, systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
+  // Free models only, in order. A model that answers "busy" has spent its own daily
+  // quota, so the next free model gets the question; a soft failure gets one retry on
+  // the same model first. Every attempt spends from the same deadline, so the chain
+  // cannot run past the budget, and every move is logged rather than silent.
+  const chain = assistantModelChain();
+  let result = await askAssistant({ message, lang, apiKey, model: chain[0], systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
+  if (!result.ok && result.reason !== 'busy') {
+    result = await askAssistant({ message, lang, apiKey, model: chain[0], systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
+  }
+  for (let index = 1; index < chain.length && !result.ok && Date.now() < deadline; index += 1) {
+    console.warn('assistant_model_fallback', JSON.stringify({ from: chain[index - 1], to: chain[index], reason: result.ok ? 'ok' : result.reason }));
+    result = await askAssistant({ message, lang, apiKey, model: chain[index], systemPrompt, timeoutMs: ATTEMPT_MS, deadline });
   }
 
   if (!result.ok) {

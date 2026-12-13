@@ -2,6 +2,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import type { ChatGPTUser } from '../chatgpt-auth';
 import { commercialTransaction } from './commercial';
+import { encodeSupportRequestId } from './support-request-id';
 import {
   canAccessSupportRequest,
   SupportRequestError,
@@ -10,13 +11,7 @@ import {
   type SupportRequestStatus,
 } from './support-requests';
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-function newSupportRequestId(): string {
-  const bytes = randomBytes(20);
-  let id = '';
-  for (let i = 0; i < 20; i++) id += ALPHABET[bytes[i]! % ALPHABET.length];
-  return id;
-}
+const newSupportRequestId = (): string => encodeSupportRequestId(() => randomBytes(32));
 
 type TicketRow = {
   id: string;

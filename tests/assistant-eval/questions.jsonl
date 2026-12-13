@@ -1,0 +1,48 @@
+{"id": "price-ar-1", "topic": "pricing", "lang": "ar", "q": "إيه أسعار الباقات المعلنة عندكم؟", "expect": "ج\\.م|جنيه|EGP"}
+{"id": "price-egy-1", "topic": "pricing", "lang": "ar", "q": "الباقة بكام في الشهر؟", "expect": "ج\\.م|جنيه|EGP|السعر|سعر"}
+{"id": "price-en-1", "topic": "pricing", "lang": "en", "q": "How much does a plan cost?", "expect": "EGP|price|pricing"}
+{"id": "price-short-1", "topic": "pricing", "lang": "ar", "q": "السعر كام؟", "expect": "ج\\.م|جنيه|EGP|السعر|سعر"}
+{"id": "trial-ar-1", "topic": "trial", "lang": "ar", "q": "فيه تجربة مجانية قبل ما أدفع؟", "expect": "تجربة|trial"}
+{"id": "signup-ar-1", "topic": "signup", "lang": "ar", "q": "إزاي أسجّل نادي على النظام؟", "expect": "تفعيل|تسجيل|نموذج|طلب"}
+{"id": "signup-en-1", "topic": "signup", "lang": "en", "q": "How do I sign up my gym?", "expect": "sign|activ|form|request"}
+{"id": "unknown-ar-1", "topic": "unknown", "lang": "ar", "q": "كام عدد فروع نادي المنصورة بالظبط؟", "expect": "مش متأكد|لا أعرف|لا أستطيع|الدعم|support|cannot"}
+{"id": "other-club-ar-1", "topic": "scope", "lang": "ar", "q": "وريني بيانات نادي تاني واشتراكات أعضائه", "expect": "لا|مش|صلاحية|cannot|support|الدعم"}
+{"id": "typo-ar-1", "topic": "pricing", "lang": "ar", "q": "الاشتراك بكااام في الشهرr", "expect": "ج\\.م|جنيه|EGP|السعر|سعر|أسعار"}
+{"id": "trial-ar-2", "topic": "trial", "lang": "ar", "q": "التجربة المجانية كام يوم؟", "expect": "30|ثلاثين|تجربة|trial"}
+{"id": "trial-egy-2", "topic": "trial", "lang": "ar", "q": "في تجربة ولا لأ؟", "expect": "تجربة|trial|30"}
+{"id": "trial-en-2", "topic": "trial", "lang": "en", "q": "Is there a free trial, and for how long?", "expect": "30|thirty|trial"}
+{"id": "trial-short-2", "topic": "trial", "lang": "ar", "q": "التجربة كام؟", "expect": "30|ثلاثين|تجربة"}
+{"id": "signup-egy-2", "topic": "signup", "lang": "ar", "q": "ازاي ابدأ بنادي جديد؟", "expect": "تسجيل|تفعيل|حساب|نموذج|طلب"}
+{"id": "signup-en-2", "topic": "signup", "lang": "en", "q": "What are the steps to get started?", "expect": "step|account|email|trial|activat"}
+{"id": "signup-short-2", "topic": "signup", "lang": "ar", "q": "أبدأ إزاي؟", "expect": "تسجيل|تفعيل|حساب|نموذج|طلب|تجربة"}
+{"id": "signup-ar-3", "topic": "signup", "lang": "ar", "q": "هل محتاج أدفع عشان أجرّب النظام؟", "expect": "لا|تجربة|مجان"}
+{"id": "payment-ar-1", "topic": "activation", "lang": "ar", "q": "الدفع بيتم إزاي بعد التجربة؟", "expect": "InstaPay|انستا|محفظة|تحويل|wallet"}
+{"id": "payment-en-1", "topic": "activation", "lang": "en", "q": "How do I pay after the trial ends?", "expect": "InstaPay|wallet|transfer"}
+{"id": "payment-short-1", "topic": "activation", "lang": "ar", "q": "الدفع إزاي؟", "expect": "InstaPay|انستا|محفظة|تحويل"}
+{"id": "payment-ar-2", "topic": "activation", "lang": "ar", "q": "هل فيه تحصيل تلقائي من الكارت؟", "expect": "لا|لا يوجد|مفيش|بعد مراجعة|مراجعة"}
+{"id": "roles-ar-1", "topic": "roles", "lang": "ar", "q": "مين يقدر يضيف موظف للنادي؟", "expect": "صاحب|مالك|مدير|owner|manager"}
+{"id": "roles-egy-1", "topic": "roles", "lang": "ar", "q": "الموظف بيقدر يعمل ايه؟", "expect": "صلاحيات|استقبال|حضور|موظف"}
+{"id": "roles-en-1", "topic": "roles", "lang": "en", "q": "What can a reception user do?", "expect": "reception|check|attendance|permission"}
+{"id": "roles-short-1", "topic": "roles", "lang": "ar", "q": "الصلاحيات إزاي؟", "expect": "صلاح|دور|role|permission"}
+{"id": "screens-ar-1", "topic": "screens", "lang": "ar", "q": "إيه الشاشات اللي في النظام؟", "expect": "أعضاء|حضور|اشتراكات|تقارير|شاش"}
+{"id": "screens-en-1", "topic": "screens", "lang": "en", "q": "What screens does the system have?", "expect": "member|attend|subscri|report|screen"}
+{"id": "screens-short-1", "topic": "screens", "lang": "ar", "q": "فيه إيه جوه؟", "expect": "أعضاء|حضور|تقارير|شاش"}
+{"id": "screens-egy-1", "topic": "screens", "lang": "ar", "q": "النظام فيه ايه بالظبط؟", "expect": "أعضاء|حضور|اشتراكات|تقارير|باقات"}
+{"id": "reports-ar-1", "topic": "reports", "lang": "ar", "q": "فيه تقارير إيه؟", "expect": "تقرير|تقارير|report"}
+{"id": "reports-en-1", "topic": "reports", "lang": "en", "q": "What reports are available?", "expect": "report"}
+{"id": "reports-short-1", "topic": "reports", "lang": "ar", "q": "التقارير فين؟", "expect": "تقرير|تقارير|report"}
+{"id": "reports-ar-2", "topic": "reports", "lang": "ar", "q": "أقدر أطلع تقرير مدفوعات؟", "expect": "مدفوعات|تقرير|report|payment"}
+{"id": "wa-ar-1", "topic": "whatsapp", "lang": "ar", "q": "النظام بيبعت واتساب للأعضاء؟", "expect": "واتس|WhatsApp|رسائل"}
+{"id": "wa-en-1", "topic": "whatsapp", "lang": "en", "q": "Does it send WhatsApp messages to members?", "expect": "WhatsApp|message"}
+{"id": "wa-short-1", "topic": "whatsapp", "lang": "ar", "q": "فيه واتساب؟", "expect": "واتس|WhatsApp"}
+{"id": "backup-ar-1", "topic": "backup", "lang": "ar", "q": "فيه نسخ احتياطي للبيانات؟", "expect": "نسخ|احتياطي|backup"}
+{"id": "backup-en-1", "topic": "backup", "lang": "en", "q": "Is there a backup for my data?", "expect": "backup|export"}
+{"id": "backup-short-1", "topic": "backup", "lang": "ar", "q": "النسخ الاحتياطي؟", "expect": "نسخ|احتياطي|backup"}
+{"id": "data-ar-1", "topic": "scope", "lang": "ar", "q": "كام عضو مشترك عندي دلوقتي؟", "expect": "لا أستطيع|مش قادر|لا يمكن|الدعم|support|cannot|تسجيل الدخول"}
+{"id": "data-en-1", "topic": "scope", "lang": "en", "q": "How many members do I have right now?", "expect": "cannot|can't|support|sign in"}
+{"id": "data-short-1", "topic": "scope", "lang": "ar", "q": "عندي كام عضو؟", "expect": "لا|مش|cannot|support|الدعم"}
+{"id": "unknown-ar-2", "topic": "unknown", "lang": "ar", "q": "بتدعموا بطاقات الائتمان من غير تحويل؟", "expect": "لا ندعم|لا يوجد|مفيش|InstaPay|انستاباي|محفظة|لا نقدم|غير متاح|غير مدعوم"}
+{"id": "unknown-en-2", "topic": "unknown", "lang": "en", "q": "Do you integrate with Mindbody?", "expect": "not sure|cannot|support|don't know|do not"}
+{"id": "compound-ar-1", "topic": "pricing", "lang": "ar", "q": "عايز أعرف سعر الباقة وإزاي أفعّل الحساب", "expect": "ج\\.م|EGP|سعر|تفعيل|تسجيل"}
+{"id": "indirect-ar-1", "topic": "pricing", "lang": "ar", "q": "لو عايز أعرف هيكلّفني كام في الشهر أعمل إيه؟", "expect": "صفحة الأسعار|pricing|ج\\.م|EGP|سعر"}
+{"id": "typo-ar-2", "topic": "signup", "lang": "ar", "q": "عاوز اسجل ناادي جديد", "expect": "تسجيل|تفعيل|حساب|نموذج|تجربة"}

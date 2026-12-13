@@ -1,0 +1,26 @@
+{
+  "note": "The published catalogue as it last stood on /pricing. Update this and fallbackPlans together, deliberately.",
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Basic",
+      "currency": "EGP",
+      "monthlyMinor": 50000,
+      "annualMinor": 500000
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "currency": "EGP",
+      "monthlyMinor": 80000,
+      "annualMinor": 800000
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "currency": "EGP",
+      "monthlyMinor": 140000,
+      "annualMinor": 1400000
+    }
+  ]
+}

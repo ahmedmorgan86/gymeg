@@ -4,6 +4,20 @@ import {context,reply,sameOrigin} from '../../lib/server-workspace';
 import {RETENTION_DAYS,archiveOldRows,restoreRows,retentionSnapshot,type RetentionTable} from '../../lib/retention-archive';
 
 export const dynamic='force-dynamic';
+/**
+ * The failure class, so the club and the operator can tell a missing archive table
+ * from a permission problem without reading the server log. It never carries the
+ * SQL text, only which of the known shapes it was.
+ */
+function retentionReason(error:unknown){
+  const message=error instanceof Error?error.message:'';
+  if(/archiveUnavailable/.test(message))return 'firestore';
+  if(/does not exist/i.test(message))return 'archiveMissing';
+  if(/permission denied|insufficient privilege/i.test(message))return 'permission';
+  if(/timeout|timed out/i.test(message))return 'timeout';
+  return 'sql';
+}
+
 const bodySchema=z.object({table:z.enum(['workspaceEvents','whatsappMessages','visits','invoices']),action:z.enum(['archive','restore']),ids:z.array(z.string().min(1).max(200)).max(500).optional()}).strict();
 
 /**
@@ -19,7 +33,8 @@ export async function GET(){
     return reply({retentionDays:RETENTION_DAYS,tables:await retentionSnapshot(ctx.owner)});
   }catch(error){
     if(error instanceof CommercialError)return reply({error:error.code},error.status);
-    return reply({error:'unavailable'},503);
+    console.error('retention_failed', error);
+    return reply({error:'unavailable',reason:retentionReason(error)},503);
   }
 }
 
@@ -40,6 +55,7 @@ export async function POST(request:Request){
   }catch(error){
     if(error instanceof CommercialError)return reply({error:error.code},error.status);
     if(error instanceof z.ZodError||error instanceof SyntaxError)return reply({error:'invalid'},400);
-    return reply({error:'unavailable'},503);
+    console.error('retention_failed', error);
+    return reply({error:'unavailable',reason:retentionReason(error)},503);
   }
 }

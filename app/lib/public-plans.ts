@@ -18,6 +18,11 @@ export async function publishedPlans():Promise<PublicPlan[]>{
  try{
   const {rows}=await getPool().query("SELECT id,name,currency,monthly_minor,annual_minor,limits,features FROM gymos.commercial_plans WHERE published AND id IN('basic','standard','pro') ORDER BY monthly_minor");
   const plans=rows.map((row:Record<string,unknown>)=>{const limits=(row.limits??{}) as Record<string,unknown>;const features=(row.features??{}) as Record<string,unknown>;return {id:String(row.id),name:String(row.name),currency:String(row.currency??'EGP'),monthlyMinor:count(row.monthly_minor),annualMinor:count(row.annual_minor),limits:{branches:count(limits.branches),members:count(limits.members),staff:count(limits.staff)},features:{sms:features.sms===true,pulse:features.pulse===true,whatsappAutomation:features.whatsappAutomation===true,gates:features.gates===true}};});
-  return plans.length===3?plans:fallbackPlans;
- }catch(error){console.warn('[pricing] plans read failed',error);return fallbackPlans;}
+  if(plans.length===3)return plans;
+  // The catalogue read but did not hold the three published plans, so the numbers on
+  // the page are the ones written in this file. Say so: a fallback that runs quietly
+  // is how a stale price reaches a visitor.
+  console.warn('pricing_fallback_used',{reason:'incomplete-catalogue',plans:plans.length});
+  return fallbackPlans;
+ }catch(error){console.warn('pricing_fallback_used',{reason:'read-failed',error:error instanceof Error?error.message:'unknown'});return fallbackPlans;}
 }
