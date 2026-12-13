@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 
-export type PageSpec = {path: string; name: string; lang: 'ar' | 'en'; dir: 'rtl' | 'ltr'};
+export type PageSpec = {path: string; name: string; lang: 'ar' | 'en'; dir: 'rtl' | 'ltr'; knownBroken?: string};
 
 // The pages a person can reach without signing in. Each one is asserted at 390 and at
 // 1280 by the two projects in playwright.config.ts, so a page that only fits one width
@@ -12,17 +12,26 @@ export const PUBLIC_PAGES: PageSpec[] = [
   {path: '/demo', name: 'demo-ar', lang: 'ar', dir: 'rtl'},
   {path: '/terms', name: 'terms-ar', lang: 'ar', dir: 'rtl'},
   {path: '/privacy', name: 'privacy-ar', lang: 'ar', dir: 'rtl'},
+  {
+    path: '/faq',
+    name: 'faq-ar',
+    lang: 'ar',
+    dir: 'rtl',
+    knownBroken: 'findPage(\'\', \'/faq\') builds "//faq" so the page calls notFound(); fixed in #641. Remove this entry in the pull request that merges the fix: Playwright fails an expected failure that starts passing, so this list cannot outlive the bug.',
+  },
   {path: '/downloads', name: 'downloads-ar', lang: 'ar', dir: 'rtl'},
   {path: '/en/about', name: 'home-en', lang: 'en', dir: 'ltr'},
   {path: '/en/features', name: 'features-en', lang: 'en', dir: 'ltr'},
   {path: '/en/pricing', name: 'pricing-en', lang: 'en', dir: 'ltr'},
+  {
+    path: '/en/faq',
+    name: 'faq-en',
+    lang: 'en',
+    dir: 'ltr',
+    knownBroken: 'Same defect as /faq; fixed in #641. Remove this entry in the pull request that merges the fix.',
+  },
   {path: '/demo?lang=en', name: 'demo-en', lang: 'en', dir: 'ltr'},
 ];
-
-// /faq and /en/faq answer 404 on the live site even though app/faq/page.tsx exists:
-// findPage('', '/faq') builds "//faq", so aeoPage() finds nothing and the page calls
-// notFound(). They are left out of this list until that is fixed, so the gate stays green
-// on a clean branch and the defect is reported instead of silently re-baselined.
 
 // Console lines and requests the app emits on purpose, or that a runner cannot satisfy.
 // Everything else is a real defect and fails the page.

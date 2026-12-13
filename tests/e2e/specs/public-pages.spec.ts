@@ -14,6 +14,10 @@ const strict = process.env.E2E_REQUIRE_CLEAN_CONSOLE === '1';
 
 for (const spec of PUBLIC_PAGES) {
   test(`public page ${spec.name} (${spec.path}) opens clean`, async ({page, baseURL}): Promise<void> => {
+    // A page in KNOWN-BROKEN is expected to fail and is reported as such; the moment it
+    // passes, this test fails and says the allowlist entry has to go. That is how the list
+    // empties itself instead of quietly outliving the bug.
+    if (spec.knownBroken) test.fail(true, spec.knownBroken);
     const consoleProblems = watchConsole(page);
     const failedRequests = watchFailedRequests(page, new URL(baseURL!).origin);
 
