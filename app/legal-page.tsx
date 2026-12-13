@@ -2,6 +2,7 @@ import Link from 'next/link';
 import SiteBadge from './site-badge';
 import {DEFAULT_PRIVACY_SECTIONS,DEFAULT_TERMS_SECTIONS,getPlatformLegalSettings} from './lib/legal-content';
 import './member-install/install.css';
+import HtmlLang from './html-lang';
 
 export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';en?:boolean}){
  const settings=await getPlatformLegalSettings();
@@ -11,7 +12,7 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
  const sections=isTerms?DEFAULT_TERMS_SECTIONS:DEFAULT_PRIVACY_SECTIONS;
  const title=isTerms?t('شروط الخدمة','Terms of Service'):t('سياسة الخصوصية','Privacy Policy');
  const otherHref=(isTerms?'/terms':'/privacy')+(en?'':'?lang=en');
- return <main className="mobile-install-guide" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
+ return <><HtmlLang lang={en?'en':'ar'} dir={en?'ltr':'rtl'}/><main className="mobile-install-guide" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
   <header>
    <Link href={en?'/en/about':'/'}>{settings.company||'GymEG'}</Link>
    <div style={{display:'flex',gap:'12px',alignItems:'center'}}>
@@ -40,5 +41,5 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
    </div>
   </div>
   <SiteBadge/>
- </main>;
+ </main></>;
 }

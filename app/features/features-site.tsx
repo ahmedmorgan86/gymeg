@@ -182,8 +182,8 @@ export default function FeaturesSite({en}:{en:boolean}){
     <small>{t('لقطات الشاشة ببيانات توضيحية. الباقات والأسعار في صفحة الباقات.','Screenshots use demonstration data. Plans and prices are on the Pricing page.')}</small>
    </div>
    <div className={own.ctaActions}>
-    <Link className={styles.primary} href="/sign-in?register=1">{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
-    <Link className={styles.secondary} href="/#downloads">{t('تحميل التطبيقات','Download the apps')}</Link>
+    <Link className={styles.primary} href={en?'/demo?lang=en':'/demo'}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
+    <Link className={styles.secondary} href={en?'/en/about#downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link>
    </div>
   </section>
 

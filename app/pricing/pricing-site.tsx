@@ -42,7 +42,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
-    <a className={styles.secondary} href={en?'/en/about#activation':'/#activation'}>{t('الشراء والتفعيل','Purchase and activation')}</a>
+    <a className={styles.secondary} href={en?'/clubs?lang=en':'/clubs'}>{t('الشراء والتفعيل','Purchase and activation')}</a>
    </div>
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
    <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
