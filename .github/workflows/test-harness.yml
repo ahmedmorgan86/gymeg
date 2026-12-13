@@ -36,7 +36,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
+      # The npm cache is only restored and saved on main. setup-node's built-in cache
+      # saves from whichever run filled it, and this workflow runs on pull_request, so a
+      # pull request could put tarballs into a cache that a later main run installs and
+      # executes with a write token. Pull requests now install cold, which is slower and
+      # cannot be poisoned.
+      - name: Restore the npm cache on main
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
       # Pin npm itself: the harness lock is validated by whatever npm the image
       # happens to carry, and a newer npm resolves the @axe-core/playwright peer
       # (playwright-core ">= 1.0.0") to the registry's latest and then refuses it
@@ -45,6 +55,12 @@ jobs:
         run: npm install -g npm@11.21.3
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix tests/harness
+      - name: Save the npm cache from main only
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
         working-directory: tests/harness
@@ -72,12 +88,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
+      # The npm cache is only restored and saved on main. setup-node's built-in cache
+      # saves from whichever run filled it, and this workflow runs on pull_request, so a
+      # pull request could put tarballs into a cache that a later main run installs and
+      # executes with a write token. Pull requests now install cold, which is slower and
+      # cannot be poisoned.
+      - name: Restore the npm cache on main
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
       - name: Pin npm
         run: npm install -g npm@11.21.3
       # the bundle needs the app's own dependencies (react, next, lucide)
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix tests/harness
+      - name: Save the npm cache from main only
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
         working-directory: tests/harness
