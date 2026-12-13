@@ -331,3 +331,13 @@
   .member-assistant-pill>span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
+
+/* Safe area, in one place. An Android WebView answers env(safe-area-inset-*) with 0, so the app
+   measures the system bars itself and sets these two properties on the document element; a
+   browser gets the env() default and lays out exactly as before. The header keeps its 48px band
+   and grows by the top inset, the scroll area starts below both, and the bottom nav sits on the
+   inset instead of on the raw viewport edge. */
+:root{--gymeg-safe-top:env(safe-area-inset-top,0px);--gymeg-safe-bottom:env(safe-area-inset-bottom,0px)}
+.member-mobile-app .member-topbar{top:0;padding-top:var(--gymeg-safe-top);min-height:calc(48px + var(--gymeg-safe-top))}
+.member-mobile-app .member-app-scroll{padding-top:calc(var(--member-header-h,48px) + var(--gymeg-safe-top));padding-bottom:calc(96px + var(--gymeg-safe-bottom))}
+.member-mobile-app .member-bottom-nav{bottom:var(--gymeg-safe-bottom);padding-bottom:8px}
