@@ -20,7 +20,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "lint": "eslint app components hooks lib",
-    "assistant:eval": "node tests/assistant-eval/run.mjs"
+    "assistant:eval": "node tests/assistant-eval/run.mjs",
+    "shadow:compare": "node scripts/shadow-compare.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

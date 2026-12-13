@@ -1,4 +1,5 @@
 import { getPool } from '../../lib/database.ts';
+import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 
 export const runtime = 'nodejs';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const ownerAlertsConfigured = () =>
   Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 
-export async function GET() {
+async function health() {
   try {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
@@ -26,3 +27,6 @@ export async function GET() {
     return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }
+
+// Read-only, so it is one of the routes shadow traffic may run twice.
+export const GET = withShadow(health);
