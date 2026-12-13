@@ -331,3 +331,17 @@
   .member-assistant-pill>span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
+
+/* The sign-in card sits directly under the fixed topbar: the scroll container pads the topbar's
+   48px and the card started at exactly that edge, so the two read as one block with no space
+   between them. A 24px gap keeps the header its own band on a phone and still holds when the
+   keyboard shrinks the viewport. */
+.member-mobile-app .member-app-scroll>.member-login{margin-top:24px}
+
+/* Safe area, in one place. An Android WebView answers env(safe-area-inset-*) with 0, so the app
+   measures the system bars itself and sets these two properties on the document element; a
+   browser gets the env() default and lays out exactly as before. */
+:root{--gymeg-safe-top:env(safe-area-inset-top,0px);--gymeg-safe-bottom:env(safe-area-inset-bottom,0px)}
+.member-mobile-app .member-topbar{top:0;padding-top:var(--gymeg-safe-top);min-height:calc(48px + var(--gymeg-safe-top))}
+.member-mobile-app .member-app-scroll{padding-top:calc(var(--member-header-h,48px) + var(--gymeg-safe-top));padding-bottom:calc(96px + var(--gymeg-safe-bottom))}
+.member-mobile-app .member-bottom-nav{bottom:var(--gymeg-safe-bottom);padding-bottom:8px}
