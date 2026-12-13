@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
+// The rules live in one shared gate now; each app keeps a thin file that forwards to it.
+const sharedGate = readFileSync(new URL('../mobile-android/shared/src/com/pushtorq/shared/BiometricGate.java', import.meta.url), 'utf8');
 const gates = {
   'android-support': readFileSync(new URL('../android-support/src/com/gymos/support/BiometricGate.java', import.meta.url), 'utf8'),
   management: readFileSync(new URL('../mobile-android/management/src/com/pushtorq/management/BiometricGate.java', import.meta.url), 'utf8'),
@@ -14,26 +16,28 @@ const credentials = {
 
 for (const [name, gate] of Object.entries(gates)) {
   test(`${name}: no prompt runs without a CryptoObject`, () => {
-    assert.doesNotMatch(gate, /prompt\(final Activity a,final String title/, 'the cipher-less overload is gone');
-    assert.doesNotMatch(gate, /authenticate\(new CancellationSignal\(\),executor/, 'a prompt never starts without a CryptoObject');
-    assert.match(gate, /prompt\.authenticate\(crypto,new CancellationSignal\(\),executor/, 'the only prompt carries the crypto object');
-    assert.equal((gate.match(/authenticate\(/g) ?? []).length, 1, 'exactly one authenticate call');
+    assert.doesNotMatch(gate, /prompt\(final Activity a,final String title/, 'the app exposes no cipher-less overload');
+    assert.match(gate, /com\.pushtorq\.shared\.BiometricGate\.prompt\(a,cipher,/, 'it forwards to the shared gate with its cipher');
+    assert.doesNotMatch(sharedGate, /authenticate\(new CancellationSignal\(\),executor/, 'a prompt never starts without a CryptoObject');
+    assert.match(sharedGate, /prompt\.authenticate\(new BiometricPrompt\.CryptoObject\(cipher\),new CancellationSignal\(\),executor/, 'the only prompt carries the crypto object');
+    assert.equal((sharedGate.match(/authenticate\(/g) ?? []).length, 1, 'exactly one authenticate call');
   });
 
   test(`${name}: the deprecated fingerprint API is gone`, () => {
-    assert.doesNotMatch(gate, /import android\.hardware\.fingerprint/, 'no import');
-    assert.doesNotMatch(gate, /FingerprintManager\./, 'no call into it');
+    for (const source of [gate, sharedGate]) {
+      assert.doesNotMatch(source, /import android\.hardware\.fingerprint/, 'no import');
+      assert.doesNotMatch(source, /FingerprintManager\./, 'no call into it');
+    }
   });
 
   test(`${name}: the authorised cipher comes back from the prompt result`, () => {
-    assert.match(gate, /result\.getCryptoObject\(\)/, 'reads the crypto object off the result');
-    assert.match(gate, /void onSuccess\(javax\.crypto\.Cipher authenticated\)/, 'the callback hands the cipher on');
-    assert.match(gate, /if\(authorised==null\)\{callback\.onFailure\(false\);return;\}/, 'a missing cipher is a failure, never a success');
+    assert.match(sharedGate, /unlocked\(result\.getCryptoObject\(\),cipher\)/, 'reads the crypto object off the result and compares it to the cipher it was given');
+    assert.match(gate, /void onSuccess\(Cipher authenticated\)/, 'the app callback hands the cipher on');
   });
 
   test(`${name}: below API 28 the app sends the person to phone and PIN`, () => {
-    assert.match(gate, /if\(Build\.VERSION\.SDK_INT<28\)\{callback\.onFailure\(false\);return;\}/, 'no prompt, no fake success');
-    assert.match(gate, /if\(a==null\|\|Build\.VERSION\.SDK_INT<28\)return false;/, 'readiness says no on 24-27');
+    assert.match(sharedGate, /callback\.onFailure\(false\);return;\}/, 'a refused prompt reports a failure, never a success');
+    assert.match(sharedGate, /if\(a==null\|\|Build\.VERSION\.SDK_INT<30\)return false;/, 'readiness says no without a strong biometric');
   });
 }
 

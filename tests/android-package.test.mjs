@@ -1,11 +1,14 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {unzipSync,strFromU8} from 'fflate';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {execFileSync} from 'node:child_process';import {unzipSync,strFromU8} from 'fflate';
 for(const variant of ['support']){
  test(`Android ${variant} artifact matches source and denies unsafe WebView capabilities`,()=>{
   const release=JSON.parse(readFileSync(new URL(`../public/downloads/${variant}-android.json`,import.meta.url)));
   const bytes=readFileSync(new URL('../public'+release.url,import.meta.url));
   assert.equal(bytes.length,release.bytes);
   assert.equal(createHash('sha256').update(bytes).digest('hex'),release.sha256);
-  for(const [path,hash] of Object.entries(release.sourceHashes))assert.equal(createHash('sha256').update(readFileSync(new URL(`../android-${variant}/`+path,import.meta.url))).digest('hex'),hash,path);
+  // The record names the commit the APK was built from, so the hashes are checked against that
+  // commit rather than the working tree: a later source change must not turn this red.
+  const at=(path)=>execFileSync('git',['show',`${release.sourceCommit}:android-${variant}/`+path],{cwd:new URL('..',import.meta.url).pathname,maxBuffer:64*1024*1024});
+  for(const [path,hash] of Object.entries(release.sourceHashes))assert.equal(createHash('sha256').update(at(path)).digest('hex'),hash,path);
   const files=unzipSync(bytes);
   assert.ok(strFromU8(files['classes.dex']).includes(`com/gymos/${variant}/MainActivity`));
   assert.ok(!Object.keys(files).some(n=>/\.(jks|keystore|env|key)$/.test(n)));

@@ -74,7 +74,11 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  @Override public void onCreate(Bundle state){super.onCreate(state);if(CrashReportActivity.showIfCrashed(this))return;
   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   root=new FrameLayout(this);root.setBackgroundColor(Color.rgb(18,16,28));setContentView(root);
-  if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){@Override public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;}});}
+  // The system bars are the app's frame, not the page's: the WebView itself is padded by the
+  // status bar on top and the navigation bar at the bottom (gesture or three buttons), so no
+  // screen can draw under either and the page never has to guess an inset. The keyboard is left
+  // to SOFT_INPUT_ADJUST_RESIZE, which resizes this same frame instead of padding it twice.
+  if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){@Override public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;}});}
   web=new WebView(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,8);pp.gravity=android.view.Gravity.TOP;root.addView(progress,pp);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(168,85,247)));
   splash=new android.widget.ImageView(this);splash.setImageResource(R.drawable.logo);int logoSize=(int)(128*getResources().getDisplayMetrics().density);root.addView(splash,new FrameLayout.LayoutParams(logoSize,logoSize,android.view.Gravity.CENTER));
