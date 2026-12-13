@@ -132,3 +132,8 @@
    injected after the page runs. */
 .footerBadge{display:flex;align-items:center;grid-column:1/-1;margin-bottom:18px}
 .footerBadge img{display:block;width:240px;height:56px}
+/* The answer pages linked from the home page: a plain list, so the offer above keeps the
+   attention and this reads as further reading. */
+.answers{padding:48px 0 8px}
+.answerList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 24px;margin-top:14px}
+.answerList a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}

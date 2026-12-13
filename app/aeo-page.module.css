@@ -1,0 +1,15 @@
+/* The answer pages: a single readable column, the same measure on a phone and on a desktop. */
+.page{max-width:760px;margin:0 auto;padding:32px 20px 80px;line-height:1.9}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.brand{font-weight:800;font-size:20px;color:var(--purple)}
+.lang{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.page h1{font-size:clamp(26px,4vw,38px);line-height:1.4;margin-bottom:16px}
+.page h2{font-size:clamp(19px,2.6vw,24px);margin:32px 0 10px}
+.lead{font-size:18px;color:var(--text)}
+.page ul{margin:8px 0 8px 22px}
+.page li{margin:6px 0}
+.faq details{border-top:1px solid var(--line);padding:12px 0}
+.faq summary{cursor:pointer;font-weight:700}
+.faq p{margin-top:8px;color:var(--muted)}
+.start{display:flex;gap:16px;flex-wrap:wrap;margin-top:36px}
+.start a{font-weight:700;color:var(--purple)}

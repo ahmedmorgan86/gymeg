@@ -1,0 +1,89 @@
+import type {Metadata} from 'next';
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import {siteOrigin} from './lib/seo';
+import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
+import styles from './aeo-page.module.css';
+
+// One answer page, rendered in whichever language the route asked for. The Arabic and English
+// text live in the same record, so the two versions cannot drift apart, and the FAQPage markup
+// below is built from the same questions the page prints.
+
+export function staticParamsFor(prefix = '') {
+  return aeoPages
+    .filter((page) => prefix ? page.slug.startsWith(prefix + '/') : !page.slug.startsWith('/compare/'))
+    .map((page) => ({slug: prefix ? page.slug.slice(prefix.length + 1) : page.slug.slice(1)}));
+}
+
+export function findPage(prefix: string, slug: string): AeoPage | null {
+  return aeoPage(prefix ? prefix + '/' + slug : '/' + slug);
+}
+
+export function aeoMetadata(page: AeoPage, en: boolean): Metadata {
+  const origin = siteOrigin();
+  const path = (en ? '/en' : '') + page.slug;
+  const other = (en ? '' : '/en') + page.slug;
+  const copy = en ? page.en : page.ar;
+  return {
+    metadataBase: new URL(origin),
+    title: copy.title,
+    description: copy.description,
+    alternates: {
+      canonical: origin + path,
+      languages: {ar: origin + page.slug, en: origin + '/en' + page.slug, 'x-default': origin + page.slug},
+    },
+    openGraph: {type: 'article', siteName: 'GymEG', title: copy.title, description: copy.description, url: origin + path, locale: en ? 'en_US' : 'ar_EG', alternateLocale: [en ? 'ar_EG' : 'en_US']},
+    other: {'gymeg-other-language': other},
+  };
+}
+
+export default function AeoPageView({page, en}: {page: AeoPage | null; en: boolean}) {
+  if (!page) notFound();
+  const copy = en ? page.en : page.ar;
+  const origin = siteOrigin();
+  const path = (en ? '/en' : '') + page.slug;
+  const graph = [
+    {
+      '@type': 'FAQPage',
+      inLanguage: en ? 'en' : 'ar',
+      mainEntity: copy.questions.map(([q, a]) => ({'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: a}})),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {'@type': 'ListItem', position: 1, name: 'GymEG', item: origin + (en ? '/en/about' : '/')},
+        {'@type': 'ListItem', position: 2, name: copy.h1, item: origin + path},
+      ],
+    },
+  ];
+  return (
+    <main className={styles.page} dir={en ? 'ltr' : 'rtl'}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
+      <header className={styles.top}>
+        <Link href={en ? '/en/about' : '/'} className={styles.brand}>GymEG</Link>
+        <Link href={en ? page.slug : '/en' + page.slug} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>{en ? 'عربي' : 'English'}</Link>
+      </header>
+      <article>
+        <h1>{copy.h1}</h1>
+        <p className={styles.lead}>{copy.lead}</p>
+        {copy.body.map((block) => (
+          <section key={block.h}>
+            {block.h ? <h2>{block.h}</h2> : null}
+            {block.paras.map((p) => <p key={p}>{p}</p>)}
+            {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
+          </section>
+        ))}
+        <section className={styles.faq}>
+          <h2>{en ? 'Questions about this page' : 'أسئلة عن الصفحة دي'}</h2>
+          {copy.questions.map(([q, a]) => (
+            <details key={q}><summary>{q}</summary><p>{a}</p></details>
+          ))}
+        </section>
+        <p className={styles.start}>
+          <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{en ? 'Start the 30-day trial' : 'ابدأ تجربة 30 يومًا'}</Link>
+          <Link href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>
+        </p>
+      </article>
+    </main>
+  );
+}
