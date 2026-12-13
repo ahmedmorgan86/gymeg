@@ -8,7 +8,9 @@ export default function MemberPinDialog({ar,close,onChanged}:{ar:boolean;close:(
   const root=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const previous=document.activeElement as HTMLElement|null;
-    root.current?.querySelector<HTMLElement>('button')?.focus();
+    // The first field, not the Close button: someone who opened this dialog came to type a
+    // PIN, and a keyboard user should not have to Tab past Close to reach the first box.
+    (root.current?.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea')??root.current?.querySelector<HTMLElement>('button'))?.focus();
     const onKey=(e:KeyboardEvent)=>{
       if(e.key==='Escape'){e.stopPropagation();close();return;}
       // Tab has to stay inside the dialog: without this the focus walks out into the page
