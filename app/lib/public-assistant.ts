@@ -57,8 +57,11 @@ export function planCatalogue(plans?: readonly PublicPlan[]): string {
       'Do not state any price or figure. Say the prices are published on the pricing page, give that page, and offer the activation request.',
     ].join('\n');
   }
+  // A plan with no published yearly figure says nothing about the year, rather than
+  // showing a zero or a computed guess.
   const lines = usable.map((plan) =>
-    '- ' + plan.name + ': ' + money(plan.monthlyMinor, plan.currency) + ' per month, or ' + money(plan.annualMinor, plan.currency) + ' per year',
+    '- ' + plan.name + ': ' + money(plan.monthlyMinor, plan.currency) + ' per month' +
+      (plan.annualMinor > 0 ? ', or ' + money(plan.annualMinor, plan.currency) + ' per year' : ''),
   );
   return [
     '',

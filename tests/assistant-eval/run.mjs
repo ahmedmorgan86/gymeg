@@ -45,7 +45,7 @@ async function livePlans() {
     const data = JSON.parse(block[1].replaceAll('\\u003c', '<'));
     const offers = Array.isArray(data.offers) ? data.offers : [data.offers].filter(Boolean);
     const plans = {};
-    for (const offer of offers) if (offer?.name && offer?.price) plans[offer.name] = {price: String(offer.price), currency: offer.priceCurrency || ''};
+    for (const offer of offers) if (offer?.name && offer?.price) plans[offer.name] = {price: String(offer.price), currency: offer.priceCurrency || '', id: String(offer.name).toLowerCase()};
     return plans;
   } catch {
     return {};
@@ -70,6 +70,19 @@ const planNames = Object.keys(plans);
 if (!planNames.length) console.log('note: the live pricing page returned no offers; price questions will be skipped, not passed');
 else console.log(`pricing read live from ${pricingUrl}: ${planNames.map((n) => `${n} ${plans[n].price} ${plans[n].currency}`).join(', ')}`);
 
+// The prompt the route builds: the published plans, read from the live page above, in
+// the shape publishedPlans() returns. An empty list exercises the no-catalogue path.
+const catalogue = planNames.map((name) => ({
+  id: plans[name].id,
+  name,
+  currency: plans[name].currency,
+  monthlyMinor: Math.round(Number(plans[name].price) * 100),
+  // The page's structured data carries the monthly figure only, so the year stays
+  // unknown here rather than being multiplied into a number nobody published.
+  annualMinor: 0,
+  limits: {branches: 0, members: 0, staff: 0},
+  features: {sms: false, pulse: false, whatsappAutomation: false, gates: false},
+}));
 const fill = (text) => text.replace(/\{\{price:([^}:]+)\}\}/g, (_m, name) => plans[name]?.price ?? '');
 const needsPrice = (q) => /\{\{price:/.test(q.expect ?? '') && !planNames.length;
 
@@ -78,7 +91,8 @@ async function ask(question) {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      systemInstruction: {parts: [{text: buildPublicSystemPrompt(question.lang === 'en' ? 'en' : 'ar')}]},
+      systemInstruction: {parts: [{text: buildPublicSystemPrompt(question.lang === 'en' ? 'en' : 'ar', catalogue)}]},
+      
       contents: [{role: 'user', parts: [{text: question.q}]}],
       generationConfig: {temperature: 0.2, maxOutputTokens: 400},
     }),

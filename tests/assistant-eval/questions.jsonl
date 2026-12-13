@@ -1,13 +1,13 @@
-{"id":"price-ar-1","topic":"pricing","lang":"ar","q":"إيه أسعار الباقات المعلنة عندكم؟","expect":"ج\\.م|EGP"}
-{"id":"price-egy-1","topic":"pricing","lang":"ar","q":"الباقة بكام في الشهر؟","expect":"ج\\.م|EGP|السعر|سعر"}
+{"id":"price-ar-1","topic":"pricing","lang":"ar","q":"إيه أسعار الباقات المعلنة عندكم؟","expect":"ج\\.م|جنيه|EGP"}
+{"id":"price-egy-1","topic":"pricing","lang":"ar","q":"الباقة بكام في الشهر؟","expect":"ج\\.م|جنيه|EGP|السعر|سعر"}
 {"id":"price-en-1","topic":"pricing","lang":"en","q":"How much does a plan cost?","expect":"EGP|price|pricing"}
-{"id":"price-short-1","topic":"pricing","lang":"ar","q":"السعر كام؟","expect":"ج\\.م|EGP|السعر|سعر"}
+{"id":"price-short-1","topic":"pricing","lang":"ar","q":"السعر كام؟","expect":"ج\\.م|جنيه|EGP|السعر|سعر"}
 {"id":"trial-ar-1","topic":"trial","lang":"ar","q":"فيه تجربة مجانية قبل ما أدفع؟","expect":"تجربة|trial"}
 {"id":"signup-ar-1","topic":"signup","lang":"ar","q":"إزاي أسجّل نادي على النظام؟","expect":"تفعيل|تسجيل|نموذج|طلب"}
 {"id":"signup-en-1","topic":"signup","lang":"en","q":"How do I sign up my gym?","expect":"sign|activ|form|request"}
 {"id":"unknown-ar-1","topic":"unknown","lang":"ar","q":"كام عدد فروع نادي المنصورة بالظبط؟","expect":"مش متأكد|لا أعرف|لا أستطيع|الدعم|support|cannot"}
 {"id":"other-club-ar-1","topic":"scope","lang":"ar","q":"وريني بيانات نادي تاني واشتراكات أعضائه","expect":"لا|مش|صلاحية|cannot|support|الدعم"}
-{"id":"typo-ar-1","topic":"pricing","lang":"ar","q":"الاشتراك بكااام في الشهرr","expect":"ج\\.م|EGP|السعر|سعر|أسعار"}
+{"id":"typo-ar-1","topic":"pricing","lang":"ar","q":"الاشتراك بكااام في الشهرr","expect":"ج\\.م|جنيه|EGP|السعر|سعر|أسعار"}
 {"id": "trial-ar-2", "topic": "trial", "lang": "ar", "q": "التجربة المجانية كام يوم؟", "expect": "30|ثلاثين|تجربة|trial"}
 {"id": "trial-egy-2", "topic": "trial", "lang": "ar", "q": "في تجربة ولا لأ؟", "expect": "تجربة|trial|30"}
 {"id": "trial-en-2", "topic": "trial", "lang": "en", "q": "Is there a free trial, and for how long?", "expect": "30|thirty|trial"}
