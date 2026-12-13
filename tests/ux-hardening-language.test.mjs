@@ -46,16 +46,17 @@ test('member console renders English UI when ar is false and Arabic by default',
 });
 
 test('demo page accepts a language query parameter and translates every UI string', () => {
-  assert.match(demoSource, /searchParams:Promise<\{lang\?:string\|string\[\]\}>/);
-  assert.match(demoSource, /const ar=requested!=='en'/);
-  assert.match(demoSource, /dir=\{ar\?'rtl':'ltr'\} lang=\{ar\?'ar':'en'\}/);
+  const flat = demoSource.replace(/\s+/g, ' ');
+  assert.match(flat, /searchParams: Promise<\{lang\?: string \| string\[\]\}>/);
+  assert.match(demoSource, /const en = requested === 'en'/);
+  assert.match(demoSource, /<PublicChrome en=\{en\}/);
   assert.doesNotMatch(demoSource, /<div dir="ltr">/);
   for (const marker of [
-    "t('جرّب GymEG لمدة 30 يومًا مجانًا','Try GymEG free for 30 days')",
-    "t('أنشئ حساب المالك أو سجّل الدخول.','Create an owner account or sign in.')",
-    "t('إنشاء حساب وبدء التجربة','Create an account and start the trial')",
-    "t('العودة للرئيسية','Back to home')",
-  ]) assert.ok(demoSource.includes(marker), marker);
+    "t('جرّب GymEG لمدة 30 يومًا مجانًا', 'Try GymEG free for 30 days')",
+    "t('أنشئ حساب المالك أو سجّل الدخول.', 'Create an owner account or sign in.')",
+    "t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')",
+    "t('العودة للرئيسية', 'Back to home')",
+  ]) assert.ok(flat.includes(marker), marker);
 });
 
 test('demo page renders the requested language', async () => {
