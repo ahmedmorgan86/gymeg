@@ -11,8 +11,14 @@ import android.os.Build;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 
+import java.security.KeyStore;
 import java.util.concurrent.Executor;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
 
 /**
  * Biometric prompt helpers for the staff app. No unlock gate: staff sign in
@@ -69,6 +75,47 @@ final class BiometricGate {
 
  interface Callback{void onSuccess();void onFailure(boolean cancelled);}
 
+ private static final String GATE_ALIAS="gymeg_gate";
+
+ /**
+  * A cipher from the shell's gate key. The presence-only prompt used to authenticate with no
+  * CryptoObject at all, which proves a finger touched the sensor and nothing about a key. The
+  * gate now prompts around this cipher, so a success means the framework handed back a cipher
+  * whose Keystore key opened under that authentication. A device with only a weak biometric
+  * cannot open a Class 3 key, so it falls back to the password button, which is the intended
+  * behaviour rather than a fingerprint that unlocks nothing.
+  */
+ private static Cipher gateCipher() throws Exception{
+  KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+  store.load(null);
+  if(!store.containsAlias(GATE_ALIAS)){
+   KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+   KeyGenParameterSpec.Builder spec=new KeyGenParameterSpec.Builder(GATE_ALIAS,KeyProperties.PURPOSE_ENCRYPT)
+    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+    .setKeySize(256)
+    .setUserAuthenticationRequired(true)
+    .setInvalidatedByBiometricEnrollment(true);
+   if(Build.VERSION.SDK_INT>=30)spec.setUserAuthenticationParameters(0,KeyProperties.AUTH_BIOMETRIC_STRONG);
+   generator.init(spec.build());
+   generator.generateKey();
+  }
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+  cipher.init(Cipher.ENCRYPT_MODE,(SecretKey)store.getKey(GATE_ALIAS,null));
+  return cipher;
+ }
+
+ /** The prompt must hand back the same cipher it was given: a success without it is not proof the key opened. */
+ private static boolean unlocked(BiometricPrompt.CryptoObject object,Cipher expected){
+  return object!=null&&object.getCipher()!=null&&object.getCipher()==expected;
+ }
+
+ /** Same proof on the API 26-27 path: the framework returns the CryptoObject it authenticated. */
+ @SuppressWarnings("deprecation")
+ private static boolean unlocked(FingerprintManager.CryptoObject object,Cipher expected){
+  return object!=null&&object.getCipher()!=null&&object.getCipher()==expected;
+ }
+
  /** Prompt whose success unlocks the given cipher: the key behind it needs a biometric per use. */
  static void prompt(final Activity a,final javax.crypto.Cipher cipher,final String title,final String negative,final Callback callback){
   if(a==null||cipher==null){callback.onFailure(false);return;} if(!permitted(a)){callback.onFailure(false);return;}
@@ -80,7 +127,10 @@ final class BiometricGate {
    builder.setNegativeButton(negative,executor,new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface dialog,int which){callback.onFailure(true);}});
    BiometricPrompt prompt=builder.build();
    prompt.authenticate(new BiometricPrompt.CryptoObject(cipher),new CancellationSignal(),executor,new BiometricPrompt.AuthenticationCallback(){
-    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){callback.onSuccess();}
+    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
+     if(!unlocked(result.getCryptoObject(),cipher)){callback.onFailure(false);return;}
+     callback.onSuccess();
+    }
     @Override public void onAuthenticationError(int code,CharSequence message){/* 13 is the negative-button code; the framework class exposes no constant for it. */callback.onFailure(code==BiometricPrompt.BIOMETRIC_ERROR_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED||code==13);}
     @Override public void onAuthenticationFailed(){}
    });
@@ -97,7 +147,10 @@ final class BiometricGate {
    if(manager==null||!manager.isHardwareDetected()||!manager.hasEnrolledFingerprints()){callback.onFailure(false);return;}
    final CancellationSignal signal=new CancellationSignal();
    manager.authenticate(new FingerprintManager.CryptoObject(cipher),signal,0,new FingerprintManager.AuthenticationCallback(){
-    @Override public void onAuthenticationSucceeded(FingerprintManager.AuthenticationResult result){callback.onSuccess();}
+    @Override public void onAuthenticationSucceeded(FingerprintManager.AuthenticationResult result){
+     if(!unlocked(result.getCryptoObject(),cipher)){callback.onFailure(false);return;}
+     callback.onSuccess();
+    }
     @Override public void onAuthenticationError(int code,CharSequence message){callback.onFailure(code==FingerprintManager.FINGERPRINT_ERROR_CANCELED||code==FingerprintManager.FINGERPRINT_ERROR_USER_CANCELED);}
     @Override public void onAuthenticationFailed(){}
    },new Handler(Looper.getMainLooper()));
@@ -106,35 +159,8 @@ final class BiometricGate {
 
  static void prompt(final Activity a,final String title,final String negative,final Callback callback){
   if(a==null){callback.onFailure(true);return;} if(!permitted(a)){callback.onFailure(true);return;}
-  if(Build.VERSION.SDK_INT>=28){
-   try{
-   final Executor executor=a.getMainExecutor();
-   BiometricPrompt prompt=new BiometricPrompt.Builder(a)
-    .setTitle(title)
-    .setNegativeButton(negative,executor,new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface dialog,int which){callback.onFailure(true);}})
-    .build();
-   prompt.authenticate(new CancellationSignal(),executor,new BiometricPrompt.AuthenticationCallback(){
-    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){callback.onSuccess();}
-    @Override public void onAuthenticationError(int code,CharSequence message){/* 13 is the negative-button code; the framework class exposes no constant for it. */callback.onFailure(code==BiometricPrompt.BIOMETRIC_ERROR_CANCELED||code==BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED||code==13);}
-    @Override public void onAuthenticationFailed(){}
-   });
-   }catch(Throwable t){callback.onFailure(false);}
-   return;
-  }
-  fingerprintPrompt(a,title,negative,callback);
- }
-
- @SuppressWarnings("deprecation")
- private static void fingerprintPrompt(final Activity a,final String title,final String negative,final Callback callback){
-  try{
-   final FingerprintManager manager=(FingerprintManager)a.getSystemService(Context.FINGERPRINT_SERVICE);
-   if(manager==null||!manager.isHardwareDetected()||!manager.hasEnrolledFingerprints()){callback.onFailure(false);return;}
-   final CancellationSignal signal=new CancellationSignal();
-   manager.authenticate(null,signal,0,new FingerprintManager.AuthenticationCallback(){
-    @Override public void onAuthenticationSucceeded(FingerprintManager.AuthenticationResult result){callback.onSuccess();}
-    @Override public void onAuthenticationError(int code,CharSequence message){callback.onFailure(code==FingerprintManager.FINGERPRINT_ERROR_CANCELED||code==FingerprintManager.FINGERPRINT_ERROR_USER_CANCELED);}
-    @Override public void onAuthenticationFailed(){}
-   },new Handler(Looper.getMainLooper()));
-  }catch(RuntimeException e){callback.onFailure(false);}
+  final Cipher cipher;
+  try{cipher=gateCipher();}catch(Throwable t){callback.onFailure(false);return;}
+  prompt(a,cipher,title,negative,callback);
  }
 }
