@@ -15,6 +15,7 @@ import {registerHooks} from 'node:module';
 
 registerHooks({resolve(s, c, n) { try { return n(s, c); } catch (e) { if (e.code === 'ERR_MODULE_NOT_FOUND' && s.startsWith('.') && !/\.[a-z]+$/i.test(s)) return n(s + '.ts', c); throw e; } }});
 const {buildPublicSystemPrompt} = await import('../../app/lib/public-assistant.ts');
+const {assistantModelChain} = await import('../../app/lib/assistant-models.ts');
 
 const args = process.argv.slice(2);
 const flag = (name, fallback = '') => {
@@ -25,7 +26,9 @@ const limit = Number(flag('limit', '0')) || Infinity;
 const only = flag('topic');
 const batch = Math.max(1, Number(flag('batch', '20')));
 const delay = Math.max(0, Number(flag('delay', '3000')));
-const model = flag('model', process.env.GYMOS_PUBLIC_ASSISTANT_MODEL || 'gemini-3.1-flash-lite');
+// The same free chain the route walks: when one model's daily quota is spent the
+// next free one answers, and the switch is printed rather than hidden.
+const chain = flag('model', '') ? [flag('model', '')] : assistantModelChain();
 const pricingUrl = flag('pricing-url', 'https://gymeg.com/pricing');
 
 const keyFile = flag('key-file');
@@ -87,6 +90,15 @@ const fill = (text) => text.replace(/\{\{price:([^}:]+)\}\}/g, (_m, name) => pla
 const needsPrice = (q) => /\{\{price:/.test(q.expect ?? '') && !planNames.length;
 
 async function ask(question) {
+  for (const model of chain) {
+    const answer = await askWith(question, model);
+    if (!answer.quota) return answer;
+    console.log(`  ${model} is out of quota, moving to the next free model`);
+  }
+  return {quota: true};
+}
+
+async function askWith(question, model) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},

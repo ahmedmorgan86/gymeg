@@ -49,7 +49,7 @@ test('a custom system prompt drops the console section tool', () => {
 });
 
 test('a soft upstream failure is retried once and never surfaces as a 5xx page', () => {
-  assert.match(route, /result\.reason === 'upstream' \|\| result\.reason === 'empty'/, 'retry covers upstream and empty');
+  assert.match(route, /if \(!result\.ok && result\.reason !== 'busy'\) \{\n    result = await askAssistant/, 'a soft failure is retried once on the same model');
   assert.match(route, /const status = result\.reason === 'busy' \? 429 : 503/, 'soft failure is 503, not 502');
   assert.doesNotMatch(route, /: 502/, 'no 502 from this route');
   assert.match(route, /message:\s*\n?\s*lang === 'ar'/, 'failure carries a plain message in both languages');
@@ -87,4 +87,23 @@ test('the prompt carries the trial, the sign-up steps and the payment facts the 
   assert.match(prompt, /create the owner account, confirm the email/, 'the sign-up steps');
   assert.match(prompt, /InstaPay or wallet transfer/, 'how payment works');
   assert.match(prompt, /no automatic charge/, 'no surprise charge');
+});
+
+test('the free chain never contains a paid model and tries each free model once', async () => {
+  const {assistantModelChain, FREE_ASSISTANT_MODELS} = await import('../app/lib/assistant-models.ts');
+  const chain = assistantModelChain({});
+  assert.deepEqual(chain, [...FREE_ASSISTANT_MODELS], 'the default chain is the free list, in order');
+  assert.equal(new Set(chain).size, chain.length, 'no model is tried twice');
+  for (const model of chain) {
+    assert.ok(!/pro|preview-tts|image/i.test(model), model + ': no paid or non-text model in the chain');
+  }
+  const withConfigured = assistantModelChain({GYMOS_PUBLIC_ASSISTANT_MODEL: 'gemini-3.5-flash-lite'});
+  assert.equal(withConfigured[0], 'gemini-3.5-flash-lite', 'the configured model goes first');
+  assert.equal(new Set(withConfigured).size, withConfigured.length, 'and is not repeated later');
+});
+
+test('a busy model moves the question to the next free model, and the move is logged', () => {
+  assert.match(route, /assistant_model_fallback/, 'the switch is logged');
+  assert.match(route, /for \(let index = 1; index < chain\.length && !result\.ok && Date\.now\(\) < deadline/, 'the chain walks only while there is budget and no answer');
+  assert.match(route, /assistantModelChain\(\)/, 'the chain is the free list');
 });
