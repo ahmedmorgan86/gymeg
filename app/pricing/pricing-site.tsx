@@ -43,9 +43,11 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
     <a className={styles.secondary} href={en?'/en/about#activation':'/#activation'}>{t('الشراء والتفعيل','Purchase and activation')}</a>
    </div>
+   {/* Two choices only: the discount is a note beside the control, not a third option. */}
+   <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
    <div className={styles.toggle} role="group" aria-label={t('طريقة الدفع','Billing period')}>
     <button type="button" aria-pressed={cycle==='monthly'} onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
-    <button type="button" aria-pressed={cycle==='yearly'} onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}<em>{t('شهرين هدية','2 months free')}</em></button>
+    <button type="button" aria-pressed={cycle==='yearly'} onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}</button>
    </div>
   </section>
 

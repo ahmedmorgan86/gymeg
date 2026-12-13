@@ -80,3 +80,8 @@
 .card[data-featured=true]{border-color:#8b5cf666}
 }
 @media(prefers-reduced-transparency:reduce){.card,.card[data-featured=true]{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}}
+
+/* The yearly discount reads as a note next to the billing switch, so the switch itself stays a
+   two-choice control instead of looking like three options. */
+.discountNote{display:inline-flex;align-items:center;gap:6px;margin:22px auto 0;padding:4px 12px;border:1px solid #34d39955;border-radius:999px;background:#34d39914;color:#34d399;font-size:12px;font-weight:800}
+.toggle{margin-top:10px}
