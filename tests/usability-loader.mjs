@@ -8,6 +8,7 @@ registerHooks({
     if(spec==='server-only')return{url:'data:text/javascript,export{}',shortCircuit:true};
     if(spec==='next/dynamic')return next('next/dynamic.js',ctx);
     if(spec==='next/image')return{url:'data:text/javascript,export default "img";',shortCircuit:true};
+    if(spec==='next/script')return{url:'data:text/javascript,export default function Script(){return null;}',shortCircuit:true};
     if(['next/link','next/navigation'].includes(spec))return{url:'data:text/javascript,export const useRouter=()=>({push(){},refresh(){}});export default "a";',shortCircuit:true};
     if(spec.startsWith('@/')){
       const base=new URL('../'+spec.slice(2),import.meta.url).href;
