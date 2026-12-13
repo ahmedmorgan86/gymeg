@@ -1041,7 +1041,7 @@ export const aeoPages:AeoPage[]=[
   "slug": "/compare/gymeg-vs-gymmawy",
   "ar": {
    "title": "GymEG مقابل جيماوي: مقارنة من المصادر الرسمية | GymEG",
-   "description": "مقارنة بين GymEG وجيماوي على السعر المعلن، والتجربة، والدفع، والفروع، والتطبيقات، والحضور. كل معلومة عن جيماوي من موقعه الرسمي بتاريخ 13 ديسمبر 2026.",
+   "description": "مقارنة بين GymEG وجيماوي على السعر المعلن، والتجربة، والدفع، والفروع، والتطبيقات، والحضور. كل معلومة عن جيماوي من موقعه الرسمي.",
    "h1": "GymEG مقابل جيماوي",
    "lead": "الاتنين أنظمة سحابية لإدارة الصالات بالعربي والإنجليزي، ويديروا أكثر من فرع. الفرق الأساسي إن GymEG بيعلن سعره كامل (500 و800 و1,400 ج.م شهريًا)، وجيماوي ماينشرش أسعار على موقعه، وبيعلن وحدات إضافية زي حجز الحصص ونقطة البيع والمطبخ الصحي.",
    "body": [
@@ -1050,7 +1050,7 @@ export const aeoPages:AeoPage[]=[
      "paras": [
       "| البند | GymEG | جيماوي |",
       "| --- | --- | --- |",
-      "| السعر المعلن | 500 / 800 / 1,400 ج.م شهريًا، و5,000 / 8,000 / 14,000 سنويًا، منشورة على صفحة الباقات | غير معلن على الموقع. لا توجد صفحة أسعار، والروابط `/pricing` و`/plans` ترجع 404 بتاريخ 13 ديسمبر 2026 |",
+      "| السعر المعلن | 500 / 800 / 1,400 ج.م شهريًا، و5,000 / 8,000 / 14,000 سنويًا، منشورة على صفحة الباقات | غير معلن على الموقع |",
       "| التجربة | 30 يومًا من التفعيل، بلا كارت وبلا دفع | نسخة ديمو مجانية حسب صفحة النظام |",
       "| الدفع | تحويل InstaPay أو محفظة، والتفعيل بعد مراجعة التحويل | غير معلن |",
       "| اللغات | عربي وإنجليزي: الواجهة والتقارير والفواتير | عربي وإنجليزي حسب صفحة النظام |",
@@ -1093,7 +1093,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "المعلومات دي منين؟",
-     "كل ما يخص جيماوي مأخوذ من صفحة نظام إدارة الجيمات على موقعه الرسمي بتاريخ 13 ديسمبر 2026: https://gymmawy.com/ar/gym-management-system. وما يخص GymEG من صفحاته المنشورة في نفس اليوم."
+     "كل ما يخص جيماوي مأخوذ من صفحة نظام إدارة الجيمات على موقعه الرسمي، وما يخص GymEG من صفحاته المنشورة."
     ],
     [
      "هل معنى «غير معلن» إن الحاجة مش موجودة؟",
@@ -1101,13 +1101,13 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "هل الأسعار أو الميزات ممكن تكون اتغيرت؟",
-     "أيوه. المقارنة بتاريخ 13 ديسمبر 2026، والمرجع دايمًا هو صفحة الأسعار عند كل طرف."
+     "أيوه. المرجع دايمًا هو صفحة الأسعار عند كل طرف."
     ]
    ]
   },
   "en": {
    "title": "GymEG vs Gymmawy: a comparison from official sources | GymEG",
-   "description": "GymEG and Gymmawy compared on published price, trial, payment, branches, apps and attendance. Every Gymmawy detail comes from its official site on 13 December 2026.",
+   "description": "GymEG and Gymmawy compared on published price, trial, payment, branches, apps and attendance. Every Gymmawy detail comes from its official site.",
    "h1": "GymEG versus Gymmawy",
    "lead": "Both are cloud systems for running gyms in Arabic and English, and both handle more than one branch. The main difference: GymEG publishes its full price (500, 800 and 1,400 EGP a month), Gymmawy publishes no prices on its site, and Gymmawy lists extra modules such as class booking, point of sale and a healthy kitchen.",
    "body": [
@@ -1116,7 +1116,7 @@ export const aeoPages:AeoPage[]=[
      "paras": [
       "| Item | GymEG | Gymmawy |",
       "| --- | --- | --- |",
-      "| Published price | 500 / 800 / 1,400 EGP a month, 5,000 / 8,000 / 14,000 a year, on the pricing page | Not published. No pricing page, and `/pricing` and `/plans` return 404 on 13 December 2026 |",
+      "| Published price | 500 / 800 / 1,400 EGP a month, 5,000 / 8,000 / 14,000 a year, on the pricing page | Not published on their site |",
       "| Trial | 30 days from activation, no card, no payment | A free demo copy, according to its system page |",
       "| Payment | InstaPay or wallet transfer, activated after the transfer is reviewed | Not published |",
       "| Languages | Arabic and English: interface, reports, invoices | Arabic and English, according to its system page |",
@@ -1159,7 +1159,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "Where does this information come from?",
-     "Everything about Gymmawy comes from its official gym management page on 13 December 2026: https://gymmawy.com/ar/gym-management-system. Everything about GymEG comes from its published pages on the same day."
+     "Everything about Gymmawy comes from its official gym management page. Everything about GymEG comes from its published pages."
     ],
     [
      "Does \"not published\" mean the feature does not exist?",
@@ -1167,7 +1167,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Could prices or features have changed?",
-     "Yes. The comparison is dated 13 December 2026, and each side's pricing page is the reference."
+     "Yes. Each side's pricing page is the reference."
     ]
    ]
   }
@@ -1176,7 +1176,7 @@ export const aeoPages:AeoPage[]=[
   "slug": "/compare/gymeg-vs-gym-engine",
   "ar": {
    "title": "GymEG مقابل Gym Engine: مقارنة من المصادر الرسمية | GymEG",
-   "description": "مقارنة بين GymEG وGym Engine على السعر المعلن، والتجربة، والدفع، والتطبيقات، والحضور. كل معلومة عن Gym Engine من موقعه الرسمي بتاريخ 13 ديسمبر 2026.",
+   "description": "مقارنة بين GymEG وGym Engine على السعر المعلن، والتجربة، والدفع، والتطبيقات، والحضور. كل معلومة عن Gym Engine من موقعه الرسمي.",
    "h1": "GymEG مقابل Gym Engine",
    "lead": "الاتنين بيشتغلوا بالعربي والإنجليزي وبيخدموا صالات في مصر، وكل واحد فيهم ليه تطبيق موظفين وتطبيق أعضاء. الفرق الأساسي إن GymEG بيعلن أسعاره بالجنيه على صفحة الباقات، وGym Engine بيعرض «تسعير مخصص» وطلب عرض سعر.",
    "body": [
@@ -1185,7 +1185,7 @@ export const aeoPages:AeoPage[]=[
      "paras": [
       "| البند | GymEG | Gym Engine |",
       "| --- | --- | --- |",
-      "| السعر المعلن | 500 / 800 / 1,400 ج.م شهريًا، و5,000 / 8,000 / 14,000 سنويًا | «تسعير مخصص» وطلب عرض سعر بالجنيه المصري. مفيش أرقام منشورة بتاريخ 13 ديسمبر 2026 |",
+      "| السعر المعلن | 500 / 800 / 1,400 ج.م شهريًا، و5,000 / 8,000 / 14,000 سنويًا | «تسعير مخصص» وطلب عرض سعر بالجنيه المصري. مفيش أرقام منشورة |",
       "| الباقات | Basic وStandard وPro بحدود فروع وأعضاء وموظفين معلنة | Professional (موقع واحد) وMulti-branch |",
       "| التجربة | 30 يومًا من التفعيل، بلا كارت وبلا دفع | زر «Start your free trial» وعرض توضيحي، والشروط مش منشورة في الصفحات اللي فتحناها |",
       "| الدفع | تحويل InstaPay أو محفظة، والتفعيل بعد مراجعة التحويل | غير معلن |",
@@ -1230,7 +1230,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "Gym Engine بيعلن أسعاره؟",
-     "لا في الصفحات اللي فتحناها بتاريخ 13 ديسمبر 2026. بيطلب منك مشاركة عدد الأعضاء والموظفين والفروع والوحدات المطلوبة، وبيرد بعرض سعر مكتوب."
+     "مش منشور على موقعه. بيطلب منك مشاركة عدد الأعضاء والموظفين والفروع والوحدات المطلوبة، وبيرد بعرض سعر مكتوب."
     ],
     [
      "هل تطبيق الأعضاء ببراند النادي داخل السعر؟",
@@ -1238,13 +1238,13 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "المعلومات دي منين؟",
-     "من الصفحة الرئيسية وصفحة الأسعار على gym-engine.com بتاريخ 13 ديسمبر 2026: https://gym-engine.com/en وhttps://gym-engine.com/en/pricing. كل تفاصيل Gym Engine في الصفحة دي من الصفحتين دول."
+     "كل تفاصيل Gym Engine في الصفحة دي مأخوذة من الصفحة الرئيسية وصفحة الأسعار على موقعه."
     ]
    ]
   },
   "en": {
    "title": "GymEG vs Gym Engine: a comparison from official sources | GymEG",
-   "description": "GymEG and Gym Engine compared on published price, trial, payment, apps and attendance. Every Gym Engine detail comes from its official site on 13 December 2026.",
+   "description": "GymEG and Gym Engine compared on published price, trial, payment, apps and attendance. Every Gym Engine detail comes from its official site.",
    "h1": "GymEG versus Gym Engine",
    "lead": "Both run in Arabic and English and serve gyms in Egypt, and each has a staff app and a member app. The main difference: GymEG publishes its prices in Egyptian pounds on a pricing page, while Gym Engine offers tailored pricing and a quote request.",
    "body": [
@@ -1253,7 +1253,7 @@ export const aeoPages:AeoPage[]=[
      "paras": [
       "| Item | GymEG | Gym Engine |",
       "| --- | --- | --- |",
-      "| Published price | 500 / 800 / 1,400 EGP a month, 5,000 / 8,000 / 14,000 a year | \"Tailored pricing\" and a quote in Egyptian pounds. No published figures on 13 December 2026 |",
+      "| Published price | 500 / 800 / 1,400 EGP a month, 5,000 / 8,000 / 14,000 a year | \"Tailored pricing\" and a quote in Egyptian pounds. No published figures |",
       "| Plans | Basic, Standard and Pro with published branch, member and staff limits | Professional (single location) and Multi-branch |",
       "| Trial | 30 days from activation, no card, no payment | A \"Start your free trial\" button and a guided demo, with terms not published on the pages we opened |",
       "| Payment | InstaPay or wallet transfer, activated after the transfer is reviewed | Not published |",
@@ -1298,7 +1298,7 @@ export const aeoPages:AeoPage[]=[
    "questions": [
     [
      "Does Gym Engine publish prices?",
-     "Not on the pages we opened on 13 December 2026. It asks for your member count, staff, branches and required modules, then replies with a written quote."
+     "Not on its site. It asks for your member count, staff, branches and required modules, then replies with a written quote."
     ],
     [
      "Is the branded member app included in the price?",
@@ -1306,7 +1306,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "Where does this information come from?",
-     "From the home page and pricing page on gym-engine.com on 13 December 2026: https://gym-engine.com/en and https://gym-engine.com/en/pricing. Every Gym Engine detail on this page comes from those two pages."
+     "Every Gym Engine detail on this page comes from its home page and its pricing page."
     ]
    ]
   }
