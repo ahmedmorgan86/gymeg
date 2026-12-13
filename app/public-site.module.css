@@ -141,3 +141,12 @@
 .answerList li::marker{color:var(--landing-accent)}
 .answerList a{color:var(--landing-ink);text-decoration:underline;text-decoration-color:var(--landing-accent);text-underline-offset:4px}
 .answerList a:hover{color:var(--landing-accent)}
+
+/* Phones: every tap target reaches 44px, and the footer clears the floating buttons. */
+@media(max-width:520px){
+ .header nav a{min-height:44px;display:inline-flex;align-items:center;padding-block:10px}
+ .headerTools button,.headerTools>a{min-width:44px;height:44px}
+ .footer{padding-bottom:104px}
+ .footer>div{gap:4px 18px}
+ .footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
+}

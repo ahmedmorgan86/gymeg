@@ -55,3 +55,13 @@ test('the features section bar scrolls visibly instead of hiding its scrollbar',
   assert.match(css, /scrollbar-width:thin/, 'the bar shows a thin scrollbar');
   assert.match(css, /\.tocInner::-webkit-scrollbar-thumb/, 'the scrollbar has a visible thumb');
 });
+
+test('phone tap targets reach 44px and the footers clear the floating buttons', () => {
+  const files = ['app/public-site.module.css', 'app/public-chrome.module.css', 'app/pricing/pricing.module.css'];
+  for (const path of files) {
+    const css = read(path);
+    assert.match(css, /min-height:44px/, `${path} raises the tap targets`);
+    assert.match(css, /padding-bottom:104px/, `${path} leaves room for the floating buttons`);
+  }
+  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:44px/, 'the section pills reach 44px');
+});
