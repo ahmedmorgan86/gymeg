@@ -51,6 +51,11 @@ final class BiometricCredential {
 
  /** Sealing cipher; pass it to the prompt as the CryptoObject. */
  static Cipher encryptCipher() throws Exception{
+  try{return encryptOnce();}
+  catch(Exception first){if(!deadKey(first))throw first;dropKey();return encryptOnce();}
+ }
+
+ private static Cipher encryptOnce() throws Exception{
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
   cipher.init(Cipher.ENCRYPT_MODE,key());
   return cipher;
@@ -58,12 +63,35 @@ final class BiometricCredential {
 
  /** Opening cipher; pass it to the prompt as the CryptoObject. */
  static Cipher decryptCipher(Context c) throws Exception{
+  try{return decryptOnce(c);}
+  catch(Exception first){if(!deadKey(first))throw first;dropKey();return decryptOnce(c);}
+ }
+
+ private static Cipher decryptOnce(Context c) throws Exception{
   SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
   String iv=p.getString(IV,null);
   if(iv==null)throw new IllegalStateException("no stored credential");
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
   cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP)));
   return cipher;
+ }
+
+ /**
+  * A key the system has thrown away: the person enrolled a new biometric, or the lock changed, and
+  * the old key can never be used again. UserNotAuthenticatedException is deliberately not here -
+  * that one means the key is healthy and waiting for the prompt, and deleting it would destroy a
+  * credential that works.
+  */
+ private static boolean deadKey(Throwable t){
+  for(Throwable e=t;e!=null;e=e.getCause()){
+   if(e instanceof android.security.keystore.KeyPermanentlyInvalidatedException)return true;
+   if(e instanceof java.security.UnrecoverableKeyException)return true;
+  }
+  return false;
+ }
+
+ private static void dropKey(){
+  try{KeyStore store=KeyStore.getInstance(KEYSTORE);store.load(null);if(store.containsAlias(ALIAS))store.deleteEntry(ALIAS);}catch(Exception ignored){}
  }
 
  /** Seals the token with the cipher the member just authenticated, beside the name the server gave. */

@@ -152,8 +152,16 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   android.content.SharedPreferences prefs=getSharedPreferences(BiometricGate.PREFS,MODE_PRIVATE);
   if(!prefs.getBoolean(BiometricGate.ENABLED,false)){loadHome();return;}
   if(!BiometricGate.deviceReady(this)){prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();loadHome();return;}
-  BiometricGate.prompt(this,"فتح GymEG بالبصمة / Unlock GymEG","استخدام كلمة المرور / Use password",new BiometricGate.Callback(){
-   @Override public void onSuccess(){hideGateFallback();loadHome();}
+  final javax.crypto.Cipher gateCipher;
+  try{gateCipher=BiometricCredential.decryptCipher(this);}
+  catch(Exception e){BiometricCredential.clear(this);prefs.edit().putBoolean(BiometricGate.ENABLED,false).apply();showGateFallback();return;}
+  BiometricGate.prompt(this,gateCipher,"فتح GymEG بالبصمة / Unlock GymEG","استخدام كلمة المرور / Use password",new BiometricGate.Callback(){
+   @Override public void onSuccess(javax.crypto.Cipher authorised){
+    // The tap has to open the sealed device token, not just report a success: that keeps the
+    // launch gate on the same key-bound path as sign-in, and a revoked key lands on the PIN.
+    try{BiometricCredential.open(MainActivity.this,authorised);}catch(Exception e){BiometricCredential.clear(MainActivity.this);showGateFallback();return;}
+    hideGateFallback();loadHome();
+   }
    @Override public void onFailure(boolean cancelled){showGateFallback();}
   });
  }
@@ -196,12 +204,12 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   final String[] status={"cancelled"};
   runOnUiThread(new Runnable(){@Override public void run(){
    BiometricGate.prompt(MainActivity.this,cipher,"تأكيد البصمة / Confirm fingerprint","إلغاء / Cancel",new BiometricGate.Callback(){
-    @Override public void onSuccess(){
+    @Override public void onSuccess(javax.crypto.Cipher authorised){
      new Thread(new Runnable(){@Override public void run(){
       try{
        String[] device=enrolDevice();
        if(device==null)status[0]="enrol_failed";
-       else{BiometricCredential.store(MainActivity.this,device[0],device[1],cipher);rememberDeviceId(device[2]);status[0]="enrolled";}
+       else{BiometricCredential.store(MainActivity.this,device[0],device[1],authorised);rememberDeviceId(device[2]);status[0]="enrolled";}
       }catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="store_failed";}
       latch.countDown();
      }}).start();
@@ -221,9 +229,9 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   final String[] status={"cancelled"};
   runOnUiThread(new Runnable(){@Override public void run(){
    BiometricGate.prompt(MainActivity.this,cipher,"دخول بالبصمة / Fingerprint sign-in","استخدام كلمة المرور / Use password",new BiometricGate.Callback(){
-    @Override public void onSuccess(){
+    @Override public void onSuccess(javax.crypto.Cipher authorised){
      new Thread(new Runnable(){@Override public void run(){
-      try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,cipher));}
+      try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,authorised));}
       catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="no_credential";}
       latch.countDown();
      }}).start();
