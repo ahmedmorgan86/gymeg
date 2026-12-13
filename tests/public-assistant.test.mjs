@@ -30,8 +30,14 @@ test('the public assistant redacts the visitor message and uses the public promp
   assert.match(route, /const systemPrompt = buildPublicSystemPrompt\(lang\)/, 'public prompt, not the console guide');
 });
 
-test('the public prompt refuses prices, accounts and invented promises', () => {
-  assert.match(prompt, /Never state a price/, 'no prices');
+test('the public prompt quotes published prices but never invents one', () => {
+  // The plans on /pricing are public and the owner publishes them, so the assistant may
+  // state them. It may not invent a discount, a bespoke term or a number of its own.
+  assert.match(prompt, /quote the plans published on \/pricing/, 'published prices are allowed');
+  assert.match(prompt, /Never invent a discount/, 'no invented discount');
+  assert.match(prompt, /never change or round a number/, 'no arithmetic on a price');
+  assert.match(prompt, /say you cannot confirm the number rather than guess it/, 'no guessing when unsure');
+  assert.doesNotMatch(prompt, /Never state a price/, 'the blanket ban is gone');
   assert.match(prompt, /no access to any club, member/, 'no account data');
   assert.match(prompt, /Never promise a feature/, 'no invented promises');
   assert.match(prompt, /do not ask for or accept personal data/i, 'no personal data collection');

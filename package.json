@@ -19,7 +19,8 @@
     "verify:payment": "node scripts/verify-payment-boundaries.mjs --ephemeral",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
-    "lint": "eslint app components hooks lib"
+    "lint": "eslint app components hooks lib",
+    "assistant:eval": "node tests/assistant-eval/run.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
