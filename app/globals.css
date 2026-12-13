@@ -740,7 +740,7 @@ html{scrollbar-gutter:stable}
 /* the assistant pill and the mobile nav own the bottom of the member app, so a
    toast has to sit above both instead of on top of the pill */
 .member-mobile-app{--assistant-clearance:170px}
-.app-shell{--assistant-clearance:84px}
+.app-shell{--assistant-clearance:120px}
 /* A floating assistant launcher sits over the end of the scroll on a phone, so the
    shell and the member app reserve its clearance there; without it the last row of
    controls can end up underneath the button. */
