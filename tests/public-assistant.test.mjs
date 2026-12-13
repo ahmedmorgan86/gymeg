@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {buildPublicSystemPrompt} from '../app/lib/public-assistant.ts';
 
 const route = readFileSync(new URL('../app/api/public-assistant/route.ts', import.meta.url), 'utf8');
 const prompt = readFileSync(new URL('../app/lib/public-assistant.ts', import.meta.url), 'utf8');
@@ -117,4 +118,15 @@ test('the prompt states the WhatsApp and backup facts without promising a club h
 test('the prompt says a failed WhatsApp message is not retried on its own', () => {
   assert.match(prompt, /is not retried automatically/, 'no automatic retry after a failure');
   assert.match(prompt, /only queued after the club approves them/, 'pulse needs approval');
+});
+
+test('the public prompt answers feature questions with facts and keeps links in the answer language', () => {
+  const ar = buildPublicSystemPrompt('ar');
+  const en = buildPublicSystemPrompt('en');
+  assert.match(ar, /barcode, QR code, card serial/, 'the prompt knows how check-in works');
+  assert.match(ar, /refuses a check-in when the subscription has expired/, 'the prompt knows when entry is refused');
+  assert.match(ar, /Never put an English path inside an Arabic answer/, 'links follow the answer language');
+  assert.match(ar, /Answer the question that was asked, with the facts below, before pointing anywhere/, 'the answer leads with the facts');
+  assert.match(ar, /pricing in Arabic/, 'the pricing page is given per language');
+  assert.match(en, /barcode, QR code, card serial/, 'the English prompt carries the same facts');
 });
