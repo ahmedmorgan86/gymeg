@@ -74,6 +74,7 @@ test('the comparison pages carry no research trail: no dates, no probe URLs, no 
   assert.doesNotMatch(compare, /13 December 2026|13 ديسمبر 2026/, 'no comparison date reaches the page');
   assert.doesNotMatch(compare, /return 404|ترجع 404/, 'no probe result reaches the page');
   assert.doesNotMatch(compare, /https?:\/\//, 'no competitor URL is printed on the page');
+  assert.doesNotMatch(compare, /اللي فتحناها|pages we opened|we checked|بحثنا/, 'the page never speaks as the researcher');
   assert.match(compare, /غير معلن على الموقع/, 'the competitor price stays a plain claim in Arabic');
   assert.match(compare, /Not published on their site/, 'the competitor price stays a plain claim in English');
 });
