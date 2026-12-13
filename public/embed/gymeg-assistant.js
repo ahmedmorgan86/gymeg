@@ -23,7 +23,7 @@
   var copy = ar
     ? {
         title: 'مساعد GymEG', online: 'متصل', secure: 'اتصال آمن',
-        placeholder: 'اكتب رسالتك…', send: 'إرسال', close: 'إغلاق المساعد',
+        placeholder: 'اكتب رسالتك', send: 'إرسال', close: 'إغلاق المساعد',
         open: 'افتح مساعد GymEG', hello: 'أهلًا. اسألني عن الباقات، الأسعار، أو طريقة التسجيل.',
         failed: 'تعذر الوصول للمساعد دلوقتي. جرّب تاني بعد لحظة.',
         typing: 'يكتب…', powered: 'مدعوم من GymEG'
