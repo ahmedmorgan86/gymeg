@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {siteOrigin} from './lib/seo';
 import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
+import {inlineParts, splitParagraphs} from './lib/aeo-tables';
 import styles from './aeo-page.module.css';
 
 // One answer page, rendered in whichever language the route asked for. The Arabic and English
@@ -69,7 +70,22 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
         {copy.body.map((block) => (
           <section key={block.h}>
             {block.h ? <h2>{block.h}</h2> : null}
-            {block.paras.map((p) => <p key={p}>{p}</p>)}
+            {splitParagraphs(block.paras).map((item) =>
+              item.kind === 'table' ? (
+                <div key={item.head.join('|')} className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead><tr>{item.head.map((cell, index) => <th key={index}>{inlineParts(cell).map((part, at) => part.code ? <code key={at}>{part.text}</code> : part.text)}</th>)}</tr></thead>
+                    <tbody>
+                      {item.rows.map((row, index) => (
+                        <tr key={index}>{row.map((cell, at) => <td key={at}>{inlineParts(cell).map((part, pos) => part.code ? <code key={pos}>{part.text}</code> : part.text)}</td>)}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p key={item.text}>{item.text}</p>
+              )
+            )}
             {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
           </section>
         ))}
