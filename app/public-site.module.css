@@ -122,3 +122,8 @@
 /* The download links sit on the dark card (#1b1729) where the dark theme's accent measured
    4.42:1 at 12px/800. One shade lighter clears it at 5.25:1 without touching the light theme. */
 .site[data-public-theme=dark] .dlLinks a{color:#b06bf8}
+
+/* The sign-in line under the hero buttons: a small line for someone who already has an account, so it never competes with the one primary action. */
+.signInLine{margin-top:10px;font-size:13px}
+.signInLine a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.signInLine a:hover{color:var(--purple)}
