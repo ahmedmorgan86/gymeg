@@ -65,3 +65,9 @@ test('phone tap targets reach 44px and the footers clear the floating buttons', 
   }
   assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:44px/, 'the section pills reach 44px');
 });
+
+test('the yearly prices keep their digit order inside an Arabic sentence', () => {
+  const site = read('app/public-site.tsx');
+  assert.match(site, /الاشتراك السنوي \u20665,000\u2069 و\u20668,000\u2069 و\u206614,000\u2069 ج\.م/, 'each figure is isolated');
+  assert.doesNotMatch(site, /الاشتراك السنوي 5,000 و8,000/, 'no bare run of figures joined by the Arabic conjunction');
+});
