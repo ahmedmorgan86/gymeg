@@ -1,13 +1,13 @@
 {
-  "version": "1.1.25",
-  "versionCode": 30,
-  "url": "/downloads/GymEG-Manager-Android-1.1.25.apk",
+  "version": "1.1.26",
+  "versionCode": 31,
+  "url": "/downloads/GymEG-Manager-Android-1.1.26.apk",
   "package": "com.pushtorq.management",
   "origin": "https://gymeg.com",
   "home": "/clubs",
   "minAndroid": "8.0",
-  "sha256": "35ff4d287cfa7a1d51b93b048b138079b8e4b1a87479ca932e96e58fad71a066",
-  "bytes": 3213044,
+  "sha256": "1b798711422f1a47a9e243b9f5b15c7b0212ca3413c35efd50a2e2fb66f2af5a",
+  "bytes": 3213040,
   "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "builtAt": "2026-12-13T16:33:20.501Z",
   "independentApplication": true,
@@ -15,7 +15,7 @@
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "physicalDeviceTested": false,
   "sourceHashes": {
-    "AndroidManifest.xml": "e9b914fbabb0963a3063e8d3100730863853cb0ae75ff262109916c89cc10f34",
+    "AndroidManifest.xml": "cf2ef6d37869c2036b4742775fa396bd7256bec1a8784b4bb1df0467288d6048",
     "res/drawable/ic_launcher_foreground.xml": "f6cae79f7a8c471d75d2cfddc5dde1faaef877ed2556c5e7bcc378a3d5433871",
     "res/drawable/ic_monochrome.xml": "5f26562b027e19a55af6023c0b0f8e7f2ffc17e395cddbd24cd37a681442aee9",
     "res/drawable/logo.png": "55f6f46c8dec0c3ad0893ba1ca2ce216b7ad26f71d47f0c9e017fa14b75d2268",
@@ -39,7 +39,7 @@
     "src/com/pushtorq/management/AnnouncementReceiver.java": "ab23d5c5d20f40ae8566c9306a6ce40615deddad8726ba371fe694ba400e300e",
     "src/com/pushtorq/management/BiometricBridge.java": "6c529e65f24579c836f686e7fbb0811b62f6b59a7fe7e96221943d7440161582",
     "src/com/pushtorq/management/BiometricCredential.java": "be8627371981eeb0dd6e951b55eeffe83c69dcb63b0173eeac56d09ccb447bd1",
-    "src/com/pushtorq/management/BiometricGate.java": "b6c083bb3e82997514ea78459c48f52b203cb235c5da30628d29973393be001c",
+    "src/com/pushtorq/management/BiometricGate.java": "91446da7c946bceac4653f979da781ef4cef17c4708a1e95e2d24f5015b3b0e2",
     "src/com/pushtorq/management/FcmMessageService.java": "16f27d995c4512bed184a2b76dd43795da4890f82dda5830101a54031ad2379b",
     "src/com/pushtorq/management/MainActivity.java": "573f071d2435111ebe85543bc1b1a8f04b3f2ceddeddf6041a652438585d422c",
     "src/com/pushtorq/management/NotificationBridge.java": "32a7f45516f080f7f64a0e8555f3de3eb543880fb7fd6af1a7e9468ad13ceaef",
@@ -47,5 +47,5 @@
     "src/freshtest/res/values/strings.xml": "d2814452cb79c5523dd0b6fab4df03c221babbaf72c0883754f78a77fb242c69",
     "src/gold/google-services.json": "439d76fafc5f24cd89ab1dbc17699bfdda9de59e3377f1a8dee68addb9be873e"
   },
-  "sourceCommit": "56eb01e019d853c89b425acd5f39fd659fccfdf0"
+  "sourceCommit": "52e77541e81522f29a513a14d9c9bc096acf2c6a"
 }

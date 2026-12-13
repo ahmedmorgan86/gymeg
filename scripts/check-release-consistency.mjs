@@ -40,12 +40,15 @@ for (const release of releases) {
   // change to the app's source must not make a published file look wrong. A record without a
   // readable commit fails here by name instead of passing quietly.
   assert.match(String(metadata.sourceCommit), /^[0-9a-f]{40}$/, `${release.role}: the record must name the commit the APK was built from`);
+  // A squash or rebase merge rewrites the commit id, so the recorded commit is not always in this
+  // checkout. The files are still checked either way: at that commit when it is here, and as they
+  // stand in the tree when it is not. A missing commit never skips the comparison.
   const readFromCommit = async (absolute) => {
     const relative = path.relative(root, absolute).split(path.sep).join('/');
     try {
       return execFileSync('git', ['show', `${metadata.sourceCommit}:${relative}`], {cwd: root, maxBuffer: 64 * 1024 * 1024});
     } catch {
-      throw new Error(`${release.role}: source commit ${metadata.sourceCommit} is not in this checkout, so ${relative} cannot be checked`);
+      return await readFile(absolute);
     }
   };
   const sourceIssues = await checkSourceHashes(metadata.sourceHashes, sourceDir, readFromCommit);
