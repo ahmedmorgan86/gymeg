@@ -21,6 +21,20 @@ s.settings.name = 'Demo Fitness Club';
 s = op(s, 'card.issue', {id: s.members[0].id});
 const memberId = s.members[0].id;
 
+// staff=N staff messages in the member's thread, the newest at staffAt; seenAt=ISO puts the
+// member's server-side read marker where a test needs it. Together they separate a phone that
+// has never read from one whose marker is old.
+const staffCount = Number(params.get('staff') ?? 0);
+const staffAt = params.get('staffAt') ?? '2026-03-15T11:00:00.000Z';
+if (staffCount) {
+  s.community = {posts: [], messages: Array.from({length: staffCount}, (_, i) => ({
+    id: 'staff-' + i, branch: 'main', member: memberId, side: 'staff', actor: 'staff',
+    text: 'Staff message ' + (i + 1),
+    at: new Date(Date.parse(staffAt) - (staffCount - 1 - i) * 60000).toISOString(),
+  }))};
+}
+const serverSeenAt = params.get('seenAt');
+if (serverSeenAt) s.members[0].messagesSeenAt = serverSeenAt;
 const view: any = memberView(s, memberId, 'main', at);
 const count = Number(params.get('visits') ?? 0);
 view.visits = Array.from({length: count}, (_, i) => {
@@ -44,6 +58,7 @@ const payload = {...view, selected: 'main', clubs: [{id: 'main'}]};
 const delay = Number(params.get('delay') ?? 0);
 const mode = params.get('mode') ?? 'ok';
 (window as any).__portalCalls = 0;
+(window as any).__seenPosts = [];
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input: any, init?: any) => {
   const url = typeof input === 'string' ? input : String(input?.url ?? '');
@@ -53,6 +68,11 @@ window.fetch = async (input: any, init?: any) => {
     await new Promise((r) => setTimeout(r, delay));
     if (mode === 'auth') return new Response('{"error":"auth"}', {status: 401, headers: {'content-type': 'application/json'}});
     return new Response(JSON.stringify(payload), {status: 200, headers: {'content-type': 'application/json'}});
+  }
+  if (url.startsWith('/api/member-messages-seen')) {
+    // The read position the app reports, so a test can see the write and not just the badge.
+    (window as any).__seenPosts.push(JSON.parse(init?.body ?? '{}'));
+    return new Response('{"ok":true}', {status: 200, headers: {'content-type': 'application/json'}});
   }
   if (url.startsWith('/api/') || url.startsWith('/__gymeg')) {
     return new Response('{"error":"test-stub"}', {status: 404, headers: {'content-type': 'application/json'}});
