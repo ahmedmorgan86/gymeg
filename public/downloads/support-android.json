@@ -1,13 +1,13 @@
 {
-  "version": "1.0.25",
-  "versionCode": 29,
-  "url": "/downloads/GymEG-Support-Android-1.0.25.apk",
+  "version": "1.0.26",
+  "versionCode": 30,
+  "url": "/downloads/GymEG-Support-Android-1.0.26.apk",
   "package": "com.gymos.support",
   "origin": "https://gymeg.com",
   "home": "/support-login",
   "minAndroid": "8.0",
-  "sha256": "bd2721c75b52cc9233cef8aeb0268138565e7c18dfd33bc05900eed17e12d325",
-  "bytes": 3206616,
+  "sha256": "1b7602a42fe6f326fc20c75b42772b82a69c74cad262da2df492dd6ca39170f4",
+  "bytes": 3206612,
   "certificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "builtAt": "2026-12-13T16:33:20.441Z",
   "independentApplication": true,
@@ -15,7 +15,7 @@
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "physicalDeviceTested": false,
   "sourceHashes": {
-    "AndroidManifest.xml": "4d4d29c66018684bbb980b919ec4299cb303da9f3da7daefd79a714a9b8e9560",
+    "AndroidManifest.xml": "4da6a15d4fda1d313b3b366d2c80f4f7ab8e373132448106b7a3acdb2d99677d",
     "res/drawable/ic_launcher_foreground.xml": "a76248dc0c70bc6e0fb9969a7b95340d8a8454df2791c8b13315490e031e26d2",
     "res/drawable/ic_monochrome.xml": "3e1337eb0624ace40c2ab63652d1573ccecc1954084a36e8005e87c9a299b6ec",
     "res/drawable/logo.png": "55f6f46c8dec0c3ad0893ba1ca2ce216b7ad26f71d47f0c9e017fa14b75d2268",
@@ -39,7 +39,7 @@
     "src/com/gymos/support/AnnouncementReceiver.java": "9614a8ebb62baef67d1258806437b16334fe83ade41ff2dac4c019cad7b63d5e",
     "src/com/gymos/support/BiometricBridge.java": "320f9aef7c0fb76aecbf9735bacebf4b9453328e64b92ff9dbfc73b3292660dd",
     "src/com/gymos/support/BiometricCredential.java": "94e6d247c6ef92091afe3bcfbf9e077620b88b5c78c055833c2cc6ebd000541e",
-    "src/com/gymos/support/BiometricGate.java": "6b173f067fe83644c2db788248d120da8ed5fb66456e0d623178f062b3165761",
+    "src/com/gymos/support/BiometricGate.java": "4edf0ed2d5b6889a96f2d20995d50ee0b263c519185f8749d2d193bf0a15fcf8",
     "src/com/gymos/support/FcmMessageService.java": "21c81428bd13bde4c9232a18eefe8d93ec205696c3e8145a5c664c3735eef22d",
     "src/com/gymos/support/MainActivity.java": "ba718c60fc2c2ed73abd1992984d65c706ed8d6cf740b80a811fa1b61784c7e8",
     "src/com/gymos/support/NotificationBridge.java": "a3fa520e007b39fd7658a8f2c9124c20f7d3b611f07e2847e6a9db0f92763d2c",
@@ -47,5 +47,5 @@
     "src/freshtest/res/values/strings.xml": "b92e34666e9fd34b5edf3ec4330cd438778fe3e5f6c41d4da2dcb1370ae66450",
     "src/gold/google-services.json": "f6213d91586f32663dbf017a0e6b035f11f532d2690d626cb17f617791d3b674"
   },
-  "sourceCommit": "56eb01e019d853c89b425acd5f39fd659fccfdf0"
+  "sourceCommit": "1f78d4f1b5d7255c63fe20bedd38cdcf01d14dbd"
 }
