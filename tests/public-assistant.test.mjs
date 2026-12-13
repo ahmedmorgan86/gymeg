@@ -107,3 +107,9 @@ test('a busy model moves the question to the next free model, and the move is lo
   assert.match(route, /for \(let index = 1; index < chain\.length && !result\.ok && Date\.now\(\) < deadline/, 'the chain walks only while there is budget and no answer');
   assert.match(route, /assistantModelChain\(\)/, 'the chain is the free list');
 });
+
+test('the prompt states the WhatsApp and backup facts without promising a club has them', () => {
+  assert.match(prompt, /connect its own WhatsApp number/, 'whatsapp exists');
+  assert.match(prompt, /which you cannot see/, 'and the public assistant cannot see a club\'s connection');
+  assert.match(prompt, /export a backup of its data and restore it/, 'backup exists');
+});
