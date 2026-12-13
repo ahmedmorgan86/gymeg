@@ -42,10 +42,7 @@ jobs:
           cache: npm
           cache-dependency-path: tests/harness/package-lock.json
       - run: npm ci
-      - uses: ./.github/actions/playwright-browser
-        with:
-          working-directory: tests/harness
-          channel: chromium
+      - run: npx playwright install --with-deps chromium
       - name: Choose the page set for this run
         id: pages
         run: |
