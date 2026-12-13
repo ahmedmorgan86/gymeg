@@ -5,25 +5,26 @@ import {readFileSync} from 'node:fs';
 const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
 
-test('the messages badge counts unread staff messages, not the whole thread', () => {
+test('the badge counts the staff messages the server says are unread, not the whole thread', () => {
   assert.doesNotMatch(
     app,
     /const staffMsgs=x==='messages'\?\(data\.messages\?\?\[\]\)\.filter\(m=>m\.side==='staff'\)\.length:0/,
     'the old whole-thread count must be gone'
   );
-  assert.match(app, /m\.side==='staff'&&\(!seenAt\|\|m\.at>seenAt\)/, 'only messages newer than the last read count');
+  assert.match(app, /unreadStaffCount\(\(data\.messages\?\?\[\]\)/, 'the count comes from the shared rule');
   assert.match(app, /tab==='messages'\?0:/, 'nothing shows while the member is on the thread');
 });
 
-test('reading the thread is remembered per member on this device', () => {
-  assert.match(app, /'gymos\.member-thread-seen\.v1\.'\+data\.member\.phone/, 'key is scoped to the member');
-  assert.match(app, /if\(!stored&&latest\)localStorage\.setItem\(mk,latest\);/, 'first run seeds to the newest message instead of lighting up');
-  assert.match(app, /setSeenAt\(localStorage\.getItem\(mk\)\?\?latest\)/, 'the stored mark is what the badge reads');
+test('the read position is the member\'s, and the device copy only covers a write in flight', () => {
+  assert.match(app, /'gymos\.member-thread-seen\.v1\.'\+d\.member\.phone/, 'the device key is scoped to the member');
+  assert.match(app, /effectiveSeenAt\(String\(d\.seenAt\?\?''\),stored\)/, 'the marker is the later of the server position and the device copy');
+  assert.match(app, /fetch\('\/api\/member-messages-seen'/, 'reading the thread is reported to the server');
+  assert.doesNotMatch(app, /if\(!stored&&latest\)localStorage\.setItem\(mk,latest\);/, 'a first load no longer stamps everything as seen');
 });
 
-test('opening the thread clears it, and a message arriving while it is open does too', () => {
-  assert.match(app, /if\(section==='messages'&&data\)\{[\s\S]{0,140}markThreadSeen\(latest\)/, 'opening the tab marks it read');
-  assert.match(app, /if\(tabRef\.current==='messages'&&latest\)localStorage\.setItem\(mk,latest\);/, 'a new arrival while open is marked read');
+test('opening the thread marks it read, and a message arriving while it is open does too', () => {
+  assert.match(app, /if\(section==='messages'&&data\)markThreadSeen\(latestStaffAt\(/, 'opening the tab marks it read');
+  assert.match(app, /if\(tabRef\.current==='messages'\)\{[\s\S]{0,200}markThreadSeen\(latest\)/, 'a new arrival while open is marked read');
 });
 
 test('no setState runs synchronously inside an effect for the unread mark', () => {
