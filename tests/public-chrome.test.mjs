@@ -71,10 +71,13 @@ test('the public calls to action point where their words say', () => {
 
 test('the legal pages set the document language and direction', () => {
   const legal = read('app/legal-page.tsx');
-  assert.match(legal, /<HtmlLang lang=\{en\?'en':'ar'\} dir=\{en\?'ltr':'rtl'\}\/>/, 'the document follows the page language');
-  const component = read('app/html-lang.tsx');
-  assert.match(component, /document\.documentElement\.lang = lang/, 'it sets the document language');
-  assert.match(component, /document\.documentElement\.dir = dir/, 'it sets the document direction');
+  assert.doesNotMatch(legal, /HtmlLang/, 'the document language is not patched by a script');
+  for (const kind of ['terms', 'privacy']) {
+    const page = read('app/en/' + kind + '/page.tsx');
+    assert.match(page, /legalMetadata\('\w+', true\)/, `the English ${kind} declares an English document`);
+    const arabic = read('app/' + kind + '/page.tsx');
+    assert.match(arabic, new RegExp("permanentRedirect\\('/en/" + kind + "'\\)"), `?lang=en on ${kind} goes to the English route`);
+  }
 });
 
 test('phone tap targets reach 44px and the footers clear the floating buttons', () => {

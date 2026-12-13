@@ -2,7 +2,7 @@ import type {MetadataRoute} from 'next';
 import {indexingAllowed,publicPaths,siteOrigin,publicContentUpdated} from './lib/seo.ts';
 import {aeoPages} from './lib/aeo-pages.ts';
 // Each public page declares its Arabic/English pair; the features page has its own pair.
-const languagePair:Record<string,[string,string]>={'/':['/','/en/about'],'/en/about':['/','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/terms?lang=en'],'/privacy':['/privacy','/privacy?lang=en']};
+const languagePair:Record<string,[string,string]>={'/':['/','/en/about'],'/en/about':['/','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/en/terms'],'/en/terms':['/terms','/en/terms'],'/privacy':['/privacy','/en/privacy'],'/en/privacy':['/privacy','/en/privacy']};
 export default function sitemap():MetadataRoute.Sitemap{
   if(!indexingAllowed())return[];
   const origin=siteOrigin();
