@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const robots = readFileSync(new URL('../app/robots.ts', import.meta.url), 'utf8');
+const llms = readFileSync(new URL('../app/llms.txt/route.ts', import.meta.url), 'utf8');
+
+test('robots.txt names the assistant crawlers instead of leaving them to the wildcard', () => {
+  for (const agent of ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'Bingbot']) {
+    assert.match(robots, new RegExp(`'${agent}'`), `${agent} is named`);
+  }
+  // Named agents get the same rules as everyone else: the public pages open, the app routes shut.
+  assert.match(robots, /\.\.\.assistantAgents\.map\(userAgent=>\(\{userAgent,allow:'\/',disallow:closed\}\)\)/, 'named agents share the public allow list');
+  assert.match(robots, /const closed=\[/, 'one list of closed routes');
+  for (const path of ['/api/', '/member', '/clubs', '/support-login']) {
+    assert.ok(robots.includes(`'${path}'`), `${path} stays closed`);
+  }
+  // A preview deploy must stay unreadable, as it was before.
+  assert.match(robots, /if\(!indexingAllowed\(\)\)return \{rules:\{userAgent:'\*',disallow:'\/'\}\}/, 'preview stays closed');
+});
+
+test('llms.txt states only facts the public pages state', () => {
+  assert.match(llms, /30-day free trial/, 'the trial is described');
+  assert.match(llms, /No card is needed/, 'the trial needs no card');
+  assert.match(llms, /InstaPay transfer or by wallet/, 'the payment route is the real one');
+  for (const price of ['500 EGP per month', '800 EGP per month', '1,400 EGP per month', '5,000 EGP per year', '8,000 EGP per year', '14,000 EGP per year']) {
+    assert.ok(llms.includes(price), `${price} is stated`);
+  }
+  // The claims the landing page must never make.
+  for (const banned of ['best', 'cheapest', 'number one', '#1', 'trusted by', 'customers', 'Excel', 'spreadsheet import']) {
+    assert.ok(!llms.toLowerCase().includes(banned.toLowerCase()), `no claim about "${banned}"`);
+  }
+  assert.match(llms, /noindex/, 'the file itself is not a search result');
+  assert.match(llms, /indexingAllowed\(\)/, 'a preview deploy serves nothing');
+});
