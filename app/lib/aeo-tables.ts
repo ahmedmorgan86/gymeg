@@ -34,6 +34,15 @@ export function splitParagraphs(paras: string[]): ParaBlock[] {
 }
 
 // Cell text carries inline `code` markers; split them so the renderer can keep them monospaced.
+// A paragraph, a bullet or an answer can open with a bold lead-in written as **label**. Split it
+// so the renderer can show the words in bold instead of printing the asterisks.
+export function strongParts(text: string): {text: string; strong: boolean}[] {
+  return text
+    .split('**')
+    .map((part, index) => ({text: part, strong: index % 2 === 1}))
+    .filter((part) => part.text !== '');
+}
+
 export function inlineParts(text: string): {text: string; code: boolean}[] {
   return text
     .split('`')

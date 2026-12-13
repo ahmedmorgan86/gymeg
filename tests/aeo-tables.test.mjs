@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {aeoPages} from '../app/lib/aeo-pages.ts';
-import {splitParagraphs} from '../app/lib/aeo-tables.ts';
+import {splitParagraphs, strongParts} from '../app/lib/aeo-tables.ts';
+import {readFileSync} from 'node:fs';
 
 const copies = (page) => [page.ar, page.en];
 const strings = (copy) => [copy.title, copy.description, copy.h1, copy.lead, ...copy.body.flatMap((b) => [b.h, ...b.paras, ...b.bullets]), ...copy.questions.flat()];
@@ -59,4 +60,16 @@ test('no page points at a sources section that is not on the page', () => {
       }
     }
   }
+});
+
+test('a bold lead-in written as **label** becomes words, not asterisks', () => {
+  const parts = strongParts('**كام السعر؟** 500 ج.م شهريًا.');
+  assert.deepEqual(parts, [
+    {text: 'كام السعر؟', strong: true},
+    {text: ' 500 ج.م شهريًا.', strong: false},
+  ]);
+  assert.deepEqual(strongParts('no markers here'), [{text: 'no markers here', strong: false}]);
+  const page = readFileSync(new URL('../app/aeo-page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /function Bold/, 'the answer pages render the lead-in as bold text');
+  assert.match(page, /<Bold text=\{item\.text\}/, 'paragraphs go through it');
 });
