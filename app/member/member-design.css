@@ -267,6 +267,9 @@
 .member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
 /* The member app's assistant moves the same way the workspace one does: a slow rise and
    fall, small enough to read as alive. Reduced motion keeps it still. */
+/* The member app scrolls inside its own container, so the launcher's clearance has to be
+   reserved there; otherwise the floating button lands on the last card in the scroll. */
+.member-app-scroll{padding-block-end:calc(var(--assistant-clearance,170px) - 60px)}
 .member-assistant{animation:member-assistant-float 3.6s ease-in-out infinite}
 @keyframes member-assistant-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion: reduce){.member-assistant{animation:none}}
