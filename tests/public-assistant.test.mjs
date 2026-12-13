@@ -81,3 +81,10 @@ test('the route reads the catalogue the pricing page reads, per request', () => 
   assert.match(route, /buildPublicSystemPrompt\(lang, await publishedPlans\(\)\)/, 'the catalogue reaches the prompt');
   assert.match(route, /import \{ publishedPlans \} from '\.\.\/\.\.\/lib\/public-plans'/, 'the same source the pricing page uses');
 });
+
+test('the prompt carries the trial, the sign-up steps and the payment facts the site publishes', () => {
+  assert.match(prompt, /free trial lasts 30 days from activation/, 'the trial length');
+  assert.match(prompt, /create the owner account, confirm the email/, 'the sign-up steps');
+  assert.match(prompt, /InstaPay or wallet transfer/, 'how payment works');
+  assert.match(prompt, /no automatic charge/, 'no surprise charge');
+});
