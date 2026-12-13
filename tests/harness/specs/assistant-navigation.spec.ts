@@ -12,6 +12,9 @@ const CASES = [
 ];
 
 async function openAssistant(page: Page, c: (typeof CASES)[number]) {
+  // The launcher floats with a slow animation; the app stops it under reduced motion, which
+  // is the environment the harness runs so a click is never waiting on a moving target.
+  await page.emulateMedia({reducedMotion: 'reduce'});
   await page.addInitScript((l) => localStorage.setItem('gymos.language', l), c.lang);
   await page.goto(`${c.url}?members=1&assistant=1`);
   await page.waitForTimeout(800);

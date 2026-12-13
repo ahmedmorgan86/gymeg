@@ -31,6 +31,8 @@ async function launcherBox(page: Page, name: RegExp) {
 for (const c of CASES) {
   test(`the assistant launcher floats and keeps its place (${c.name}, ${c.lang})`, async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
+    // This spec is about the float itself, so it runs with motion on.
+    await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.addInitScript((l) => localStorage.setItem('gymos.language', l), c.lang);
     await page.goto(c.url);
     await page.waitForTimeout(900);

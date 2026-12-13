@@ -347,6 +347,14 @@
   .launcherWrap { animation: none; }
 }
 
+/* The phone drawer covers the page while it is open, so the floating entry point is not
+   reachable behind it; it steps out of the way instead of peeking from under the edge. */
+@media (max-width: 640px) {
+  :global(.app-shell):has(:global(.mobile-overlay)) .launcherWrap {
+    visibility: hidden;
+  }
+}
+
 /* The entry point is a designed pill, not a floating circle: the words are always there,
    in the club's accent colour, at the same size as the app's own buttons. */
 .launcherWrap {

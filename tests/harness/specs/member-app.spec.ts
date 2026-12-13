@@ -16,6 +16,10 @@ const servers: {memberAr: string; memberEn: string} = JSON.parse(readFileSync('t
 type Opts = {lang?: 'ar' | 'en'; theme?: 'light' | 'dark'; q?: Record<string, string | number>};
 
 async function open(page: Page, {lang = 'ar', theme = 'light', q = {}}: Opts = {}) {
+  // The assistant launcher floats with a slow rise and fall, and a moving button never
+  // passes the click actionability check. The app switches every animation off under
+  // prefers-reduced-motion, so the harness renders that environment.
+  await page.emulateMedia({reducedMotion: 'reduce'});
   await page.addInitScript(([l, th]) => {
     localStorage.setItem('gymos.language', l);
     localStorage.setItem('gymos.member-theme', th);
