@@ -5,6 +5,7 @@ import { persistSpace } from '../../../lib/entity-store';
 import { licenseGrant, type License, type LicenseMode } from '../../../lib/licensing';
 import { decryptGatewaySecret, verifyPaymobHmac512, verifyPaymentIntent, verifyWebhookSignature } from '../../../lib/payment-gateway';
 import { readSpaceForWrite, reply } from '../../../lib/server-workspace';
+import { after } from 'next/server';
 
 export async function POST(request: Request) {
   try {
@@ -150,6 +151,14 @@ export async function POST(request: Request) {
 
     const saved = await persistSpace(intent.owner, current, nextState);
     if (!saved) return reply({ error: 'conflict' }, 409);
+    try {
+      after(async () => {
+        try {
+          const { systemEmailForWorkspaceWrite } = await import('../../../lib/system-email');
+          await systemEmailForWorkspaceWrite({ owner: intent.owner!, before: current.state, after: nextState });
+        } catch {}
+      });
+    } catch {}
 
     return reply({ ok: true, reference: intent.reference, renewed: true });
   } catch {

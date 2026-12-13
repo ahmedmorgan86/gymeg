@@ -68,7 +68,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   if(action==='setup'&&(typeof body.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(body.requestId)||typeof body.startTrial!=='boolean'))throw new CommercialError('invalid');
   // Limit repeated self-service registrations, including pending clubs.
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[user.userId]);
-  if(action==='setup'){const existing=await selectClub(client,user.userId,String(body.requestId));if(existing){if(existing.role!=='owner'||existing.name!==text(body.name))throw new CommercialError('conflict',409);return{id:existing.id};}}
+  if(action==='setup'){const existing=await selectClub(client,user.userId,String(body.requestId));if(existing){if(existing.role!=='owner'||existing.name!==text(body.name))throw new CommercialError('conflict',409);return{id:existing.id,created:false};}}
   const complimentary=ownerComplimentary(platform,user.userId);
   const count=Number((await client.query("SELECT count(*) FROM gymos.tenant_memberships WHERE user_id=$1 AND role='owner' AND NOT revoked",[user.userId])).rows[0].count);if(count>=20&&!complimentary)throw new CommercialError('clubLimit',403);
   const id=action==='setup'?String(body.requestId):randomUUID(),name=text(body.name),key='tenant:'+id;await client.query("SELECT set_config('app.tenant',$1,true)",[id]);
@@ -81,7 +81,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode='perpetual',status='active',starts_at=now(),ends_at=NULL,maintenance_until=NULL,limits=$2,revision=revision+1,updated_at=now() WHERE tenant_id=$3",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS),id]);
    await audit(client,user,id,'license.owner_complimentary',{reason:'Verified platform owner personal club; no charge or renewal'});
   }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
-  return{id};
+  return{id,created:true};
  }
  // Plans, their prices and what each plan includes belong to the platform owner alone:
  // club owners, managers and staff are refused here and never reach the write.

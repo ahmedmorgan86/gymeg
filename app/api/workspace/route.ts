@@ -9,7 +9,7 @@ import {isFirestorePersistence} from '../../lib/firestore-db';
 import {STATE_BYTE_LIMIT} from '../../lib/workspace-slice';
 import {tryHotOperation} from '../../lib/hot-route';
 import {sliceBackend} from '../../lib/workspace-reads';
-import {applyOperation,RuleError,type Operation} from '../../lib/domain';
+import {applyOperation,RuleError,type Operation,type GymState} from '../../lib/domain';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
 import {coachLink,coachScope} from '../../lib/coach-scope';
@@ -22,6 +22,10 @@ import {after} from 'next/server';
 import {sendCommunityPush} from '../../lib/web-push';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
+// Invoices and receipts leave by email after the response, so a slow relay never delays a save.
+function scheduleSystemEmail(owner:string,beforeState:GymState,afterState:GymState){
+ try{after(async()=>{try{const {systemEmailForWorkspaceWrite}=await import('../../lib/system-email');await systemEmailForWorkspaceWrite({owner,before:beforeState,after:afterState});}catch{}});}catch{}
+}
 export async function GET(request:Request){try{const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));// A client that already holds this revision needs no packet: the revision is
  // one row/document, so an unchanged poll never reads the club's collections.
  const sinceParam=new URL(request.url).searchParams.get('since');if(sinceParam!==null){const since=parseInt(sinceParam,10);if(Number.isSafeInteger(since)){const revision=await readRevision(ctx.owner);if(since===revision)return reply({unchanged:true,revision,owner:ctx.tenantId,serverNow:Date.now()});}}
@@ -31,7 +35,7 @@ export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(ctx.support)return reply({error:'supportReadOnly'},403);if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1_600_000)return reply({error:'limit'},413);
  const body=JSON.parse(raw) as{revision:number;requestId:string;operation:Operation};if(!body||!Number.isSafeInteger(body.revision)||typeof body.requestId!=='string'||!/^[-a-zA-Z0-9]{16,80}$/.test(body.requestId)||!body.operation||typeof body.operation.type!=='string')return reply({error:'invalid'},400);
  const deltaMode=request.headers.get('x-gymos-sync-mode')==='delta'||new URL(request.url).searchParams.get('delta')==='1';
- if(!ctx.support){const hotDigest=await hash(JSON.stringify(body.operation));const hot=await tryHotOperation(sliceBackend(),{owner:ctx.owner,userId:ctx.user.userId,displayName:ctx.user.displayName,role:ctx.role,branches:ctx.branches,requestId:body.requestId,digest:hotDigest,revision:body.revision,operation:body.operation,deltaMode});if(hot)return reply({ok:true,revision:hot.revision});}
+ if(!ctx.support){const hotDigest=await hash(JSON.stringify(body.operation));const hot=await tryHotOperation(sliceBackend(),{owner:ctx.owner,userId:ctx.user.userId,displayName:ctx.user.displayName,role:ctx.role,branches:ctx.branches,requestId:body.requestId,digest:hotDigest,revision:body.revision,operation:body.operation,deltaMode});if(hot){scheduleSystemEmail(ctx.owner,hot.before,hot.after);return reply({ok:true,revision:hot.revision});}}
  const current=deltaMode?await readSpaceForWrite(ctx.owner):await readSpace(ctx.owner); // delta replies never echo photos, so their bodies are not fetched
 const coachId=ctx.role==='coach'?coachLink(current.state,ctx.user.userId):undefined;
 if(ctx.role==='coach'&&!coachId)return reply({error:'forbidden'},403);
@@ -48,7 +52,7 @@ if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=bo
  if(body.operation.type==='payment.gateway.save'){const op=body.operation as Record<string,unknown>;if(typeof op.paymobSecretKey==='string'&&op.paymobSecretKey.trim())op.paymobSecretKeyEnc=encryptGatewaySecret(op.paymobSecretKey.trim());if(typeof op.paymobHmacSecret==='string'&&op.paymobHmacSecret.trim())op.paymobHmacSecretEnc=encryptGatewaySecret(op.paymobHmacSecret.trim());delete op.paymobSecretKey;delete op.paymobHmacSecret;}
  let state=applyOperation(current.state,body.operation,new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());if(body.operation.type==='member.save'&&!body.operation.id){const added=state.members.at(-1)!;state=applyOperation(state,{type:'card.issue',branch:body.operation.branch,id:added.id},new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());}state.receipts.push({id:ctx.user.userId+':'+body.requestId,digest});if(state.receipts.length>1000)state.receipts.shift();if(envelopeStateBytes(state,!isFirestorePersistence())>STATE_BYTE_LIMIT)return reply({error:'limit'},413);
  if(webpClock){try{webpClock();}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}} // every await since admission (hash, receipt) is behind us: abort/expiry means no write
- if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);const branchGrant=body.operation.type==='branch.add'&&!isFirestorePersistence()?await grantNewBranchToFullManagers(ctx.owner,ctx.user.userId,current.state.branches.map(b=>b.id),state.branches.at(-1)):null;if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
+ if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);scheduleSystemEmail(ctx.owner,current.state,state);const branchGrant=body.operation.type==='branch.add'&&!isFirestorePersistence()?await grantNewBranchToFullManagers(ctx.owner,ctx.user.userId,current.state.branches.map(b=>b.id),state.branches.at(-1)):null;if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
  if(body.operation.type==='pulse.decide'&&body.operation.approved===true){const pulseId=String(body.operation.id),pulseBranch=body.operation.branch;try{after(async()=>{try{const {enqueuePulseWhatsApp}=await import('../../lib/whatsapp-server');await enqueuePulseWhatsApp(ctx.owner,pulseBranch,pulseId);}catch{}});}catch{}}
  const nextRev=current.revision+1;
  return reply(deltaMode?{ok:true,revision:nextRev,...(branchGrant?{branchGrant}:{})}:{...packet({state,revision:nextRev},ctx,undefined,packetOmit(request)),...(branchGrant?{branchGrant}:{})});
