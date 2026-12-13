@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sessionFingerprint } from '../../lib/session-fingerprint';
 import { serverAuth } from '../../lib/auth';
 import { singleFlight } from '../../lib/single-flight';
 import { publicOrigin } from '../../lib/public-origin';
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const limit = await consumeAuthRateLimit('session:register', request, credentials.email, 5);
     if (limit.outage) { const response = reply({ error: 'connection' }, 503); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
     if (!limit.allowed) { const response = reply({ error: 'rate_limit' }, 429); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
-    const fingerprint = createHash('sha256').update(credentials.email.toLowerCase() + '\u0000' + credentials.password + '\u0000' + name.trim()).digest('hex');
+    const fingerprint = sessionFingerprint(credentials.email, credentials.password, name);
     const outcome = await singleFlight('register|' + fingerprint, 15_000, async () => {
       const auth = await serverAuth();
       const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', publicOrigin(request)).href });
