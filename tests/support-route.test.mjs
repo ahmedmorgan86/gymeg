@@ -6,6 +6,8 @@ const module=(code)=>({url:`data:text/javascript,${encodeURIComponent(code)}`,sh
 registerHooks({
   resolve(specifier,context,next){
     if(specifier==='server-only')return module('export{}');
+    // The routes import `after` from next/server; this test runs outside Next, so stand it in.
+    if(specifier==='next/server')return module('export const after=()=>{};');
     if(specifier==='next/headers')return module(`export const cookies=async()=>({get:(n)=>globalThis.__gymegStore.map[n]?{value:globalThis.__gymegStore.map[n]}:undefined,set:(n,v)=>{globalThis.__gymegStore.map[n]=v;globalThis.__gymegCalls.push(['set',n]);},delete:(n)=>{delete globalThis.__gymegStore.map[n];globalThis.__gymegCalls.push(['delete',n]);}});`);
     if(specifier.endsWith('chatgpt-auth'))return module(`export const getChatGPTUser=async()=>({userId:'platform-admin',email:'admin@example.invalid',displayName:'QA',fullName:null});`);
     if(specifier.endsWith('lib/commercial'))return module(`export const commercialEnabled=()=>true;export const commercialDirectory=async()=>({});export const commercialAction=async(u,b)=>{globalThis.__gymegCalls.push(['action',b.action]);return{id:'club'};};export const commercialTransaction=async(u,work)=>work({},true);`);
