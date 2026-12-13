@@ -1,0 +1,198 @@
+[
+ {
+  "entity_id": "146e191a-8ebd-454d-8e5d-5d7323976263",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار صورة",
+   "phone": "01000000011",
+   "branch": "main",
+   "joined": "2026-12-06",
+   "demo": false,
+   "id": "146e191a-8ebd-454d-8e5d-5d7323976263"
+  }
+ },
+ {
+  "entity_id": "2105aff3-c72a-449e-893c-2f93643decf2",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار بولس",
+   "phone": "01210237652",
+   "branch": "main",
+   "joined": "2026-11-10",
+   "demo": false,
+   "id": "2105aff3-c72a-449e-893c-2f93643decf2"
+  }
+ },
+ {
+  "entity_id": "2fc716fe-3f5c-4f8d-8399-2e7366b28e0a",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA SMS Daypass3",
+   "phone": "+201210237652",
+   "branch": "main",
+   "joined": "2026-12-01",
+   "demo": false,
+   "id": "2fc716fe-3f5c-4f8d-8399-2e7366b28e0a"
+  }
+ },
+ {
+  "entity_id": "37387981-e699-4154-b8c0-3ed6c45830b3",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار لغة عربي",
+   "phone": "01097905455",
+   "branch": "main",
+   "joined": "2026-12-01",
+   "demo": false,
+   "id": "37387981-e699-4154-b8c0-3ed6c45830b3"
+  }
+ },
+ {
+  "entity_id": "4387eb19-cc92-41d6-9608-4a50961649fc",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA SMS Daypass2",
+   "phone": "+201210237652",
+   "branch": "main",
+   "joined": "2026-12-01",
+   "demo": false,
+   "id": "4387eb19-cc92-41d6-9608-4a50961649fc"
+  }
+ },
+ {
+  "entity_id": "499b8f2c-a989-4ea3-8fc7-013830867256",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA-20261130 عضو فعلي — معدّل",
+   "phone": "01099990002",
+   "branch": "main",
+   "joined": "2026-11-30",
+   "demo": false,
+   "id": "499b8f2c-a989-4ea3-8fc7-013830867256"
+  }
+ },
+ {
+  "entity_id": "49d8b39b-daf1-4b31-91bd-2c26c5a6fb9c",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار دليل العضو",
+   "phone": "01097905455",
+   "branch": "main",
+   "joined": "2026-12-01",
+   "demo": false,
+   "id": "49d8b39b-daf1-4b31-91bd-2c26c5a6fb9c"
+  }
+ },
+ {
+  "entity_id": "74e8d122-e733-4c1c-91c4-c2774cf0641e",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار بولس 2",
+   "phone": "01210237652",
+   "branch": "main",
+   "joined": "2026-11-10",
+   "demo": false,
+   "id": "74e8d122-e733-4c1c-91c4-c2774cf0641e"
+  }
+ },
+ {
+  "entity_id": "821ea31e-5c50-4126-a322-bd4cb092de3d",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار عربي 2",
+   "phone": "01097905455",
+   "branch": "main",
+   "joined": "2026-12-01",
+   "demo": false,
+   "id": "821ea31e-5c50-4126-a322-bd4cb092de3d"
+  }
+ },
+ {
+  "entity_id": "8fc25a83-80b0-4734-873a-8844225cd6e5",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA SMS Daypass",
+   "phone": "+201210237652",
+   "branch": "main",
+   "joined": "2026-11-30",
+   "demo": false,
+   "id": "8fc25a83-80b0-4734-873a-8844225cd6e5"
+  }
+ },
+ {
+  "entity_id": "a35c572d-3c48-4a5b-8cdf-f662ca87ff2a",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "اختبار إشعارات",
+   "phone": "01000000901",
+   "branch": "main",
+   "joined": "2026-11-23",
+   "demo": false,
+   "id": "a35c572d-3c48-4a5b-8cdf-f662ca87ff2a"
+  }
+ },
+ {
+  "entity_id": "afc7a4d2-71e6-4158-9563-e21270d33c39",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA-20261129 عضو اختبار",
+   "phone": "01099990001",
+   "branch": "main",
+   "joined": "2026-11-29",
+   "demo": false,
+   "id": "afc7a4d2-71e6-4158-9563-e21270d33c39"
+  }
+ },
+ {
+  "entity_id": "e19bbbec-f84b-40f4-b696-0b883f450af1",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "QA-20261130 اختبار شامل",
+   "phone": "01099990003",
+   "branch": "main",
+   "joined": "2026-11-30",
+   "demo": false,
+   "id": "e19bbbec-f84b-40f4-b696-0b883f450af1"
+  }
+ },
+ {
+  "entity_id": "sample-full-member-0009",
+  "owner_id": "tenant:3b073e37-eff8-40fc-93c8-2bdcfc62777c",
+  "branch_row": "main",
+  "payload": {
+   "archived": true,
+   "name": "نور حسن حسن — تجريبي",
+   "phone": "+201000000004",
+   "branch": "main",
+   "joined": "2026-10-04",
+   "demo": false,
+   "id": "sample-full-member-0009"
+  }
+ }
+]
