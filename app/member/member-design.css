@@ -269,7 +269,7 @@
    fall, small enough to read as alive. Reduced motion keeps it still. */
 /* The member app scrolls inside its own container, so the launcher's clearance has to be
    reserved there; otherwise the floating button lands on the last card in the scroll. */
-.member-app-scroll{padding-block-end:calc(var(--assistant-clearance,170px) - 60px)}
+@media(max-width:640px){.member-mobile-app .member-app-scroll{padding-block-end:var(--assistant-clearance,170px)}}
 .member-assistant{animation:member-assistant-float 3.6s ease-in-out infinite}
 @keyframes member-assistant-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion: reduce){.member-assistant{animation:none}}
