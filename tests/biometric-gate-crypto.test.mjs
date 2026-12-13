@@ -19,10 +19,9 @@ for(const [name,dir] of apps){
  test(`${name}: both cipher prompts prove the cipher came back before success`,()=>{
   const gate=readFileSync(`${dir}BiometricGate.java`,'utf8');
   assert.equal((gate.match(cipherCheck)||[]).length,2,'BiometricPrompt and the API 26-27 FingerprintManager path both check');
-  // The two remaining bare success handlers belong to the presence-only prompt, which is
-  // handed no cipher and unlocks nothing: it only answers "is the person here". A cipher
-  // prompt must never look like that, and the count pins which is which.
-  assert.equal((gate.match(/onAuthenticationSucceeded\([A-Za-z.]*AuthenticationResult result\)\{callback\.onSuccess\(\);\}/g)||[]).length,2,'only the presence-only prompts report without a cipher');
+  // No success handler may report without the check: the presence-only prompt now runs around
+  // a gate cipher too, so every path has a CryptoObject to prove.
+  assert.equal((gate.match(/onAuthenticationSucceeded\([A-Za-z.]*AuthenticationResult result\)\{callback\.onSuccess\(\);\}/g)||[]).length,0,'no success handler reports without the check');
   assert.match(gate,/private static boolean unlocked\(BiometricPrompt\.CryptoObject object,Cipher expected\)\{[\s\S]{0,120}object\.getCipher\(\)==expected;/);
   assert.match(gate,/private static boolean unlocked\(FingerprintManager\.CryptoObject object,Cipher expected\)\{[\s\S]{0,120}object\.getCipher\(\)==expected;/);
  });
@@ -42,5 +41,16 @@ test('a failure inside the cipher prompt never reports success',()=>{
   const gate=readFileSync(`${dir}BiometricGate.java`,'utf8');
   const successIndex=gate.indexOf('if(!unlocked(result.getCryptoObject(),cipher)){callback.onFailure(false);return;}');
   assert.ok(successIndex>0,`${name}: the check is present`);
+ }
+});
+
+test('the presence-only prompt runs around a gate cipher instead of no cipher at all',()=>{
+ for(const [name,dir] of apps){
+  const gate=readFileSync(`${dir}BiometricGate.java`,'utf8');
+  assert.match(gate,/static void prompt\(final Activity a,final String title,final String negative,final Callback callback\)\{\s*if\(a==null\)\{callback\.onFailure\(true\);return;\} if\(!permitted\(a\)\)\{callback\.onFailure\(true\);return;\}\s*final Cipher cipher;\s*try\{cipher=gateCipher\(\);\}catch\(Throwable t\)\{callback\.onFailure\(false\);return;\}\s*prompt\(a,cipher,title,negative,callback\);/,
+   `${name}: the shell gate delegates to the cipher prompt`);
+  assert.doesNotMatch(gate,/manager\.authenticate\(null,/,'no prompt authenticates without a CryptoObject');
+  assert.match(gate,/KeyGenParameterSpec\.Builder\(GATE_ALIAS,KeyProperties\.PURPOSE_ENCRYPT\)[\s\S]{0,400}setUserAuthenticationRequired\(true\)[\s\S]{0,200}setInvalidatedByBiometricEnrollment\(true\)/,
+   `${name}: the gate key needs an authentication per use and dies with a new enrolment`);
  }
 });
