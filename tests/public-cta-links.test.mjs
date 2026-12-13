@@ -19,7 +19,9 @@ for (const entry of readdirSync(root)) {
 // label fragment -> the path its link has to contain
 const rules = [
   {label: /الأسعار|Plans and prices|prices/i, path: '/pricing'},
-  {label: /ابدأ تجربة|ابدأ تجربتك|Start the 30-day trial|Start your 30-day trial/i, path: '/sign-in'},
+  // The trial walk-through at /demo ends with its own "create an account" button, so a trial
+  // call to action may open either the walk-through or registration, never anywhere else.
+  {label: /ابدأ تجربة|ابدأ تجربتك|Start the 30-day trial|Start your 30-day trial/i, path: ['/demo', '/sign-in']},
   {label: /المميزات|Features/i, path: '/features'},
 ];
 
@@ -50,8 +52,9 @@ test('a call to action goes where its words say it goes', () => {
   const wrong = [];
   for (const anchor of anchors) {
     for (const rule of rules) {
-      if (rule.label.test(anchor.label) && !anchor.href.includes(rule.path)) {
-        wrong.push(`${anchor.file}: "${anchor.label}" points at ${anchor.href}, expected ${rule.path}`);
+      const allowed = Array.isArray(rule.path) ? rule.path : [rule.path];
+      if (rule.label.test(anchor.label) && !allowed.some((p) => anchor.href.includes(p))) {
+        wrong.push(`${anchor.file}: "${anchor.label}" points at ${anchor.href}, expected ${allowed.join(' or ')}`);
       }
     }
   }
