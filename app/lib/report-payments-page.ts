@@ -35,6 +35,8 @@ export async function readReportPayments(scope:Scope,q:{owner:string;branch:stri
       ORDER BY (p.payload->>'day') COLLATE "C",p.position,p.entity_id LIMIT ${REPORT_PAGE+1}`,args)).rows as {payload:Payment;position:number;entity_id:string;mname:string|null;mtype:string|null;mfound:boolean;invoices:unknown[]}[];
     const more=rows.length>REPORT_PAGE,page=more?rows.slice(0,REPORT_PAGE):rows;
     for(const r of page)if(typeof r.payload.id!=='string')return{status:'unavailable',reason:'payment-id'} as const;
+    // codeql[js/weak-cryptographic-algorithm] md5 هنا مفتاح تخزين حتمي، مش توقيع أمني — راجع docs/security/codeql-dismissals.md
+    // lgtm[js/weak-cryptographic-algorithm] same reason: a storage key, not a signature or a secret
     const ids=[...new Set(page.map(r=>r.payload.id))],keyOf=(id:string)=>createHash('md5').update(q.owner+'|'+id).digest('hex');
     const keys=ids.map(keyOf);
     // A database older than migration 20261122030000 has no gymos.invoice_alloc_keys (production, 2026-12-08).
@@ -82,6 +84,8 @@ export async function readReportPaymentsRefs(scope:Scope,q:{owner:string;branch:
     const ids=[...new Set(page.map(r=>r.payload.id))],members=[...new Set(page.map(r=>r.payload.member).filter((m):m is string=>typeof m==='string'))];
     const names=new Map<string,{n:string|null;t:string|null}>();
     if(members.length)for(const m of (await c.query(`SELECT entity_id,payload->>'name' AS n,jsonb_typeof(payload->'name') AS t FROM gymos.gym_entities WHERE owner_id=$1 AND collection='members' AND entity_id=ANY($2::text[]) AND ($3::text[] IS NULL OR branch=ANY($3::text[]))`,[q.owner,members,bl])).rows as {entity_id:string;n:string|null;t:string|null}[])names.set(m.entity_id,{n:m.n,t:m.t});
+    // codeql[js/weak-cryptographic-algorithm] نفس السبب: مفتاح بحث في الجدول، والاستعلام بيقارن الـid كـtext كمان
+    // lgtm[js/weak-cryptographic-algorithm] same reason as above
     const els=ids.length?(await c.query(`SELECT invoice_id,invoice_position,ord,payment_id,has_minor,minor FROM gymos.invoice_allocation_refs WHERE owner_id=$1 AND payment_key=ANY($2::text[]) AND payment_id=ANY($3::text[]) AND ($4::text[] IS NULL OR invoice_branch=ANY($4::text[])) ORDER BY invoice_position,invoice_id,ord`,[q.owner,ids.map(id=>createHash('md5').update(id).digest('hex')),ids,bl])).rows as {invoice_id:string;invoice_position:number;ord:number;payment_id:string;has_minor:boolean;minor:unknown}[]:[];
     const invIds=[...new Set(els.map(e=>e.invoice_id))];
     const inv=new Map<string,{voided:unknown;category:unknown;position:number;branch:string|null}>();
