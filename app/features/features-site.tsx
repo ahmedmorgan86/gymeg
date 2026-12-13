@@ -8,6 +8,7 @@ import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,Calend
 import {usePreference} from '../use-preference';
 import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
+import SiteBadge from '../site-badge';
 import own from './features.module.css';
 
 type Feature={icon:LucideIcon;ar:string;en:string;bodyAr:string;bodyEn:string;arPoints:string[];enPoints:string[]};
@@ -185,7 +186,7 @@ export default function FeaturesSite({en}:{en:boolean}){
    </div>
   </section>
 
-  <footer className={styles.footer}>
+  <footer className={styles.footer}><SiteBadge/>
    <Link className={styles.brand} href={en?'/en/about':'/'}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={36} height={36} alt=""/>GymEG</Link>
    <p>{t('برنامج إدارة الجيم والنوادي الرياضية','Gym and fitness club management software')}</p>
    <div>

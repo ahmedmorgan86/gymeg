@@ -809,3 +809,8 @@ html{scrollbar-gutter:stable}
 @keyframes splash-scan{0%,100%{opacity:.2;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
 @keyframes splash-glow{0%,100%{opacity:.65}50%{opacity:1}}
 @media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
+
+/* The listing badge: same box everywhere (240x56), first line of every public footer, so the
+   page never shifts while it loads. */
+.site-badge{display:inline-flex;align-items:center;margin-bottom:14px}
+.site-badge img{display:block;width:240px;height:56px}
