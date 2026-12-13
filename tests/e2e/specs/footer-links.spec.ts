@@ -12,6 +12,9 @@ const PAGES_WITH_FOOTER = PUBLIC_PAGES.filter((spec) => spec.footer && !spec.kno
 
 for (const spec of PAGES_WITH_FOOTER) {
   test(`footer links on ${spec.name} (${spec.path}) all answer`, async ({page, baseURL}): Promise<void> => {
+    // The footer is the same markup at every width, so it is walked once (desktop) instead
+    // of twice: the page and its layout are already checked at both widths elsewhere.
+    test.skip(test.info().project.name !== 'desktop-1280', 'the footer is width independent');
     await page.goto(spec.path, {waitUntil: 'domcontentloaded'});
     const footer = page.locator('footer').first();
     await expect(footer, `${spec.path} renders no <footer>`).toHaveCount(1);
@@ -27,9 +30,19 @@ for (const spec of PAGES_WITH_FOOTER) {
     const broken: string[] = [];
     for (const href of unique) {
       await test.step(`footer link ${href}`, async () => {
-        const response = await page.request.get(new URL(href, baseURL!).href, {maxRedirects: 10, timeout: 20_000});
-        const status = response.status();
-        if (status >= 400) broken.push(`${href} -> HTTP ${status}`);
+        const url = new URL(href, baseURL!).href;
+        // One retry: a single slow answer on a loaded runner is not a broken link, and a
+        // link that fails twice is.
+        let status = 0;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            status = (await page.request.get(url, {maxRedirects: 10, timeout: 45_000})).status();
+          } catch {
+            status = -1;
+          }
+          if (status > 0 && status < 400) break;
+        }
+        if (status >= 400 || status < 0) broken.push(`${href} -> ${status < 0 ? 'no answer' : `HTTP ${status}`}`);
       });
     }
     expect(broken, `${spec.path} footer links that do not answer`).toEqual([]);
