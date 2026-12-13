@@ -22,7 +22,9 @@ for (const spec of PAGES_WITH_FOOTER) {
     const hrefs = await footer.evaluate((element) =>
       Array.from(element.querySelectorAll('a[href]'))
         .map((anchor) => anchor.getAttribute('href') ?? '')
-        .filter((href) => href && !href.startsWith('#') && !href.startsWith('mailto:') && !href.startsWith('tel:')),
+        // Only this site's own links are checked. A partner badge or a social page is not
+        // ours to guarantee, and a merge must not wait on someone else's uptime.
+        .filter((href) => href.startsWith('/') && !href.startsWith('//')),
     );
     const unique = Array.from(new Set(hrefs));
     expect(unique.length, `${spec.path} footer has no links`).toBeGreaterThan(0);

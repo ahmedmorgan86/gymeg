@@ -10,9 +10,9 @@ export default defineConfig({
   timeout: 120_000,
   expect: {timeout: 15_000},
   fullyParallel: false,
-  // One worker in CI: the app under test runs on the same small runner, and two browsers
-  // asking it for pages at once made the footer link checks time out under load.
-  workers: process.env.CI ? 1 : 2,
+  // Two workers: the suite is I/O bound (pages and links), and the runner is shared with
+  // the app under test, so this stays modest on purpose.
+  workers: process.env.CI ? 2 : 2,
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],
