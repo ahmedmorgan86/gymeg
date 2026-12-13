@@ -25,7 +25,7 @@ const BANNED = { FingerprintManager: 'use BiometricPrompt with a CryptoObject' }
 // fingerprint API and are fixed in their own pull request with rebuilt APKs; adding them here
 // before that would fail the build for a reason nobody is acting on.
 const APPS = [
-  ['members', 'mobile-android/members', 26],
+  ['members', 'mobile-android/members', 24],
 ];
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {

@@ -124,6 +124,8 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   if(gatePanel==null){
    gatePanel=new LinearLayout(this);gatePanel.setOrientation(LinearLayout.VERTICAL);gatePanel.setGravity(android.view.Gravity.CENTER);gatePanel.setPadding(48,48,48,48);gatePanel.setBackgroundColor(Color.rgb(18,16,28));
    TextView title=new TextView(this);title.setText("لم يتم فتح القفل بالبصمة\nFingerprint unlock was not completed");title.setTextSize(19);title.setTextColor(Color.rgb(245,243,255));title.setGravity(android.view.Gravity.CENTER);gatePanel.addView(title);
+   TextView why=new TextView(this);why.setTextSize(13);why.setTextColor(Color.rgb(196,181,253));why.setGravity(android.view.Gravity.CENTER);why.setPadding(0,0,0,24);
+   String detail=BiometricGate.lastFailureDetail(this);why.setText(detail.isEmpty()?"":"سبب آخر محاولة / Last attempt: "+detail);gatePanel.addView(why);
    Button again=new Button(this);again.setText("إعادة المحاولة / Try again");again.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){startGate();}});gatePanel.addView(again);
    Button phone=new Button(this);phone.setText("الدخول برقم الموبايل / Use phone + PIN");phone.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){clearMemberCookie();hideGateFallback();loadHome();}});gatePanel.addView(phone);
    root.addView(gatePanel,new FrameLayout.LayoutParams(-1,-1));
