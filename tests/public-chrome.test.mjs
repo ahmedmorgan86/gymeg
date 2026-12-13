@@ -76,3 +76,19 @@ test('the legal pages set the document language and direction', () => {
   assert.match(component, /document\.documentElement\.lang = lang/, 'it sets the document language');
   assert.match(component, /document\.documentElement\.dir = dir/, 'it sets the document direction');
 });
+
+test('phone tap targets reach 44px and the footers clear the floating buttons', () => {
+  const files = ['app/public-site.module.css', 'app/public-chrome.module.css', 'app/pricing/pricing.module.css'];
+  for (const path of files) {
+    const css = read(path);
+    assert.match(css, /min-height:44px/, `${path} raises the tap targets`);
+    assert.match(css, /padding-bottom:104px/, `${path} leaves room for the floating buttons`);
+  }
+  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:44px/, 'the section pills reach 44px');
+});
+
+test('the yearly prices keep their digit order inside an Arabic sentence', () => {
+  const site = read('app/public-site.tsx');
+  assert.match(site, /الاشتراك السنوي \u20665,000\u2069 و\u20668,000\u2069 و\u206614,000\u2069 ج\.م/, 'each figure is isolated');
+  assert.doesNotMatch(site, /الاشتراك السنوي 5,000 و8,000/, 'no bare run of figures joined by the Arabic conjunction');
+});
