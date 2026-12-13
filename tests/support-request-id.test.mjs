@@ -45,7 +45,10 @@ test('a real id is 20 letters of the alphabet', () => {
 });
 
 test('ids do not repeat and do not lean towards the letters that used to be over-represented', () => {
- const draws=2000,length=62;
+ // 2000 draws put the spread's own noise close to the 1.15 bound, so the check failed on
+ // roughly one run in twenty for no reason. More draws shrink that noise instead of loosening
+ // the bound: the modulo bug this guards against sat at 1.25 and is still caught.
+ const draws=8000,length=62;
  const seen=new Set();
  const counts=new Map([...SUPPORT_REQUEST_ALPHABET].map(c=>[c,0]));
  for(let i=0;i<draws;i++){
