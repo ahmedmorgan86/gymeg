@@ -70,5 +70,5 @@
 @media(prefers-reduced-motion:reduce){.site *,.site *:before,.site *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:700px){
  .tocInner{padding:10px 18px 12px;gap:7px}
- .tocInner a{padding:7px 12px}
+ .tocInner a{padding:7px 12px;min-height:44px;display:inline-flex;align-items:center}
 }

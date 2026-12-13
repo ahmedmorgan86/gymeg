@@ -10,7 +10,9 @@ const t = (en: boolean, ar: string, enText: string) => (en ? enText : ar);
 export function PublicHeader({en, otherHref}: {en: boolean; otherHref?: string}) {
   return (
     <header className={styles.header}>
-      <Link className={styles.brand} href={en ? '/en/about' : '/'}>GymEG</Link>
+      <Link className={styles.brand} href={en ? '/en/about' : '/'}>
+        <span>GymEG<small>{t(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT')}</small></span>
+      </Link>
       <nav className={styles.nav} aria-label={t(en, 'القائمة الرئيسية', 'Main navigation')}>
         <Link href={en ? '/en/features' : '/features'}>{t(en, 'الميزات', 'Features')}</Link>
         <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>

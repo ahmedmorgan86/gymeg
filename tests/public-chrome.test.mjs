@@ -55,3 +55,24 @@ test('the features section bar scrolls visibly instead of hiding its scrollbar',
   assert.match(css, /scrollbar-width:thin/, 'the bar shows a thin scrollbar');
   assert.match(css, /\.tocInner::-webkit-scrollbar-thumb/, 'the scrollbar has a visible thumb');
 });
+
+test('the shared chrome carries the site identity, not a bare wordmark', () => {
+  const chrome = read('app/public-chrome.tsx');
+  assert.match(chrome, /<small>\{t\(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT'\)\}<\/small>/, 'the brand keeps the site subtitle');
+});
+
+test('the public calls to action point where their words say', () => {
+  const features = read('app/features/features-site.tsx');
+  assert.match(features, /href=\{en\?'\/en\/about#downloads':'\/#downloads'\}/, 'downloads stay in the page language');
+  assert.match(features, /href=\{en\?'\/demo\?lang=en':'\/demo'\}/, 'the free trial goes to the trial page');
+  const pricing = read('app/pricing/pricing-site.tsx');
+  assert.match(pricing, /href=\{en\?'\/clubs\?lang=en':'\/clubs'\}>\{t\('الشراء والتفعيل'/, 'purchase and activation goes to the club account');
+});
+
+test('the legal pages set the document language and direction', () => {
+  const legal = read('app/legal-page.tsx');
+  assert.match(legal, /<HtmlLang lang=\{en\?'en':'ar'\} dir=\{en\?'ltr':'rtl'\}\/>/, 'the document follows the page language');
+  const component = read('app/html-lang.tsx');
+  assert.match(component, /document\.documentElement\.lang = lang/, 'it sets the document language');
+  assert.match(component, /document\.documentElement\.dir = dir/, 'it sets the document direction');
+});
