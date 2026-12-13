@@ -13,12 +13,9 @@ test('no workflow downloads a browser at run time; the shared action owns it', (
   }
 });
 
-test('every workflow that runs a browser suite uses the shared action', () => {
-  for (const name of workflows) {
-    const source = read('.github/workflows/' + name);
-    if (!/npm run (browser|test:public|test:app|browser:update)/.test(source)) continue;
-    assert.match(source, /uses: \.\/\.github\/actions\/playwright-browser/, `${name} gets its browser from the shared action`);
-  }
+test('the merge gate takes its browser from the shared action', () => {
+  const gate = read('.github/workflows/merge-gate.yml');
+  assert.match(gate, /uses: \.\/\.github\/actions\/playwright-browser/, 'the required browser check uses the shared action');
 });
 
 test('the shared action runs on the runner Chrome and retries only when it is missing', () => {

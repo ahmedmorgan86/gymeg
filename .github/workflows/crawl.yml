@@ -45,6 +45,7 @@ jobs:
       - uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
+          channel: chromium
       - name: Choose the page set for this run
         id: pages
         run: |

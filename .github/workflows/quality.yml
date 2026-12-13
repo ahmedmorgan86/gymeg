@@ -51,6 +51,7 @@ jobs:
       - uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
+          channel: chromium
       - name: Browser regression suite
         run: npm run browser
         working-directory: tests/harness
