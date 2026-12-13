@@ -34,7 +34,6 @@ export function PublicFooter({en}: {en: boolean}) {
       </div>
       <div>
         <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
-        <Link href="/member-preview">{t(en, 'معاينة تطبيق العضو', 'Member preview')}</Link>
         <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
         <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
         <span>© {new Date().getUTCFullYear()} GymEG</span>
