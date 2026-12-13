@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
+const pricing = readFileSync(new URL('../app/pricing/pricing-site.tsx', import.meta.url), 'utf8');
+const englishHome = readFileSync(new URL('../app/en/page.tsx', import.meta.url), 'utf8');
+
+test('the hero note is one short price line, not the whole plan table', () => {
+  const note = [...site.matchAll(/<small>\{t\('([^']+)','([^']+)'\)\}<\/small>/g)].find((m) => m[1].includes('500'));
+  assert.ok(note, 'the hero carries a single price note');
+  const [ar, en] = [note[1], note[2]];
+  assert.match(ar, /500/, 'the Arabic line names the starting price');
+  assert.match(en, /500/, 'the English line names the starting price');
+  assert.doesNotMatch(ar, /Standard|Pro/, 'the plan split is not repeated in the hero');
+  assert.doesNotMatch(en, /Standard|Pro/, 'the plan split is not repeated in the hero');
+  assert.ok(ar.length < 90 && en.length < 90, 'the line stays short enough to read on a phone');
+});
+
+test('the hero buttons do not pretend to leave the site', () => {
+  for (const label of ['ابدأ تجربة 30 يومًا', 'شاهد كل المميزات']) {
+    const at = site.indexOf(`{t('${label}'`);
+    assert.ok(at > 0, `${label} is rendered`);
+    // The button's own children end at the next closing tag; the arrow used to sit there.
+    const children = site.slice(at, at + 260);
+    assert.doesNotMatch(children, /<ArrowUpRight/, `${label} carries no outbound arrow`);
+  }
+});
+
+test('the billing switch offers two choices and the discount sits outside it', () => {
+  const group = /role="group" aria-label=\{t\('طريقة الدفع'[\s\S]*?<\/div>/.exec(pricing)?.[0] ?? '';
+  assert.equal((group.match(/<button/g) ?? []).length, 2, 'exactly two options');
+  assert.doesNotMatch(group, /هدية|free/, 'no badge inside the switch');
+  assert.match(pricing, /styles\.discountNote/, 'the discount is its own note');
+});
+
+test('/en opens the English home instead of redirecting to the about page', () => {
+  assert.doesNotMatch(englishHome, /redirect\(/, 'no redirect');
+  assert.match(englishHome, /<PublicSite en\s*\/>/, 'it renders the English site');
+});
