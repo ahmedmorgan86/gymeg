@@ -6,6 +6,7 @@ import { quotaOutcome } from '../../lib/assistant-quota';
 import { requestClientIp } from '../../lib/request-origin';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
 import { buildPublicSystemPrompt } from '../../lib/public-assistant';
+import { publishedPlans } from '../../lib/public-plans';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -99,7 +100,9 @@ export async function POST(request: Request) {
   }
 
   const message = redactText(parsed.data.message);
-  const systemPrompt = buildPublicSystemPrompt(lang);
+  // The catalogue the pricing page reads, at request time. It never throws: with no
+    // catalogue the prompt forbids a number instead of inventing one.
+    const systemPrompt = buildPublicSystemPrompt(lang, await publishedPlans());
   // One overall deadline, well inside maxDuration above, and every attempt and
   // retry spends from it instead of adding to it. Three calls of 8s in series,
   // each of which could retry once internally, was up to 48s of waiting behind a

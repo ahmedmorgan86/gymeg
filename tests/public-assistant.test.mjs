@@ -27,7 +27,7 @@ test('the public assistant caps each visitor address and says so at the cap', ()
 
 test('the public assistant redacts the visitor message and uses the public prompt', () => {
   assert.match(route, /const message = redactText\(parsed\.data\.message\)/, 'message must be redacted');
-  assert.match(route, /const systemPrompt = buildPublicSystemPrompt\(lang\)/, 'public prompt, not the console guide');
+  assert.match(route, /buildPublicSystemPrompt\(lang, await publishedPlans\(\)\)/, 'public prompt, not the console guide');
 });
 
 test('the public prompt quotes published prices but never invents one', () => {
@@ -53,4 +53,31 @@ test('a soft upstream failure is retried once and never surfaces as a 5xx page',
   assert.match(route, /const status = result\.reason === 'busy' \? 429 : 503/, 'soft failure is 503, not 502');
   assert.doesNotMatch(route, /: 502/, 'no 502 from this route');
   assert.match(route, /message:\s*\n?\s*lang === 'ar'/, 'failure carries a plain message in both languages');
+});
+
+test('the catalogue the pricing page reads is what the assistant may quote', async () => {
+  const {planCatalogue} = await import('../app/lib/public-assistant.ts');
+  const plans = [
+    {id: 'basic', name: 'Basic', currency: 'EGP', monthlyMinor: 50000, annualMinor: 500000, limits: {branches: 1, members: 150, staff: 5}, features: {sms: true, pulse: false, whatsappAutomation: false, gates: false}},
+    {id: 'pro', name: 'Pro', currency: 'EGP', monthlyMinor: 140000, annualMinor: 1400000, limits: {branches: 100, members: 10000, staff: 1000}, features: {sms: true, pulse: true, whatsappAutomation: true, gates: true}},
+  ];
+  const block = planCatalogue(plans);
+  assert.match(block, /Basic: 500 EGP per month, or 5,000 EGP per year/, 'monthly and yearly, formatted from the catalogue');
+  assert.match(block, /Pro: 1,400 EGP per month/, 'every plan, not just the first');
+  assert.match(block, /before any tax or transfer fee/, 'the tax note travels with the numbers');
+  assert.match(block, /Do not add, round or compute any other number/, 'no arithmetic on a price');
+});
+
+test('with no catalogue the prompt forbids a figure instead of guessing', async () => {
+  const {planCatalogue} = await import('../app/lib/public-assistant.ts');
+  for (const missing of [undefined, [], [{id: 'x', name: '', currency: 'EGP', monthlyMinor: 0, annualMinor: 0}]]) {
+    const block = planCatalogue(missing);
+    assert.match(block, /Do not state any price or figure/, 'no number without a catalogue');
+    assert.match(block, /pricing page/, 'points at the page');
+  }
+});
+
+test('the route reads the catalogue the pricing page reads, per request', () => {
+  assert.match(route, /buildPublicSystemPrompt\(lang, await publishedPlans\(\)\)/, 'the catalogue reaches the prompt');
+  assert.match(route, /import \{ publishedPlans \} from '\.\.\/\.\.\/lib\/public-plans'/, 'the same source the pricing page uses');
 });

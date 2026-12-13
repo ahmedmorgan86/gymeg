@@ -1,11 +1,12 @@
 import type {AssistantLang} from './assistant';
+import type {PublicPlan} from './public-plans';
 
 /**
  * Prompt for the visitor-facing assistant on the public site.
  * It knows the public product story only. It never sees a club, a member, a
  * price or anything from a signed-in session, and it says so when asked.
  */
-export function buildPublicSystemPrompt(lang: AssistantLang): string {
+export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly PublicPlan[]): string {
   const common = [
     'You answer questions from visitors on the GymEG public website (gymeg.com).',
     'GymEG is a gym management system: members and subscriptions, attendance and check-in, classes and bookings, payments and reports, member and staff mobile apps.',
@@ -29,8 +30,40 @@ export function buildPublicSystemPrompt(lang: AssistantLang): string {
     '',
     'If you cannot answer, say so plainly and give the right page. Never invent an answer.',
   ].join('\n');
+  const catalogue = planCatalogue(plans);
   return lang === 'ar'
-    ? common +
+    ? common + catalogue +
         '\n\nAnswer in Arabic. Use simple Modern Standard Arabic, no dialect, and keep the same rules.'
-    : common + '\n\nAnswer in English and keep the same rules.';
+    : common + catalogue + '\n\nAnswer in English and keep the same rules.';
+}
+
+/** The published catalogue, exactly as the pricing page reads it, in the prompt. */
+const money = (minor: number, currency: string) => {
+  const whole = Math.round(minor / 100);
+  return whole.toLocaleString('en-US') + ' ' + currency;
+};
+
+/**
+ * What the assistant may quote this request. With a catalogue it can state the
+ * published figures; without one it must not produce a number at all, because a
+ * price from memory is a price nobody published.
+ */
+export function planCatalogue(plans?: readonly PublicPlan[]): string {
+  const usable = (plans ?? []).filter((plan) => plan.name && Number.isFinite(plan.monthlyMinor) && plan.monthlyMinor > 0);
+  if (!usable.length) {
+    return [
+      '',
+      'Published plans: you do not have the catalogue in front of you on this request.',
+      'Do not state any price or figure. Say the prices are published on the pricing page, give that page, and offer the activation request.',
+    ].join('\n');
+  }
+  const lines = usable.map((plan) =>
+    '- ' + plan.name + ': ' + money(plan.monthlyMinor, plan.currency) + ' per month, or ' + money(plan.annualMinor, plan.currency) + ' per year',
+  );
+  return [
+    '',
+    'Published plans, read from the same catalogue the pricing page uses (prices are in Egyptian pounds, before any tax or transfer fee):',
+    ...lines,
+    'Quote these figures with their plan name and say they come from the pricing page. Do not add, round or compute any other number.',
+  ].join('\n');
 }
