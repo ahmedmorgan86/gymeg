@@ -331,3 +331,9 @@
   .member-assistant-pill>span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
+
+/* The sign-in card sits directly under the fixed topbar: the scroll container pads the topbar's
+   48px and the card started at exactly that edge, so the two read as one block with no space
+   between them. A 24px gap keeps the header its own band on a phone and still holds when the
+   keyboard shrinks the viewport. */
+.member-mobile-app .member-app-scroll>.member-login{margin-top:24px}
