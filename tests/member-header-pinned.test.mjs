@@ -35,7 +35,8 @@ test('no other rule leaves the header sticky or relative in the page flow', () =
 test('page content starts below the pinned header and then scrolls underneath it', () => {
   const rule = css.match(/\.member-mobile-app \.member-app-scroll\{[^}]*padding-top[^}]*\}/g) ?? [];
   assert.equal(rule.length, 1, 'the scroll area needs one top padding sized to the header');
-  assert.match(rule[0], /padding-top:var\(--member-header-h,48px\)/, 'clearance must come from the measured header, not a fixed guess, and with no extra gap');
+  // The header grows by the top system inset, so the clearance is the measured header plus that inset.
+  assert.match(rule[0], /padding-top:calc\(var\(--member-header-h,48px\) \+ var\(--gymeg-safe-top\)\)/, 'clearance must come from the measured header plus the top system inset');
   assert.match(app, /setProperty\('--member-header-h'/, 'the app must publish the header height it actually rendered');
   assert.match(app, /ResizeObserver/, 'a row that grows when a label gets longer has to re-measure itself');
 });
@@ -102,7 +103,7 @@ test('the club name in the member header takes the direction of its own text', (
 test('the mark and the club name are one lockup with a fixed gap', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   assert.match(css, /\.member-brand\{gap:8px;flex:0 1 auto;justify-content:flex-start\}/, 'the brand must not stretch, so no slack opens between the mark and the name');
-  assert.match(app, /<div className="member-brand"><span className=\{"member-mark"/, 'the mark comes first in the lockup');
+  assert.match(app, /<div className="member-brand"><span className="member-mark"/, 'the mark comes first in the lockup');
   assert.match(app, /<\/span><h1 dir="auto" title=/, 'the name follows the mark directly, with no eyebrow between them');
   assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
 });
@@ -119,9 +120,9 @@ test('the member app has a switch that overrides the club for that member only',
 // The header is the height of the controls, not a band with air in it.
 test('the member header is 48px of content plus the safe area', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  assert.match(css, /\.member-mobile-app \.member-topbar\{[^}]*min-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the pinned header must be 48px plus the notch, not 56px');
+  assert.match(css, /\.member-mobile-app \.member-topbar\{[^}]*min-height:calc\(48px \+ var\(--gymeg-safe-top\)\)/, 'the pinned header must be 48px plus the notch the app reports, not 56px');
   assert.doesNotMatch(css, /min-height:calc\(56px \+ env\(safe-area-inset-top\)\)/, 'the old 56px band is gone');
-  assert.match(css, /\.member-mobile-app \.member-app-scroll\{padding-top:var\(--member-header-h,48px\)\}/, 'the scroll clearance equals the measured header, with no added gap');
+  assert.match(css, /\.member-mobile-app \.member-app-scroll\{padding-top:calc\(var\(--member-header-h,48px\) \+ var\(--gymeg-safe-top\)\)\}/, 'the scroll clearance equals the measured header plus the top inset');
 });
 
 test('the topbar language button adds no block margin to the header height', () => {

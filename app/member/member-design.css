@@ -170,7 +170,7 @@
 /* Content starts below the pinned header and then slides underneath it while scrolling. */
 /* Flush with the header: the measured height is the clearance, with no extra gap,
    so the first card is fully visible and touches the header at every width. */
-.member-mobile-app .member-app-scroll{padding-top:var(--member-header-h,48px)}
+.member-mobile-app .member-app-scroll{padding-top:calc(var(--member-header-h,48px) + var(--gymeg-safe-top))}
 .member-mobile-app .member-topbar{flex-wrap:nowrap}.member-mobile-app .member-topbar .member-display-controls{flex-wrap:nowrap;flex:0 0 auto}.member-mobile-app .member-topbar .member-brand{min-width:0}.member-mobile-app .member-topbar .member-brand>div{min-width:0;overflow:hidden}.member-mobile-app .member-topbar .member-brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 
@@ -331,3 +331,12 @@
   .member-assistant-pill>span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
+
+/* Safe area, in one place. An Android WebView answers env(safe-area-inset-*) with 0, so the app
+   measures the system bars itself and sets these two properties on the document element; a
+   browser gets the env() default and lays out exactly as before. The header keeps its 48px band
+   and grows by the top inset, the scroll area starts below both, and the bottom nav sits on the
+   inset instead of on the raw viewport edge. */
+:root{--gymeg-safe-top:env(safe-area-inset-top,0px);--gymeg-safe-bottom:env(safe-area-inset-bottom,0px)}
+.member-mobile-app .member-topbar{top:0;padding-top:var(--gymeg-safe-top);min-height:calc(48px + var(--gymeg-safe-top))}
+.member-mobile-app .member-bottom-nav{bottom:var(--gymeg-safe-bottom);padding-bottom:8px}
