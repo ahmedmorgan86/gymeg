@@ -102,7 +102,7 @@ test('the club name in the member header takes the direction of its own text', (
 test('the mark and the club name are one lockup with a fixed gap', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   assert.match(css, /\.member-brand\{gap:8px;flex:0 1 auto;justify-content:flex-start\}/, 'the brand must not stretch, so no slack opens between the mark and the name');
-  assert.match(app, /<div className="member-brand"><span className=\{"member-mark"/, 'the mark comes first in the lockup');
+  assert.match(app, /<div className="member-brand"><span className="member-mark"/, 'the mark comes first in the lockup');
   assert.match(app, /<\/span><h1 dir="auto" title=/, 'the name follows the mark directly, with no eyebrow between them');
   assert.doesNotMatch(app, /<small>\{t\('مساحة العضو','MEMBER EXPERIENCE'\)\}<\/small>/, 'an eyebrow above the name pushes it away from the logo and reads as a separate element');
 });
