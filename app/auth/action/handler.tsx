@@ -1,5 +1,6 @@
 "use client";
 import {useSearchParams} from 'next/navigation';
+import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import Copyright from '../../copyright';
 
@@ -36,8 +37,8 @@ export default function ActionHandler(){
  return <main className="auth-shell" dir={ar?'rtl':'ltr'}><section className="auth-card"><div style={{display:'flex',gap:'8px',justifyContent:'space-between',alignItems:'center',marginBottom:'18px'}}><p className="eyebrow" style={{margin:0,fontSize:'14px',fontWeight:900,letterSpacing:'0.22em',color:'var(--pt-text)'}}>GymEG</p><button onClick={()=>setAr(!ar)}>{ar?'EN':'ع'}</button></div>
   <h1>{isVerify?t('تأكيد البريد الإلكتروني','Confirm email'):t('كلمة مرور جديدة','New password')}</h1>
   {state==='loading'&&<p role="status">{t('جارٍ التحقق من الرابط…','Checking the link…')}</p>}
-  {state==='error'&&<><p role="alert">{message||invalidLink}</p><a href="/forgot-password">{t('طلب رابط جديد','Request a fresh link')}</a></>}
-  {state==='done'&&<><p role="status">{message}</p><a href="/sign-in">{t('تسجيل الدخول','Sign in')}</a></>}
+  {state==='error'&&<><p role="alert">{message||invalidLink}</p><Link href="/forgot-password">{t('طلب رابط جديد','Request a fresh link')}</Link></>}
+  {state==='done'&&<><p role="status">{message}</p><Link href="/sign-in">{t('تسجيل الدخول','Sign in')}</Link></>}
   {state==='ready'&&<form method="post" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(f.get('password')!==f.get('confirm')){setMessage(t('كلمتا المرور غير متطابقتين.','Passwords do not match.'));return;}setBusy(true);setMessage('');try{const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sessionReset?{action:'update',password:f.get('password')}:{action:'reset-confirm',oobCode,password:f.get('password')})});if(!r.ok){setMessage(r.status===429?t('انتظر قليلًا قبل المحاولة مجددًا.','Wait before trying again.'):invalidLink);return;}setState('done');setMessage(t('تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.','Password updated. You can sign in now.'));}catch{setMessage(t('تعذر الاتصال.','Connection failed.'));}finally{setBusy(false);}}}>
    {email&&<p>{email}</p>}
    <label>{t('كلمة المرور الجديدة — 12 حرفًا على الأقل','New password — at least 12 characters')}<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required/></label>
