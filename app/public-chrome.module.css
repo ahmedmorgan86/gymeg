@@ -16,3 +16,9 @@
 @media (prefers-color-scheme: light){
   .page{--pc-ink:#192337;--pc-sub:#607087;--pc-line:#e3e6ef;--pc-surface:#fff;--pc-accent:#6b4bd6;color-scheme:light}
 }
+
+@media(max-width:700px){
+ .nav a{min-height:44px;display:inline-flex;align-items:center}
+ .footer{padding-bottom:104px}
+ .footer a{min-height:44px;display:inline-flex;align-items:center}
+}

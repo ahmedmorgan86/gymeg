@@ -150,3 +150,12 @@
  .footer>div{gap:4px 18px}
  .footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* Phones: every tap target reaches 44px, and the footer clears the floating buttons. */
+@media(max-width:520px){
+ .header nav a{min-height:44px;display:inline-flex;align-items:center;padding-block:10px}
+ .headerTools button,.headerTools>a{min-width:44px;height:44px}
+ .footer{padding-bottom:104px}
+ .footer>div{gap:4px 18px}
+ .footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
+}
