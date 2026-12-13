@@ -386,3 +386,12 @@
 }
 .launcher:hover { filter: brightness(1.05); }
 .launcher:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* On a phone the floating entry point hugs the bottom edge, so it keeps only the real safe
+   area below it. This sits after the base rule because the base margin was moving it up. */
+@media (max-width: 640px) {
+  .launcherWrap {
+    margin: 0;
+    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}

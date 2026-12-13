@@ -118,6 +118,11 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  // nothing, so the page keeps no dead gap.
  useEffect(()=>{
   const sync=()=>{const bar=bottomBar.current,area=scrollArea.current;if(!bar||!area)return;
+   // The assistant sits right above the bar, so it is placed from the bar's real top edge
+   // instead of a guessed offset: the safe area and a taller bar both move the bar, and a
+   // fixed number left a gap on one phone and a collision on another. A sticky bar is a
+   // footer row, so it needs no reserve, but it still tells the assistant where its top is.
+   document.documentElement.style.setProperty('--member-nav-top',Math.max(0,Math.round(window.innerHeight-bar.getBoundingClientRect().top))+'px');
    const style=window.getComputedStyle(bar);
    if(style.position!=='fixed'&&style.position!=='absolute'){area.style.paddingBottom='';return;}
    // The assistant floats above the bar, so the reserve starts at whichever of the two

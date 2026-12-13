@@ -264,7 +264,7 @@
 
 /* Member assistant: the same labelled pill as the staff workspace, in the member's own
    layout, plus a panel that answers from the member's own data. */
-.member-assistant{position:fixed;inset-block-end:calc(92px + env(safe-area-inset-bottom));inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
+.member-assistant{position:fixed;inset-block-end:calc(var(--member-nav-top,92px) + 6px);inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
 /* The member app's assistant moves the same way the workspace one does: a slow rise and
    fall, small enough to read as alive. Reduced motion keeps it still. */
 /* The member app scrolls inside its own container, so the launcher's clearance has to be
@@ -315,3 +315,7 @@
 .digital-pass-brand .digital-pass-app-mark{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:8px;background:#ffffff14}
 .digital-pass-brand .digital-pass-app-mark img{width:22px;height:22px;object-fit:contain}
 .digital-pass-brand b.digital-club-primary{font-size:19px}
+
+/* The bar hugs the bottom of a phone screen: only the real safe area stays below it, so no
+   empty band sits under the navigation. */
+@media(max-width:640px){.member-bottom-nav{bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
