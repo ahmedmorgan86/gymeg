@@ -4,6 +4,7 @@
 // answers with the policy a browser would enforce. A standard CSP source-list match then
 // decides whether that host is allowed for media.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {registerHooks} from 'node:module';
 
@@ -61,17 +62,16 @@ async function realPolicy() {
   return csp;
 }
 
-test('every external host a music URL redirects to is allowed by media-src', async () => {
-  const csp = await realPolicy();
-  const media = sourcesFor(csp, 'media-src');
+// The redirect is gone on purpose: handing the browser to the storage bucket meant a re-download
+// of up to 8.8 MB on every play, because the bucket answers `cache-control: no-cache`. The tracks
+// are now proxied by our own route, which the browser and the edge may keep for a year.
+test('the bundled music is served from our own origin with a year of cache', async () => {
   const redirects = await config.redirects();
-  const music = redirects.filter((r) => /^\/music\//.test(r.source));
-  assert.ok(music.length > 0, 'expected the /music redirect to exist: if it was removed, delete this test with it');
-  for (const r of music) {
-    const dest = r.destination.replace(/:[a-z]+\*?/gi, 'x');
-    if (!/^https?:\/\//.test(dest)) continue; // same-origin target: covered by 'self'
-    assert.ok(allows(media, dest, self), `media-src (${media.join(' ')}) refuses ${new URL(dest).host}, the host ${r.source} redirects to: every default track fails to play`);
-  }
+  assert.equal(redirects.filter((r) => /^\/music\//.test(r.source)).length, 0, 'no redirect hands the browser to the storage bucket');
+  const route = readFileSync(new URL('../app/music/defaults/[file]/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /max-age=31536000/, 'a track is cached for a year');
+  assert.match(route, /immutable/, 'the content hash in the file name makes the body immutable');
+  assert.ok(allows(sourcesFor("media-src 'self'", 'media-src'), 'https://gymeg.com/music/defaults/x.mp3', self), 'a same-origin track needs no extra media-src host');
 });
 
 test('the matcher itself: refuses an unlisted host, accepts wildcard subdomains, rejects the bare apex of a wildcard', () => {

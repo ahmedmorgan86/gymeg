@@ -12,17 +12,14 @@ const mediaSrc = () => {
   return match[1];
 };
 
-test('the content policy allows the host the bundled music is actually served from', () => {
-  const host = config.match(/const base='(https:\/\/[^']+)'/);
-  assert.ok(host, 'the /music/defaults redirect must name its storage host');
-  const storageHost = new URL(host[1]).hostname;
-  const sources = mediaSrc().split(/\s+/);
-  const allowed = sources.some((source) => {
-    if (source === storageHost) return true;
-    if (source.startsWith('https://*.')) return storageHost.endsWith(source.slice('https://*'.length));
-    return false;
-  });
-  assert.ok(allowed, `media-src (${mediaSrc()}) must allow ${storageHost}, or every default track is refused by the browser`);
+// The browser no longer talks to the storage host: the route below fetches a track on the server
+// and answers from our own origin, which is why a track can be cached for a year instead of being
+// re-downloaded on every play. So the policy only has to allow our own origin for media.
+test('the bundled music is served from our own origin, so media-src only needs self', () => {
+  assert.doesNotMatch(config, /source:'\/music\//, 'no redirect hands the browser to the storage bucket');
+  const route = readFileSync(new URL('../app/music/defaults/[file]/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /object\/public\/gymeg-assets\/music\/defaults/, 'the route fetches the track from the storage bucket server-side');
+  assert.ok(mediaSrc().split(/\s+/).includes("'self'"), "media-src must allow 'self', or every default track is refused by the browser");
 });
 
 test('the player names why a track did not play instead of a generic line', () => {
