@@ -4,14 +4,20 @@ name: Merge gate
 # the pull request is complete, and the browser suite passes against a production build of
 # this branch. Both jobs are named "gate / ..." so they can be set as required checks.
 #
-# The signed-in app screens need a demo club owner, so they run on the live site on a
-# nightly schedule (and by hand) rather than on every pull request. Add E2E_DEMO_EMAIL and
-# E2E_DEMO_PASSWORD as repository secrets to turn that job on.
+# The console-error half of the suite needs a real backend, and the signed-in screens need
+# a demo club owner, so those run against the live site on a nightly schedule. Add
+# E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD as repository secrets to turn that job on.
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      filter:
+        description: 'Extra Playwright arguments, for example --project=desktop-1280 --grep "home-ar". Empty runs everything.'
+        required: false
+        default: ''
   schedule:
-    # 23:45 Cairo (UTC+2). The nightly run is the signed-in screens against gymeg.com.
+    # 23:45 Cairo (UTC+2). The nightly run is the live site: public pages with the console
+    # and request checks on, then the signed-in screens of the three apps.
     - cron: '45 21 * * *'
 
 permissions:
@@ -72,9 +78,13 @@ jobs:
           tail -n 100 /tmp/app.log
           exit 1
       - name: Browser suite
+        # No E2E_REQUIRE_CLEAN_CONSOLE here on purpose: this build has no database and no
+        # messaging credentials, so the client-side integration code would log errors that
+        # say nothing about the change. The nightly job checks that half against the live
+        # site, where the environment is real.
         env:
           E2E_BASE_URL: http://127.0.0.1:3000
-        run: npm run test:public
+        run: npm run test:public -- ${{ github.event.inputs.filter }}
         working-directory: tests/e2e
       - name: Keep the report, the screenshots and the server log
         if: always()
@@ -86,8 +96,8 @@ jobs:
             /tmp/app.log
           retention-days: 14
 
-  app-screens:
-    name: gate / signed-in app screens
+  live-checks:
+    name: gate / live site and app screens
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -106,6 +116,12 @@ jobs:
             echo "::error::E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD are not set, so the signed-in screens cannot be walked."
             exit 1
           fi
+      - name: Public pages on the live site, with the console and request checks on
+        env:
+          E2E_BASE_URL: https://gymeg.com
+          E2E_REQUIRE_CLEAN_CONSOLE: '1'
+        run: npm run test:public
+        working-directory: tests/e2e
       - name: Walk the app screens on the live site
         env:
           E2E_BASE_URL: https://gymeg.com
@@ -117,6 +133,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: merge-gate-app-screens
+          name: merge-gate-live
           path: tests/e2e/test-results
           retention-days: 14
