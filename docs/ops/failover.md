@@ -96,3 +96,8 @@ The outage itself is exercised by pointing `DATABASE_URL` at a closed port and
   looks like an ordinary success to the user.
 - The mirror is refreshed every 15 minutes, so a read during an outage can be that stale.
 - Same vendor: a full Supabase outage takes both databases.
+
+## Not routed yet
+
+`db.batch(...)` and the owner-less `db.prepare(...).execute()` platform statements still go
+straight to the primary: they are the platform's own bookkeeping, not club traffic.

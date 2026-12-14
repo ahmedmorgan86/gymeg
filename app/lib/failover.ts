@@ -184,7 +184,7 @@ export async function drainWriteQueue(primary:PoolLike,mirror:PoolLike,{limit=50
           const claim=await client.query('INSERT INTO gymos.failover_applied(unit_id,owner_id) VALUES($1,$2) ON CONFLICT (unit_id) DO NOTHING RETURNING unit_id',[row.id,row.owner_id]);
           if(!claim.rows?.length){
             await client.query('COMMIT');
-            await lock.query("UPDATE gymos.failover_write_queue SET state='applied',applied_at=now() WHERE id=$1 AND state='pending'",[row.id]);
+            await markApplied(lock,row.id);
             report.skipped+=1;
             continue;
           }
@@ -199,7 +199,7 @@ export async function drainWriteQueue(primary:PoolLike,mirror:PoolLike,{limit=50
           report.pending=1;
           return report;
         }finally{client.release();}
-        await lock.query("UPDATE gymos.failover_write_queue SET state='applied',applied_at=now(),attempts=attempts+1 WHERE id=$1 AND state='pending'",[row.id]);
+        await markApplied(lock,row.id);
         report.applied+=1;
       }
       const left=await lock.query("SELECT count(*)::int AS n FROM gymos.failover_write_queue WHERE state='pending'");
@@ -207,6 +207,17 @@ export async function drainWriteQueue(primary:PoolLike,mirror:PoolLike,{limit=50
       return report;
     }finally{await lock.query('SELECT pg_advisory_unlock(724396174)').catch(()=>{});}
   }finally{lock.release();}
+}
+
+/**
+ * Mark a unit applied in the queue. The unit is already committed on the primary at this
+ * point, so a failed bookkeeping update must not fail the drain: the claim in
+ * gymos.failover_applied is what prevents a second application, and the next pass finds
+ * the claim and only marks the row.
+ */
+async function markApplied(mirror:Queryable,id:string){
+  try{await mirror.query("UPDATE gymos.failover_write_queue SET state='applied',applied_at=now(),attempts=attempts+1 WHERE id=$1 AND state='pending'",[id]);}
+  catch(error){console.error('failover_queue_mark_failed',error);}
 }
 
 /** Queue depth, for the health and status routes. Never throws: an unreachable mirror reports -1. */
