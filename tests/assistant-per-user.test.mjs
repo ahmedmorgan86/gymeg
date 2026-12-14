@@ -25,5 +25,8 @@ test('the person limit is its own env value and sits under the club cap', () => 
 
 test('hitting the person limit says which limit it was, and it is not the club message', () => {
   assert.match(source, /daily cap reached for this person/);
-  assert.match(source, /x-assistant-quota', 'person'/);
+  // The header value travels through one answer helper, so the call site carries it.
+  assert.match(source, /'person'\)/, 'the person cap must be marked as the person cap');
+  assert.match(source, /'club'\)/, 'the club cap must be marked as the club cap');
+  assert.match(source, /headers\.set\('x-assistant-quota'/, 'the marker reaches the response header');
 });

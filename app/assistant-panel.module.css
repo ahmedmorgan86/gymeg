@@ -428,3 +428,13 @@
   }
 }
 
+
+/* Why the guide answered instead of the model: a cap or a busy model, said in the
+   member's words under the answer rather than as an error. */
+.notice {
+  display: block;
+  margin-block-start: 6px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--muted, #6c6b80);
+}

@@ -53,7 +53,7 @@ const SCREEN_WORDS: Array<{ id: string; words: string[] }> = [
   { id: 'memberConsole', words: ['تسجيل حضور', 'كود العضو', 'باركود', 'الاستقبال', 'reception', 'check in', 'check-in'] },
   { id: 'memberConsole', words: ['اضافه عضو', 'اضيف عضو', 'عضو جديد', 'تعديل بيانات عضو', 'ارشفه عضو', 'add a member', 'add member', 'new member', 'edit a member'] },
   { id: 'operations', words: ['سعر خطه', 'الخطه', 'مستحقات', 'متاخرات', 'plan price', 'overdue'] },
-  { id: 'attendance', words: ['المتواجدين', 'حضور يوم', 'سجل الحضور', 'attendance', 'who is inside'] },
+  { id: 'attendance', words: ['المتواجدين', 'الحضور', 'للحضور', 'حضور يوم', 'سجل الحضور', 'attendance', 'who is inside'] },
   { id: 'cards', words: ['كارت', 'كرت العضو', 'طباعه كارت', 'print a card', 'card'] },
   { id: 'classes', words: ['حصه', 'حجوزات', 'موعد حصه', 'class booking', 'classes', 'booking'] },
   { id: 'training', words: ['برنامج تدريبي', 'training program'] },
@@ -97,20 +97,42 @@ export function matchSection(message: string, lang: Lang = 'ar'): string | undef
   return guideFor(id) ? id : undefined;
 }
 
-/** What the guide itself says about a section, in the assistant's voice. */
+/**
+ * What the guide itself says about a section, in the assistant's voice.
+ *
+ * Three cases, and each one is a real answer:
+ * - the question names another screen: say what that screen does, then say the
+ *   panel opens it (and the panel really does);
+ * - the question is about the screen the member is already on: say what that
+ *   screen does and what can be done on it, and never promise to open a screen
+ *   that is already open;
+ * - the guide does not cover the question: say so plainly and point at the
+ *   support page, instead of blaming a busy assistant or guessing a screen.
+ */
 export function guideAnswer(
   message: string,
   lang: Lang = 'ar',
   currentSection?: string
 ): { reply: string; section?: string } {
-  const section = matchSection(message, lang) ?? (currentSection && guideFor(currentSection) ? currentSection : undefined);
+  const here = currentSection && guideFor(currentSection) ? currentSection : undefined;
+  const section = matchSection(message, lang) ?? here;
   const entry = section ? guideFor(section) : undefined;
   if (!entry) {
     return {
       reply:
         lang === 'ar'
-          ? 'المساعد مشغول دلوقتي، والسؤال ده مش موجود في دليل الشاشات. جرّب تسأل باسم الشاشة اللي محتاجها، أو ابعت لنا من صفحة طلبات الدعم.'
-          : 'The assistant is busy right now and the screen guide does not cover that. Try naming the screen you need, or write to us from the support requests page.',
+          ? 'السؤال ده مش موجود في دليل الشاشات. جرّب تسأل باسم الشاشة اللي محتاجها، أو ابعت لنا من صفحة طلبات الدعم.'
+          : 'That is not in the screen guide. Try naming the screen you need, or write to us from the support requests page.',
+    };
+  }
+  if (entry.id === here) {
+    const tasks = (lang === 'ar' ? entry.tasksAr : entry.tasksEn).slice(0, 3).join(lang === 'ar' ? '، ' : ', ');
+    return {
+      reply:
+        lang === 'ar'
+          ? `${entry.doesAr}\nاللي تقدر تعمله هنا: ${tasks}.`
+          : `${entry.doesEn}\nWhat you can do here: ${tasks}.`,
+      section: entry.id,
     };
   }
   const reply =

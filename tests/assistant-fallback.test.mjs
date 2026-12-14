@@ -41,11 +41,12 @@ test('the guide answers in the member voice and names the screen it opens', () =
   assert.ok(!answer.reply.includes('مش قادر'), 'the fallback never says it cannot answer');
 });
 
-test('with nothing in the guide, the fallback still says something usable and never a dead end', () => {
+test('with nothing in the guide, the fallback says what it could not find and where to go', () => {
   const answer = guideAnswer('امتى هيخلص الشهر', 'ar');
   assert.equal(answer.section, undefined);
-  assert.match(answer.reply, /المساعد مشغول/);
-  assert.match(answer.reply, /طلبات الدعم/);
+  assert.match(answer.reply, /مش موجود في دليل الشاشات/, 'it says the guide does not cover the question');
+  assert.match(answer.reply, /طلبات الدعم/, 'and gives a real next step');
+  assert.ok(!answer.reply.includes('مشغول'), 'it does not blame a busy assistant for a question out of scope');
 });
 
 test('a promise to move the member is detected, including the exact sentence he saw', () => {
@@ -65,7 +66,8 @@ test('an answer that only explains is left alone', () => {
 
 test('the promise sentence goes even when the section is known, because the panel waits for a tap', async () => {
   const { readFileSync } = await import('node:fs');
-  const route = readFileSync(new URL('../app/api/assistant/route.ts', import.meta.url), 'utf8');
-  assert.ok(!route.includes('if (!section && claimsNavigation(reply))'), 'a known section must not keep the promise sentence');
-  assert.match(route, /if \(claimsNavigation\(reply\)\)/, 'every promise sentence is stripped');
+  // The answer is composed in one module now, so the check follows it there.
+  const reply = readFileSync(new URL('../app/lib/assistant-reply.ts', import.meta.url), 'utf8');
+  assert.ok(!reply.includes('if (!section && claimsNavigation(reply))'), 'a known section must not keep the promise sentence');
+  assert.match(reply, /if \(reply && claimsNavigation\(reply\)\)/, 'every promise sentence is stripped');
 });

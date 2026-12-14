@@ -71,7 +71,6 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   if (!open) {
     return (
       <div className="member-assistant">
-        <span className="member-assistant-label" aria-hidden="true">{t('مساعد GymEG', 'GymEG assistant')}</span>
         <button
           type="button"
           className="member-assistant-pill"
@@ -86,7 +85,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   }
 
   return (
-    <div className="member-assistant">
+    <div className="member-assistant is-open">
     <section className="member-assistant-panel" aria-label={t('مساعد GymEG', 'GymEG assistant')}>
       <header>
         <b>{t('مساعد GymEG', 'GymEG assistant')}</b>
