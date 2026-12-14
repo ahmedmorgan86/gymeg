@@ -1,4 +1,5 @@
 import {Pool,type PoolClient} from 'pg';
+import {meterRows} from './db-egress.ts';
 import {rootCertificates} from 'node:tls';
 import {SUPABASE_CA_CHAIN} from '../../certs/supabase-ca-chain.ts';
 let pool:Pool|undefined;
@@ -73,7 +74,16 @@ export function isTransientConnectionError(err:unknown):boolean{
   const msg=err instanceof Error?err.message:'';
   return msg.includes('Connection terminated')||msg.includes('Connection lost');
 }
-export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(client);await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
+type Queryable={query(sql:string,values?:unknown[]):Promise<{rows:unknown[]}>};
+/** The same client, with every reply counted against the request's egress meter (db-egress.ts). */
+function metered<T extends Queryable>(client:T):T{
+  return new Proxy(client,{get(target,prop,receiver){
+    if(prop==='query')return async(sql:string,values?:unknown[])=>{const result=await target.query(sql,values);meterRows(sql,values,result?.rows);return result;};
+    const value=Reflect.get(target,prop,receiver);
+    return typeof value==='function'?value.bind(target):value;
+  }});
+}
+export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(metered(client));await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
 class Statement{
   readonly sql:string;readonly values:unknown[];
   constructor(sql:string,values:unknown[]=[]){this.sql=sql;this.values=values;}
