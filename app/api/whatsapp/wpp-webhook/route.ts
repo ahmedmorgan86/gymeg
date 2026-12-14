@@ -2,6 +2,7 @@ import { normalizePairingCode } from '../../../lib/wppconnect';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
+import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
 import { evaluateAutoReply, verifyWorkerRequest } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { whatsappPhoneDigest } from '../../../lib/whatsapp-server';
@@ -229,13 +230,22 @@ export async function POST(request: Request) {
           }
         }
       } else if (event === 'onack' && typeof payload.id === 'string') {
-        const ackMap: Record<number, string> = { 1: 'sent', 2: 'delivered', 3: 'read' };
-        const ackStatus = ackMap[Number(payload.ack)] ?? null;
+        const ackStatus = receiptFromAck(payload.ack);
         if (ackStatus) {
           await client.query(
             'UPDATE gymos.whatsapp_messages SET status = $3 WHERE owner_id = $1 AND provider_message_id = $2',
             [conn.owner_id, payload.id, ackStatus]
           );
+          // The same receipt for an automated send: what the phone did, next to what the
+          // provider accepted. Only ever moves forward, so an older ack cannot undo it.
+          // A receipt is the secondary fact here: if it cannot be written (an unapplied
+          // migration, a locked row) the manual-chat status above still stands and the ack
+          // is still acknowledged, rather than the provider retrying a whole batch.
+          try {
+            await client.query(outboxReceiptSql(), [conn.owner_id, payload.id, ackStatus]);
+          } catch {
+            console.warn(`[whatsapp-receipt] outbox update skipped for ${conn.owner_id.slice(0, 12)}… ack=${ackStatus}`);
+          }
         }
       }
 
