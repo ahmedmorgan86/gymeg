@@ -15,7 +15,7 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
   const en = requested === 'en';
   const t = (ar: string, enText: string) => (en ? enText : ar);
   return (
-    <PublicChrome en={en} otherHref={en ? '/demo' : '/demo?lang=en'}>
+    <PublicChrome en={en} otherHref={en ? '/demo' : '/demo?lang=en'} current={en ? '/demo?lang=en' : '/demo'}>
       <main className="auth-shell">
         <section className="auth-card">
           <h1>{t('جرّب GymEG لمدة 30 يومًا مجانًا', 'Try GymEG free for 30 days')}</h1>

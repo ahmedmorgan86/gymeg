@@ -59,7 +59,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
     },
   ];
   return (
-    <PublicChrome en={en} otherHref={en ? page.slug : '/en' + page.slug}>
+    <PublicChrome en={en} otherHref={en ? page.slug : '/en' + page.slug} current={path}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
       <article className={styles.page}>
         <h1>{copy.h1}</h1>
