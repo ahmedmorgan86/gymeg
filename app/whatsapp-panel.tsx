@@ -7,6 +7,7 @@ import { type WhatsAppRule } from './lib/whatsapp';
 import { optInGroups, optInShown, optInStateOf, type OptInFilter } from './lib/whatsapp-optin';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
+import {clearInboxUnread} from './lib/inbox-unread'
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
 
 const kinds = {
@@ -290,7 +291,10 @@ export function AutomaticWhatsAppPanel({
   }
 
   async function openConversation(conv: InboxItem) {
-    setSelectedInbox(conv);
+    // Opening is reading: the server clears the row, and the list on screen clears with
+    // it instead of showing what was waiting until the whole panel is reloaded.
+    setSelectedInbox({...conv, unread_count: 0});
+    setData(previous => previous ? {...previous, inbox: clearInboxUnread(previous.inbox ?? [], conv.id)} : previous);
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ action: 'inbox.messages', inboxId: conv.id }) });
     if (res.ok) {
       const d = (await res.json()) as { messages?: InboxMsg[] };

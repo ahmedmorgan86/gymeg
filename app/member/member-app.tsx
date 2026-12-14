@@ -75,7 +75,11 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const refreshing=useRef<AbortController|null>(null);
  const seenMessageIds=useRef<Set<string>|null>(null);
  const [seenAt,setSeenAt]=useState('');
+ // The load path asks which tab is open to decide whether a message that just landed is
+ // already on screen. The ref has to follow the tab, or that answer stays "profile"
+ // forever and a message read on the thread comes back as a badge when they leave it.
  const tabRef=useRef(tab);
+ tabRef.current=tab;
  const threadSeenKey=data?'gymos.member-thread-seen.v1.'+data.member.phone:'';
  const reportedSeen=useRef('');
  // The read position belongs to the member, not to the device: it is stored on the member

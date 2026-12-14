@@ -1,12 +1,13 @@
 'use client';
 import TaskPanels from './task-panels';
-import {useState,type FormEvent} from 'react';
+import {useEffect,useEffectEvent,useState,type FormEvent} from 'react';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import {emptyCommunity} from './lib/community';
 import {displayDate,displayDateTime,displayTime} from './lib/display-date'
-import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSeen,latestMessageAt,unreadCount,type ThreadSeen} from './lib/thread-seen';
+import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSeen,latestMessageAt,type ThreadSeen} from './lib/thread-seen';
+import {unreadThreadCount,threadUnreadCount} from './lib/community-unread';
 import {parseRead,mergeRead} from './lib/notification-read-state';
-import {usePreference} from './use-preference';
+import {usePreference,notifyPreferenceChange} from './use-preference';
 
 type ConversationSection = 'unread' | 'unanswered' | 'today' | 'replied' | 'all' | 'new';
 
@@ -80,18 +81,48 @@ export default function CommunityPage({
   const todayMembers=allThreadMembers.filter(m=>threadStats.get(m.id)?.isToday);
   const repliedMembers=allThreadMembers.filter(m=>!threadStats.get(m.id)?.isUnanswered);
   const membersWithoutThread=members.filter(m=>!threadMap.has(m.id));
-  const unreadFor=(memberId:string)=>unreadCount(branchMessages.filter(x=>!readIds.includes('msg:'+x.id)),memberId,seen[memberId]);
+  // One rule decides the Unread tab, each conversation's "n new" pill and the badge next
+  // to the section in the sidebar, so the number and the list cannot disagree.
+  const unreadScope={branch,memberIds:new Set(members.map(m=>m.id)),seen,readIds};
+  const unreadFor=(memberId:string)=>threadUnreadCount(branchMessages,unreadScope,memberId);
   const unreadMembers=allThreadMembers.filter(m=>unreadFor(m.id)>0);
+  function markRead(ids:string[]){
+    if(!ids.length)return;
+    setSavedRead(JSON.stringify(mergeRead(readIds,ids)));
+    // The bell, the other branches and the staff member's other devices read the same
+    // list, so a conversation read here is read everywhere instead of coming back on the
+    // next phone.
+    void fetch('/api/notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch,ids})}).catch(()=>{});
+  }
+  function markThreadSeenAt(memberId:string,at:string|undefined){
+    if(!at)return;
+    const next=markThreadSeen(seen,memberId,at);
+    if(next===seen)return;
+    setSeen(next);
+    writeThreadSeen(seenStore(),seenKey,next);
+    notifyPreferenceChange();
+  }
+  function markThreadRead(memberId:string){
+    markRead(branchMessages.filter(x=>x.member===memberId&&x.side==='member'&&!readIds.includes('msg:'+x.id)).map(x=>'msg:'+x.id));
+  }
   function openThread(memberId:string){
     setSelected(memberId);
-    const at=threadStats.get(memberId)?.lastMessage.at;
-    if(at){
-      const next=markThreadSeen(seen,memberId,at);
-      if(next!==seen){setSeen(next);writeThreadSeen(seenStore(),seenKey,next);}
-    }
-    const ids=branchMessages.filter(x=>x.member===memberId&&x.side==='member'&&!readIds.includes('msg:'+x.id)).map(x=>'msg:'+x.id);
-    if(ids.length)setSavedRead(JSON.stringify(mergeRead(readIds,ids)));
+    markThreadSeenAt(memberId,threadStats.get(memberId)?.lastMessage.at);
+    markThreadRead(memberId);
   }
+  // A conversation that is open on screen is being read: a message that lands now is
+  // already in front of the staff member, so it must not raise a badge behind them. The
+  // mark is written after the render settles, never inside the effect itself.
+  const settleOpenThread=useEffectEvent(()=>{
+    if(!selected)return;
+    markThreadSeenAt(selected,threadStats.get(selected)?.lastMessage.at);
+    markThreadRead(selected);
+  });
+  useEffect(()=>{
+    if(!selected)return;
+    const timer=setTimeout(()=>settleOpenThread(),0);
+    return ()=>clearTimeout(timer);
+  },[selected,branchMessages.length]);
 
   const activeSectionMembers=(
     section==='unread'?unreadMembers:
