@@ -13,6 +13,21 @@ test('Server language follows English routes and the demo lang parameter only',(
   assert.equal(publicLanguage('/sign-in','?lang=en'),'ar');
 });
 
+test('Server language follows the lang parameter on pages whose HTML is rendered in English',()=>{
+  for(const path of ['/guides/windows','/guides/manager','/guides/employees','/guides/members','/member-install','/management-install','/windows-install']){
+    assert.equal(publicLanguage(path,'?lang=en'),'en',path);
+    assert.equal(publicLanguage(path,''),'ar',path);
+  }
+  assert.equal(publicLanguage('/guides/windows','?lang=ar'),'ar');
+});
+
+test('The English public site never links to a guide without the English parameter',()=>{
+  for(const file of ['../app/public-site.tsx','../app/mobile-install-guide.tsx','../app/windows-install/page.tsx']){
+    const source=readFileSync(new URL(file,import.meta.url),'utf8');
+    assert.doesNotMatch(source,/href="\/guides\//,file);
+  }
+});
+
 test('Client language preference keeps html lang/dir in sync',()=>{
   const source=readFileSync(new URL('../app/use-preference.ts',import.meta.url),'utf8');
   assert.match(source,/key!=='gymos\.language'/);

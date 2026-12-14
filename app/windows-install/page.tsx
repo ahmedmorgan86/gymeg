@@ -98,7 +98,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
           <li>{t('لا تحتاج تعطيل SmartScreen أو صلاحيات المدير لتشغيل التطبيق.', 'You do not need to disable SmartScreen or run as administrator.')}</li>
           <li>{t('بعد التثبيت يعمل التطبيق بنفس حساب النادي وبياناته.', 'After setup the app uses your existing club account and records.')}</li>
         </ul>
-        <Link className="button secondary" href="/guides/windows">{t('دليل Windows', 'Windows guide')}</Link>
+        <Link className="button secondary" href={'/guides/windows'+(en?'?lang=en':'')}>{t('دليل Windows', 'Windows guide')}</Link>
       </section>
       <footer style={{ textAlign: 'center', marginTop: 24, display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', fontSize: '0.9rem' }}>
         <Link href={'/terms' + (en ? '?lang=en' : '')}>{t('شروط الخدمة', 'Terms of Service')}</Link>
