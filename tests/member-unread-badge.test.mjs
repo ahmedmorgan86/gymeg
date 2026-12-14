@@ -33,6 +33,6 @@ test('no setState runs synchronously inside an effect for the unread mark', () =
 
 test('the member top bar opens the account menu, and the menu is where sign out lives', () => {
   assert.match(app, /<AccountMenu[\s\S]{0,400}?onSignOut=\{\(\)=>void signOut\(\)\}/, 'the top bar mounts the account menu with the sign-out handler');
-  assert.match(app, /onChangePin=\{\(\)=>setShowPinForm\(true\)\}/, 'the menu carries the PIN change');
+  assert.match(app, /onChangePin=\{trigger=>\{accountTrigger\.current=trigger;setShowPinForm\(true\);\}\}/, 'the menu carries the PIN change, and hands over its trigger so the dialog can give focus back');
   assert.doesNotMatch(app, /member-signout-label/, 'no separate sign-out button beside the menu');
 });
