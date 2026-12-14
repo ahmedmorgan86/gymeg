@@ -1,0 +1,2 @@
+Temporary file created by the GymEG agents to verify a rotated GitHub token works for writes.
+Safe to delete.
