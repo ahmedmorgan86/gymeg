@@ -20,6 +20,7 @@ of these is true, **0** when healthy:
 - **b** rows were created in the last 24 hours but none reached `sent`
 - **c** the session is not CONNECTED, or says CONNECTED with `last_connected_at` over 30 minutes old
 - **d** three or more failed rows in 24 hours
+- **e** a club's plan lookup fell back to all-features-on, so it is running on entitlements nobody granted; the alert names the club and the reason (`no-plan` or `unreadable`), and the return to a real plan is reported as `(recovered)`
 
 State is kept in `/workspace/gymeg-watch/state.json` (override with `STATE_FILE`) so the same
 problem is not reported every run: the output marks a new problem `(changed)` and a return to
