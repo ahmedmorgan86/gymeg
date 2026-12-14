@@ -1,4 +1,5 @@
 import {RECENT_EVENTS} from './activity-archive.ts';
+import {clubLogoVersion} from './club-logo-server.ts';
 // Bounded workspace reads. readSpace() loads every collection of a club; most
 // callers need the revision, the settings, one member, or one collection page.
 // A SliceBackend reads exactly that and nothing more, on Postgres and Firestore.
@@ -75,7 +76,11 @@ export function postgresBackend(scope:<T>(owner:string,work:(client:Sql)=>Promis
   return{
     supportsOpen:true,
     async revision(owner){return scope(owner,async c=>{const r=(await c.query('SELECT revision FROM gymos.gym_states WHERE user_id=$1',[owner])).rows[0] as {revision:number}|undefined;return r?Number(r.revision):null;});},
-    async meta(owner){return scope(owner,async c=>{const r=(await c.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1',[owner])).rows[0] as {payload:string;revision:number}|undefined;return r?{metadata:JSON.parse(r.payload),revision:Number(r.revision)}:null;});},
+    // The club logo is ~118 KB of base64 inside settings and it used to cross the wire on every
+    // display read. It is left out here and replaced by a version the client turns into a URL, so
+    // the bytes are fetched once and cached. Writes never come through this path: readSpace and
+    // readSpaceForWrite read the row itself, so a save still carries the logo back intact.
+    async meta(owner){return scope(owner,async c=>{const r=(await c.query("SELECT (payload::jsonb #- '{settings,logo}')::text AS payload,revision,CASE WHEN jsonb_typeof(payload::jsonb->'settings'->'logo')='string' AND payload::jsonb->'settings'->>'logo'<>'' THEN left(encode(sha256(convert_to(payload::jsonb->'settings'->>'logo','UTF8')),'hex'),16) END AS logo_version FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0] as {payload:string;revision:number;logo_version:string|null}|undefined;if(!r)return null;const metadata=JSON.parse(r.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(settings)settings.logoVersion=r.logo_version??null;return{metadata,revision:Number(r.revision)};});},
     async entities(owner,q){
       if(!checkQuery(q))return [];
       const values:unknown[]=[owner,q.collections];const where=['owner_id=$1','collection=ANY($2::text[])'];
@@ -120,7 +125,7 @@ export function firestoreBackend(getDb:()=>FsDb,opts:{indexed?:boolean}={}):Slic
     supportsOpen:false,
     async revision(owner){const s=await getDb().collection('gym_states').doc(owner).get();return s.exists?Number((s.data() as {revision?:number}).revision??0):null;},
     async meta(owner){if(!indexed)return null; // composite indexes not confirmed: callers fall back to the full read
-      const s=await getDb().collection('gym_states').doc(owner).get();if(!s.exists)return null;const d=s.data() as {payload:string;revision:number};return{metadata:JSON.parse(d.payload),revision:Number(d.revision)};},
+      const s=await getDb().collection('gym_states').doc(owner).get();if(!s.exists)return null;const d=s.data() as {payload:string;revision:number};const metadata=JSON.parse(d.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(settings){const logo=settings.logo;delete settings.logo;settings.logoVersion=typeof logo==='string'&&logo?clubLogoVersion(logo):null;}return{metadata,revision:Number(d.revision)};},
     async entities(owner,q){
       if(!checkQuery(q))return [];
       if(!indexed)throw new Error('firestore slice indexes not enabled');
