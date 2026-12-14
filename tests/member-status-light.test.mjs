@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const route = readFileSync(new URL('../app/api/member-portal/route.ts', import.meta.url), 'utf8');
+const status = readFileSync(new URL('../app/lib/member-status.ts', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url), 'utf8');
 
 // The full portal answer is 82 KB compressed and the app polled it every 15 seconds: 472 MB
@@ -11,8 +12,9 @@ const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url
 test('the light status shape carries only what changes minute to minute', () => {
   assert.match(route, /function portalShape\(body:PortalBody,request:Request\)/, 'one shape function');
   assert.match(route, /if\(url\.searchParams\.get\('status'\)!=='1'\)return body;/, 'the full body is untouched without the flag');
+  assert.match(status, /export function portalStatus\(/, 'one builder for both paths');
   for (const field of ['occupancy', 'unread', 'issue', 'credit', 'nextClass', 'asOf']) {
-    assert.match(route, new RegExp('\\b' + field + '\\b'), `the light shape carries ${field}`);
+    assert.match(status, new RegExp('\\b' + field + '\\b'), `the light shape carries ${field}`);
   }
   const uses = [...route.matchAll(/reply\(portalShape\(/g)].length;
   assert.equal(uses, 3, 'every authenticated portal answer goes through the shape function');
