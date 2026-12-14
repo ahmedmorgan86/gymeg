@@ -51,7 +51,8 @@ export function heldAutomatedRowDeliverable(
 /**
  * SQL form of the same rule, for the worker pull query. Reads the club's window
  * and timezone straight from its stored settings, so a club that never saved one
- * keeps the 09:00-21:00 default without a migration or a second source of truth.
+ * gets the whole day, the same default the sender uses, without a migration or a
+ * second source of truth.
  * `alias` is the outbox alias and `settings` the gym_states alias.
  */
 export function quietHoursSql(alias: string, settings: string) {
