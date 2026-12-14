@@ -70,6 +70,22 @@ jobs:
           $target.Write($buffer, 0, $read)
           $target.Dispose()
           $source.Dispose()
+          # The build that gets updated has to be built here too. The published 1.1.31 asset predates the
+          # loopback exception this proof needs, so it would refuse the test origin and never look at the
+          # manifest at all. Same source, older version number, installed and updated exactly like a user.
+          $baselineVersion = '${{ inputs.from_version }}'
+          $baselinePayload = Join-Path $env:RUNNER_TEMP "gymeg-baseline-$baselineVersion"
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -p:Version=$baselineVersion -o $baselinePayload
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline publish failed.' }
+          $baselineOut = Join-Path $env:RUNNER_TEMP 'gymeg-baseline-installer'
+          New-Item -ItemType Directory -Force -Path $baselineOut | Out-Null
+          & $iscc "/DAppVersion=$baselineVersion" "/DPayloadDir=$baselinePayload" "/DOutputDir=$baselineOut" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline installer build failed.' }
+          $baselineSetup = Join-Path $baselineOut "GymEG-Setup-$baselineVersion.exe"
+          if (-not (Test-Path -LiteralPath $baselineSetup)) { throw 'Baseline installer output is missing.' }
+          "baseline=$baselineSetup" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "baseline installer: $baselineSetup"
+
           $apiDir = Join-Path $feed 'api\windows'
           New-Item -ItemType Directory -Force -Path $apiDir | Out-Null
           $meta = @{ version = $version; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
@@ -124,7 +140,7 @@ jobs:
 
       - name: Prove the installed app refuses a damaged update, then updates itself
         shell: pwsh
-        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl '${{ steps.feed.outputs.site }}' -FeedDirectory '${{ steps.build.outputs.feed }}'
+        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl '${{ steps.feed.outputs.site }}' -FeedDirectory '${{ steps.build.outputs.feed }}' -BaselineInstaller '${{ steps.build.outputs.baseline }}'
 
       - name: Stop the test feed
         if: always()
