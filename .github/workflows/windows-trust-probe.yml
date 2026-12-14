@@ -1,0 +1,74 @@
+name: Probe certificate trust on a runner
+
+# Throwaway diagnostic: finds out which step of trusting a self-signed certificate actually works on a
+# non-interactive Windows runner, so the in-app update proof does not hang again. Deleted once answered.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe each trust path with a timeout
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $tls = Join-Path $env:RUNNER_TEMP 'tls'
+          New-Item -ItemType Directory -Force -Path $tls | Out-Null
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            'CN=gymeg-update.test', $rsa,
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          $san = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+          $san.AddDnsName('gymeg-update.test')
+          $request.CertificateExtensions.Add($san.Build())
+          $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(2))
+          $cer = Join-Path $tls 'cert.cer'
+          [System.IO.File]::WriteAllBytes($cer, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+          [System.IO.File]::WriteAllText((Join-Path $tls 'cert.pem'), $cert.ExportCertificatePem())
+          [System.IO.File]::WriteAllText((Join-Path $tls 'key.pem'), $rsa.ExportPkcs8PrivateKeyPem())
+          Write-Host "PROBE cert made $($cert.Thumbprint)"
+
+          Write-Host 'PROBE running certutil -addstore -f -user Root'
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $certutil = Start-Process -FilePath 'certutil.exe' -ArgumentList @('-addstore', '-f', '-user', 'Root', $cer) -PassThru -NoNewWindow -RedirectStandardOutput "$tls\cu.out" -RedirectStandardError "$tls\cu.err"
+          $finished = $certutil.WaitForExit(90000)
+          Write-Host "PROBE certutil finished=$finished exit=$($certutil.ExitCode) after $([int]$watch.Elapsed.TotalSeconds)s"
+          Get-Content "$tls\cu.out", "$tls\cu.err" -ErrorAction SilentlyContinue
+          if (-not $finished) {
+            Stop-Process -Id $certutil.Id -Force -ErrorAction SilentlyContinue
+            throw 'PROBE certutil -addstore hung for 90 seconds.'
+          }
+
+          Write-Host 'PROBE listing the store'
+          $watch.Restart()
+          $count = @(Get-ChildItem Cert:\CurrentUser\Root -ErrorAction SilentlyContinue).Count
+          Write-Host "PROBE store listing returned $count entries in $([int]$watch.Elapsed.TotalSeconds)s"
+
+          Write-Host 'PROBE starting the python feed'
+          Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
+          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
+          $feed = Join-Path $env:RUNNER_TEMP 'feed'
+          New-Item -ItemType Directory -Force -Path (Join-Path $feed 'api\windows') | Out-Null
+          [System.IO.File]::WriteAllText((Join-Path $feed 'api\windows\latest'), '{"version":"9.9.9","url":"https://gymeg-update.test/x.exe","sha256":"' + ('0' * 64) + '","size":1}')
+          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", $feed, "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          $probe = $null
+          foreach ($attempt in 1..10) {
+            Start-Sleep -Seconds 2
+            try { $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest' -TimeoutSec 10; break }
+            catch { Write-Host "PROBE feed not answering yet ($attempt): $($_.Exception.Message)" }
+          }
+          if (-not $probe) {
+            Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
+            throw 'PROBE the HTTPS probe never trusted the certificate.'
+          }
+          Write-Host "PROBE https works, feed answered version $($probe.version)"
+          Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
