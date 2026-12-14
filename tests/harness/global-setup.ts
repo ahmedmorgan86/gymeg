@@ -11,8 +11,10 @@ export default async function globalSetup() {
   const ltr = await serveBundle(await bundle('workspace.tsx', {define: ASSISTANT}), {lang: 'en', dir: 'ltr'});
   const memberAr = await serveBundle(await bundle('member.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
   const memberEn = await serveBundle(await bundle('member.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
-  const signinAr = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
-  const signinEn = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
+  // serveBundle takes its language from the bundle it is given, so the language has to be
+  // asked for here; the second argument used to be dropped and both servers said Arabic.
+  const signinAr = await serveBundle(await bundle('signin.tsx', {globalCss: true, lang: 'ar'}), {lang: 'ar', dir: 'rtl'});
+  const signinEn = await serveBundle(await bundle('signin.tsx', {globalCss: true, lang: 'en'}), {lang: 'en', dir: 'ltr'});
   const pinAr = await serveBundle(await bundle('pin.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
   const pinEn = await serveBundle(await bundle('pin.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
   mkdirSync('test-results', {recursive: true});
