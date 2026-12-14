@@ -3,7 +3,8 @@ param(
   [Parameter(Mandatory = $true)][string]$ToVersion,
   [string]$DownloadsRepository = 'ahmedmorgan86/gymeg-downloads',
   [string]$SiteUrl = '',
-  [string]$FeedDirectory = ''
+  [string]$FeedDirectory = '',
+  [string]$BaselineInstaller = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -235,10 +236,18 @@ if ($FeedDirectory) {
 }
 
 # 1. Install the build users already have, exactly as they install it.
-$download = "https://github.com/$DownloadsRepository/releases/download/windows-$FromVersion/GymEG-Setup-$FromVersion.exe"
-$setup = Join-Path $env:RUNNER_TEMP "GymEG-Setup-$FromVersion.exe"
-Write-Host "Downloading the installed version from $download"
-Invoke-WebRequest -Uri $download -OutFile $setup -MaximumRedirection 5
+if ($BaselineInstaller) {
+  # Built from the same source at the older version number: the published asset predates the loopback
+  # exception this proof needs, so it could not be pointed at the test origin at all.
+  $setup = $BaselineInstaller
+  if (-not (Test-Path -LiteralPath $setup)) { throw "The baseline installer is missing at $setup." }
+  Write-Host "Installing the baseline build from $setup"
+} else {
+  $download = "https://github.com/$DownloadsRepository/releases/download/windows-$FromVersion/GymEG-Setup-$FromVersion.exe"
+  $setup = Join-Path $env:RUNNER_TEMP "GymEG-Setup-$FromVersion.exe"
+  Write-Host "Downloading the installed version from $download"
+  Invoke-WebRequest -Uri $download -OutFile $setup -MaximumRedirection 5
+}
 $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOLAUNCH=1' -PassThru
 if (-not $install.WaitForExit(300000)) { throw 'The baseline installer did not finish within five minutes.' }
 if ($install.ExitCode -ne 0) { throw "The baseline installer failed with exit code $($install.ExitCode)." }
