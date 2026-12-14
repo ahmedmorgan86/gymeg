@@ -1,7 +1,8 @@
 import {Pool,type PoolClient} from 'pg';
 import {meterRows} from './db-egress.ts';
-import {rootCertificates} from 'node:tls';
-import {SUPABASE_CA_CHAIN} from '../../certs/supabase-ca-chain.ts';
+import {databaseSecurityConfig} from './db-config.ts';
+import {failoverEnabled,notePrimaryFailure,notePrimarySuccess,primaryDown,withMirrorRead} from './failover.ts';
+export {databaseSecurityConfig};
 let pool:Pool|undefined;
 const mockClient = {
   query: async () => ({ rows: [], rowCount: 0 }),
@@ -18,24 +19,6 @@ const mockPool = {
 // The mock pool is a test convenience only; it must never be reachable from a
 // production process, even if GYMOS_ALLOW_DB_MOCK leaks into a production env.
 const mockAllowed=()=>process.env.NODE_ENV!=='production'&&(process.env.NODE_ENV==='test'||process.env.GYMOS_ALLOW_DB_MOCK==='1');
-export function databaseSecurityConfig(rawUrl:string,nodeEnv=process.env.NODE_ENV){
-  const url=new URL(rawUrl);
-  const isLocal=url.hostname==='localhost'||url.hostname==='127.0.0.1';
-  if(isLocal&&nodeEnv==='production'&&process.env.GYMOS_ALLOW_LOCAL_DB!=='1')throw new Error('Production must use a managed TLS database, not localhost');
-  // pg re-parses the connection string AFTER merging our config object, so any
-  // ssl-related query parameter (sslmode/ssl/sslrootcert/...) replaces the hardened
-  // ssl object below with a bare `{}` — system root CAs only. The database certificate
-  // is issued by a private CA (Supabase Root), so verification then always fails and
-  // every request returns 503. Strip those parameters so our TLS settings always win.
-  for(const param of ['sslmode','ssl','sslrootcert','sslcert','sslkey','sslnegotiation'])url.searchParams.delete(param);
-  // System roots everywhere; the Supabase private root is added only for
-  // Supabase-managed hosts (the pooler's certificate chains to it). The PEM
-  // is an imported module so the serverless bundle always includes it - a
-  // cwd-relative file read is not guaranteed to be packaged.
-  const isSupabase=/\.supabase\.(co|com)$/.test(url.hostname.toLowerCase());
-  const ssl=isLocal?undefined:{rejectUnauthorized:true,ca:isSupabase?[...rootCertificates,SUPABASE_CA_CHAIN]:[...rootCertificates]};
-  return {url,ssl};
-}
 export function getPool(){
   if(!process.env.DATABASE_URL){
    if(mockAllowed()){console.warn('DATABASE_URL is not set — test mock active');return mockPool;}
@@ -83,7 +66,27 @@ function metered<T extends Queryable>(client:T):T{
     return typeof value==='function'?value.bind(target):value;
   }});
 }
-export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(metered(client));await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
+/** The primary path: unchanged behaviour, with a single retry for a transient socket error. */
+async function primaryScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(metered(client));await client.query('COMMIT');notePrimarySuccess();return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
+/**
+ * A tenant transaction. While the primary is reachable this is exactly the old path.
+ *
+ * During an outage (GYMOS_FAILOVER=1) it runs the same callback against the mirror inside a
+ * READ ONLY transaction: every read keeps working, and a write is refused by Postgres with
+ * SQLSTATE 25006, surfaced as FailoverReadOnly so the route can tell the user the change
+ * was not saved instead of showing an empty or stale screen as if it had been.
+ */
+export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{
+  if(primaryDown())return withMirrorRead(owner,work as (client:{query(sql:string,values?:unknown[]):Promise<{rows:unknown[];rowCount?:number|null}>})=>Promise<T>) as Promise<T>;
+  try{return await primaryScope(owner,work);}
+  catch(error){
+    if(failoverEnabled()&&isTransientConnectionError(error)){
+      notePrimaryFailure(error);
+      return withMirrorRead(owner,work as (client:{query(sql:string,values?:unknown[]):Promise<{rows:unknown[];rowCount?:number|null}>})=>Promise<T>) as Promise<T>;
+    }
+    throw error;
+  }
+}
 class Statement{
   readonly sql:string;readonly values:unknown[];
   constructor(sql:string,values:unknown[]=[]){this.sql=sql;this.values=values;}
