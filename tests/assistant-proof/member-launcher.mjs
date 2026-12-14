@@ -136,7 +136,30 @@ for (const width of [390, 1280]) {
       const r = node.getBoundingClientRect();
       return {x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), insideViewport: r.top >= 0 && r.bottom <= window.innerHeight + 1 && r.left >= 0 && r.right <= window.innerWidth + 1};
     });
-    cells.push({width, lang, ...measured, panel, file});
+    // Closing must put the pill back in its band, with the panel gone and nothing moved.
+    await page.getByRole('button', {name: lang === 'ar' ? 'إغلاق' : 'Close'}).click();
+    await page.waitForTimeout(200);
+    const closed = await page.evaluate(() => {
+      const pill = document.querySelector('.member-assistant-pill');
+      const panel = document.querySelector('.member-assistant-panel');
+      const dock = document.querySelector('.member-assistant');
+      if (!pill) return {error: 'pill did not come back'};
+      const r = pill.getBoundingClientRect();
+      const scroll = document.querySelector('.member-app-scroll');
+      const nav = document.querySelector('.member-bottom-nav');
+      const navTop = nav ? nav.getBoundingClientRect().top : innerHeight;
+      const scrollBottom = scroll ? scroll.getBoundingClientRect().bottom : 0;
+      return {
+        panelGone: !panel,
+        // The pill sits in the band the layout reserves between the content and the navigation.
+        docked: r.top >= scrollBottom - 2 && r.bottom <= navTop + 1,
+        inFlow: getComputedStyle(dock).position === 'static',
+        rect: {x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)},
+      };
+    });
+    await page.screenshot({path: path.join(outDir, `member-${width}-${lang}-closed.png`)});
+    cells.push({width, lang, ...measured, panel, closed, file});
+    console.log(`${width} ${lang}: closed ${JSON.stringify(closed)}`);
     console.log(`${width} ${lang}: launcher ${JSON.stringify(measured.launcher ?? measured.error)} text-hits ${JSON.stringify(measured.hits)} covered-points ${measured.coveredPoints} term ${JSON.stringify(measured.termCard)} daysLeft ${JSON.stringify(measured.daysLeft)}`);
     await context.close();
   }
@@ -144,6 +167,6 @@ for (const width of [390, 1280]) {
 await browser.close();
 await new Promise((r) => server.close(r));
 writeFileSync(path.join(outDir, 'measurements.json'), JSON.stringify(cells, null, 2));
-const bad = cells.filter((c) => (c.hits?.length ?? 1) > 0 || (c.coveredPoints ?? 1) > 0 || (c.termCard?.overlapArea ?? 0) > 0 || (c.daysLeft?.overlapArea ?? 0) > 0 || !c.panel?.insideViewport);
+const bad = cells.filter((c) => !c.closed?.panelGone || !c.closed?.docked || !c.closed?.inFlow || (c.hits?.length ?? 1) > 0 || (c.coveredPoints ?? 1) > 0 || (c.termCard?.overlapArea ?? 0) > 0 || (c.daysLeft?.overlapArea ?? 0) > 0 || !c.panel?.insideViewport);
 console.log(`\n${cells.length} cells, ${bad.length} with the launcher over content or a panel outside the viewport`);
 if (bad.length) process.exitCode = 1;
