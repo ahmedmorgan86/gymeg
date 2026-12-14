@@ -1,5 +1,5 @@
 import {fullName,memberPhone} from '../../lib/member-console';
-import {withEgress,egressHeader,egressKeysHeader} from '../../lib/db-egress';
+import {withEgress,egressHeader,egressKeysHeader,egressCollectionsHeader} from '../../lib/db-egress';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {CommercialError,licenseState} from '../../lib/licensing';
 import {persistSpace} from '../../lib/entity-store';
@@ -87,10 +87,11 @@ async function grantNewBranchToFullManagers(owner:string,actor:string,previousBr
  */
 export async function GET(request:Request){
  if(new URL(request.url).searchParams.get('dbmetrics')!=='1')return handle(request);
- const {result,bytes,queries,keys}=await withEgress(()=>handle(request));
+ const {result,bytes,queries,keys,collections}=await withEgress(()=>handle(request));
  const headers=new Headers(result.headers);
  headers.set('x-db-bytes',String(bytes));
  headers.set('x-db-queries',egressHeader(queries));
  headers.set('x-db-keys',egressKeysHeader(keys));
+ headers.set('x-db-collections',egressCollectionsHeader(collections));
  return new Response(result.body,{status:result.status,statusText:result.statusText,headers});
 }

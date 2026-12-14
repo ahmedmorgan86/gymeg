@@ -13,7 +13,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
  * between two requests that read the same shapes, which is what the numbers are for.
  */
 export type EgressQuery={label:string;bytes:number;rows:number};
-export type EgressMeter={bytes:number;queries:EgressQuery[];keys:Record<string,number>};
+export type EgressMeter={bytes:number;queries:EgressQuery[];keys:Record<string,number>;collections:Record<string,number>};
 const store=new AsyncLocalStorage<EgressMeter>();
 
 /** Bytes a driver reply costs, approximated by its compact JSON. */
@@ -48,6 +48,7 @@ export function meterRows(sql:string,values:unknown[]|undefined,rows:unknown){
   if(!bytes)return;
   const label=statementLabel(sql,values??[]);
   if(label==='states')meterStateKeys(meter,rows);
+  if(label.startsWith('entities'))meterCollectionRows(meter,rows);
   meter.bytes+=bytes;
   const seen=meter.queries.find(q=>q.label===label);
   if(seen){seen.bytes+=bytes;seen.rows+=(rows as unknown[]).length;}
@@ -69,17 +70,29 @@ function meterStateKeys(meter:EgressMeter,rows:unknown){
   }
 }
 
+/**
+ * The packet asks for every collection of a club in one read, so knowing which collection
+ * costs what is what decides the split. Only metered requests pay for this.
+ */
+function meterCollectionRows(meter:EgressMeter,rows:unknown){
+  for(const row of rows as {collection?:unknown;payload?:unknown}[]){
+    const collection=typeof row?.collection==='string'?row.collection:'';
+    if(!collection)continue;
+    meter.collections[collection]=(meter.collections[collection]??0)+Buffer.byteLength(JSON.stringify(row.payload??null),'utf8');
+  }
+}
+
 /** Run a request with a meter attached. Every database reply inside it is counted. */
-export async function withEgress<T>(work:()=>Promise<T>):Promise<{result:T;bytes:number;queries:EgressQuery[];keys:Record<string,number>}>{
-  const meter:EgressMeter={bytes:0,queries:[],keys:{}};
+export async function withEgress<T>(work:()=>Promise<T>):Promise<{result:T;bytes:number;queries:EgressQuery[];keys:Record<string,number>;collections:Record<string,number>}>{
+  const meter:EgressMeter={bytes:0,queries:[],keys:{},collections:{}};
   return store.run(meter,async()=>{
     const result=await work();
-    return{result,bytes:meter.bytes,queries:meter.queries,keys:meter.keys};
+    return{result,bytes:meter.bytes,queries:meter.queries,keys:meter.keys,collections:meter.collections};
   });
 }
 
 /** The running request's totals, or null outside withEgress. */
-export function egressSummary(){const meter=store.getStore();return meter?{bytes:meter.bytes,queries:meter.queries,keys:meter.keys}:null;}
+export function egressSummary(){const meter=store.getStore();return meter?{bytes:meter.bytes,queries:meter.queries,keys:meter.keys,collections:meter.collections}:null;}
 
 /** `x-db-queries` value: biggest first, so a response names the read that costs the most. */
 export function egressHeader(queries:EgressQuery[]):string{
@@ -89,4 +102,9 @@ export function egressHeader(queries:EgressQuery[]):string{
 /** `x-db-keys` value: the biggest keys of the gym_states payload, biggest first. */
 export function egressKeysHeader(keys:Record<string,number>):string{
   return Object.entries(keys).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>`${k}=${v}`).join(' ');
+}
+
+/** `x-db-collections` value: the collections the packet pulled, biggest first. */
+export function egressCollectionsHeader(collections:Record<string,number>):string{
+  return Object.entries(collections).sort((a,b)=>b[1]-a[1]).slice(0,16).map(([k,v])=>`${k}=${v}`).join(' ');
 }

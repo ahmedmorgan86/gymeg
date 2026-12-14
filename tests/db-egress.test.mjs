@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {withEgress,egressSummary,egressHeader,egressKeysHeader,rowBytes,statementLabel,meterRows} from '../app/lib/db-egress.ts';
+import {withEgress,egressSummary,egressHeader,egressKeysHeader,egressCollectionsHeader,rowBytes,statementLabel,meterRows} from '../app/lib/db-egress.ts';
 
 const route = readFileSync(new URL('../app/api/member-portal/route.ts', import.meta.url), 'utf8');
 const database = readFileSync(new URL('../app/lib/database.ts', import.meta.url), 'utf8');
@@ -101,4 +101,22 @@ test('the manager workspace reports its database bytes and payload keys behind t
   assert.match(workspace, /if\(new URL\(request\.url\)\.searchParams\.get\('dbmetrics'\)!=='1'\)return handle\(request\);/, 'without the flag the answer is untouched');
   assert.match(workspace, /headers\.set\('x-db-keys',egressKeysHeader\(keys\)\)/, 'the payload keys are reported');
   assert.match(workspace, /return new Response\(result\.body,\{status:result\.status/, 'the same body and status are returned');
+});
+
+test('a metered request sizes each collection it pulled', async () => {
+  const rows=[{collection:'members',payload:{id:'m1',name:'x'.repeat(100)}},{collection:'visits',payload:{id:'v1'}},{collection:'members',payload:{id:'m2'}}];
+  const {collections,bytes}=await withEgress(async()=>{meterRows('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE collection=ANY($2::text[])',['o',['members','visits']],rows);return null;});
+  assert.equal(bytes,rowBytes(rows),'the whole reply is still counted');
+  assert.ok(collections.members>collections.visits,'the big collection is named as the big one');
+  assert.deepEqual(Object.keys(collections).sort(),['members','visits'],'one line per collection');
+  assert.equal(collections.members,Buffer.byteLength(JSON.stringify({id:'m1',name:'x'.repeat(100)}))+Buffer.byteLength(JSON.stringify({id:'m2'})),'a collection is measured at the size of its rows');
+});
+
+test('the collections header names the biggest collection first', () => {
+  assert.equal(egressCollectionsHeader({visits:900,members:90000,plans:4000}),'members=90000 plans=4000 visits=900');
+});
+
+test('the manager packet reports its collections behind the same flag', () => {
+  assert.match(workspace, /headers\.set\('x-db-collections',egressCollectionsHeader\(collections\)\)/, 'the collections are reported');
+  assert.match(workspace, /const \{result,bytes,queries,keys,collections\}=await withEgress/, 'and read from the meter');
 });
