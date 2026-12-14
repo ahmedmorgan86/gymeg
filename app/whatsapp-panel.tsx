@@ -4,6 +4,7 @@ import ManualWhatsApp from './manual-whatsapp';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
+import { optInGroups, optInShown, type OptInFilter } from './lib/whatsapp-optin';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
@@ -580,12 +581,9 @@ function AutomaticWhatsAppPanel({
           <section className="card">
             <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
             {(() => {
-              const live = state.members.filter((m) => m.branch === branch && !m.archived && !m.demo);
-              const agreed = live.filter((m) => m.whatsapp?.enabled === true);
-              const refused = live.filter((m) => m.whatsapp && m.whatsapp.enabled !== true);
-              const asked = new Set([...agreed, ...refused].map((m) => m.id));
-              const neverAsked = live.filter((m) => !asked.has(m.id));
-              const shown = optInFilter === 'agreed' ? agreed : optInFilter === 'refused' ? refused : optInFilter === 'never' ? neverAsked : live;
+              const groups = optInGroups(state, branch);
+              const { agreed, refused, never: neverAsked, live } = groups;
+              const shown = optInShown(groups, optInFilter as OptInFilter);
               return (
                 <>
                   <p role="status" className="preference-note">
