@@ -67,8 +67,29 @@ export async function GET(request: Request) {
         `)).rows as {owner:string;source:string}[];
       }catch{planFallbacks=[];}
     }
+    // The last few rows of each club's outbox, so a receipt can be read without a browser:
+    // the delivery columns are the phone's own ack, written later than the send, and a
+    // watchdog that only sees counts cannot tell a delivered message from an accepted one.
+    // Still no phone number and no body: the row carries the member id the club already
+    // knows, and the status columns.
+    const recent = (await client.query(`
+      SELECT owner_id, branch, id, member_id, status, scheduled_at, sent_at,
+             delivery_status, delivery_updated_at, error_code, provider_id IS NOT NULL AS has_provider_id
+      FROM gymos.whatsapp_outbox
+      WHERE scheduled_at > now() - interval '24 hours'
+      ORDER BY scheduled_at DESC
+      LIMIT 200
+    `)).rows as Record<string, unknown>[];
+    const byClub = new Map<string, Record<string, unknown>[]>();
+    for (const row of recent) {
+      const key = `${row.owner_id}|${row.branch}`;
+      const list = byClub.get(key) ?? [];
+      if (list.length < 5) list.push(row);
+      byClub.set(key, list);
+    }
+    const clubs = (rows as Record<string, unknown>[]).map((club) => ({...club, recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? []}));
     await client.query('COMMIT');
-    return reply({checked_at: new Date().toISOString(), clubs: rows, plan_fallbacks: planFallbacks}, 200);
+    return reply({checked_at: new Date().toISOString(), clubs, plan_fallbacks: planFallbacks}, 200);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     return reply({error: 'unavailable', detail: error instanceof Error ? error.message.slice(0, 120) : 'unknown'}, 503);
