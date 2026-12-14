@@ -1,4 +1,5 @@
 import { getPool } from '../../lib/database.ts';
+import { failoverStatus,getMirrorPool,notePrimaryFailure } from '../../lib/failover.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 
@@ -24,6 +25,15 @@ async function health() {
     return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
+    notePrimaryFailure(e);
+    // The primary is gone. When the mirror is configured and reachable the site is still
+    // serving reads, so it is not down: report read-only instead of a 503, and let the
+    // status route carry the queue depth.
+    try {
+      await getMirrorPool().query('SELECT 1');
+      const status = await failoverStatus();
+      return Response.json({ status: 'ready', provider: 'postgres', database: 'read-only', pendingWrites: status.pending, ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {}
     return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }
