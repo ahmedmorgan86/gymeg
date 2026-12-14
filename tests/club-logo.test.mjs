@@ -60,7 +60,13 @@ test('the write paths still read the logo, so a save cannot delete it', () => {
 });
 
 test('the packet carries a URL, never the bytes', () => {
-  assert.match(packet, /state\.settings\.logo=clubLogoUrl\(\(state\.settings as \{logoVersion\?:string\|null\}\)\.logoVersion\)/, 'the packet builds the URL from the version');
+  assert.match(packet, /const logoUrl=state\.settings\?clubLogoUrl\(\(state\.settings as \{logoVersion\?:string\|null\}\)\.logoVersion\):null;/, 'the packet builds the URL from the version');
+  assert.match(packet, /if\(state\.settings&&logoUrl\)state\.settings\.logo=logoUrl;/, 'and only replaces the logo when it has a URL to replace it with');
+});
+
+test('the slice read forwards the strip to the backend', () => {
+  const readSlice=slice.split('export async function readSlice')[1].split('export async function readMemberSlice')[0];
+  assert.match(readSlice, /\},\{stripLogo:opts\?\.stripLogo\}\)/, 'readSlice passes the option through, or the manager packet silently reads the whole payload');
 });
 
 test('a member view carries the URL, and a club with no logo gets nothing to render', () => {
