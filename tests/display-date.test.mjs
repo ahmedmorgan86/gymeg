@@ -62,3 +62,16 @@ test('the member app formats its dates and times through display-date too',()=>{
  });
  assert.deepEqual(offenders,[],'use displayDate / displayTime / displayDateTime instead of printing the stored value');
 });
+
+// Guard: check-in and check-out times print through display-date, so no screen shows
+// seconds ("18:41:29") or a 24-hour clock next to a 12-hour one on the same list.
+test('no check-in or check-out time is printed with seconds',()=>{
+ const files=['app/member/member-app.tsx','app/member/member-presence.tsx','app/attendance-presence.tsx','app/operations.tsx'];
+ const offenders=files.filter(path=>{
+  const text=readFileSync(path,'utf8');
+  return /second:\s*['"]2-digit['"]/.test(text);
+ });
+ assert.deepEqual(offenders,[],'use displayTime / displayDateTime instead of a formatter with seconds');
+ assert.ok(/displayTime/.test(readFileSync('app/member/member-app.tsx','utf8')),'the member attendance list uses displayTime');
+ assert.ok(/displayTime/.test(readFileSync('app/attendance-presence.tsx','utf8')),'the presence table uses displayTime');
+});
