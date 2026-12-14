@@ -99,10 +99,12 @@ jobs:
           # The server's own output goes to files: a child process holding this step's stdout keeps the
           # log stream open and the step never finishes, which is how the first attempt hung.
           Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", $feed, "$port") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          # The manifests are written only once the tunnel host is known, so the local readiness probe
+          # asks for a file that is already there rather than for the manifest.
           $local = $null
           foreach ($attempt in 1..10) {
             Start-Sleep -Seconds 1
-            try { $local = Invoke-RestMethod "http://127.0.0.1:$port/api/windows/latest" -TimeoutSec 5 -ErrorAction Stop } catch { }
+            try { $local = Invoke-WebRequest "http://127.0.0.1:$port/index.html" -TimeoutSec 5 -ErrorAction Stop } catch { }
             if ($local) { break }
             if (-not $local -and $attempt -eq 10) {
               Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
