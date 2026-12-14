@@ -4,7 +4,8 @@ import { context } from '../../lib/server-workspace';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { SECTION_IDS } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
-import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
+import { assistantModelChain } from '../../lib/assistant-models';
+import { composeAssistantReply, type GuideReason } from '../../lib/assistant-reply';
 import { quotaOutcome } from '../../lib/assistant-quota';
 
 export const dynamic = 'force-dynamic';
@@ -12,12 +13,13 @@ export const maxDuration = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAILY_LIMIT = Math.max(1, Number(process.env.GYMOS_ASSISTANT_DAILY_LIMIT_PER_CLUB || 40) || 40);
-// Same proven default as the public assistant: the free-tier model that answers
-// reliably for this project. A club can still pin another one with the env var.
-const MODEL = process.env.GYMOS_ASSISTANT_MODEL || 'gemini-3.1-flash-lite';
 // One manager must not be able to spend the whole club's day. The per-person
 // bucket sits under the club cap, so the club keeps a ceiling of its own.
 const DAILY_LIMIT_PER_USER = Math.max(1, Number(process.env.GYMOS_ASSISTANT_DAILY_LIMIT_PER_USER || 15) || 15);
+// Wall clock this route may spend on the model, retries included. maxDuration is
+// 30s, so this leaves room to write the answer and still respond inside it.
+const TOTAL_BUDGET_MS = 20000;
+const ATTEMPT_MS = 8000;
 
 const bodySchema = z
   .object({
@@ -26,6 +28,26 @@ const bodySchema = z
     lang: z.enum(['ar', 'en']).default('ar'),
   })
   .strict();
+
+/**
+ * The answer, whichever way it was produced: the model when a free one is
+ * available, the screen guide otherwise. A cap or a busy model changes where the
+ * answer comes from, never whether the member gets one.
+ */
+function answer(
+  body: { message: string; section?: string; lang: AssistantLang },
+  reply: ReturnType<typeof composeAssistantReply>,
+  quotaHeader?: string
+) {
+  const response = NextResponse.json({
+    reply: reply.reply,
+    action: reply.section ? { type: 'open', section: reply.section } : null,
+    source: reply.source,
+    ...(reply.notice ? { notice: reply.notice } : {}),
+  });
+  if (quotaHeader) response.headers.set('x-assistant-quota', quotaHeader);
+  return response;
+}
 
 export async function POST(request: Request) {
   if (process.env.GYMOS_ASSISTANT !== '1') {
@@ -50,10 +72,8 @@ export async function POST(request: Request) {
   const ctx = await context();
   if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: 'notConfigured' }, { status: 503 });
-
   const lang = parsed.data.lang as AssistantLang;
+  const question = { message: parsed.data.message, section: parsed.data.section, lang };
   const store = rateLimitStoreFor();
   const quota = await consumeWithStore(
     store === 'local' ? null : store,
@@ -71,11 +91,10 @@ export async function POST(request: Request) {
   );
   const person = quotaOutcome(perUser);
   if (person.state === 'limit') {
-    console.warn('[assistant] daily cap reached for this person');
-    const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
-    response.headers.set('Retry-After', String(person.retryAfter));
-    response.headers.set('x-assistant-quota', 'person');
-    return response;
+    // The cap is on model questions, not on the member's answers: the guide is
+    // free, so it answers and the reason is said in plain words.
+    console.warn('[assistant] daily cap reached for this person; answering from the guide');
+    return answer(question, composeAssistantReply({ ...question, model: null, guideReason: 'cap' }), 'person');
   }
   const counter = quotaOutcome(quota);
   if (counter.state === 'outage') {
@@ -83,79 +102,57 @@ export async function POST(request: Request) {
     // not a reason to refuse a question: answer from the guide and say so in
     // the log, so nobody reads a cap that never happened.
     console.warn('[assistant] counter store outage; answering from the guide without a counted question');
-    const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
-    const response = NextResponse.json({
-      reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
-      source: 'guide',
-    });
-    response.headers.set('x-assistant-quota', 'outage');
-    return response;
+    return answer(question, composeAssistantReply({ ...question, model: null, guideReason: 'unavailable' }), 'outage');
   }
   if (counter.state === 'limit') {
-    console.warn('[assistant] daily cap reached for this club');
-    const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
-    response.headers.set('Retry-After', String(counter.retryAfter));
-    return response;
+    console.warn('[assistant] daily cap reached for this club; answering from the guide');
+    return answer(question, composeAssistantReply({ ...question, model: null, guideReason: 'cap' }), 'club');
   }
 
-  const result = await askAssistant({
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    // The guide needs no key. A missing key is our fault, not a dead end.
+    console.warn('[assistant] GEMINI_API_KEY is not set; answering from the guide');
+    return answer(question, composeAssistantReply({ ...question, model: null, guideReason: 'unavailable' }), 'unconfigured');
+  }
+
+  // Free models only, in the same order the public assistant walks. A model that
+  // answers "busy" has spent its own daily quota, so the next free model gets the
+  // question instead of the member being told to come back tomorrow.
+  const chain = assistantModelChain();
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  let result = await askAssistant({
     message: parsed.data.message,
     section: parsed.data.section,
     lang,
     apiKey,
-    model: MODEL,
+    model: chain[0],
+    timeoutMs: ATTEMPT_MS,
+    deadline,
   });
-
-  // The model being slow, busy or empty is not the member's problem, and it is
-  // not a dead end: the same screen guide answers, and the panel gets a page to
-  // open. The reason goes to the server log so the next occurrence is read, not
-  // guessed at.
-  if (!result.ok) {
-    if (result.reason === 'busy') {
-      const response = NextResponse.json({ error: 'busy' }, { status: 429 });
-      response.headers.set('Retry-After', '60');
-      return response;
-    }
-    const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
-    console.warn(`[assistant] model failed (${result.reason}); answered from the guide (${fallback.section ?? 'no section'})`);
-    return NextResponse.json({
-      reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
-      source: 'guide',
+  for (let index = 1; index < chain.length && !result.ok && Date.now() < deadline; index += 1) {
+    console.warn(
+      '[assistant] model fallback',
+      JSON.stringify({ from: chain[index - 1], to: chain[index], reason: result.ok ? 'ok' : result.reason })
+    );
+    result = await askAssistant({
+      message: parsed.data.message,
+      section: parsed.data.section,
+      lang,
+      apiKey,
+      model: chain[index],
+      timeoutMs: ATTEMPT_MS,
+      deadline,
     });
   }
 
-  let reply = result.reply;
-  let section = result.section;
-  let source: 'model' | 'guide' = 'model';
-
-  // The panel opens the screen itself once the member has read the answer, so a
-  // sentence that promises the move is still a lie in the answer's own words:
-  // strip it and keep the section as the panel's destination.
-  if (claimsNavigation(reply)) {
-    const named = sectionNamedIn(reply, lang) ?? matchSection(parsed.data.message, lang);
-    if (!section && named) section = named;
-    const kept = stripPromise(reply);
-    if (kept) {
-      reply = kept;
-    } else {
-      const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
-      reply = fallback.reply;
-      if (!section) section = fallback.section;
-      source = 'guide';
-    }
+  if (!result.ok) {
+    // The model being slow, busy or empty is not the member's problem and not a
+    // dead end: the same screen guide answers, and the panel gets a page to open.
+    const reason: GuideReason = result.reason === 'busy' ? 'busy' : 'unavailable';
+    console.warn(`[assistant] model failed (${result.reason}); answered from the guide`);
+    return answer(question, composeAssistantReply({ ...question, model: null, guideReason: reason }), 'model-down');
   }
 
-  // A screen the question itself names wins over the model's guess. The panel
-  // opens the destination as part of answering, so it has to be the screen the
-  // member asked for even when the model answered about something else.
-  const said = matchSection(parsed.data.message, lang);
-  if (said) section = said;
-
-  return NextResponse.json({
-    reply,
-    action: section ? { type: 'open', section } : null,
-    source,
-  });
+  return answer(question, composeAssistantReply({ ...question, model: result }));
 }

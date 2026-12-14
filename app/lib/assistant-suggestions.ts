@@ -17,7 +17,7 @@ export const SECTION_SUGGESTIONS: Record<string, Suggestion[]> = {
   overview: [
     { ar: 'إيه اللي محتاج تركيزي النهاردة؟', en: 'What needs my attention today?' },
     { ar: 'إزاي أشوف الاشتراكات اللي قربت تخلص؟', en: 'How do I see memberships that are about to expire?' },
-    { ar: 'إزاي أروح للحضور بسرعة؟', en: 'How do I get to attendance quickly?' },
+    { ar: 'إزاي أفتح شاشة الحضور؟', en: 'How do I open the attendance screen?' },
   ],
   memberConsole: [
     { ar: 'إزاي أسجل حضور عضو؟', en: 'How do I check a member in?' },
@@ -33,7 +33,7 @@ export const SECTION_SUGGESTIONS: Record<string, Suggestion[]> = {
   attendance: [
     { ar: 'إزاي أشوف حضور النهاردة؟', en: "How do I see today's check-ins?" },
     { ar: 'إزاي أسجل حضور يدوي؟', en: 'How do I check someone in by hand?' },
-    { ar: 'إزاي أطبع تقرير الحضور؟', en: 'How do I print an attendance report?' },
+    { ar: 'إزاي أراجع حضور يوم معين؟', en: 'How do I review one day of attendance?' },
   ],
   cards: [
     { ar: 'إزاي أصدر كارت حضور لعضو؟', en: 'How do I issue a member pass?' },
@@ -51,7 +51,7 @@ export const SECTION_SUGGESTIONS: Record<string, Suggestion[]> = {
   ],
   coaches: [
     { ar: 'إزاي أضيف مدرب خارجي؟', en: 'How do I add an external coach?', needs: 'manage' },
-    { ar: 'إزاي أحسب مستحقات المدرب؟', en: "How do I work out a coach's dues?", needs: 'manage' },
+    { ar: 'إزاي أراجع حساب مدرب خارجي؟', en: 'How do I review an external coach account?', needs: 'manage' },
   ],
   shifts: [
     { ar: 'إزاي أضيف شيفت لعضو؟', en: 'How do I add a member shift?', needs: 'manage' },
@@ -64,7 +64,7 @@ export const SECTION_SUGGESTIONS: Record<string, Suggestion[]> = {
   book: [
     { ar: 'إزاي أسجل مصروف من الخزنة؟', en: 'How do I record an expense from the cash desk?', needs: 'manage' },
     { ar: 'إزاي أعرف رصيد الخزنة؟', en: 'How do I see the cash balance?', needs: 'manage' },
-    { ar: 'إزاي أسجل إيراد نقدي؟', en: 'How do I record cash income?', needs: 'manage' },
+    { ar: 'إزاي أضيف مورد للخزنة؟', en: 'How do I add a supplier to the cash desk?', needs: 'manage' },
   ],
   finance: [
     { ar: 'إزاي أحصّل المتأخرات؟', en: 'How do I collect overdue balances?' },

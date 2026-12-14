@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { guideFor } from './lib/assistant-guide';
-import { matchSection } from './lib/assistant-fallback';
+import { guideAnswer } from './lib/assistant-fallback';
 import { suggestionsFor } from './lib/assistant-suggestions';
 import styles from './assistant-panel.module.css';
 
@@ -23,6 +23,8 @@ type Message = {
   action?: string;
   /** 'guide' means the model did not answer and the screen guide did. */
   source?: 'model' | 'guide';
+  /** Why the guide answered instead of the model, said in the member's words. */
+  notice?: string;
 };
 
 type Note = { text: string; action?: string };
@@ -107,38 +109,28 @@ export default function AssistantPanel({
   };
 
   /**
-   * The screen the question itself names. When the model is slow, busy or down,
-   * the panel still takes the member where they asked to go instead of answering
-   * with a chip they have to press.
+   * The panel carries the same screen guide the server answers from, so a cap,
+   * an outage, an expired session or a dropped connection still ends in a real
+   * answer with a real next step instead of an error line. The answer is tagged
+   * as coming from the guide, and the panel still takes the member where it says.
    */
-  const askedFor = (question: string) => {
-    const guess = matchSection(question, ar ? 'ar' : 'en');
-    return guess && guideFor(guess) ? guess : undefined;
-  };
-
-  /**
-   * Take the member where the question asked to go and say so in the same words
-   * a person would use, never an error line beside a screen that just moved.
-   * Returns false when the question names no screen, which is the only case
-   * that keeps the chips.
-   */
-  const moveAsAsked = (question: string) => {
-    const guess = askedFor(question);
-    if (!guess) return false;
-    const name = sectionName(guess);
-    if (guess === section) {
-      setMessages((current) => [
-        ...current,
-        { role: 'assistant', text: t(`إنت بالفعل في قسم «${name}».`, `You are already in “${name}”.`), source: 'guide' },
-      ]);
-      return true;
-    }
+  const answerLocally = (question: string, reason?: 'session' | 'offline') => {
+    const local = guideAnswer(question, ar ? 'ar' : 'en', section);
     setMessages((current) => [
       ...current,
-      { role: 'assistant', text: t(`ودتك لقسم «${name}».`, `I took you to “${name}”.`), action: guess, source: 'guide' },
+      { role: 'assistant', text: local.reply, action: local.section, source: 'guide' },
     ]);
-    takeToSection(guess);
-    return true;
+    if (local.section) takeToSection(local.section);
+    if (reason === 'session') {
+      setNote({ text: t('الجلسة انتهت. سجّل دخول تاني وأنا هنا.', 'Your session ended. Sign in again and I am here.') });
+    } else if (reason === 'offline') {
+      setNote({
+        text: t(
+          'النت واقف دلوقتي، فالرد ده من دليل الشاشات.',
+          'The connection is down, so this answer comes from the app guide.'
+        ),
+      });
+    }
   };
 
   const sectionName = (id: string) => {
@@ -191,6 +183,7 @@ export default function AssistantPanel({
         reply?: string;
         action?: { type: string; section: string } | null;
         source?: 'model' | 'guide';
+        notice?: string;
         error?: string;
       };
       if (response.ok && data.reply) {
@@ -201,46 +194,20 @@ export default function AssistantPanel({
             text: data.reply as string,
             action: data.action?.type === 'open' ? data.action.section : undefined,
             source: data.source === 'guide' ? 'guide' : 'model',
+            notice: data.notice,
           },
         ]);
         const target = data.action?.type === 'open' ? data.action.section : undefined;
         if (target) takeToSection(target);
-      } else if (response.status === 429) {
-        setNote({
-          text: t(
-            'وصلت للحد اليومي لأسئلة المساعد. تقدر تكمل من الشاشة اللي إنت فيها دلوقتي.',
-            'You have reached the daily assistant limit. You can carry on from the screen you are on.'
-          ),
-          action: guideFor(section) ? section : undefined,
-        });
-      } else if (data.error === 'notEnabled' || data.error === 'notConfigured') {
-        if (!moveAsAsked(question)) {
-          setNote({
-            text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
-            action: guideFor(section) ? section : undefined,
-          });
-        }
-      } else if (response.status === 401) {
-        setNote({
-          text: t('الجلسة انتهت. سجّل دخول تاني وأنا هنا.', 'Your session ended. Sign in again and I am here.'),
-        });
       } else {
-        if (!moveAsAsked(question)) {
-          setNote({
-            text: t(
-              'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
-              'I cannot reach the assistant right now. The screen you are on covers most of what you are asking about.'
-            ),
-            action: guideFor(section) ? section : undefined,
-          });
-        }
+        // The server could not answer this time: a cap, an outage, an expired
+        // session or a dropped connection. None of those is a reason to leave
+        // the member without an answer, so the guide in this panel answers and
+        // the reason is said in words they can act on.
+        answerLocally(question, response.status === 401 ? 'session' : undefined);
       }
     } catch {
-      if (!moveAsAsked(question)) {
-        setNote({
-          text: t('النت قطع. جرّب تاني.', 'The connection dropped. Try again.'),
-        });
-      }
+      answerLocally(question, 'offline');
     } finally {
       setBusy(false);
     }
@@ -295,6 +262,7 @@ export default function AssistantPanel({
             <div key={index} className={styles.assistant}>
               <p>{message.text}</p>
               {message.source === 'guide' && <span className={styles.tag}>{t('من دليل النظام', 'From the app guide')}</span>}
+              {message.notice && <span className={styles.notice}>{message.notice}</span>}
               {message.action && opening === message.action && (
                 <span className={styles.opening} role="status">
                   {t(`بفتح لك «${sectionName(message.action)}»…`, `Opening “${sectionName(message.action)}”…`)}
