@@ -50,8 +50,25 @@ export async function GET(request: Request) {
         LIMIT 200
       `)
     ).rows;
+    // A club whose plan lookup fell back to all-features-on is reported here, not only in
+    // the server log, so it is visible to whoever watches this route. Empty when
+    // commercial mode is off or the commercial tables are not present.
+    let planFallbacks:{owner:string;source:string}[]=[];
+    if(process.env.GYMOS_COMMERCIAL==='1'){
+      try{
+        planFallbacks=(await client.query(`
+          SELECT t.storage_key AS owner,
+                 CASE WHEN l.plan_id IS NULL OR p.id IS NULL OR p.features IS NULL THEN 'no-plan' ELSE 'unreadable' END AS source
+          FROM gymos.tenants t
+          LEFT JOIN gymos.tenant_licenses l ON l.tenant_id = t.id
+          LEFT JOIN gymos.commercial_plans p ON p.id = l.plan_id
+          WHERE l.plan_id IS NULL OR p.id IS NULL OR p.features IS NULL
+          LIMIT 200
+        `)).rows as {owner:string;source:string}[];
+      }catch{planFallbacks=[];}
+    }
     await client.query('COMMIT');
-    return reply({checked_at: new Date().toISOString(), clubs: rows}, 200);
+    return reply({checked_at: new Date().toISOString(), clubs: rows, plan_fallbacks: planFallbacks}, 200);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     return reply({error: 'unavailable', detail: error instanceof Error ? error.message.slice(0, 120) : 'unknown'}, 503);

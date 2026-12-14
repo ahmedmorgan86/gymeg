@@ -62,6 +62,16 @@ export function quietHoursSql(alias: string, settings: string) {
   return `(${hour} >= ${start} AND ${hour} < ${end})`;
 }
 
+/**
+ * The pull route's decision for one outbox row: an automated row is only takeable when
+ * the club's settings row was actually found AND its window is open. The settings row
+ * check is the point: without it a club whose state row the join missed would fall back
+ * to the default window and be sent at any hour. Manual rows are unaffected.
+ */
+export function automatedRowWindowOk(outbox = 'o', settings = 's') {
+  return `(NOT (${AUTOMATED_WPP_ROW}) OR (${settings}.user_id IS NOT NULL AND ${quietHoursSql(outbox, settings)}))`;
+}
+
 // WPP's legacy automated jobs share message_type='rule' with direct sends.
 // The rule/pulse/kind payload fields distinguish the old automated jobs; an
 // explicit source on new rows makes the boundary independent of the template.
