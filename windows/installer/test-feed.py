@@ -1,20 +1,22 @@
-"""Serve a directory over HTTPS on 127.0.0.1:443.
+"""Serve the update feed directory for the Windows in-app update proof.
 
-Used only by the Windows in-app update proof in CI: the runner points the
-installed app at a local deployment origin that offers a newer installer, so
-the app's own update path can be exercised without publishing a build.
+    python test-feed.py <root> [port] [cert.pem key.pem]
 
-    python test-feed.py <root> <cert.pem> <key.pem>
+Plain HTTP on 127.0.0.1 by default: in CI a Cloudflare quick tunnel terminates TLS in front of it, so
+the app sees an ordinary public HTTPS origin with a certificate Windows already trusts. Pass a
+certificate and key to serve HTTPS directly instead (that needs the certificate trusted by the OS).
 """
 import functools
 import http.server
 import ssl
 import sys
 
-root, cert, key = sys.argv[1], sys.argv[2], sys.argv[3]
+root = sys.argv[1]
+port = int(sys.argv[2]) if len(sys.argv) > 2 else 8080
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
-context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(cert, key)
-httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 443), handler)
-httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+if len(sys.argv) > 4:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(sys.argv[3], sys.argv[4])
+    httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
 httpd.serve_forever()
