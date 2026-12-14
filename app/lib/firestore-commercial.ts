@@ -7,6 +7,7 @@ import { OWNER_FREE_LIMITS, OWNER_FREE_PLAN } from './platform-owner-license';
 import type { ChatGPTUser } from '../chatgpt-auth';
 import type { CommercialClub, CommercialDirectory, Order, Plan } from './commercial-types';
 import { clubMembershipGrantsStaff, type ClubMembershipFields } from './club-staff.ts';
+import { isClubDayNotAfterToday } from './club-day';
 
 const DEFAULT_LIMITS = { branches: 5, members: 1000, staff: 20 };
 const text = (value: unknown, max = 120) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new CommercialError('invalid'); return value.trim(); };
@@ -280,7 +281,7 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
       else {
         if (order.status !== 'awaiting_payment') throw new CommercialError('conflict', 409);
         const day = text(body.day, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) || day > new Date().toISOString().slice(0, 10)) throw new CommercialError('date');
+        if (!isClubDayNotAfterToday(day)) throw new CommercialError('date');
         tx.update(ref, { transfer_ref: text(body.reference, 200).normalize('NFKC').replace(/\s+/g, '').toUpperCase(), transfer_day: day, paid_minor: priceMinor(body.amount), note: String(body.note ?? '').slice(0, 1000), status: 'pending_review' });
       }
       tx.create(auditRef(), audit(user.userId, club.id, `order.${action}`, { id: orderId }));

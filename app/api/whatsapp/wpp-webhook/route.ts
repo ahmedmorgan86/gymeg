@@ -6,6 +6,7 @@ import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts
 import { evaluateAutoReply, verifyWorkerRequest } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { whatsappPhoneDigest } from '../../../lib/whatsapp-server';
+import { clubDay } from '../../../lib/club-day';
 
 /**
  * Authenticated WPPConnect inbound webhook forwarded by the Always-On Worker:
@@ -200,7 +201,7 @@ export async function POST(request: Request) {
               name: contactName || normalized,
               gym: gymName,
               branch: branchName,
-              date: new Date().toISOString().slice(0, 10),
+              date: clubDay(new Date(), timeZone),
             },
           });
 

@@ -8,6 +8,7 @@ import { runWhatsApp, syncManualRemindersToWppOutbox } from '../../lib/whatsapp-
 import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone, wakeWppWorker } from '../../lib/wppconnect';
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
+import { clubDay } from '../../lib/club-day';
 
 async function access(request: Request) {
   const ctx = await context();
@@ -262,7 +263,7 @@ export async function POST(request: Request) {
            ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
              SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
              WHERE gymos.whatsapp_outbox.status = 'failed'`,
-          [ctx.owner, id, branch, memberId, templateId, new Date().toISOString().slice(0, 10), sessionId, JSON.stringify({ to: phone, text })]
+          [ctx.owner, id, branch, memberId, templateId, clubDay(), sessionId, JSON.stringify({ to: phone, text })]
         )
       );
       if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
@@ -358,7 +359,7 @@ export async function POST(request: Request) {
            ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
              SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
              WHERE gymos.whatsapp_outbox.status = 'failed'`,
-          [ctx.owner, id, branch, memberId, templateId, new Date().toISOString().slice(0, 10), sessionId, JSON.stringify({ to: phone, text })]
+          [ctx.owner, id, branch, memberId, templateId, clubDay(), sessionId, JSON.stringify({ to: phone, text })]
         )
       );
       if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);

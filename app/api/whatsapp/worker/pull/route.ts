@@ -1,6 +1,7 @@
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { automatedRowWindowOk } from '../../../../lib/whatsapp-quiet-hours';
+import { clubDay } from '../../../../lib/club-day';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
@@ -131,7 +132,7 @@ export async function GET(request: Request) {
       `)
     ).rows;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = clubDay();
     const outboxJobs: Array<{ ownerId: string; id: string; sessionId: string; to: string; text: string }> = [];
 
     for (const j of jobs) {
