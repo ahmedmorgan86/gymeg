@@ -345,3 +345,8 @@
    between them. A 24px gap keeps the header its own band on a phone and still holds when the
    keyboard shrinks the viewport. */
 .member-mobile-app .member-app-scroll>.member-login{margin-top:24px}
+
+/* The pass is held up at reception to be scanned, so while it is open the card keeps the
+   floating assistant's corner clear: at 320 the launcher sat over the code (30x52 px of it,
+   measured on the served build). The assistant stays where it is, and stays reachable. */
+main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
