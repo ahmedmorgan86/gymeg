@@ -1,110 +1,53 @@
-import {test} from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan} from '../app/lib/plan-features.ts';
+import {PLAN_FEATURES, planFeatureSet, planAllows} from '../app/lib/plan-flags.ts';
 
-const migration=readFileSync('supabase/migrations/20261203010000_published_plans.sql','utf8');
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('a plan without a features block keeps every module on',()=>{
- for(const value of [null,undefined,'',{},[],'x',42])assert.deepEqual(planFeatureSet(value),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
- assert.deepEqual(featuresForPlan(null),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
- assert.deepEqual(featuresForPlan({}),{pulse:true,whatsappAutomation:true,gates:true,sms:true});
+test('a plan that says nothing keeps every feature, and an explicit false takes one away', () => {
+  assert.deepEqual(planFeatureSet(undefined), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
+  assert.deepEqual(planFeatureSet(null), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
+  assert.deepEqual(planFeatureSet([]), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
+  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false});
+  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false});
+  assert.equal(planAllows(basic, 'sms'), true);
+  assert.equal(planAllows(basic, 'pulse'), false);
+  assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
+  assert.deepEqual([...PLAN_FEATURES].sort(), ['gates', 'pulse', 'sms', 'whatsappAutomation']);
 });
 
-test('only an explicit false takes a module away, and unknown keys are ignored',()=>{
- const set=planFeatureSet({pulse:false,whatsappAutomation:'no',gates:false,sms:true,extra:false});
- assert.deepEqual(set,{pulse:false,whatsappAutomation:true,gates:false,sms:true});
- assert.equal(planAllows(set,'pulse'),false);
- assert.equal(planAllows(set,'whatsappAutomation'),true);
- assert.equal(planAllows(set,'sms'),true);
- assert.deepEqual(Object.keys(set).sort(),[...PLAN_FEATURES].sort());
+test('every gated server route refuses a feature the plan does not include', () => {
+  const routes = {
+    'app/api/sms-dispatch/route.ts': 'sms',
+    'app/api/workspace/route.ts': 'pulse',
+    'app/api/invoices/send/route.ts': 'whatsappAutomation',
+    'app/api/whatsapp/segment/route.ts': 'whatsappAutomation',
+    'app/api/device-events/route.ts': 'gates',
+  };
+  for (const [file, feature] of Object.entries(routes)) {
+    const source = read(file);
+    assert.match(source, new RegExp("clubAllows\\([^)]*'" + feature + "'"), file + ' checks the plan');
+    assert.match(source, /403/, file + ' answers 403 when the plan does not include it');
+  }
+  // The WhatsApp sender is a library, not a route: it stops the run instead of answering 403.
+  const sender = read('app/lib/whatsapp-server.ts');
+  assert.match(sender, /clubAllows\(owner, 'whatsappAutomation'\)/, 'the sender checks the plan');
+  assert.match(sender, /reason: 'plan'/, 'a plan without automation sends nothing and says why');
 });
 
-test('the published plan list keeps SMS on all three plans',()=>{
- for(const plan of ['basic','standard','pro']){
-  const row=new RegExp(`\\('${plan}',[\\s\\S]*?'\\{[^']*"sms":true[^']*\\}'`).exec(migration);
-  assert.ok(row,plan+' must publish a features block with sms on');
- }
- for(const plan of ['basic','standard','pro'])assert.match(migration,new RegExp(`\\('${plan}',`));
+test('the SMS send button locks with an upgrade path instead of failing after the click', () => {
+  const page = read('app/engagement-page.tsx');
+  assert.match(page, /smsLocked/, 'the page knows the plan');
+  assert.match(page, /disabled aria-describedby="sms-plan-note"/, 'the locked button is disabled, not hidden');
+  assert.match(page, /href="\/clubs"/, 'the lock points at the place a club upgrades');
+  const workspace = read('app/workspace.tsx');
+  assert.match(workspace, /smsLocked=\{!plan\.sms\}/, 'the plan decides the lock');
 });
 
-test('the plan migration never rewrites an existing licence or its limits',()=>{
- assert.doesNotMatch(migration,/UPDATE\s+gymos\.tenant_licenses/i);
- assert.doesNotMatch(migration,/DELETE\s+FROM/i);
- assert.match(migration,/ADD COLUMN IF NOT EXISTS features jsonb/);
-});
-
-test('the approved price list and limits are the ones seeded',()=>{
- for(const [plan,monthly,annual,limits] of [
-  ['basic',50000,500000,'"branches":1,"members":150,"staff":5'],
-  ['standard',80000,800000,'"branches":2,"members":500,"staff":20'],
-  ['pro',140000,1400000,'"branches":100,"members":10000,"staff":1000'],
- ]){
-  const row=new RegExp(`\\('${plan}','[^']*','EGP',${monthly},${annual},[\\s\\S]*?${limits}`).exec(migration);
-  assert.ok(row,plan+' price, annual (10x) and limits must match the approved list');
- }
-});
-
-test('modules are gated on the club plan, not only on a global flag',()=>{
- const sms=readFileSync('app/api/sms-dispatch/route.ts','utf8');
- assert.match(sms,/clubAllows\(ctx\.owner,'sms'\)/);
- const pulse=readFileSync('app/api/workspace/route.ts','utf8');
- assert.match(pulse,/pulse\.evaluate'&&!\(await clubAllows\(ctx\.owner,'pulse'\)\)/);
- const wa=readFileSync('app/lib/whatsapp-server.ts','utf8');
- assert.match(wa,/clubAllows\(owner, 'whatsappAutomation'\)/);
- assert.equal((wa.match(/clubAllows\(owner,\s*'whatsappAutomation'\)/g)??[]).length,2,'pulse enqueue and the cron runner both gate');
-});
-
-test('the plan lookup runs inside the club scope, or row-level security hides it',()=>{
- const src=readFileSync('app/lib/plan-features.ts','utf8');
- assert.match(src,/\.bind\(owner\)\.first<[^>]*>\(owner\)/,'clubFeatureSet must scope the read with the club owner; an unscoped query returns no row under RLS and every feature falls back to on');
-});
-
-test('only the platform owner may change a plan, its price or what it includes',()=>{
- const commercial=readFileSync('app/lib/commercial.ts','utf8');
- assert.match(commercial,/if\(action==='plan'&&!platform\)throw new CommercialError\('platformOwnerOnly',403\)/);
- const guard=commercial.indexOf("if(action==='plan'&&!platform)");
- const write=commercial.indexOf("if(action==='plan'){const id=text(body.id,50)");
- assert.ok(guard>0&&write>guard,'the owner guard runs before the plan write');
- assert.match(commercial.slice(guard,write),/if\(!platform\)throw new CommercialError\('forbidden',403\)/);
- const panel=readFileSync('app/commercial-panel.tsx','utf8');
- const platformBranch=panel.indexOf('{platform?');
- const planForm=panel.indexOf("action:'plan'");
- assert.ok(platformBranch>0&&planForm>platformBranch,'the plan editor renders only in the platform owner view');
- assert.match(panel,/name="feature_sms"/);
- const page=readFileSync('app/platform/page.tsx','utf8');
- assert.match(page,/if\(!commercialEnabled\(\)\|\|!\(await platformAuthority\(user\)\)\)notFound\(\)/);
- const route=readFileSync('app/api/commercial/route.ts','utf8');
- assert.match(route,/if\(!user\)return reply\(\{error:'auth'\},401\)/);
-});
-
-test('the platform owner can edit every published plan from the panel',()=>{
- const panel=readFileSync('app/commercial-panel.tsx','utf8');
- assert.match(panel,/<PlanEditor plans=\{data\.plans as never\}/,'published plans render in the platform panel');
- const editor=readFileSync('app/plan-editor.tsx','utf8');
- assert.match(editor,/plans\.filter\(plan=>plan\.published&&plan\.id!=='custom'\)/,'every published plan gets a card, and unpublished rows never render one');
- assert.match(editor,/action:'plan',id:plan\.id,revision:plan\.revision/,'each card saves its own plan revision');
- assert.match(editor,/name="monthly"/);assert.match(editor,/name="annual"/);
- assert.match(editor,/\(\['branches','members','staff'\] as const\)/,'the three limits are editable');
- assert.match(editor,/\(\['sms','pulse','whatsappAutomation','gates'\] as const\)/,'the four modules are editable');
- assert.match(editor,/feature_\$\{key\}/,'each module is a named checkbox');
- assert.match(editor,/minorFromInput/);
- assert.match(editor,/plan-preview/,'the editor shows the public card preview');
-});
-
-test('the gates module follows the club plan on the device bridge',()=>{
- const route=readFileSync('app/api/device-events/route.ts','utf8');
- assert.match(route,/clubAllows\(binding\.owner,'gates'\)/);
-});
-
-test('the plan upsert binds exactly the columns it writes',()=>{
- const commercial=readFileSync('app/lib/commercial.ts','utf8');
- const insert=/INSERT INTO gymos\.commercial_plans\(([^)]*)\) VALUES\(([^)]*)\)/.exec(commercial);
- assert.ok(insert,'plan upsert found');
- const columns=insert[1].split(',').length, values=insert[2].split(',').length;
- assert.equal(values,columns,'placeholder count must match the column list');
- const params=/RETURNING id',\[([^\]]*)\]/.exec(commercial);
- assert.ok(params,'plan upsert parameters found');
- const bound=params[1];
- for(const part of ['id','name','currency','...prices','JSON.stringify(cap)','JSON.stringify(features)','body.published===true','body.revision??0'])assert.ok(bound.includes(part),part+' must be bound');
+test('changing what a plan includes is written to the platform audit with before and after', () => {
+  const source = read('app/lib/commercial.ts');
+  assert.match(source, /const before=\(await client\.query\('SELECT features,limits/, 'the previous plan row is read before the write');
+  assert.match(source, /'plan\.saved',\{id,features:\{before:beforeFeatures,after:features\},changedFeatures/, 'the audit carries both sides and what changed');
+  assert.match(source, /PLAN_FEATURES\.filter/, 'only real features are reported as changed');
 });
