@@ -2,7 +2,6 @@
 
 import DateField from './date-field';
 import {arabicCount,arabicForms} from './lib/arabic-count';
-import {clubDay} from './lib/club-day';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Pause,
@@ -617,7 +616,7 @@ export default function Announcements({
         id: logId,
         announcementId: item.id,
         name: item.name,
-        date: clubDay(nowStamp),
+        date: nowStamp.toISOString().slice(0, 10),
         scheduledTime: nowStamp.toTimeString().slice(0, 5),
         actualStartTime: nowStamp.toISOString(),
         status: 'قيد التشغيل'
@@ -657,7 +656,7 @@ export default function Announcements({
               id: logId,
               announcementId: item.id,
               name: item.name,
-              date: clubDay(nowStamp),
+              date: nowStamp.toISOString().slice(0, 10),
               scheduledTime: nowStamp.toTimeString().slice(0, 5),
               actualStartTime: nowStamp.toISOString(),
               actualEndTime: new Date().toISOString(),
@@ -751,7 +750,7 @@ export default function Announcements({
           id: logId,
           announcementId: item.id,
           name: item.name,
-          date: clubDay(nowStamp),
+          date: nowStamp.toISOString().slice(0, 10),
           scheduledTime: nowStamp.toTimeString().slice(0, 5),
           actualStartTime: nowStamp.toISOString(),
           actualEndTime: new Date().toISOString(),
@@ -767,7 +766,7 @@ export default function Announcements({
             id: logId,
             announcementId: item.id,
             name: item.name,
-            date: clubDay(nowStamp),
+            date: nowStamp.toISOString().slice(0, 10),
             scheduledTime: nowStamp.toTimeString().slice(0, 5),
             status: 'متوقف'
           });
@@ -788,7 +787,7 @@ export default function Announcements({
             id: logId,
             announcementId: item.id,
             name: item.name,
-            date: clubDay(nowStamp),
+            date: nowStamp.toISOString().slice(0, 10),
             scheduledTime: nowStamp.toTimeString().slice(0, 5),
             status: 'فشل التشغيل',
             error: displayError
