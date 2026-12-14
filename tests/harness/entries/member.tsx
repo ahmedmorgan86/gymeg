@@ -68,6 +68,9 @@ window.fetch = async (input: any, init?: any) => {
     (window as any).__portalCalls++;
     if (mode === 'down') throw new TypeError('Failed to fetch');
     await new Promise((r) => setTimeout(r, delay));
+    // When the answer reached the page, so a spec can measure the form against the answer
+    // instead of against the runner's wall clock.
+    (window as any).__portalAnsweredAt = performance.now();
     if (mode === 'auth') return new Response('{"error":"auth"}', {status: 401, headers: {'content-type': 'application/json'}});
     return new Response(JSON.stringify(payload), {status: 200, headers: {'content-type': 'application/json'}});
   }
