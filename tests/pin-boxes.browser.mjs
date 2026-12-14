@@ -75,7 +75,7 @@ const server = http.createServer((rq, rs) => {
     return rs.end(js);
   }
   rs.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-  rs.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>output{position:absolute;left:-9999px;top:0}</style><body><div id="r"></div><script src="/app.js"></script>`);
+  rs.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>output{position:absolute;left:-9999px;top:0}</style><body><div id="r"></div><script>window.process={env:{}}</script><script src="/app.js"></script>`);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
@@ -85,6 +85,168 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-gpu'],
   headless: 'new',
 });
+
+
+// The sign-in screen: the real member app with the PIN boxes wired to the session call.
+// A wrong code is answered 401 and must shake, clear and say why; the right one signs in.
+const signInPage = `
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import MemberApp from './app/member/member-app';
+import {memberPreview} from './app/lib/member-preview';
+
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ar';
+localStorage.setItem('gymos.language', lang);
+const json = (status, body) => new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json'}});
+const state = {pins: [], portalCalls: 0, signedIn: false};
+globalThis.__signin = state;
+window.fetch = async (url, opts = {}) => {
+  const u = String(url);
+  if (u.startsWith('/api/member-session')) {
+    const body = JSON.parse(opts.body || '{}');
+    state.pins.push(body.pin);
+    if (body.pin === '123456') { state.signedIn = true; return json(200, {}); }
+    return json(401, {error: 'auth'});
+  }
+  if (u.startsWith('/api/member-portal')) {
+    state.portalCalls++;
+    return state.signedIn ? json(200, memberPreview(new Date().toISOString())) : json(401, {error: 'auth'});
+  }
+  if (u.startsWith('/api/member-messages-seen')) return json(200, {});
+  return json(404, {});
+};
+createRoot(document.getElementById('r')).render(React.createElement(MemberApp, {}));
+`;
+
+async function buildAndServe(source, name) {
+  const built = await esbuild.build({
+    stdin: {contents: source, resolveDir: root, loader: 'tsx', sourcefile: name},
+    bundle: true,
+    write: false,
+    outdir: '/tmp/gymeg-signin-build',
+    format: 'iife',
+    jsx: 'automatic',
+    target: 'chrome120',
+    define: {'process.env.NODE_ENV': '"production"'},
+    alias: {'next/image': path.join(root, 'tests/browser-img-stub.tsx')},
+    loader: {'.css': 'css', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.webp': 'dataurl', '.gif': 'dataurl'},
+    logLevel: 'error',
+  });
+  const js = built.outputFiles.filter((f) => f.path.endsWith('.js')).map((f) => f.text).join('\n');
+  const sheet = built.outputFiles.filter((f) => f.path.endsWith('.css')).map((f) => f.text).join('\n');
+  const srv = http.createServer((rq, rs) => {
+    if (rq.url === '/app.js') {
+      rs.writeHead(200, {'content-type': 'text/javascript; charset=utf-8'});
+      return rs.end(js);
+    }
+    rs.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
+    rs.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>${sheet}</style><body><div id="r"></div><script>window.process={env:{}}</script><script src="/app.js"></script>`);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  return {url: `http://127.0.0.1:${srv.address().port}/`, close: () => new Promise((r) => srv.close(r))};
+}
+
+async function signInPhase() {
+  const srv = await buildAndServe(signInPage, 'signin-proof.tsx');
+  try {
+    for (const lang of ['ar', 'en']) {
+      const tab = await browser.newPage();
+      await tab.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
+      const errors = [];
+      tab.on('pageerror', (e) => { errors.push(String(e)); console.log('PAGEERROR', String(e).slice(0, 300)); });
+      await tab.goto(`${srv.url}?lang=${lang}`);
+      const tag = `[sign-in ${lang}]`;
+      const rendered = await tab.waitForSelector('.member-login .pin-box', {timeout: 6000}).then(() => true).catch(() => false);
+      check(`${tag} the sign-in screen is six PIN boxes, not one field`, rendered);
+      if (!rendered) { await tab.close(); continue; }
+
+      await tab.type('input[name=phone]', '01000000000');
+      await tab.click('.member-login .pin-box');
+      await tab.keyboard.type('111111');
+      await tab.click('.member-login form button.primary');
+      const alerted = await tab.waitForSelector('.member-login [role=alert]', {timeout: 6000}).then(() => true).catch(() => false);
+      check(`${tag} a wrong code shows the reason`, alerted);
+      const left = await tab.$$eval('.member-login .pin-box', (els) => els.map((e) => e.value).join(''));
+      check(`${tag} the wrong code leaves no digits behind`, left === '', left);
+      check(`${tag} focus returns to the first box`, (await tab.evaluate(() => [...document.querySelectorAll('.member-login .pin-box')].indexOf(document.activeElement))) === 0);
+      const shake = await tab.$eval('.member-login .pin-boxes-row', (e) => getComputedStyle(e).animationName).catch(() => '');
+      check(`${tag} the row shakes`, /pin-shake/.test(shake), shake);
+      const sentWrong = await tab.evaluate(() => globalThis.__signin.pins.at(-1));
+      check(`${tag} the six typed digits went to the session call`, sentWrong === '111111', String(sentWrong));
+      await tab.screenshot({path: `/downloads/pin-signin-${lang}-wrong.png`});
+
+      await tab.click('.member-login .pin-box');
+      await tab.keyboard.type('123456');
+      await tab.click('.member-login form button.primary');
+      const signedIn = await tab.waitForSelector('.member-hero', {timeout: 20000}).then(() => true).catch(() => false);
+      check(`${tag} a correct code signs in`, signedIn);
+      check(`${tag} the session call carried the typed code`, (await tab.evaluate(() => globalThis.__signin.pins.at(-1))) === '123456');
+      check(`${tag} the member portal was loaded after sign-in`, (await tab.evaluate(() => globalThis.__signin.portalCalls)) >= 2);
+      check(`${tag} the sign-in form is gone`, (await tab.$('.member-login')) === null);
+      await tab.screenshot({path: `/downloads/pin-signin-${lang}-signed-in.png`});
+      check(`${tag} no page errors`, errors.length === 0, errors.join('; '));
+      await tab.close();
+    }
+  } finally {
+    await srv.close();
+  }
+}
+
+
+// The change-PIN form: a wrong current PIN must shake and clear that field, not only print a line.
+const changePinPage = `
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import MemberPinForm from './app/member/member-pin-form';
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ar';
+window.fetch = async (url) => {
+  if (String(url).startsWith('/api/member-pin')) {
+    return new Response(JSON.stringify({error: 'auth'}), {status: 401, headers: {'content-type': 'application/json'}});
+  }
+  return new Response('{}', {status: 404});
+};
+createRoot(document.getElementById('r')).render(
+  React.createElement('div', {className: 'member-mobile-app', dir: lang === 'ar' ? 'rtl' : 'ltr', lang, style: {
+    // The member app sets these tokens on its own <main>; the form alone would draw a white
+    // label on a transparent button without them.
+    '--pt-primary': '#7955f6', '--pt-electric': '#a855f7', '--pt-text': '#242338', '--pt-muted': '#9393a5',
+    '--pt-background': '#f6f7fb', '--pt-panel': '#fff', '--pt-panel-raised': '#fafbfe', '--pt-line': '#efeff5',
+    '--club-accent-text': '#fff', '--purple': '#7955f6',
+  }},
+    React.createElement(MemberPinForm, {ar: lang === 'ar', mandatory: false, onChanged: () => {}})),
+);
+`;
+
+async function changePinPhase() {
+  const srv = await buildAndServe(changePinPage, 'change-pin-proof.tsx');
+  try {
+    for (const lang of ['ar', 'en']) {
+      const tab = await browser.newPage();
+      await tab.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
+      const errors = [];
+      tab.on('pageerror', (e) => errors.push(String(e)));
+      await tab.goto(`${srv.url}?lang=${lang}`);
+      await tab.waitForSelector('.pin-box');
+      const tag = `[change PIN ${lang}]`;
+      for (let i = 0; i < 3; i++) {
+        await tab.click(`.pin-boxes:nth-of-type(${i + 1}) .pin-box`);
+        await tab.keyboard.type('123456');
+      }
+      await tab.click('form button.primary');
+      const alerted = await tab.waitForSelector('.pin-boxes [role=alert]', {timeout: 4000}).then(() => true).catch(() => false);
+      check(`${tag} a wrong current PIN says why at the field`, alerted);
+      const currentLeft = await tab.$$eval('.pin-boxes', (groups) => [...groups[0].querySelectorAll('.pin-box')].map((e) => e.value).join(''));
+      check(`${tag} the current-PIN field is cleared`, currentLeft === '', currentLeft);
+      const shake = await tab.$eval('.pin-boxes .pin-boxes-row', (e) => getComputedStyle(e).animationName).catch(() => '');
+      check(`${tag} the current-PIN row shakes`, /pin-shake/.test(shake), shake);
+      check(`${tag} no page errors`, errors.length === 0, errors.join('; '));
+      await tab.screenshot({path: `/downloads/pin-change-${lang}-rejected.png`});
+      await tab.close();
+    }
+  } finally {
+    await srv.close();
+  }
+}
 
 let ok = true;
 const results = [];
@@ -231,6 +393,8 @@ try {
 
     await tab.close();
   }
+  await signInPhase();
+  await changePinPhase();
 } finally {
   await browser.close();
   server.close();
