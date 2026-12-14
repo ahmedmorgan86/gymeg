@@ -88,11 +88,12 @@ jobs:
         shell: pwsh
         timeout-minutes: 6
         run: |
-          # The certificate is made and trusted in-process with .NET, not with the openssl CLI: openssl on a
-          # runner has twice left this step hanging mid-key-generation until the step timed out, and
-          # Import-Certificate raises a Windows security-warning dialog nobody can answer on a runner.
-          # X509Store.Add writes the same store without a dialog, and ExportCertificatePem gives Python the
-          # PEM files its TLS server needs.
+          # Two things on this runner hang and cannot be waited out: Import-Certificate and X509Store.Add
+          # both stop on the root-store write with nobody to answer, which cost runs #6, #7 and #8 their
+          # step timeout. certutil does the same store write from the command line, so it is run with a
+          # hard deadline and the trust is then proven the only way that matters: an HTTPS request from
+          # the same Windows stack the app uses. The certificate itself is made in-process with .NET,
+          # because the openssl CLI hung mid key generation in run #7.
           $tls = Join-Path $env:RUNNER_TEMP 'tls'
           New-Item -ItemType Directory -Force -Path $tls | Out-Null
           Write-Host 'creating the test certificate'
@@ -106,15 +107,22 @@ jobs:
           $request.CertificateExtensions.Add($san.Build())
           $request.CertificateExtensions.Add([System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true, $false, 0, $true))
           $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(2))
+          $cer = Join-Path $tls 'cert.cer'
+          [System.IO.File]::WriteAllBytes($cer, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
           [System.IO.File]::WriteAllText((Join-Path $tls 'cert.pem'), $cert.ExportCertificatePem())
           [System.IO.File]::WriteAllText((Join-Path $tls 'key.pem'), $rsa.ExportPkcs8PrivateKeyPem())
+          Write-Host "created the test certificate ($($cert.Thumbprint))"
           Write-Host 'trusting the test certificate for this machine'
-          $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'CurrentUser')
-          $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-          try { $store.Add($cert) } finally { $store.Close() }
-          $trusted = @(Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*CN=gymeg-update.test*' })
-          if ($trusted.Count -eq 0) { throw 'The test certificate is not in the current user trusted root store.' }
-          Write-Host "trusted the test certificate ($($trusted[0].Thumbprint))"
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $certutil = Start-Process -FilePath 'certutil.exe' -ArgumentList @('-addstore', '-f', '-user', 'Root', $cer) -PassThru -NoNewWindow -RedirectStandardOutput "$tls\certutil.out" -RedirectStandardError "$tls\certutil.err"
+          $finished = $certutil.WaitForExit(90000)
+          Write-Host "certutil finished=$finished exit=$($certutil.ExitCode) after $([int]$watch.Elapsed.TotalSeconds)s"
+          Get-Content "$tls\certutil.out", "$tls\certutil.err" -ErrorAction SilentlyContinue
+          if (-not $finished) {
+            Stop-Process -Id $certutil.Id -Force -ErrorAction SilentlyContinue
+            throw 'certutil -addstore did not finish within 90 seconds, so the root store write hangs on this runner too.'
+          }
+          if ($certutil.ExitCode -ne 0) { throw "certutil -addstore exited $($certutil.ExitCode)." }
           Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
           Write-Host 'starting the feed server'
           Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
@@ -128,11 +136,10 @@ jobs:
             catch { Write-Host "feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
           }
           if (-not $probe) {
-            Get-Content "$tls\feed.out.log" -ErrorAction SilentlyContinue
-            Get-Content "$tls\feed.err.log" -ErrorAction SilentlyContinue
-            throw 'The local feed never answered.'
+            Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
+            throw 'The HTTPS feed never answered, so the test certificate is not trusted.'
           }
-          Write-Host "feed answers with version $($probe.version), size $($probe.size)"
+          Write-Host "feed answers over HTTPS with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
 
       - name: Prove the installed app refuses a damaged update, then updates itself
