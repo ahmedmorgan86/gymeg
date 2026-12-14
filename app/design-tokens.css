@@ -1,0 +1,50 @@
+/*
+ * Design tokens: one scale, in one place.
+ *
+ * Type ladder. The three heading steps are fixed at 37 / 29 / 23. Every step
+ * below them is the one above divided by 1.373, the ratio chosen for Arabic
+ * text where ascenders, dots and diacritics need more vertical room than Latin.
+ * The two smallest steps carry the dense tables, cards and captions, so dense
+ * UI keeps its own size instead of being pushed up the ladder.
+ *
+ *   37    h1
+ *   29    h2
+ *   23    h3
+ *   16.8  body
+ *   12.2  table, card, dense UI
+ *   8.9   caption, micro label
+ */
+:root {
+  --text-h1: 37px;
+  --text-h2: 29px;
+  --text-h3: 23px;
+  --text-body: 16.8px;
+  --text-table: 12.2px;
+  --text-caption: 8.9px;
+
+  --leading-h1: 1.25;
+  --leading-h2: 1.3;
+  --leading-h3: 1.35;
+  --leading-body: 1.6;
+  --leading-table: 1.45;
+  --leading-caption: 1.4;
+
+  /* Arabic is a joined script and must not be tracked. */
+  --tracking-ar: 0;
+  --tracking-latin-tight: -0.01em;
+  --tracking-latin-wide: 0.02em;
+
+  /*
+   * Spacing ladder, same ratio. Defined here so new work has one place to read
+   * from; existing hard-coded paddings and margins are migrated in their own
+   * change, because moving them moves layout.
+   */
+  --space-1: 4px;
+  --space-2: 5.5px;
+  --space-3: 7.5px;
+  --space-4: 10.3px;
+  --space-5: 14.2px;
+  --space-6: 19.4px;
+  --space-7: 26.7px;
+  --space-8: 36.6px;
+}
