@@ -144,6 +144,13 @@ function Get-UpdateText($window) {
   return ''
 }
 
+function Show-UpdateLog {
+  $log = Join-Path $env:LOCALAPPDATA 'GymOS\update.log'
+  if (-not (Test-Path -LiteralPath $log)) { Write-Host 'UPDATE LOG: the app wrote none'; return }
+  Write-Host 'UPDATE LOG (the app''s own record of its checks):'
+  Get-Content -LiteralPath $log | ForEach-Object { Write-Host "  $_" }
+}
+
 function Write-UiTree($window, [int]$max = 60) {
   if (-not $window) { Write-Host 'UI TREE: no window'; return }
   try {
@@ -189,6 +196,7 @@ function Wait-ForUpdateOffer($window, [string]$version, [int]$seconds = 180) {
   }
   Write-Host "UPDATE_OFFER_MISSING after $seconds s; last banner text was '$last'"
   Write-UiTree $window
+  Show-UpdateLog
   throw "The installed app never offered $version in its update banner (last banner text: '$last')."
 }
 
