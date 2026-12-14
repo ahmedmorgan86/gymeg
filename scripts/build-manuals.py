@@ -33,8 +33,15 @@ def newest_apk(app):
 MANAGER_VERSION = newest_apk('Manager') or '1.1.14'
 MEMBERS_VERSION = newest_apk('Members') or '1.1.13'
 SUPPORT_VERSION = newest_apk('Support') or '1.0.14'
-windows_match = re.search(r"windowsVersion\s*=\s*'([0-9.]+)'", (ROOT / 'app' / 'lib' / 'windows-release.ts').read_text(encoding='utf-8'))
-WINDOWS_VERSION = windows_match.group(1) if windows_match else '1.1.26'
+windows_release = (ROOT / 'app' / 'lib' / 'windows-release.ts').read_text(encoding='utf-8')
+windows_match = re.search(r"windows(?:Source)?Version\s*=\s*'([0-9.]+)'", windows_release)
+if not windows_match:
+  raise SystemExit('build-manuals: cannot read the Windows version from app/lib/windows-release.ts')
+WINDOWS_VERSION = windows_match.group(1)
+installer_match = re.search(r"windowsInstallerName\s*=\s*\(version:string\)\s*=>\s*`([^`]+)`", windows_release)
+if not installer_match:
+  raise SystemExit('build-manuals: cannot read the Windows installer name template from app/lib/windows-release.ts')
+WINDOWS_INSTALLER = installer_match.group(1).replace('${version}', WINDOWS_VERSION)
 
 # Versions are read from the builds the site actually serves, so a manual cannot
 # quote an older app than the download page hands out.
@@ -174,15 +181,30 @@ def manual(name, role_ar, role_en, topics, audience, download_url, qr_rel):
   c.save()
   return {'file': name, 'pages': 1 + chunks + len(topics), 'topics': len(topics), 'url': download_url}
 
+TOKENS = {
+  '{{WINDOWS}}': WINDOWS_VERSION,
+  '{{MANAGER}}': MANAGER_VERSION,
+  '{{MEMBERS}}': MEMBERS_VERSION,
+  '{{SUPPORT}}': SUPPORT_VERSION,
+  '{{WINDOWS_INSTALLER}}': WINDOWS_INSTALLER,
+  '{{SUPPORT_APK}}': f'GymEG-Support-Android-{SUPPORT_VERSION}.apk',
+}
+
+def fill(text):
+  """Versions come from the release the site serves, never from the prose."""
+  for token, value in TOKENS.items():
+    text = text.replace(token, value)
+  return text
+
 def read_topics(name):
   topics = []
   for line in (SRC / name).read_text(encoding='utf-8').splitlines():
     if line.startswith('## '):
       a, e = line[3:].split('|', 1)
-      topics.append([a, e, []])
+      topics.append([fill(a), fill(e), []])
     elif line.strip():
       a, e = line.split('|', 1)
-      topics[-1][2].append([a, e])
+      topics[-1][2].append([fill(a), fill(e)])
   return topics
 
 content = [
@@ -196,7 +218,7 @@ content = [
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
        topics=read_topics('support.txt'), url='https://gymeg.com/support-install', qr='public/downloads/support-mobile-qr.png'),
   dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en=f'Windows Desktop ({WINDOWS_VERSION})',
-       audience=f'دليل تشغيل GymEG-Windows-x64-{WINDOWS_VERSION}.exe، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
+       audience=f'دليل تشغيل {WINDOWS_INSTALLER}، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
        topics=read_topics('windows.txt'), url='https://gymeg.com/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
@@ -208,5 +230,5 @@ content = [
 
 result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in content]
 (ROOT/'app'/'lib'/'guides-data.json').write_text(json.dumps([dict(file=d['file'],ar=d['ar'],en=d['en'],audience=d['audience'],topics=d['topics']) for d in content],ensure_ascii=False),encoding='utf-8')
-(PDF / 'manuals-manifest.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+(PDF / 'manuals-manifest.json').write_text(json.dumps({'versionLine': VERSION_LINE, 'manuals': result}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False, indent=2))
