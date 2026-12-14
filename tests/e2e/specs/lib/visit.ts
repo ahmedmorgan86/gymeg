@@ -40,6 +40,9 @@ export const PUBLIC_PAGES: PageSpec[] = [
     dir: 'ltr',
   },
   {path: '/demo?lang=en', name: 'demo-en', lang: 'en', dir: 'ltr'},
+  // An alias, not a page: /en/demo answers with a redirect to the English trial page, and this
+  // entry keeps that alias from quietly turning into a 404 again.
+  {path: '/en/demo', name: 'demo-en-alias', lang: 'en', dir: 'ltr'},
 ];
 
 // Console lines and requests the app emits on purpose, or that a runner cannot satisfy.
