@@ -75,7 +75,7 @@ jobs:
           $meta = @{ version = $version; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
           [System.IO.File]::WriteAllText((Join-Path $feed 'feed-meta.json'), $meta)
           [System.IO.File]::WriteAllText((Join-Path $feed 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG test feed</title><p>test feed</p>')
-          Write-Host "installer $version: $size bytes, sha256 $digest"
+          Write-Host "installer ${version}: $size bytes, sha256 $digest"
           Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) bytes of it"
           "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
