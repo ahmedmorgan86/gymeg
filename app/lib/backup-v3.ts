@@ -316,14 +316,14 @@ const validSectionRef=(s:unknown):s is SectionRef=>!!s&&typeof s==='object'&&Num
 /** Structural validation + digest binding of the whole manifest, before anything is read or written. */
 export function validateManifest(value:unknown):BackupV3Manifest{
  const m=value as BackupV3Manifest;
- if(!m||m.format!=='gymos-backup'||m.version!==3||typeof m.tenant!=='string'||!m.tenant||typeof m.createdAt!=='string'||!Number.isSafeInteger(m.revision)||m.revision<0)throw new TransferError('invalidBackup',400);
- if(!m.core||!Number.isSafeInteger(m.core.bytes)||m.core.bytes<1||m.core.bytes>SECTION_MAX_BYTES||typeof m.core.digest!=='string'||!hex64.test(m.core.digest))throw new TransferError('invalidBackup',400);
+ if(!m||m.format!=='gymos-backup'||m.version!==3||typeof m.tenant!=='string'||!m.tenant||typeof m.createdAt!=='string'||!Number.isSafeInteger(m.revision)||m.revision<0)throw new TransferError('invalidBackup',400,'manifest.shape');
+ if(!m.core||!Number.isSafeInteger(m.core.bytes)||m.core.bytes<1||m.core.bytes>SECTION_MAX_BYTES||typeof m.core.digest!=='string'||!hex64.test(m.core.digest))throw new TransferError('invalidBackup',400,'manifest.core');
  for(const sec of [m.photos,m.events]){
-  if(!sec||!Number.isSafeInteger(sec.count)||sec.count<0||!Array.isArray(sec.pages))throw new TransferError('invalidBackup',400);
-  sec.pages.forEach((p,i)=>{if(!validSectionRef(p)||p.ordinal!==i)throw new TransferError('invalidBackup',400);}); // order explicit + contiguous: no omissions, no reorder
-  if(new Set(sec.pages.map(p=>p.transfer)).size!==sec.pages.length)throw new TransferError('invalidBackup',400); // no duplicate sections
+  if(!sec||!Number.isSafeInteger(sec.count)||sec.count<0||!Array.isArray(sec.pages))throw new TransferError('invalidBackup',400,'manifest.section');
+  sec.pages.forEach((p,i)=>{if(!validSectionRef(p)||p.ordinal!==i)throw new TransferError('invalidBackup',400,'manifest.section.pages');}); // order explicit + contiguous: no omissions, no reorder
+  if(new Set(sec.pages.map(p=>p.transfer)).size!==sec.pages.length)throw new TransferError('invalidBackup',400,'manifest.section.duplicate'); // no duplicate sections
  }
- if(typeof m.digest!=='string'||!hex64.test(m.digest))throw new TransferError('invalidBackup',400);
+ if(typeof m.digest!=='string'||!hex64.test(m.digest))throw new TransferError('invalidBackup',400,'manifest.digest');
  const {digest:_,...rest}=m;
  if(backupDigest(Buffer.from(JSON.stringify(rest),'utf8'))!==m.digest)throw new TransferError('digestMismatch');
  return m;
@@ -334,7 +334,7 @@ const validEvent=(e:unknown):e is Event=>!!e&&typeof e==='object'&&Buffer.byteLe
 
 export async function readValidatedCore(owner:string,actor:string,sessionId:string,manifest:BackupV3Manifest):Promise<GymState>{
  const row=(await sectionRows(owner,actor,sessionId)).find(r=>r.kind==='core'&&r.ordinal===0);
- if(!row||row.bytes!==manifest.core.bytes||row.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400);
+ if(!row||row.bytes!==manifest.core.bytes||row.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400,'core.section.mismatch');
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await sectionContent(owner,actor,row.id,'upload'))) as GymState;
 }
 
@@ -360,9 +360,9 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
   const tick=requestClock(signal);let anyWebp=false;
   const text=(buf:Buffer)=>new TextDecoder('utf-8',{fatal:true}).decode(buf);
   const rows=await sectionRows(owner,actor,sessionId);
-  if(rows.length!==1+manifest.photos.pages.length+manifest.events.pages.length)throw new TransferError('invalidBackup',400); // exact complete section set, nothing extra staged
+  if(rows.length!==1+manifest.photos.pages.length+manifest.events.pages.length)throw new TransferError('invalidBackup',400,'sections.unexpected'); // exact complete section set, nothing extra staged
   const coreRow=rows.find(r=>r.kind==='core'&&r.ordinal===0);
-  if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400);
+  if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400,'core.section.mismatch');
   // CHEAP checks first, nothing decoded yet: the core goes through the full schema and cardinality validation (member/product caps),
   // then every photo page is read and shape-checked (entry shape, member binding, no duplicates, exact count) exactly as the commit does.
   const core=validateBackup(JSON.parse(text(await sectionContent(owner,actor,coreRow.id,'upload'))));tick();
@@ -370,31 +370,31 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
   const memberIds=new Set(core.members.map(m=>m.id));
   const pageOf=async(p:SectionRef)=>{
    const r=rows.find(x=>x.kind==='photos'&&x.ordinal===p.ordinal&&x.id===p.transfer&&x.bytes===p.bytes&&x.digest===p.digest);
-   if(!r)throw new TransferError('invalidBackup',400);
+   if(!r)throw new TransferError('invalidBackup',400,'photos.section.missing');
    const page=JSON.parse(text(await sectionContent(owner,actor,r.id,'upload')));
-   if(!page||typeof page!=='object'||Array.isArray(page))throw new TransferError('invalidBackup',400);
+   if(!page||typeof page!=='object'||Array.isArray(page))throw new TransferError('invalidBackup',400,'photos.page.shape');
    tick();
    return page as Record<string,string>;
   };
   let total=0;const seen=new Set<string>();
   for(const p of manifest.photos.pages){
    for(const [id,content] of Object.entries(await pageOf(p))){
-    if(!validPhotoEntry(id,content)||!memberIds.has(id)||seen.has(id))throw new TransferError('invalidBackup',400);
+    if(!validPhotoEntry(id,content)||!memberIds.has(id)||seen.has(id))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
     seen.add(id);total++;if(typeof content==='string'&&content.startsWith('data:image/webp'))anyWebp=true;
    }
   }
-  if(total!==manifest.photos.count)throw new TransferError('invalidBackup',400);
+  if(total!==manifest.photos.count)throw new TransferError('invalidBackup',400,'photos.count');
   // Event pages too: binding, array shape, validEvent on every entry, exact count. (Cross-page duplicate event ids stay a commit-side
   // check on its DB temp table, so a duplicate-only defect can still reach the decoder; it never writes.)
   let eventTotal=0;
   for(const p of manifest.events.pages){
    const r=rows.find(x=>x.kind==='events'&&x.ordinal===p.ordinal&&x.id===p.transfer&&x.bytes===p.bytes&&x.digest===p.digest);
-   if(!r)throw new TransferError('invalidBackup',400);
+   if(!r)throw new TransferError('invalidBackup',400,'events.section.missing');
    const page=JSON.parse(text(await sectionContent(owner,actor,r.id,'upload')));
-   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400);
+   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
    tick();eventTotal+=page.length;
   }
-  if(eventTotal!==manifest.events.count)throw new TransferError('invalidBackup',400);
+  if(eventTotal!==manifest.events.count)throw new TransferError('invalidBackup',400,'events.count');
   tick();
   if(!anyWebp)return false; // zero-WebP restore (JPEG/null portraits only): nothing to decode, never enters the gate
   // Only now the expensive full decode, inside the bounded gate (queue/wait/work limits), with a budget derived from the validated core.
@@ -402,8 +402,8 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
   try{
    await withDecodeGate(async d=>{
     const budget=restoreBudgetFor(core,d);
-    if(!await webpStateOk(core,budget))throw new TransferError('invalidBackup',400);
-    for(const p of manifest.photos.pages)for(const content of Object.values(await pageOf(p))){tick();if(!await webpPhotoEntryOk(content,budget))throw new TransferError('invalidBackup',400);}
+    if(!await webpStateOk(core,budget))throw new TransferError('invalidBackup',400,'core.webp');
+    for(const p of manifest.photos.pages)for(const content of Object.values(await pageOf(p))){tick();if(!await webpPhotoEntryOk(content,budget))throw new TransferError('invalidBackup',400,'photos.webp');}
     tick();
    },signal);
   }catch(e){if(e instanceof DecodeBusy)throw new TransferError('busy',503);throw e;}
@@ -427,9 +427,9 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
   const rows=(await client.query("SELECT id,kind,ordinal,bytes,digest FROM gymos.gym_backup_sections WHERE owner_id=$1 AND actor_id=$2 AND session_id=$3 AND direction='upload' AND expires_at>now() ORDER BY kind,ordinal FOR UPDATE",[owner,actor,sessionId])).rows as SectionRow[];
   const pick=(kind:string,ordinal:number,transfer:string)=>rows.find(r=>r.kind===kind&&r.ordinal===ordinal&&r.id===transfer); // exact manifest-to-locked-section binding: kind+ordinal+bytes+digest AND the section's own id
   const expected=1+manifest.photos.pages.length+manifest.events.pages.length;
-  if(rows.length!==expected)throw new TransferError('invalidBackup',400); // nothing staged beyond the manifest
-  const photoRows=manifest.photos.pages.map(p=>{const r=pick('photos',p.ordinal,p.transfer);if(!r||r.bytes!==p.bytes||r.digest!==p.digest)throw new TransferError('invalidBackup',400);return r;});
-  const eventRows=manifest.events.pages.map(p=>{const r=pick('events',p.ordinal,p.transfer);if(!r||r.bytes!==p.bytes||r.digest!==p.digest)throw new TransferError('invalidBackup',400);return r;});
+  if(rows.length!==expected)throw new TransferError('invalidBackup',400,'sections.count'); // nothing staged beyond the manifest
+  const photoRows=manifest.photos.pages.map(p=>{const r=pick('photos',p.ordinal,p.transfer);if(!r||r.bytes!==p.bytes||r.digest!==p.digest)throw new TransferError('invalidBackup',400,'photos.section.mismatch');return r;});
+  const eventRows=manifest.events.pages.map(p=>{const r=pick('events',p.ordinal,p.transfer);if(!r||r.bytes!==p.bytes||r.digest!==p.digest)throw new TransferError('invalidBackup',400,'events.section.mismatch');return r;});
   // In-transaction section read: the row was locked FOR UPDATE above, so the digest re-verified
   // at assembly is the manifest-pinned digest - no TOCTOU between validation and apply.
   const readSection=async(r:SectionRow):Promise<Buffer>=>{
@@ -440,7 +440,7 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
   // Core is derived HERE, from the locked, manifest-pinned section inside this transaction -
   // never from a pre-commit read another transaction could have replaced.
   const coreRow=rows.find(r=>r.kind==='core'&&r.ordinal===0);
-  if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400);
+  if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400,'core.section.mismatch');
   let state=validateBackup(JSON.parse(decode(await readSection(coreRow))));
   if(adjust)state=adjust(state,current);
   // Pre-validation pass (no writes): parse + entry shapes + member binding + duplicates + counts.
@@ -448,32 +448,32 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
   let photoTotal=0;const seenPhotos=new Set<string>();
   for(const r of photoRows){
    const page=JSON.parse(decode(await readSection(r))) as Record<string,string>;
-   if(!page||typeof page!=='object'||Array.isArray(page))throw new TransferError('invalidBackup',400);
+   if(!page||typeof page!=='object'||Array.isArray(page))throw new TransferError('invalidBackup',400,'photos.page.shape');
    for(const [id,content]of Object.entries(page)){
-    if(!validPhotoEntry(id,content))throw new TransferError('invalidBackup',400);
-    if(!memberIds.has(id))throw new TransferError('invalidBackup',400); // no orphan portraits: photos must belong to a restored member
-    if(seenPhotos.has(id))throw new TransferError('invalidBackup',400); // no cross-page duplicates
+    if(!validPhotoEntry(id,content))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
+    if(!memberIds.has(id))throw new TransferError('invalidBackup',400,'photos.entry.member'); // no orphan portraits: photos must belong to a restored member
+    if(seenPhotos.has(id))throw new TransferError('invalidBackup',400,'photos.entry.duplicate'); // no cross-page duplicates
     seenPhotos.add(id);
    }
    photoTotal+=Object.keys(page).length;
   }
-  if(photoTotal!==manifest.photos.count)throw new TransferError('invalidBackup',400);
+  if(photoTotal!==manifest.photos.count)throw new TransferError('invalidBackup',400,'photos.count');
   // Event pages parse + shape-check; duplicate detection runs DB-side on a bounded temp table
   // (staged event volume is capped by SESSION_MAX_BYTES, so the table is bounded by staging admission).
   await client.query('CREATE TEMPORARY TABLE gym_backup_restore_event_ids(id text) ON COMMIT DROP');
   let eventTotal=0;
   for(const r of eventRows){
    const page=JSON.parse(decode(await readSection(r))) as Event[]; // one page in memory at a time; discarded after the dup-check insert
-   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400);
+   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
    for(let i=0;i<page.length;i+=500){
     const chunk=page.slice(i,i+500);
     await client.query('INSERT INTO gym_backup_restore_event_ids(id) SELECT x.id FROM jsonb_to_recordset($1::jsonb) AS x(id text)',[JSON.stringify(chunk.map(e=>({id:e.id})))]);
    }
    eventTotal+=page.length;
   }
-  if(eventTotal!==manifest.events.count)throw new TransferError('invalidBackup',400);
+  if(eventTotal!==manifest.events.count)throw new TransferError('invalidBackup',400,'events.count');
   const dup=(await client.query('SELECT count(*)::bigint AS n,count(DISTINCT id)::bigint AS d FROM gym_backup_restore_event_ids')).rows[0] as {n:string;d:string};
-  if(dup.n!==dup.d)throw new TransferError('invalidBackup',400); // no cross-page duplicate events: ON CONFLICT at apply would mask a declared-coverage violation
+  if(dup.n!==dup.d)throw new TransferError('invalidBackup',400,'events.duplicate'); // no cross-page duplicate events: ON CONFLICT at apply would mask a declared-coverage violation
   // Apply: the same single transaction. Generators re-read the locked, digest-pinned pages.
   const staged:StagedRestore={
    photos:(async function*(){for(const r of photoRows)yield JSON.parse(decode(await readSection(r))) as Record<string,string>;})(),
