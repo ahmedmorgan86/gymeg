@@ -4,7 +4,7 @@ import {getPool} from './database.ts';
 import {isFirestorePersistence} from './firestore-db.ts';
 import {firebaseStartTransfer,firebasePutChunk,firebaseTransferContent,firebaseGetChunk,firebaseDiscardTransfer} from './firestore-backup-transfer.ts';
 export const BACKUP_MAX_BYTES=64*1024*1024, BACKUP_CHUNK_BYTES=384*1024;
-export class TransferError extends Error{code:string;status:number;constructor(code:string,status=400){super(code);this.code=code;this.status=status;}}
+export class TransferError extends Error{code:string;status:number;reason?:string;constructor(code:string,status=400,reason?:string){super(reason?`${code}: ${reason}`:code);this.code=code;this.status=status;this.reason=reason;}}
 const validId=(id:unknown)=>typeof id==='string'&&/^[a-f0-9-]{36}$/i.test(id);
 export const backupDigest=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 export function transferSpec(bytes:unknown,digest:unknown){if(!Number.isSafeInteger(bytes)||Number(bytes)<1||Number(bytes)>BACKUP_MAX_BYTES||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))throw new TransferError('limit');return {bytes:Number(bytes),digest,parts:Math.ceil(Number(bytes)/BACKUP_CHUNK_BYTES)};}
