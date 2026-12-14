@@ -9,6 +9,7 @@ registerHooks({resolve(s,c,n){try{return n(s,c);}catch(e){if(e.code==='ERR_MODUL
  if(url.endsWith('/app/lib/photo-decode.ts'))return{format:'module',shortCircuit:true,source:stripTypeScriptTypes(readFileSync(new URL(url),'utf8').replace(' const kind=photoDataUrlKind',' globalThis.__imageDecodeCalls++;if(globalThis.__v3RestoreTx)throw Error("decode inside restore transaction"); const kind=photoDataUrlKind'))};
  if(url.endsWith('/app/lib/database.ts'))return{format:'module',shortCircuit:true,source:`export const getPool=()=>({connect:async()=> (globalThis.__reviewConnectHook?.(), {query:async(s,v)=>{globalThis.__onQuery?.(s);if(s==='BEGIN')globalThis.__v3RestoreTx++;try{return await globalThis.__v3Db.query(s,v);}finally{if(s==='COMMIT'||s==='ROLLBACK')globalThis.__v3RestoreTx--;}},release(){}})});export async function withScope(owner,work){return globalThis.__v3Db.transaction(async c=>{await c.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);return work(c);});}export const db={prepare(){throw Error("unexpected")},async batch(){throw Error("unexpected")}};`};
  if(url.endsWith('/app/lib/firestore-db.ts'))return{format:'module',shortCircuit:true,source:'export const getFirestoreDb=()=>{throw Error("unexpected")};export const isFirestorePersistence=()=>false;export const firestorePersistSpace=()=>{throw Error("unexpected")};export const firestoreReadSpace=()=>{throw Error("unexpected")};export const firestoreCachedSpace=()=>null;export const isFirebaseConfigured=()=>false;'};
+ if(url.endsWith('/app/lib/server-workspace.ts'))return{format:'module',shortCircuit:true,source:`export const reply=(data,status=200)=>Response.json(data,{status});export const sameOrigin=request=>request.headers.get('origin')===new URL(request.url).origin;export const hash=async text=>{const {createHash}=await import('node:crypto');return createHash('sha256').update(text).digest('hex');};export const context=async()=>globalThis.__qaContext;export const administrator=async()=>true;export const readSpace=async()=>{throw Error('readSpace is not used on the refusal path')};`};
  if(url.endsWith('/app/lib/realtime-broadcast.ts'))return{format:'module',shortCircuit:true,source:'export const processWorkspaceOutbox=async()=>{};'};return n(url,c);
 }});
 after(()=>real.close());
@@ -138,4 +139,23 @@ test('v3 abort after the commit transaction opened, caught before COMMIT, rolls 
   const tail=q.slice(q.lastIndexOf('BEGIN'));assert.ok(tail.includes('UPDATE g')&&tail.at(-1)==='ROLLBACK'&&!tail.includes('COMMIT'),'the last (commit) transaction applied its writes, then ended with ROLLBACK and no COMMIT: '+'BEGIN was issued, ROLLBACK ran, COMMIT never did: '+tail.join(','));
   assert.equal(globalThis.__v3RestoreTx,0);assert.equal(await photoCount(owner),0);assert.equal((await current(owner)).revision,cur.revision);
  }finally{globalThis.__onQuery=undefined;delete process.env.NEXT_PUBLIC_PHOTO_WEBP;}
+});
+
+test('A v3 restore refused at the route names the check that refused it, and the refusal is logged',async()=>{
+ globalThis.__qaContext={user:{userId:'qa-user',displayName:'QA owner',email:'qa@example.invalid'},owner:'qa-owner',tenantId:'qa-tenant',license:null,role:'owner',branches:null};
+ const logs=[],realError=console.error;console.error=(...args)=>{logs.push(args.map(a=>typeof a==='object'?JSON.stringify(a):String(a)).join(' '));};
+ try{
+  const {POST}=await import('../app/api/backup/route.ts');
+  const call=(body)=>POST(new Request('https://gym.example/api/backup',{method:'POST',headers:{origin:'https://gym.example','content-type':'application/json','X-GymOS-Tenant':'qa-tenant'},body:JSON.stringify(body)}));
+  const manifest=(extra={})=>({format:'gymos-backup',version:3,tenant:'qa-tenant',createdAt:new Date().toISOString(),revision:0,core:{bytes:1,digest:'a'.repeat(64),pages:[]},photos:{count:0,pages:[]},events:{count:0,pages:[]},digest:'b'.repeat(64),...extra});
+  const noConfirm=await call({action:'uploadCommit',format:3,session:'s',revision:0,manifest:manifest()});
+  const notABackup=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{}});
+  const noCore=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{format:'gymos-backup',version:3,tenant:'qa-tenant',createdAt:new Date().toISOString(),revision:0}});
+  assert.equal(noConfirm.status,400);assert.equal((await noConfirm.json()).reason,'confirm.missing','a commit without the confirm word must say so');
+  assert.equal(notABackup.status,400);assert.equal((await notABackup.json()).reason,'manifest.shape','a manifest that is not a backup must say so');
+  assert.equal(noCore.status,400);assert.equal((await noCore.json()).reason,'manifest.core','a manifest with no core must say which part is missing');
+  for(const reason of ['confirm.missing','manifest.shape','manifest.core'])assert.ok(logs.some(l=>l.includes('[backup] request refused')&&l.includes(reason)),'the '+reason+' refusal must be logged');
+  const body=await (await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{}})).json();
+  assert.deepEqual(Object.keys(body).sort(),['error','reason'],'the client keeps the error code it already handles, plus one field');
+ }finally{console.error=realError;}
 });
