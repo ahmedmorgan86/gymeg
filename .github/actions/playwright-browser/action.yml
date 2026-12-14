@@ -6,6 +6,13 @@ description: >-
   check must never fail because a package mirror was briefly unreachable.
 
 inputs:
+  channel:
+    description: >-
+      chrome runs the suite on the runner's own Chrome. chromium installs Playwright's
+      Chromium instead, for suites whose screenshot baselines were produced on it and
+      would drift on a different browser build.
+    required: false
+    default: chrome
   working-directory:
     description: Where the browser suite's package.json lives.
     required: false
@@ -15,6 +22,7 @@ runs:
   using: composite
   steps:
     - name: Use the Google Chrome already on the runner
+      if: inputs.channel != 'chromium'
       shell: bash
       run: |
         if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
@@ -24,6 +32,22 @@ runs:
         fi
         echo "E2E_CHANNEL=" >> "$GITHUB_ENV"
         echo "No system Chrome on this runner; installing Playwright's Chromium with retries."
+        cd "${{ inputs.working-directory }}"
+        for attempt in 1 2 3; do
+          if npx playwright install --with-deps chromium; then
+            exit 0
+          fi
+          echo "Chromium install attempt ${attempt} failed; retrying in 20s."
+          sleep 20
+        done
+        echo "::error::Chromium could not be installed after three attempts."
+        exit 1
+    - name: Install Playwright's Chromium for a pixel-baselined suite
+      if: inputs.channel == 'chromium'
+      shell: bash
+      run: |
+        echo "E2E_CHANNEL=" >> "$GITHUB_ENV"
+        echo "This suite's baselines were produced on Playwright's Chromium; installing it with retries."
         cd "${{ inputs.working-directory }}"
         for attempt in 1 2 3; do
           if npx playwright install --with-deps chromium; then
