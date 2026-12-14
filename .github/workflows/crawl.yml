@@ -7,14 +7,16 @@
 #
 # Two cadences, chosen from the measured cost of a pass (16 page/viewport pairs take about
 # 40s on a runner, so a pass costs roughly two minutes including setup):
-#   - smoke, every two hours: home and sign-in, the two screens a club owner meets first
+#   - smoke, every six hours: home and sign-in, the two screens a club owner meets first
 #   - full sweep, three times a day at 06:30, 14:30 and 22:30 Cairo time
 # That is about 1,100 GitHub Actions minutes a month including the per-PR harness runs,
-# inside the free allowance. The measured seconds are printed at the end of every run.
+# inside the free allowance. The smoke cadence went from two hours to six on Ahmed's
+# instruction while the Supabase egress bill was being cut: each pass is public page loads
+# served by the production database, and six hours still catches a broken deploy the same day. The measured seconds are printed at the end of every run.
 name: Crawl
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 */6 * * *'
     - cron: '43 4,12,20 * * *'
   workflow_dispatch:
     inputs:
