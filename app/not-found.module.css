@@ -1,7 +1,7 @@
 .wrap{max-width:620px;margin:0 auto;padding:70px 22px;text-align:center;line-height:1.9}
 .code{font-size:64px;font-weight:900;margin:0;color:var(--pc-accent, #9b7bf0);letter-spacing:.02em}
 .title{font-size:clamp(24px,4vw,30px);font-weight:900;margin:10px 0 14px}
-.text{font-size: var(--text-body);color:var(--pc-sub, #b2bacd);margin:0 0 26px}
+.text{font-size:17px;color:var(--pc-sub, #b2bacd);margin:0 0 26px}
 .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .primary,.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:14px;font-weight:800;text-decoration:none}
 .primary{background:#8d73df;color:#fff}
