@@ -40,6 +40,11 @@ for (const lang of ['ar', 'en'] as const) {
     await expect(card.locator('bdi'), 'the card shows the link the route returned').toHaveText(LINK);
     await expect(card.locator('img'), 'the card shows the QR the route returned').toBeVisible();
 
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `the card pushes the page sideways by ${overflow}px`).toBeLessThanOrEqual(1);
+    const clipped = await card.locator('bdi').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(clipped, `the link text is clipped by ${clipped}px`).toBeLessThanOrEqual(1);
+
     await card.getByRole('button', {name: lang === 'ar' ? 'إلغاء اللينك' : 'Revoke the link'}).click();
     await expect.poll(() => posts.length, 'revoking reaches the route').toBe(1);
     expect(posts[0], 'revoke names the member and the action').toContain('"action":"revoke"');
