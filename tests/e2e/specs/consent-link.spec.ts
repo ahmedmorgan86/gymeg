@@ -13,7 +13,8 @@ const LABEL = {ar: 'لينك موافقة', en: 'Consent link'};
 const LINK = 'https://example.test/consent/abc.def';
 
 for (const lang of ['ar', 'en'] as const) {
-  test(`manager consent control (${lang}) shows the link, the QR and the revoke`, async ({page}): Promise<void> => {
+ for (const theme of ['dark', 'light'] as const) {
+  test(`manager consent control (${lang}, ${theme}) shows the link, the QR and the revoke`, async ({page}): Promise<void> => {
     const posts: string[] = [];
     // A 1x1 PNG stands in for the QR the server draws; the assertion is that the image the
     // route returned is on the page, not that it decodes.
@@ -28,7 +29,7 @@ for (const lang of ['ar', 'en'] as const) {
       await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true})});
     });
 
-    await page.goto(`/panel-fixture?lang=${lang}&theme=dark&tab=notifications`, {waitUntil: 'domcontentloaded'});
+    await page.goto(`/panel-fixture?lang=${lang}&theme=${theme}&tab=notifications`, {waitUntil: 'domcontentloaded'});
 
     const button = page.getByRole('button', {name: LABEL[lang]}).first();
     await expect(button, 'the consent link button is on a member row').toBeVisible();
@@ -44,4 +45,6 @@ for (const lang of ['ar', 'en'] as const) {
     expect(posts[0], 'revoke names the member and the action').toContain('"action":"revoke"');
     await expect(card, 'the card closes once the link is revoked').toBeHidden();
   });
+}
+ }
 }
