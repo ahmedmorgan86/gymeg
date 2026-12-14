@@ -86,7 +86,7 @@ jobs:
 
       - name: Serve the feed over local HTTPS with a trusted test certificate
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 4
         run: |
           # Not Git's openssl: run outside Git's own environment it cannot find its msys DLLs and pops a Windows
           # error box, which blocks the step with no output until it times out. This one is a plain build, and
@@ -110,7 +110,17 @@ jobs:
           & $openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls\key.pem" -out "$tls\cert.pem" -days 2 -subj '/CN=gymeg-update.test' -addext 'subjectAltName=DNS:gymeg-update.test'
           if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
           Write-Host 'trusting the test certificate for this machine'
-          Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+          # Import-Certificate raises the Windows security-warning dialog for a root certificate, and a
+          # non-interactive runner has nobody to answer it: that is how this step hung for eight minutes.
+          # certutil adds the same certificate to the same store with no dialog.
+          $cer = Join-Path $tls 'cert.cer'
+          & $openssl x509 -in "$tls\cert.pem" -outform DER -out $cer
+          if ($LASTEXITCODE -ne 0) { throw 'Could not convert the test certificate.' }
+          & certutil -addstore -f -user Root $cer
+          if ($LASTEXITCODE -ne 0) { throw "certutil could not trust the test certificate (exit $LASTEXITCODE)." }
+          $trusted = @(Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*CN=gymeg-update.test*' })
+          if ($trusted.Count -eq 0) { throw 'The test certificate is not in the current user trusted root store.' }
+          Write-Host "trusted the test certificate ($($trusted[0].Thumbprint))"
           Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
           Write-Host 'starting the feed server'
           Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
