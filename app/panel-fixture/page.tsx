@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic';
  * only, and it does not exist unless GYMOS_PANEL_FIXTURE=1 is set on the process, which
  * the e2e harness does and nothing else does.
  */
-export default async function PanelFixturePage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+export default async function PanelFixturePage({ searchParams }: { searchParams: Promise<{ lang?: string; theme?: string }> }) {
   const params = await searchParams;
   if (process.env.GYMOS_PANEL_FIXTURE !== '1') notFound();
-  return <PanelFixture ar={params?.lang !== 'en'} />;
+  return <PanelFixture ar={params?.lang !== 'en'} theme={params?.theme === 'light' ? 'pushtorq-light' : 'violet'} />;
 }

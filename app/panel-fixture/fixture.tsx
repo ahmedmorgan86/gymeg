@@ -1,6 +1,9 @@
 'use client';
 import { AutomaticWhatsAppPanel } from '../whatsapp-panel';
 import type { GymState } from '../lib/domain';
+import { presetThemeStyle } from '../lib/club-design';
+import type { ThemeId } from '../lib/themes';
+import type { CSSProperties } from 'react';
 
 const member = (id: string, name: string, phone: string, extra: Record<string, unknown> = {}) => ({
   id, name, phone, branch: 'main', joined: '2026-01-10', expires: '2026-12-31', demo: false, archived: false, consent: true, ...extra,
@@ -20,9 +23,12 @@ const state: GymState = {
   visits: [], payments: [], classes: [], pulse: [], events: [], receipts: [],
 };
 
-export default function PanelFixture({ ar = true }: { ar?: boolean }) {
+export default function PanelFixture({ ar = true, theme = 'violet' }: { ar?: boolean; theme?: ThemeId }) {
   return (
-    <main style={{ padding: 16, maxWidth: 1280, margin: '0 auto' }}>
+    <main
+      className={theme === 'pushtorq-light' ? '' : 'theme-dark'}
+      style={{ padding: 16, maxWidth: 1280, margin: '0 auto', background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh', ...(presetThemeStyle(theme) as CSSProperties) }}
+    >
       <AutomaticWhatsAppPanel
         state={state}
         owner="fixture-owner"
