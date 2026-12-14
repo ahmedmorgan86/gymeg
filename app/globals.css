@@ -828,3 +828,5 @@ html{scrollbar-gutter:stable}
   .tabs::-webkit-scrollbar, .tabs.standalone::-webkit-scrollbar { display: none; }
   .tabs > button, .tabs.standalone > button, .operations-page .tabs > button { flex: 0 0 auto; white-space: nowrap; }
 }
+
+.optin-row select{max-width:100%}.optin-row>span{min-width:0;overflow-wrap:anywhere}@media(max-width:720px){.optin-row{flex-wrap:wrap;gap:10px}.optin-row>span{flex:1 1 100%}}

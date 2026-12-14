@@ -80,7 +80,7 @@ type Data = {
 
 type Tab = 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
 
-function AutomaticWhatsAppPanel({
+export function AutomaticWhatsAppPanel({
   state,
   owner,
   branch,
@@ -88,6 +88,7 @@ function AutomaticWhatsAppPanel({
   role,
   mutate,
   automationEnabled = true,
+  initialTab = 'connection',
 }: {
   state: GymState;
   owner: string;
@@ -95,6 +96,7 @@ function AutomaticWhatsAppPanel({
   ar: boolean;
   role: string;
   automationEnabled?: boolean;
+  initialTab?: Tab;
   mutate: (op: Omit<Operation, 'branch'> & { type: string }) => Promise<boolean>;
 }) {
   const [data, setData] = useState<Data | null>(null);
@@ -102,7 +104,7 @@ function AutomaticWhatsAppPanel({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [watching, setWatching] = useState(false);
-  const [tab, setTab] = useState<Tab>('connection');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [edit, setEdit] = useState<WhatsAppRule | null>(null);
   const [inboxSearch, setInboxSearch] = useState('');
   const [selectedInbox, setSelectedInbox] = useState<InboxItem | null>(null);
@@ -601,7 +603,7 @@ function AutomaticWhatsAppPanel({
                     </select>
                   </label>
                   {shown.map((m) => (
-                    <label className="preference-row" key={m.id}>
+                    <label className="preference-row optin-row" key={m.id}>
                 <span>{m.name} · <bdi>{m.phone}</bdi></span>
                 <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
                   <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
