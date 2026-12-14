@@ -119,10 +119,29 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  // Egress: the minute poll asks for the light status shape (about a kilobyte) and merges the
 // fields that change, instead of pulling the whole member view again. The full view still
 // loads on open, on a tab change, on pull-to-refresh and after every action.
+// Egress: before the minute poll pulls the status shape, it asks one question - has the club's
+// revision moved - and stops there when the answer is no. A full status read still happens on
+// open, on a tab change, on pull-to-refresh, after any action, and every fifth tick as a safety
+// net, so nothing a member sees can go stale even if a write did not move the revision.
+const lastRevision=useRef<number|null>(null);
+const idleTicks=useRef(0);
 const poll=useEffectEvent(async()=>{
   if(busy||!navigator.onLine)return;
   const club=selectedClub??'';
   try{
+    idleTicks.current=(idleTicks.current+1)%5;
+    if(lastRevision.current!==null&&idleTicks.current!==0){
+      try{
+        const probe=await fetch('/api/member-portal?revision=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+        if(probe.ok){
+          const seen=await probe.json() as {revision?:number|null};
+          if(typeof seen.revision==='number'){
+            if(seen.revision===lastRevision.current)return;
+            lastRevision.current=seen.revision;
+          }
+        }
+      }catch{/* a failed probe falls through to the status read, which is the safe direction */}
+    }
     const r=await fetch('/api/member-portal?status=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!r.ok){if(r.status===401||r.status===403||r.status===404)void load(club);return;}
     const st=await r.json() as {status?:number;asOf?:string;occupancy?:number;seenAt?:string;issue?:string|null;credit?:number|null;outstanding?:number|null;plan?:string|null};
