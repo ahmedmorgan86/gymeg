@@ -4,13 +4,14 @@ import {createHash} from 'node:crypto';
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {getPool,withScope} from '../../lib/database';
 import {reply,readSpaceSlice,readMemberSpace,sameOrigin,context} from '../../lib/server-workspace';
+import {withEgress,egressHeader} from '../../lib/db-egress';
 import {licenseState,CommercialError,type License} from '../../lib/licensing';
 import {normalizeLicense} from '../../lib/commercial';
 import {memberView} from '../../lib/member-view';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {isFirestorePersistence,getFirestoreDb} from '../../lib/firestore-db';
 import {firebaseMemberLicense} from '../../lib/firebase-member-auth';
-export async function GET(request:Request){try{const url=new URL(request.url);const member=url.searchParams.get('member');const codeToken=!member?memberSessionToken(request):null;const codeIdentity=codeToken?await codeMemberIdentity(request):null;if(codeToken&&!codeIdentity)return reply({error:'auth'},401);const user=codeIdentity?null:await getChatGPTUser();if(!codeIdentity&&!user)return reply({error:'auth'},401);
+async function handle(request:Request){try{const url=new URL(request.url);const member=url.searchParams.get('member');const codeToken=!member?memberSessionToken(request):null;const codeIdentity=codeToken?await codeMemberIdentity(request):null;if(codeToken&&!codeIdentity)return reply({error:'auth'},401);const user=codeIdentity?null:await getChatGPTUser();if(!codeIdentity&&!user)return reply({error:'auth'},401);
 if(member){const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(url.searchParams.get('club')!==ctx.tenantId)return reply({error:'forbidden'},403);
 if(!ctx.support&&ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);
 const {state:found}=await readSpaceSlice(ctx.owner,{collections:['members'],ids:[member]});const m=found.members.find(m=>m.id===member&&!m.archived&&!m.demo);
@@ -44,4 +45,19 @@ function portalShape(body:PortalBody,request:Request){
  return {status:1,asOf:body.occupancyAsOf,occupancy:body.occupancy,autoExitMinutes:body.autoExitMinutes,seenAt:seen,unread,
   issue:membership.issue??null,credit:membership.credit??null,outstanding:membership.outstanding??null,plan:membership.plan??null,
   nextClass:next?{title:next.title,at:next.at}:null,clubs:body.clubs,selected:body.selected};
+}
+
+/**
+ * `?dbmetrics=1` answers exactly the same thing inside the egress meter and reports what
+ * the read pulled out of Postgres: `x-db-bytes` for the whole request, `x-db-queries` for
+ * the biggest single reads. Supabase bills data leaving Postgres for this server, so these
+ * are the bytes that matter - not the JSON the phone receives, which is Vercel egress.
+ */
+export async function GET(request:Request){
+ if(new URL(request.url).searchParams.get('dbmetrics')!=='1')return handle(request);
+ const {result,bytes,queries}=await withEgress(()=>handle(request));
+ const headers=new Headers(result.headers);
+ headers.set('x-db-bytes',String(bytes));
+ headers.set('x-db-queries',egressHeader(queries));
+ return new Response(result.body,{status:result.status,statusText:result.statusText,headers});
 }

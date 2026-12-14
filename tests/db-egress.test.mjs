@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {withEgress,egressSummary,egressHeader,rowBytes,statementLabel,meterRows} from '../app/lib/db-egress.ts';
+
+const route = readFileSync(new URL('../app/api/member-portal/route.ts', import.meta.url), 'utf8');
+const database = readFileSync(new URL('../app/lib/database.ts', import.meta.url), 'utf8');
+
+// The egress bill is what leaves Postgres for our server. These tests hold the meter that
+// measures it, because every number reported from it is only as good as this count.
+
+test('a reply is measured by the JSON of its rows', () => {
+  assert.equal(rowBytes([]), 0, 'an empty reply costs nothing');
+  assert.equal(rowBytes([{a:1}]), Buffer.byteLength('[{"a":1}]'), 'one row, compact JSON');
+  assert.ok(rowBytes([{payload:'x'.repeat(1000)}]) >= 1000, 'a payload is counted at its size');
+});
+
+test('statements are labelled by table and, when named, by collection', () => {
+  assert.equal(statementLabel('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1'), 'states');
+  assert.equal(statementLabel('SELECT collection FROM gymos.gym_entities WHERE collection=ANY($2::text[])', ['o', ['members', 'visits']]), 'entities:members+visits');
+  assert.equal(statementLabel("SELECT 1 FROM gymos.gym_entities WHERE collection='classes' AND branch=$2", []), 'entities:classes');
+  assert.equal(statementLabel('SELECT content FROM gymos.gym_photos WHERE owner_id=$1'), 'photos');
+  assert.equal(statementLabel('SELECT 1 FROM gymos.gym_entity_counters'), 'counters');
+  assert.equal(statementLabel('SELECT l.* FROM gymos.tenant_licenses l'), 'other');
+});
+
+test('the meter adds every reply in the request and nothing outside it', async () => {
+  const {result, bytes, queries} = await withEgress(async () => {
+    meterRows('SELECT payload FROM gymos.gym_states WHERE user_id=$1', ['o'], [{payload:'{"a":1}'}]);
+    meterRows('SELECT 1 FROM gymos.gym_entities WHERE collection=ANY($2::text[])', ['o', ['members']], [{entity_id:'m1'}, {entity_id:'m2'}]);
+    return 'answer';
+  });
+  assert.equal(result, 'answer', 'the work still returns what it returned');
+  assert.equal(bytes, rowBytes([{payload:'{"a":1}'}]) + rowBytes([{entity_id:'m1'}, {entity_id:'m2'}]), 'both replies counted');
+  assert.deepEqual(queries.map(q => q.label).sort(), ['entities:members', 'states'], 'one line per read');
+  assert.equal(queries.find(q => q.label === 'entities:members').rows, 2, 'row counts kept');
+  assert.equal(egressSummary(), null, 'the meter is scoped to the request and gone afterwards');
+});
+
+test('nested requests do not leak their totals into each other', async () => {
+  const outer = await withEgress(async () => {
+    meterRows('SELECT payload FROM gymos.gym_states WHERE user_id=$1', [], [{payload:'aaaa'}]);
+    const inner = await withEgress(async () => {
+      meterRows('SELECT payload FROM gymos.gym_states WHERE user_id=$1', [], [{payload:'bbbbbbbb'}]);
+      return egressSummary().bytes;
+    });
+    return {inner: inner.result, outer: egressSummary().bytes};
+  });
+  assert.equal(outer.result.inner, rowBytes([{payload:'bbbbbbbb'}]), 'the inner request counts only its own read');
+  assert.equal(outer.result.outer, rowBytes([{payload:'aaaa'}]), 'the outer request keeps its own total');
+});
+
+test('the header names the biggest reads first', () => {
+  const header = egressHeader([{label: 'states', bytes: 100, rows: 1}, {label: 'entities:visits', bytes: 900, rows: 9}, {label: 'other', bytes: 5, rows: 1}]);
+  assert.equal(header, 'entities:visits=900 states=100 other=5');
+});
+
+test('every Postgres reply inside a scoped read passes through the meter', () => {
+  assert.match(database, /function metered<T extends Queryable>/, 'one wrapper for scoped clients');
+  assert.match(database, /const result=await work\(metered\(client\)\);/, 'withScope hands the wrapped client to the work');
+  assert.match(database, /meterRows\(sql,values,result\?\.rows\)/, 'each reply is counted where it arrives');
+});
+
+test('the portal reports its database bytes behind the metrics flag, changing nothing else', () => {
+  assert.match(route, /async function handle\(request:Request\)/, 'the answer lives in one function');
+  assert.match(route, /if\(new URL\(request\.url\)\.searchParams\.get\('dbmetrics'\)!=='1'\)return handle\(request\);/, 'without the flag the answer is untouched');
+  assert.match(route, /headers\.set\('x-db-bytes',String\(bytes\)\)/, 'the byte count is reported');
+  assert.match(route, /headers\.set\('x-db-queries',egressHeader\(queries\)\)/, 'the biggest reads are reported');
+  assert.match(route, /return new Response\(result\.body,\{status:result\.status/, 'the same body and status are returned');
+});
