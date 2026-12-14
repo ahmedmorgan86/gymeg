@@ -578,6 +578,18 @@ function AutomaticWhatsAppPanel({
           </section>
           <section className="card">
             <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
+            {(() => {
+              const live = state.members.filter((m) => m.branch === branch && !m.archived && !m.demo);
+              const agreed = live.filter((m) => m.whatsapp?.enabled === true).length;
+              return (
+                <p role="status" className="preference-note">
+                  {t(
+                    `${agreed} من ${live.length} عضو وافقوا على رسائل واتساب. الرسائل التلقائية لا تذهب إلا لمن وافق؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
+                    `${agreed} of ${live.length} members agreed to WhatsApp messages. Automated messages only go to members who agreed; a member who never answered is not counted as a yes.`,
+                  )}
+                </p>
+              );
+            })()}
             {state.members.filter((m) => m.branch === branch && !m.archived && !m.demo).map((m) => (
               <label className="preference-row" key={m.id}>
                 <span>{m.name} · <bdi>{m.phone}</bdi></span>
@@ -590,6 +602,39 @@ function AutomaticWhatsAppPanel({
                 {m.whatsapp?.at && <small className="member-whatsapp-audit">{m.whatsapp.actor === 'member' ? t('فعّلها العضو', 'set by the member') : t('سجلها النادي', 'recorded by staff')} · <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi></small>}
               </label>
             ))}
+          </section>
+          <section className="card">
+            <h2>{t('ساعات الإرسال التلقائي', 'Automated sending hours')}</h2>
+            <p role="note" className="preference-note">
+              {t(
+                'خارج هذه الساعات تُحجز الرسائل التلقائية وتُرسل أول ما يفتح الوقت، ولا تُلغى. الافتراضي ٩ صباحًا حتى ٩ مساءً بتوقيت النادي. رموز الدخول والرسائل اليدوية لا تتأثر.',
+                'Outside these hours automated messages are held and sent as soon as the window opens, never dropped. Default 9am to 9pm in the club timezone. Login codes and manual sends are not affected.',
+              )}
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void mutate({
+                  type: 'settings.save',
+                  name: state.settings.name,
+                  currency: state.settings.currency,
+                  whatsappQuietHours: { start: Number(f.get('start')), end: Number(f.get('end')) },
+                });
+              }}
+            >
+              <label>{t('من الساعة', 'From')}
+                <select name="start" defaultValue={String(state.settings.whatsappQuietHours?.start ?? 9)} disabled={busy}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
+                </select>
+              </label>
+              <label>{t('إلى الساعة', 'To')}
+                <select name="end" defaultValue={String(state.settings.whatsappQuietHours?.end ?? 21)} disabled={busy}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={h + 1}>{String(h + 1).padStart(2, '0')}:00</option>)}
+                </select>
+              </label>
+              <button className="button primary" disabled={busy}>{t('حفظ ساعات الإرسال', 'Save sending hours')}</button>
+            </form>
           </section>
         </>
       )}
