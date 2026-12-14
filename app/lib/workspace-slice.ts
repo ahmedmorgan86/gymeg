@@ -197,7 +197,7 @@ export async function readSlice(be:SliceBackend,owner:string,query:SliceQuery|Sl
     const queries=query===null?[]:typeof query==='function'?query(meta.metadata):Array.isArray(query)?query:[query];
     const rows=(await Promise.all(queries.map(q=>be.entities(owner,q)))).flat();
     return normalizeState(assembleState(meta.metadata,rows,{}));
-  });
+  },{stripLogo:opts?.stripLogo});
   return got?{state:got.value,revision:got.revision,partial:true}:null;
 }
 
