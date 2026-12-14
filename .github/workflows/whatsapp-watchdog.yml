@@ -92,38 +92,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 0
 
-      - name: Tell the owner
+      - name: Record the failure
         if: steps.trace.outputs.verdict == 'alert'
         env:
-          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
           AGE: ${{ steps.trace.outputs.age }}
           STATUS: ${{ steps.trace.outputs.status }}
           SOURCE: ${{ steps.trace.outputs.source }}
           FINISHED: ${{ steps.trace.outputs.finished }}
           REASON: ${{ steps.trace.outputs.reason }}
-          DRY_RUN: ${{ inputs.self_test }}
-          TRACE_URL: ${{ steps.trace.outputs.url }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -uo pipefail
-          text=$(printf 'GymEG alert: the WhatsApp automation did not run.\n%s\nLast finished run: %s (%ss ago), status %s, caller %s.\nTrace: %s\nRun: %s' \
-            "$REASON" "$FINISHED" "$AGE" "$STATUS" "$SOURCE" "$TRACE_URL" "$RUN_URL")
-          # A self-test proves the wording and the decision without putting anything in
-          # the owner's own chat: the message is printed here and nothing is sent.
-          if [ "${DRY_RUN:-false}" = true ]; then
-            printf 'DRY RUN, nothing sent:\n%s\n' "$text"
-            echo "::notice::self-test dry run: the alert above would have been sent to the owner"
-            exit 0
-          fi
-          if [ -n "${TG_TOKEN:-}" ] && [ -n "${TG_CHAT:-}" ]; then
-            code=$(curl -sS -m 20 -o /tmp/tg.json -w '%{http_code}' \
-              "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
-              --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${text}" || echo 000)
-            echo "telegram http $code"
-            [ "$code" = 200 ] || echo "::warning::telegram alert did not send (http $code)"
-          else
-            echo "::warning::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set, so the owner was not messaged directly"
-          fi
-          echo "::error::WhatsApp automation watchdog: $REASON"
+          # This check reports to the agent that owns the WhatsApp work, not into the
+          # owner's own chat: a red run plus the summary above is the signal, and the
+          # agent decides what he needs to hear. A test or a stray failure must never
+          # land in the channel we talk to him on.
+          echo "::error::WhatsApp automation watchdog: $REASON (last finished run $FINISHED, ${AGE}s ago, status $STATUS, caller $SOURCE)"
           exit 1
