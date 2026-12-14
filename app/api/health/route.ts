@@ -1,6 +1,7 @@
 import { getPool } from '../../lib/database.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
+import { dbSize } from '../../lib/db-size.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,16 @@ async function health() {
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
     if (!r.rows[0]?.ready) throw Error();
-    return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
+    // Size is reported, never fatal: a full database is still a serving database,
+    // and a health route that turns red for it would take the site down first.
+    let size: ReturnType<typeof dbSize> | undefined;
+    try {
+      const s = await getPool().query('SELECT pg_database_size(current_database()) AS bytes');
+      size = dbSize(Number(s.rows[0]?.bytes));
+    } catch (e) {
+      console.error('database_size', e);
+    }
+    return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
