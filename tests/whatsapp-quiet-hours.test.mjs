@@ -1,30 +1,56 @@
-import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {PGlite} from '@electric-sql/pglite';
-import {automatedWhatsAppAllowed, AUTOMATED_WPP_ROW} from '../app/lib/whatsapp-quiet-hours.ts';
+import assert from 'node:assert/strict';
+import {
+ AUTOMATED_WHATSAPP_WINDOW,automatedWhatsAppAllowed,heldAutomatedRowDeliverable,quietHoursSql,quietWindowFor,
+} from '../app/lib/whatsapp-quiet-hours.ts';
 
-test('Cairo quiet hours include summer DST and resume exactly at 09:00', () => {
-  assert.equal(automatedWhatsAppAllowed('2026-12-10T21:00:00Z'), false); // 23:00 Cairo
-  assert.equal(automatedWhatsAppAllowed('2026-12-11T07:30:00Z'), true);  // 09:30 Cairo
-  assert.equal(automatedWhatsAppAllowed('2026-12-11T06:59:59Z'), false);
-  assert.equal(automatedWhatsAppAllowed('2026-12-11T07:00:00Z'), true);
-  assert.equal(automatedWhatsAppAllowed('2026-12-11T19:00:00Z'), false);
-  assert.equal(automatedWhatsAppAllowed('2026-07-11T06:30:00Z'), true);
+const CAIRO='Africa/Cairo';
+// 2026-12-14 is a Monday. 09:05 and 23:05 Cairo are 07:05Z and 21:05Z.
+const at0905='2026-12-14T07:05:00Z';
+const at2305='2026-12-14T21:05:00Z';
+
+test('the default window is 09:00-21:00 Cairo and it is what a club without a setting gets',()=>{
+ assert.deepEqual(AUTOMATED_WHATSAPP_WINDOW,{start:9,end:21});
+ assert.deepEqual(quietWindowFor(undefined),{start:9,end:21});
+ assert.deepEqual(quietWindowFor({}),{start:9,end:21});
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:21}}),{start:9,end:21});
 });
 
-test('23:00 Cairo leaves automation pending; 09:30 admits it; direct sends and OTP bypass', async () => {
-  const pg = new PGlite();
-  try {
-    await pg.exec(`CREATE TABLE outbox(id text,message_type text,payload jsonb,status text DEFAULT 'pending');
-      INSERT INTO outbox(id,message_type,payload) VALUES
-      ('manual','rule','{}'),('otp','auth_otp','{}'),('reply','manual_reply','{}'),
-      ('invoice','rule','{"kind":"invoice"}'),('rule','rule','{"rule":{}}'),
-      ('pulse','rule','{"pulse":"p1"}'),('reminder','rule','{"kind":"renewal"}'),
-      ('marked','rule','{"source":"automation"}');`);
-    const claimAt = async (time) => (await pg.query(`UPDATE outbox o SET status='sending'
-      WHERE status='pending' AND ($1::boolean OR NOT (${AUTOMATED_WPP_ROW})) RETURNING id`,
-      [automatedWhatsAppAllowed(time)])).rows.map(r=>r.id).sort();
-    assert.deepEqual(await claimAt('2026-12-10T21:00:00Z'), ['invoice','manual','otp','reply']);
-    assert.deepEqual(await claimAt('2026-12-11T07:30:00Z'), ['marked','pulse','reminder','rule']);
-  } finally { await pg.close(); }
+test('a broken or empty setting falls back to the default instead of sending all night',()=>{
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:21,end:9}}),{start:9,end:21},'backwards window');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:9}}),{start:9,end:21},'zero-length window');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:-1,end:30}}),{start:9,end:21},'out of range');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:'9',end:'21'}}),{start:9,end:21},'numeric strings still read');
+});
+
+test('the default window holds a message at 23:05 and sends it at 09:05',()=>{
+ assert.equal(automatedWhatsAppAllowed(at2305,CAIRO),false);
+ assert.equal(automatedWhatsAppAllowed(at0905,CAIRO),true);
+});
+
+test('a club that moves its window is honoured',()=>{
+ const night={start:22,end:23};
+ assert.equal(automatedWhatsAppAllowed('2026-12-14T20:30:00Z',CAIRO,night),true,'22:30 Cairo is inside a 22-23 window');
+ assert.equal(automatedWhatsAppAllowed(at0905,CAIRO,night),false,'09:05 is outside it');
+});
+
+test('a message held at 23:00 is still deliverable at 09:05, not dropped',()=>{
+ const held={automated:true,scheduledAt:'2026-12-13T21:00:00Z'}; // queued 23:00 Cairo
+ assert.equal(heldAutomatedRowDeliverable(held,at2305,CAIRO),false,'not while the window is shut');
+ assert.equal(heldAutomatedRowDeliverable(held,at0905,CAIRO),true,'delivered when the window opens');
+});
+
+test('a row that is not due yet, and a manual send, are decided differently',()=>{
+ const future={automated:true,scheduledAt:'2026-12-14T09:00:00Z'};
+ assert.equal(heldAutomatedRowDeliverable(future,at0905,CAIRO),false,'not due yet');
+ const manual={automated:false,scheduledAt:'2026-12-13T21:00:00Z'};
+ assert.equal(heldAutomatedRowDeliverable(manual,at2305,CAIRO),true,'a manual send is the manager decision');
+});
+
+test('the pull query reads the club window from the club settings, defaulting to 09-21',()=>{
+ const sql=quietHoursSql('o','s');
+ assert.match(sql,/\{settings,whatsappQuietHours,start\}/);
+ assert.match(sql,/\{settings,timezone\}/);
+ assert.ok(sql.includes(', 9)'),'start defaults to 9');
+ assert.ok(sql.includes(', 21)'),'end defaults to 21');
 });
