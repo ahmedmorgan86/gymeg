@@ -103,7 +103,8 @@ export async function syncManualRemindersToWppOutbox(owner: string, branch?: str
     const due = manualWhatsAppDue(state, conn.branch, nowIso);
     for (const item of due) {
       const member = state.members.find((m) => m.id === item.member);
-      if (!member || member.archived || member.demo || member.whatsapp?.enabled === false) continue;
+      // Consent is opt-in: a member who never answered is not a member who agreed.
+      if (!member || member.archived || member.demo || member.whatsapp?.enabled !== true) continue;
       const to = whatsappPhone(member.phone);
       if (!to) continue;
       const digest = whatsappPhoneDigest(to);
@@ -167,7 +168,7 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
   const pulse = state.pulse.find((p) => p.id === pulseId && p.branch === branch);
   if (!pulse || pulse.status !== 'approved') return { enqueued: 0, reason: 'notApproved' };
   const member = state.members.find((m) => m.id === pulse.member);
-  if (!member || member.archived || member.demo || member.branch !== branch || member.whatsapp?.enabled === false) return { enqueued: 0, reason: 'memberNotEligible' };
+  if (!member || member.archived || member.demo || member.branch !== branch || member.whatsapp?.enabled !== true) return { enqueued: 0, reason: 'memberNotEligible' };
   const rawPhone = member.phone.trim().replace(/[\s()-]/g, '');
   const to = whatsappPhone(member.phone) ?? (/^01[0125][0-9]{8}$/.test(rawPhone) ? '20' + rawPhone.slice(1) : null);
   if (!to) return { enqueued: 0, reason: 'noPhone' };

@@ -25,7 +25,7 @@ export function segmentRecipients(members:Member[],segment:Segment):{recipients:
  for(const m of members){
   if(segment!=='all'&&memberSegment(m)!==segment){skipped.otherSegment+=1;continue;}
   if(m.archived||m.demo){skipped.notEligible+=1;continue;}
-  if(m.whatsapp?.enabled===false){skipped.noConsent+=1;continue;}
+  if(m.whatsapp?.enabled!==true){skipped.noConsent+=1;continue;}
   const raw=(m.phone??'').trim().replace(/[\s()-]/g,'');
   const to=whatsappPhone(m.phone??'')??(/^01[0125][0-9]{8}$/.test(raw)?'20'+raw.slice(1):null);
   if(!to){skipped.noNumber+=1;continue;}

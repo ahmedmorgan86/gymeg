@@ -3,15 +3,19 @@ import {
  SEGMENT_SEND_CONFIRM_ABOVE,SEGMENT_SEND_MAX,segmentBatchKey,segmentDailyRemaining,segmentOutboxId,segmentRecipients,segmentSendDecision,segmentSendText,
 } from '../app/lib/segment-send.ts';
 
+// Consent is opt-in, so every member expected to be reachable carries
+// whatsapp:{enabled:true}. 'f' switched it off, and 'h' and 'i' never answered:
+// a member who never answered must be skipped, not treated as a yes.
 const members=[
- {id:'a',name:'Adam Mansour',phone:'01012345678',gender:'male',branch:'main',archived:false,demo:false},
- {id:'b',name:'Mona Ali',phone:'+201098765432',gender:'female',branch:'main',archived:false,demo:false},
- {id:'c',name:'Nour Hassan',phone:'',gender:'female',branch:'main',archived:false,demo:false},
- {id:'d',name:'Archived Man',phone:'01055555555',gender:'male',branch:'main',archived:true,demo:false},
- {id:'e',name:'Demo Woman',phone:'01066666666',gender:'female',branch:'main',archived:false,demo:true},
+ {id:'a',name:'Adam Mansour',phone:'01012345678',gender:'male',branch:'main',archived:false,demo:false,whatsapp:{enabled:true}},
+ {id:'b',name:'Mona Ali',phone:'+201098765432',gender:'female',branch:'main',archived:false,demo:false,whatsapp:{enabled:true}},
+ {id:'c',name:'Nour Hassan',phone:'',gender:'female',branch:'main',archived:false,demo:false,whatsapp:{enabled:true}},
+ {id:'d',name:'Archived Man',phone:'01055555555',gender:'male',branch:'main',archived:true,demo:false,whatsapp:{enabled:true}},
+ {id:'e',name:'Demo Woman',phone:'01066666666',gender:'female',branch:'main',archived:false,demo:true,whatsapp:{enabled:true}},
  {id:'f',name:'No Consent',phone:'01077777777',gender:'female',branch:'main',archived:false,demo:false,whatsapp:{enabled:false}},
- {id:'g',name:'Same Phone As Adam',phone:'01012345678',gender:'male',branch:'main',archived:false,demo:false},
+ {id:'g',name:'Same Phone As Adam',phone:'01012345678',gender:'male',branch:'main',archived:false,demo:false,whatsapp:{enabled:true}},
  {id:'h',name:'Unrecorded Person',phone:'01200000000',gender:undefined,branch:'main',archived:false,demo:false},
+ {id:'i',name:'Never Answered',phone:'01099999999',gender:'female',branch:'main',archived:false,demo:false},
 ];
 
 test('the women segment reaches only live women with a number and WhatsApp left on',()=>{
@@ -19,7 +23,7 @@ test('the women segment reaches only live women with a number and WhatsApp left 
  assert.deepEqual(recipients.map(r=>r.memberId),['b']);
  assert.equal(skipped.noNumber,1,'a woman with no number is skipped');
  assert.equal(skipped.notEligible,1,'a demo woman is skipped');
- assert.equal(skipped.noConsent,1,'a woman who switched WhatsApp off is skipped');
+ assert.equal(skipped.noConsent,2,'a woman who switched WhatsApp off, and one who never answered, are both skipped');
  assert.equal(skipped.otherSegment,4,'men and unrecorded members are not in the women segment');
 });
 
@@ -30,7 +34,9 @@ test('archived members, demo members and members without a usable number never r
  assert.ok(!ids.includes('d'),'archived');
  assert.ok(!ids.includes('e'),'demo');
  assert.ok(!ids.includes('f'),'WhatsApp switched off');
- assert.ok(ids.includes('a')&&ids.includes('b')&&ids.includes('h'));
+ assert.ok(!ids.includes('h'),'never answered, so no consent');
+ assert.ok(!ids.includes('i'),'never answered, so no consent');
+ assert.ok(ids.includes('a')&&ids.includes('b'));
 });
 
 test('two member cards on the same phone get one message, not two',()=>{
