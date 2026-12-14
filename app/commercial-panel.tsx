@@ -241,6 +241,7 @@ export default function CommercialPanel({platform=false,initialData,paymobAvaila
     </section>}
     {data.clubs.filter(club=>[club.name,club.id].some(value=>value.toLocaleLowerCase().includes(clubSearch.trim().toLocaleLowerCase()))).map(club=><section className="commercial-card commercial-club-card" key={club.id}>
      <div className="commercial-club-header">
+      <small className="commercial-club-account">{t('الحساب','Account')}</small>
       <h2>{club.name}</h2>
       <small className="commercial-club-id">{club.id}</small>
      </div>
