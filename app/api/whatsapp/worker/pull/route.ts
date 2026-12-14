@@ -1,6 +1,6 @@
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
-import { AUTOMATED_WPP_ROW, automatedWhatsAppAllowed } from '../../../../lib/whatsapp-quiet-hours';
+import { automatedRowWindowOk } from '../../../../lib/whatsapp-quiet-hours';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
@@ -44,11 +44,12 @@ async function workerHasWork(): Promise<boolean> {
             SELECT 1 FROM gymos.whatsapp_outbox o
             JOIN gymos.whatsapp_provider_connections c
               ON c.owner_id = o.owner_id AND c.branch = o.branch
+            LEFT JOIN gymos.gym_states s ON s.user_id = o.owner_id
             WHERE o.provider = 'wppconnect' AND o.status = 'pending'
-              AND o.scheduled_at <= now() AND ($1::boolean OR NOT (${AUTOMATED_WPP_ROW})) AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
+              AND o.scheduled_at <= now() AND ${automatedRowWindowOk('o', 's')} AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
           )
         ) AS busy
-      `, [automatedWhatsAppAllowed()])
+      `)
     ).rows[0];
     await client.query('COMMIT');
     return row?.busy === true;
@@ -117,16 +118,17 @@ export async function GET(request: Request) {
         FROM gymos.whatsapp_outbox o
         JOIN gymos.whatsapp_provider_connections c
           ON c.owner_id = o.owner_id AND c.branch = o.branch
+        LEFT JOIN gymos.gym_states s ON s.user_id = o.owner_id
         WHERE o.provider = 'wppconnect'
           AND o.status = 'pending'
           AND o.scheduled_at <= now()
-          AND ($1::boolean OR NOT (${AUTOMATED_WPP_ROW}))
+          AND ${automatedRowWindowOk('o', 's')}
           AND c.provider = 'wppconnect'
           AND c.status = 'CONNECTED'
         ORDER BY o.scheduled_at ASC
         FOR UPDATE OF o SKIP LOCKED
         LIMIT 20
-      `, [automatedWhatsAppAllowed()])
+      `)
     ).rows;
 
     const today = new Date().toISOString().slice(0, 10);

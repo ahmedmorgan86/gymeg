@@ -4,6 +4,7 @@ import ManualWhatsApp from './manual-whatsapp';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
+import { optInGroups, optInShown, type OptInFilter } from './lib/whatsapp-optin';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
@@ -79,7 +80,7 @@ type Data = {
 
 type Tab = 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
 
-function AutomaticWhatsAppPanel({
+export function AutomaticWhatsAppPanel({
   state,
   owner,
   branch,
@@ -87,6 +88,7 @@ function AutomaticWhatsAppPanel({
   role,
   mutate,
   automationEnabled = true,
+  initialTab = 'connection',
 }: {
   state: GymState;
   owner: string;
@@ -94,13 +96,15 @@ function AutomaticWhatsAppPanel({
   ar: boolean;
   role: string;
   automationEnabled?: boolean;
+  initialTab?: Tab;
   mutate: (op: Omit<Operation, 'branch'> & { type: string }) => Promise<boolean>;
 }) {
   const [data, setData] = useState<Data | null>(null);
+  const [optInFilter, setOptInFilter] = useState('all');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [watching, setWatching] = useState(false);
-  const [tab, setTab] = useState<Tab>('connection');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [edit, setEdit] = useState<WhatsAppRule | null>(null);
   const [inboxSearch, setInboxSearch] = useState('');
   const [selectedInbox, setSelectedInbox] = useState<InboxItem | null>(null);
@@ -578,8 +582,28 @@ function AutomaticWhatsAppPanel({
           </section>
           <section className="card">
             <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
-            {state.members.filter((m) => m.branch === branch && !m.archived && !m.demo).map((m) => (
-              <label className="preference-row" key={m.id}>
+            {(() => {
+              const groups = optInGroups(state, branch);
+              const { agreed, refused, never: neverAsked, live } = groups;
+              const shown = optInShown(groups, optInFilter as OptInFilter);
+              return (
+                <>
+                  <p role="status" className="preference-note">
+                    {t(
+                      `${agreed.length} وافقوا · ${refused.length} رفضوا · ${neverAsked.length} لم يُسألوا بعد، من ${live.length} عضو. الرسائل التلقائية لا تذهب إلا لمن وافق؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
+                      `${agreed.length} agreed · ${refused.length} refused · ${neverAsked.length} not asked yet, of ${live.length} members. Automated messages only go to members who agreed; a member who never answered is not counted as a yes.`,
+                    )}
+                  </p>
+                  <label>{t('اعرض', 'Show')}
+                    <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
+                      <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
+                      <option value="agreed">{t(`موافق (${agreed.length})`, `Agreed (${agreed.length})`)}</option>
+                      <option value="refused">{t(`رافض (${refused.length})`, `Refused (${refused.length})`)}</option>
+                      <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
+                    </select>
+                  </label>
+                  {shown.map((m) => (
+                    <label className="preference-row optin-row" key={m.id}>
                 <span>{m.name} · <bdi>{m.phone}</bdi></span>
                 <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
                   <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
@@ -588,8 +612,45 @@ function AutomaticWhatsAppPanel({
                 </select>
                 <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
                 {m.whatsapp?.at && <small className="member-whatsapp-audit">{m.whatsapp.actor === 'member' ? t('فعّلها العضو', 'set by the member') : t('سجلها النادي', 'recorded by staff')} · <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi></small>}
+                {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
               </label>
-            ))}
+                  ))}
+                </>
+              );
+            })()}
+          </section>
+          <section className="card">
+            <h2>{t('ساعات الإرسال التلقائي', 'Automated sending hours')}</h2>
+            <p role="note" className="preference-note">
+              {t(
+                'بدون تحديد ساعات، الرسائل التلقائية تُرسل في أي وقت (٢٤ ساعة) وهذا هو الافتراضي. لو حددت ساعات، الرسائل التلقائية خارجها تُحجز وتُرسل أول ما يفتح الوقت، ولا تُلغى. رموز الدخول والرسائل اليدوية لا تتأثر.',
+                'With no window set, automated messages go at any hour (24 hours), which is the default. If you set one, automated messages outside it are held and sent as soon as the window opens, never dropped. Login codes and manual sends are not affected.',
+              )}
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void mutate({
+                  type: 'settings.save',
+                  name: state.settings.name,
+                  currency: state.settings.currency,
+                  whatsappQuietHours: { start: Number(f.get('start')), end: Number(f.get('end')) },
+                });
+              }}
+            >
+              <label>{t('من الساعة', 'From')}
+                <select name="start" defaultValue={String(state.settings.whatsappQuietHours?.start ?? 0)} disabled={busy}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
+                </select>
+              </label>
+              <label>{t('إلى الساعة', 'To')}
+                <select name="end" defaultValue={String(state.settings.whatsappQuietHours?.end ?? 24)} disabled={busy}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={h + 1}>{String(h + 1).padStart(2, '0')}:00</option>)}
+                </select>
+              </label>
+              <button className="button primary" disabled={busy}>{t('حفظ ساعات الإرسال', 'Save sending hours')}</button>
+            </form>
           </section>
         </>
       )}

@@ -29,6 +29,7 @@ function setup(mode){
   if(sql.includes("to_regclass('gymos.whatsapp_scan_cursor')")||sql.includes('pg_try_advisory_xact_lock'))return{rows:[{ok:true}]};
   if(sql.startsWith('SELECT cursor'))return{rows:[]};
   if(sql.startsWith('INSERT INTO gymos.whatsapp_scan_cursor'))return{rows:[]};
+  if(sql.includes('FROM gymos.gym_states'))return{rows:[{start:state.settings.whatsappQuietHours?.start??null,end:state.settings.whatsappQuietHours?.end??null,timezone:state.settings.timezone??null}]};
   if(sql.includes('tenant_licenses'))return{rows:[]};
   if(sql.startsWith('SELECT payload FROM gymos.whatsapp_rules')||sql.startsWith('SELECT r.payload FROM gymos.whatsapp_rules'))return{rows:[{payload:sql.includes('id=$2')&&mode==='rule-disabled'?{...rule,enabled:false}:sql.includes('id=$2')&&mode==='rule-branch'?{...rule,branch:'foreign'}:rule}]};
   if(sql.startsWith('INSERT INTO gymos.whatsapp_outbox')){if(sql.includes('jsonb_to_recordset'))for(const j of JSON.parse(p[3]))w.ids.add(j.id);else w.ids.add(p[1]);if(mode==='legacy-consent')w.state.members[0].whatsapp.enabled=false;return{rows:[]};}
@@ -60,18 +61,28 @@ test('expensive resumable enumeration leaves a delivery reserve for an already p
  }finally{Date.now=realNow;globalThis.fetch=realFetch;if(prev===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prev;}
 });
 
-test('automated sends are gated by the quiet-hours window in both directions',async()=>{
+test('automated sends follow the club window, and a club that saves none gets the whole day',async()=>{
  const prev=process.env.GYMOS_WHATSAPP_READS,realNow=Date.now,realFetch=globalThis.fetch;process.env.GYMOS_WHATSAPP_READS='1';
  globalThis.fetch=async()=>assert.fail('No outbound sends');
  try{
-  Date.now=()=>inWindow;const open=setup('consent');
-  const openRun=await runWhatsApp('synthetic-owner','main',inWindow+40000);assert.equal(openRun.sent,0);
-  assert.equal(open.claimed,true,'inside the window a pending job is claimed');
-  assert.equal(open.status,'cancelled','inside the window the claimed job is cancelled on fresh-consent recheck');
-  Date.now=()=>outOfWindow;const closed=setup('consent');
+  // No window saved: the default is the whole day, so 22:00 is inside it and the job is claimed.
+  Date.now=()=>outOfWindow;const unset=setup('consent');
+  const unsetRun=await runWhatsApp('synthetic-owner','main',outOfWindow+40000);assert.equal(unsetRun.sent,0);
+  assert.equal(unset.claimed,true,'with no window saved the whole day is open, so a 22:00 job is claimed');
+  assert.equal(unset.status,'cancelled','the claimed job is still cancelled on the fresh-consent recheck');
+
+  // A club that saves 09:00-21:00: the same 22:00 job is held, with no status written.
+  Date.now=()=>outOfWindow;const closed=setup('consent');closed.state.settings.whatsappQuietHours={start:9,end:21};
   const closedRun=await runWhatsApp('synthetic-owner','main',outOfWindow+40000);assert.equal(closedRun.sent,0);
-  assert.equal(closed.claimed,false,'outside the window nothing is claimed');
-  assert.equal(closed.status,null,'outside the window no job status is written');
-  assert.equal(closed.full,0,'outside the window the read path stays demand-scoped');
+  assert.equal(closed.claimed,false,'outside the club window nothing is claimed');
+  assert.equal(closed.status,null,'outside the club window no job status is written');
+  assert.equal(closed.full,0,'outside the club window the read path stays demand-scoped');
+
+  // Inside the same club window the job is claimed again.
+  Date.now=()=>inWindow;const open=setup('consent');open.state.settings.whatsappQuietHours={start:9,end:21};
+  const openRun=await runWhatsApp('synthetic-owner','main',inWindow+40000);assert.equal(openRun.sent,0);
+  assert.equal(open.claimed,true,'inside the club window the job is claimed');
+  assert.equal(open.status,'cancelled','inside the club window the claimed job is cancelled on fresh-consent recheck');
  }finally{Date.now=realNow;globalThis.fetch=realFetch;if(prev===undefined)delete process.env.GYMOS_WHATSAPP_READS;else process.env.GYMOS_WHATSAPP_READS=prev;}
 });
+

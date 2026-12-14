@@ -1,4 +1,4 @@
-import {automatedWhatsAppAllowed} from './whatsapp-quiet-hours';
+import {automatedWhatsAppAllowed,quietWindowFor} from './whatsapp-quiet-hours';
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { getFirestoreDb } from './firestore-db.ts';
 import { firebaseMemberLicense } from './firebase-member-auth';
@@ -79,12 +79,12 @@ export async function runWhatsAppFirestore(owner: string, branch?: string, deadl
       catch (error) { if ((error as { code?: number }).code !== 6) throw error; }
     }
   }
-  if (!automatedWhatsAppAllowed(Date.now(), state.settings.timezone)) return {sent: 0};
+  if (!automatedWhatsAppAllowed(Date.now(), state.settings.timezone, quietWindowFor(state.settings))) return {sent: 0};
   const pending = await outbox().where('owner_id', '==', owner).where('status', '==', 'pending').orderBy('updated_at').limit(21).get();
   if (pending.size > 20) throw Error('WhatsApp pending batch capacity exceeded');
   let sent = 0;
   for (const doc of pending.docs) {
-    if (Date.now() >= deadline || !automatedWhatsAppAllowed(Date.now(), state.settings.timezone)) break;
+    if (Date.now() >= deadline || !automatedWhatsAppAllowed(Date.now(), state.settings.timezone, quietWindowFor(state.settings))) break;
     const job = doc.data(); if (branch && job.branch !== branch) continue;
     const claim = await db().runTransaction(async tx => { const fresh = await tx.get(doc.ref); if (fresh.data()?.status !== 'pending') return false; tx.update(doc.ref, { status: 'sending', updated_at: new Date().toISOString() }); return true; });
     if (!claim) continue;
@@ -98,7 +98,7 @@ export async function runWhatsAppFirestore(owner: string, branch?: string, deadl
       const phoneHash = whatsappPhoneDigest(String(job.payload?.to ?? ''));
       if (!conn.exists || !member?.whatsapp?.enabled || whatsappPhone(member.phone) !== job.payload?.to || !due || phoneHash && await whatsappOptedOutFirestore(owner, phoneHash)) { status = 'cancelled'; error = null; }
       else if (rule.success) {
-        if (!automatedWhatsAppAllowed(Date.now(), current.state.settings.timezone)) {
+        if (!automatedWhatsAppAllowed(Date.now(), current.state.settings.timezone, quietWindowFor(current.state.settings))) {
           await doc.ref.update({status: 'pending', 'payload.dueAt': dueAt, updated_at: new Date().toISOString()});
           break;
         }
