@@ -37,7 +37,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the tools the proof needs
-        run: choco install innosetup --no-progress -y
+        run: choco install innosetup cloudflared --no-progress -y
 
       - name: Build the newer installer the feed offers
         id: build
@@ -59,7 +59,6 @@ jobs:
           if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
           $digest = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
           $size = (Get-Item -LiteralPath $package).Length
-          $url = "https://gymeg-update.test/GymEG-Setup-$version.exe"
           # The failure-path feed: a manifest that describes the real installer honestly, pointing at
           # a URL that serves a download cut short - what a broken or interrupted transfer looks like.
           # The app must refuse it on the SHA-256 check and leave the old install alone.
@@ -71,84 +70,92 @@ jobs:
           $target.Write($buffer, 0, $read)
           $target.Dispose()
           $source.Dispose()
-          $good = @{ version = $version; url = $url; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
-          $bad = @{ version = $version; url = "https://gymeg-update.test/GymEG-Setup-$version.damaged.exe"; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
           $apiDir = Join-Path $feed 'api\windows'
           New-Item -ItemType Directory -Force -Path $apiDir | Out-Null
-          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $good)
-          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.good'), $good)
-          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.bad'), $bad)
+          $meta = @{ version = $version; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText((Join-Path $feed 'feed-meta.json'), $meta)
           [System.IO.File]::WriteAllText((Join-Path $feed 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG test feed</title><p>test feed</p>')
-          Write-Host "good manifest: $good"
-          Write-Host "damaged manifest: $bad"
-          Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) of $size bytes"
+          Write-Host "installer $version: $size bytes, sha256 $digest"
+          Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) bytes of it"
           "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Serve the feed over local HTTPS with a trusted test certificate
+      - name: Serve the feed over HTTPS through a public tunnel
+        id: feed
         shell: pwsh
-        timeout-minutes: 6
+        timeout-minutes: 8
         run: |
-          # Two things on this runner hang and cannot be waited out: Import-Certificate and X509Store.Add
-          # both stop on the root-store write with nobody to answer, which cost runs #6, #7 and #8 their
-          # step timeout. certutil does the same store write from the command line, so it is run with a
-          # hard deadline and the trust is then proven the only way that matters: an HTTPS request from
-          # the same Windows stack the app uses. The certificate itself is made in-process with .NET,
-          # because the openssl CLI hung mid key generation in run #7.
+          # A Windows runner will not let a non-interactive process write the Trusted Root store: the write
+          # waits on a consent dialog nobody can answer, which is what hung runs #6, #7, #8 and the certutil
+          # attempt in run #9 until their step timeouts. So nothing here touches the certificate stores.
+          # The feed is served over plain HTTP on localhost and put behind a Cloudflare quick tunnel, which
+          # terminates TLS with a certificate Windows already trusts, so the app sees an ordinary public
+          # HTTPS origin - the same shape a customer-hosted deployment has.
           $tls = Join-Path $env:RUNNER_TEMP 'tls'
           New-Item -ItemType Directory -Force -Path $tls | Out-Null
-          Write-Host 'creating the test certificate'
-          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
-          $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
-            'CN=gymeg-update.test', $rsa,
-            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
-            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
-          $san = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
-          $san.AddDnsName('gymeg-update.test')
-          $request.CertificateExtensions.Add($san.Build())
-          $request.CertificateExtensions.Add([System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true, $false, 0, $true))
-          $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(2))
-          $cer = Join-Path $tls 'cert.cer'
-          [System.IO.File]::WriteAllBytes($cer, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
-          [System.IO.File]::WriteAllText((Join-Path $tls 'cert.pem'), $cert.ExportCertificatePem())
-          [System.IO.File]::WriteAllText((Join-Path $tls 'key.pem'), $rsa.ExportPkcs8PrivateKeyPem())
-          Write-Host "created the test certificate ($($cert.Thumbprint))"
-          Write-Host 'trusting the test certificate for this machine'
-          $watch = [Diagnostics.Stopwatch]::StartNew()
-          $certutil = Start-Process -FilePath 'certutil.exe' -ArgumentList @('-addstore', '-f', '-user', 'Root', $cer) -PassThru -NoNewWindow -RedirectStandardOutput "$tls\certutil.out" -RedirectStandardError "$tls\certutil.err"
-          $finished = $certutil.WaitForExit(90000)
-          Write-Host "certutil finished=$finished exit=$($certutil.ExitCode) after $([int]$watch.Elapsed.TotalSeconds)s"
-          Get-Content "$tls\certutil.out", "$tls\certutil.err" -ErrorAction SilentlyContinue
-          if (-not $finished) {
-            Stop-Process -Id $certutil.Id -Force -ErrorAction SilentlyContinue
-            throw 'certutil -addstore did not finish within 90 seconds, so the root store write hangs on this runner too.'
-          }
-          if ($certutil.ExitCode -ne 0) { throw "certutil -addstore exited $($certutil.ExitCode)." }
-          Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
+          $feed = '${{ steps.build.outputs.feed }}'
+          $port = 8080
           Write-Host 'starting the feed server'
           Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
           # The server's own output goes to files: a child process holding this step's stdout keeps the
           # log stream open and the step never finishes, which is how the first attempt hung.
-          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", $feed, "$port") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          $local = $null
+          foreach ($attempt in 1..10) {
+            Start-Sleep -Seconds 1
+            try { $local = Invoke-RestMethod "http://127.0.0.1:$port/api/windows/latest" -TimeoutSec 5 -ErrorAction Stop } catch { }
+            if ($local) { break }
+            if (-not $local -and $attempt -eq 10) {
+              Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
+              throw 'The feed server never answered on localhost.'
+            }
+          }
+          Write-Host 'starting the tunnel'
+          $cloudflared = (Get-Command cloudflared.exe -ErrorAction SilentlyContinue).Source
+          if (-not $cloudflared) { throw 'cloudflared is missing.' }
+          Start-Process -FilePath $cloudflared -ArgumentList @('tunnel', '--no-autoupdate', '--url', "http://127.0.0.1:$port") -WindowStyle Hidden -RedirectStandardOutput "$tls\tunnel.out.log" -RedirectStandardError "$tls\tunnel.err.log"
+          $base = $null
+          foreach ($attempt in 1..30) {
+            Start-Sleep -Seconds 2
+            $text = (Get-Content "$tls\tunnel.out.log" -Raw -ErrorAction SilentlyContinue) + (Get-Content "$tls\tunnel.err.log" -Raw -ErrorAction SilentlyContinue)
+            if ($text -match 'https://[a-z0-9-]+\.trycloudflare\.com') { $base = $Matches[0]; break }
+          }
+          if (-not $base) {
+            Get-Content "$tls\tunnel.out.log", "$tls\tunnel.err.log" -ErrorAction SilentlyContinue
+            throw 'The tunnel never reported a public URL.'
+          }
+          Write-Host "public feed origin: $base"
+          # The manifests point at the tunnel, so they can only be written now that its host is known.
+          $meta = Get-Content (Join-Path $feed 'feed-meta.json') -Raw | ConvertFrom-Json
+          $apiDir = Join-Path $feed 'api\windows'
+          $good = @{ version = $meta.version; url = "$base/GymEG-Setup-$($meta.version).exe"; sha256 = $meta.sha256; size = $meta.size } | ConvertTo-Json -Compress
+          $bad = @{ version = $meta.version; url = "$base/GymEG-Setup-$($meta.version).damaged.exe"; sha256 = $meta.sha256; size = $meta.size } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.good'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.bad'), $bad)
+          Write-Host "good manifest: $good"
+          Write-Host "damaged manifest: $bad"
           $probe = $null
           foreach ($attempt in 1..15) {
             Start-Sleep -Seconds 2
-            try { $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest' -TimeoutSec 10; break }
-            catch { Write-Host "feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
+            try { $probe = Invoke-RestMethod "$base/api/windows/latest" -TimeoutSec 15; break }
+            catch { Write-Host "public feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
           }
           if (-not $probe) {
-            Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
-            throw 'The HTTPS feed never answered, so the test certificate is not trusted.'
+            Get-Content "$tls\tunnel.out.log", "$tls\tunnel.err.log" -ErrorAction SilentlyContinue
+            throw 'The public feed never answered over HTTPS.'
           }
           Write-Host "feed answers over HTTPS with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
+          "site=$base" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Prove the installed app refuses a damaged update, then updates itself
         shell: pwsh
-        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl 'https://gymeg-update.test' -FeedDirectory '${{ steps.build.outputs.feed }}'
+        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl '${{ steps.feed.outputs.site }}' -FeedDirectory '${{ steps.build.outputs.feed }}'
 
       - name: Stop the test feed
         if: always()
         shell: pwsh
         run: |
           Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           Get-Process GymOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
