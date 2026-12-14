@@ -88,8 +88,9 @@ jobs:
             echo "| last status | ${status:-none} |"
             echo "| last caller | ${source:-none} |"
             echo "| window | ${max}s |"
-            [ -n "$reason" ] && echo "| reason | $reason |"
+            if [ -n "$reason" ]; then echo "| reason | $reason |"; fi
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
 
       - name: Tell the owner
         if: steps.trace.outputs.verdict == 'alert'
