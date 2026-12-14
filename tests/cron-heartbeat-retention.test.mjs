@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
-test('seven cron finishes retain exactly the newest five in descending order', async () => {
+test('seven cron finishes all stay in the trace, newest first', async () => {
   // Run the production UPDATE against PostgreSQL, with deterministic timestamps.
   const source = readFileSync(new URL('../app/lib/cron-heartbeat.ts', import.meta.url), 'utf8');
   const statement = source.match(/`(UPDATE gymos\.messaging_cron_runs SET[\s\S]*?WHERE name=\$1)`/)?.[1];
@@ -24,7 +24,7 @@ test('seven cron finishes retain exactly the newest five in descending order', a
     }
     const {rows: [latest]} = await db.query(`SELECT last_sent, last_detail->'recent' AS recent FROM gymos.messaging_cron_runs WHERE name='probe'`);
     assert.equal(latest.last_sent, 7);
-    assert.deepEqual(latest.recent.map(({source, sent}) => [source, sent]), [["run-7",7],["run-6",6],["run-5",5],["run-4",4],["run-3",3]]);
+    assert.deepEqual(latest.recent.map(({source, sent}) => [source, sent]), [["run-7",7],["run-6",6],["run-5",5],["run-4",4],["run-3",3],["run-2",2],["run-1",1]], 'a night of runs must not roll out by the morning');
   } finally {
     await db.close();
   }
