@@ -10,6 +10,9 @@ Conditions, all from the path that really sends (the outbox), never the Meta cou
   b. rows were created in 24h but none reached sent in 24h
   c. the session is not CONNECTED, or claims CONNECTED with last_connected_at older than SESSION_MINUTES
   d. FAILED_COUNT or more failed rows in 24h
+  e. a club's plan lookup fell back to all-features-on, so it is running on
+     entitlements nobody granted: reported once with the club and the reason, and
+     reported again when it clears
 Exit code 0 when healthy, 1 when anything above is true (so a caller can branch on it).
 """
 import json
@@ -75,6 +78,10 @@ def verdict(data):
             problems.append(f"{label}: session says CONNECTED but last connected {age} min ago (c)")
         if failed >= FAILED_COUNT:
             problems.append(f"{label}: {failed} failed in 24h, newest {code or 'unknown'} (d)")
+    for fallback in data.get("plan_fallbacks") or []:
+        owner = fallback.get("owner", "?")
+        source = fallback.get("source", "unknown")
+        problems.append(f"{owner}: plan lookup fell back to all-features-on ({source}) (e)")
     return problems
 
 
