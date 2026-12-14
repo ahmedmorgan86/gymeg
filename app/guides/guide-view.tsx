@@ -11,6 +11,6 @@ export default function GuideView({slug,en}:{slug:string;en:boolean}){
   <nav aria-label={t('المحتويات','Contents')}><ol>{g.topics.map((x,i)=><li key={i}><a href={'#t'+i}>{en?x[1]:x[0]}</a></li>)}</ol></nav>
   {g.topics.map((x,i)=><section key={i} id={'t'+i} style={{marginTop:28}}><h2>{i+1}. {en?x[1]:x[0]}</h2>{x[2].map((p,j)=><p key={j}>{en?p[1]:p[0]}</p>)}</section>)}
   <p style={{marginTop:32}}><a href={pdf} target="_blank" rel="noopener noreferrer">{t('نسخة PDF','PDF copy')}</a></p>
-  <footer style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:16}}><Link href={'/terms'+(en?'?lang=en':'')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></footer>
+  <footer style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:16}}><Link href={(en?'/en/terms':'/terms')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={(en?'/en/privacy':'/privacy')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></footer>
  </main>;
 }
