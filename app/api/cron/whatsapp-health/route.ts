@@ -31,14 +31,14 @@ export async function GET(request: Request) {
                  count(*) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours') AS failed_24h,
                  max(o.updated_at) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours') AS newest_failure_at,
                  (array_agg(o.error_code ORDER BY o.updated_at DESC) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours'))[1] AS newest_failure_code,
-                 count(*) FILTER (WHERE o.created_at > now() - interval '24 hours') AS created_24h
+                 count(*) FILTER (WHERE o.scheduled_at > now() - interval '24 hours') AS due_24h
           FROM gymos.whatsapp_outbox o
           WHERE o.owner_id IN (
             SELECT owner_id FROM gymos.whatsapp_provider_connections WHERE provider = 'wppconnect'
           )
           GROUP BY o.owner_id, o.branch
         )
-        SELECT d.owner_id, d.branch, d.pending, d.sent_24h, d.failed_24h, d.created_24h,
+        SELECT d.owner_id, d.branch, d.pending, d.sent_24h, d.failed_24h, d.due_24h,
                d.last_sent_at, d.newest_failure_at, d.newest_failure_code,
                round(extract(epoch FROM (now() - d.oldest_pending)) / 60) AS oldest_pending_minutes,
                c.status AS session_status, c.last_connected_at, c.last_error,
