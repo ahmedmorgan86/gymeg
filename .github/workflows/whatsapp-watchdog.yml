@@ -1,0 +1,120 @@
+name: WhatsApp automation watchdog
+
+# The scheduled WhatsApp job writes a trace of every run to
+# /api/cron/heartbeat. A job that stops firing leaves that trace old, which looks
+# exactly like a quiet day with nothing to send. This watchdog reads the trace and
+# tells the owner when no successful run has finished inside the window.
+#
+# GitHub's scheduler is not precise; it fires this a few times a day instead of
+# every 30 minutes. That is fine for a 24-hour window: the check is idempotent and
+# the next fire still catches a stale trace.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_age_minutes:
+        description: 'Alert when the newest finished run is older than this many minutes'
+        required: false
+        default: '1440'
+      self_test:
+        description: 'Send the alert on purpose, to prove the alert path reaches the owner'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: whatsapp-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the newest WhatsApp run trace
+        id: trace
+        env:
+          MAX_AGE_MINUTES: ${{ inputs.max_age_minutes || '1440' }}
+          SELF_TEST: ${{ inputs.self_test }}
+        run: |
+          set -uo pipefail
+          url='https://gymeg.com/api/cron/heartbeat?name=whatsapp'
+          body=$(curl -sS -m 25 -H 'Cache-Control: no-store' "$url" || true)
+          echo "trace: ${body:-<empty response>}"
+
+          found=$(jq -r 'if .found then "yes" else "no" end' <<<"${body:-{\}}" 2>/dev/null || echo no)
+          age=$(jq -r '.age_seconds // empty' <<<"${body:-{\}}" 2>/dev/null || true)
+          status=$(jq -r '.last_status // empty' <<<"${body:-{\}}" 2>/dev/null || true)
+          source=$(jq -r '.last_source // empty' <<<"${body:-{\}}" 2>/dev/null || true)
+          finished=$(jq -r '.last_finished_at // empty' <<<"${body:-{\}}" 2>/dev/null || true)
+
+          max=$(( ${MAX_AGE_MINUTES:-1440} * 60 ))
+          verdict=ok
+          reason=''
+          if [ "$found" != yes ]; then
+            verdict=alert; reason='the job has left no run trace at all'
+          elif [ -z "${age:-}" ]; then
+            verdict=alert; reason='the run trace has no age, so it cannot be trusted'
+          elif [ "$age" -gt "$max" ]; then
+            verdict=alert; reason="the newest finished run is ${age}s old, over the ${max}s window"
+          elif [ "$status" != ok ]; then
+            verdict=alert; reason="the newest run finished as ${status:-unknown}, not ok"
+          fi
+
+          if [ "${SELF_TEST:-false}" = true ] && [ "$verdict" = ok ]; then
+            verdict=alert; reason='self-test: the alert path was asked to fire on purpose'
+          fi
+
+          echo "watchdog: found=$found age=${age:-none}s status=${status:-none} source=${source:-none} window=${max}s verdict=$verdict"
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "age=${age:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "status=${status:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "source=${source:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "finished=${finished:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### WhatsApp automation watchdog"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| verdict | **$verdict** |"
+            echo "| trace found | $found |"
+            echo "| newest finished run | ${finished:-none} (${age:-?}s ago) |"
+            echo "| last status | ${status:-none} |"
+            echo "| last caller | ${source:-none} |"
+            echo "| window | ${max}s |"
+            [ -n "$reason" ] && echo "| reason | $reason |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tell the owner
+        if: steps.trace.outputs.verdict == 'alert'
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AGE: ${{ steps.trace.outputs.age }}
+          STATUS: ${{ steps.trace.outputs.status }}
+          SOURCE: ${{ steps.trace.outputs.source }}
+          FINISHED: ${{ steps.trace.outputs.finished }}
+          REASON: ${{ steps.trace.outputs.reason }}
+          TRACE_URL: ${{ steps.trace.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          text=$(printf 'GymEG alert: the WhatsApp automation did not run.\n%s\nLast finished run: %s (%ss ago), status %s, caller %s.\nTrace: %s\nRun: %s' \
+            "$REASON" "$FINISHED" "$AGE" "$STATUS" "$SOURCE" "$TRACE_URL" "$RUN_URL")
+          if [ -n "${TG_TOKEN:-}" ] && [ -n "${TG_CHAT:-}" ]; then
+            code=$(curl -sS -m 20 -o /tmp/tg.json -w '%{http_code}' \
+              "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${text}" || echo 000)
+            echo "telegram http $code"
+            [ "$code" = 200 ] || echo "::warning::telegram alert did not send (http $code)"
+          else
+            echo "::warning::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set, so the owner was not messaged directly"
+          fi
+          echo "::error::WhatsApp automation watchdog: $REASON"
+          exit 1
