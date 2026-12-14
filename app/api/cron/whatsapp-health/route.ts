@@ -1,0 +1,61 @@
+import {getPool} from '../../../lib/database';
+import {reply} from '../../../lib/server-workspace';
+import {cronAuthorized} from '../../../lib/cron-auth';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
+
+/**
+ * Aggregate health of the WhatsApp send path, for the watchdog. Authenticated with the
+ * same cron secret as the other cron routes, so nothing club-specific is public.
+ *
+ * It reports the path that actually sends: the WPPConnect outbox. The heartbeat's sent
+ * counter covers only the Meta Cloud API, which no club uses, so a day with real
+ * messages still reads zero there. This route never returns a member, a phone number or
+ * a message body — only counts, ages, statuses and error codes.
+ */
+export async function GET(request: Request) {
+  if (!(await cronAuthorized(request))) return reply({error: 'forbidden'}, 403);
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.messaging_worker','1',true)");
+    const rows = (
+      await client.query(`
+        WITH due AS (
+          SELECT o.owner_id, o.branch,
+                 count(*) FILTER (WHERE o.status = 'pending' AND o.scheduled_at <= now()) AS pending,
+                 min(o.scheduled_at) FILTER (WHERE o.status = 'pending' AND o.scheduled_at <= now()) AS oldest_pending,
+                 count(*) FILTER (WHERE o.status = 'sent' AND o.sent_at > now() - interval '24 hours') AS sent_24h,
+                 max(o.sent_at) AS last_sent_at,
+                 count(*) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours') AS failed_24h,
+                 max(o.updated_at) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours') AS newest_failure_at,
+                 (array_agg(o.error_code ORDER BY o.updated_at DESC) FILTER (WHERE o.status = 'failed' AND o.updated_at > now() - interval '24 hours'))[1] AS newest_failure_code,
+                 count(*) FILTER (WHERE o.created_at > now() - interval '24 hours') AS created_24h
+          FROM gymos.whatsapp_outbox o
+          WHERE o.owner_id IN (
+            SELECT owner_id FROM gymos.whatsapp_provider_connections WHERE provider = 'wppconnect'
+          )
+          GROUP BY o.owner_id, o.branch
+        )
+        SELECT d.owner_id, d.branch, d.pending, d.sent_24h, d.failed_24h, d.created_24h,
+               d.last_sent_at, d.newest_failure_at, d.newest_failure_code,
+               round(extract(epoch FROM (now() - d.oldest_pending)) / 60) AS oldest_pending_minutes,
+               c.status AS session_status, c.last_connected_at, c.last_error,
+               round(extract(epoch FROM (now() - c.last_connected_at)) / 60) AS session_age_minutes
+        FROM due d
+        LEFT JOIN gymos.whatsapp_provider_connections c
+          ON c.owner_id = d.owner_id AND c.branch = d.branch AND c.provider = 'wppconnect'
+        ORDER BY d.owner_id, d.branch
+        LIMIT 200
+      `)
+    ).rows;
+    await client.query('COMMIT');
+    return reply({checked_at: new Date().toISOString(), clubs: rows}, 200);
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    return reply({error: 'unavailable', detail: error instanceof Error ? error.message.slice(0, 120) : 'unknown'}, 503);
+  } finally {
+    client.release();
+  }
+}

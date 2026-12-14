@@ -27,7 +27,9 @@ export async function cronRunStart(name: string, source: string) {
 export async function cronRunFinish(name: string, status: CronRunStatus, detail: {sent?: number; error?: string; skipped?: number | {noConsent: number; phone: number}} = {}) {
   try {
     // The run history lives inside last_detail, which the table already has, so recording
-    // it needs no schema change and a deploy can never land ahead of its migration.
+    // it needs no schema change and a deploy can never land ahead of its migration. It keeps
+    // 240 entries, about five days of 30-minute ticks: five was not enough to answer "what did
+    // last night's run do" by the morning, because the overnight ticks had already pushed it out.
     await getPool().query(
       `UPDATE gymos.messaging_cron_runs SET
          last_finished_at=now(),
@@ -42,7 +44,7 @@ export async function cronRunFinish(name: string, status: CronRunStatus, detail:
                SELECT value AS entry, (value->>'at')::timestamptz AS at
                  FROM jsonb_array_elements(COALESCE(last_detail->'recent','[]'::jsonb)) AS value
              ) AS combined
-             ORDER BY at DESC LIMIT 5
+             ORDER BY at DESC LIMIT 240
            ) AS retained
          )),
          updated_at=now()
