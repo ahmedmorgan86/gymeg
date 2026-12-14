@@ -211,6 +211,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 .commercial-club-card{display:flex;flex-direction:column;justify-content:space-between;padding:24px}
 .commercial-club-header{margin-bottom:12px}
 .commercial-club-header h2{font-size:20px;font-weight:800;margin:0 0 4px}
+.commercial-club-account{display:block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted,#9da3af);margin-bottom:2px}
 .commercial-club-id{display:block;font-family:monospace;font-size:12px;color:var(--muted,#9da3af);letter-spacing:.5px}
 .commercial-club-status{display:flex;align-items:center;gap:10px;margin:12px 0;flex-wrap:wrap}
 .commercial-mode-pill{display:inline-block;font-size:12px;font-weight:750;padding:4px 10px;border-radius:8px;background:var(--surface-soft,#151820);border:1px solid var(--line,#ffffff20);color:var(--muted,#9da3af)}
