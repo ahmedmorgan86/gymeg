@@ -29,10 +29,20 @@ public static class UpdateService {
    var sha=root.TryGetProperty("sha256",out var s)&&s.ValueKind==JsonValueKind.String?s.GetString():null;
    var size=root.TryGetProperty("size",out var z)&&z.ValueKind==JsonValueKind.Number&&z.TryGetInt64(out var bytes)?bytes:0;
    if(string.IsNullOrWhiteSpace(version)||string.IsNullOrWhiteSpace(url)||string.IsNullOrWhiteSpace(sha))return null;
-   if(!Uri.TryCreate(url,UriKind.Absolute,out var uri)||uri.Scheme!="https")return null;
+   if(!Uri.TryCreate(url,UriKind.Absolute,out var uri)||!IsAllowedInstallerUri(uri))return null;
    if(!IsNewer(version,AppInfo.Version))return null;
    return new Manifest(version!,url!,sha!,size);
   }catch{return null;}
+ }
+
+ /// <summary>
+ /// Installers are fetched over HTTPS. The one exception is a loopback origin, whose traffic never
+ /// leaves the machine; it exists so the update path can be proven on a CI machine that cannot change
+ /// its trust store. Anything remote, or any non-HTTP scheme, is refused.
+ /// </summary>
+ static bool IsAllowedInstallerUri(Uri uri){
+  if(uri.Scheme=="https")return true;
+  return uri.Scheme=="http"&&uri.IsLoopback;
  }
 
  /// <summary>True when <paramref name="candidate"/> is a newer numeric version than <paramref name="current"/>.</summary>
