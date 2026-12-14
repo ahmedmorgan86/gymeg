@@ -32,7 +32,16 @@ const result = await build({
   outdir: '/tmp/gymeg-assistant-proof',
   format: 'iife',
   target: 'chrome120',
-  jsx: 'automatic',
+  jsx: 'transform',
+  // React comes from the page itself (UMD), so the proof needs no app install.
+  alias: {
+    react: '/workspace/proofshim/react-shim.js',
+    'react-dom': '/workspace/proofshim/react-dom-shim.js',
+    'react-dom/client': '/workspace/proofshim/react-dom-client-shim.js',
+    'react/jsx-runtime': '/workspace/proofshim/jsx-runtime-shim.js',
+    'react/jsx-dev-runtime': '/workspace/proofshim/jsx-runtime-shim.js',
+  },
+  inject: ['/workspace/proofshim/jsx-global.js'],
   minify: false,
   loader: {'.tsx': 'tsx', '.ts': 'ts', '.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl', '.json': 'json'},
   define: {'process.env.NODE_ENV': '"development"', 'process.env.NEXT_PUBLIC_GYMOS_ASSISTANT': '"1"'},
@@ -48,9 +57,14 @@ const http = await import('node:http');
 const publicDir = path.join(root, 'public');
 const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@font-face{font-family:Cairo;src:url('/fonts/cairo-0.ttf') format('truetype');font-weight:400}</style><style>${css}</style>
-<script>window.process={env:{}};</script><body><div id="r"></div><script src="/app.js"></script></body></html>`;
+<script>window.process={env:{}};</script>
+<script src="/umd/react.js"></script><script src="/umd/react-dom.js"></script><body><div id="r"></div><script src="/app.js"></script></body></html>`;
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+  if (url.startsWith('/umd/')) {
+    res.writeHead(200, {'content-type': 'text/javascript; charset=utf-8'});
+    return res.end(readFileSync(path.join('/workspace/proofshim', path.basename(url))));
+  }
   if (url === '/app.js') { res.writeHead(200, {'content-type': 'text/javascript; charset=utf-8'}); return res.end(js); }
   if (url !== '/') {
     const file = path.join(publicDir, path.normalize(url).replace(/^(\.\.[/\\])+/, ''));
