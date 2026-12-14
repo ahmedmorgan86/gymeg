@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import QRCode from 'qrcode';
 import {administrator, context, readSpace, reply, sameOrigin} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
 import {consentLinkPath, newConsentNonce, signConsentLink} from '../../lib/consent-link';
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     if (!member) return reply({error: 'notFound'}, 404);
     if (member.consentNonce) {
       const token = signConsentLink({owner: ctx.owner, branch, member: memberId, nonce: member.consentNonce});
-      return reply({url: new URL(consentLinkPath(token), url.origin).toString()});
+      return reply(await link(url.origin, token));
     }
     const nonce = newConsentNonce();
     const next = structuredClone(current.state);
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     m.consentNonce = nonce;
     if (!(await persistSpace(ctx.owner, current, next))) return reply({error: 'conflict'}, 409);
     const token = signConsentLink({owner: ctx.owner, branch, member: memberId, nonce});
-    return reply({url: new URL(consentLinkPath(token), url.origin).toString()});
+    return reply(await link(url.origin, token));
   } catch {
     return reply({error: 'unavailable'}, 503);
   }
@@ -65,4 +66,11 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) return reply({error: 'invalid'}, 400);
     return reply({error: 'unavailable'}, 503);
   }
+}
+
+// The link and the QR of the same link: the desk can print the code or hand over the URL.
+async function link(origin: string, token: string) {
+  const href = new URL(consentLinkPath(token), origin).toString();
+  const qr = await QRCode.toDataURL(href, {margin: 1, width: 336, errorCorrectionLevel: 'M'});
+  return {url: href, qr};
 }

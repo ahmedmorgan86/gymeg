@@ -831,3 +831,9 @@ html{scrollbar-gutter:stable}
 }
 
 .optin-row select{max-width:100%}.optin-row>span{min-width:0;overflow-wrap:anywhere}@media(max-width:720px){.optin-row{flex-wrap:wrap;gap:10px}.optin-row>span{flex:1 1 100%}}
+.optin-entry{display:grid;gap:6px;padding-block:2px}
+.optin-link-button{justify-self:start;min-height:36px;padding-inline:12px;font-size:13px;position:relative;z-index:1}
+.consent-link-card{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);display:grid;gap:10px}
+.consent-link-card h3{margin:0;font-size:15px}
+.consent-link-url{margin:0;font-size:12px;overflow-wrap:anywhere;color:var(--muted)}
+.consent-link-actions{display:flex;flex-wrap:wrap;gap:8px}

@@ -101,6 +101,42 @@ export function AutomaticWhatsAppPanel({
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [optInFilter, setOptInFilter] = useState('all');
+  const [consentLink, setConsentLink] = useState<{id: string; name: string; url: string; qr: string} | null>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
+
+  // The manager's side of the one-tap link: ask the server for it (it mints one the first
+  // time and hands back the same one after that), then copy it, show the QR, or revoke it.
+  async function openConsentLink(m: {id: string; name: string}) {
+    setLinkBusy(true);
+    try {
+      const r = await fetch(`/api/member-consent-link?memberId=${encodeURIComponent(m.id)}&branch=${encodeURIComponent(branch)}`, {cache: 'no-store'});
+      const body = await r.json().catch(() => ({}));
+      if (r.ok && typeof body?.url === 'string') setConsentLink({id: m.id, name: m.name, url: body.url, qr: String(body.qr ?? '')});
+      else setMessage(t('مقدرتش أعمل اللينك', 'Could not make the link'));
+    } catch {
+      setMessage(t('مقدرتش أعمل اللينك', 'Could not make the link'));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
+  async function revokeConsentLink() {
+    if (!consentLink) return;
+    setLinkBusy(true);
+    try {
+      const r = await fetch('/api/member-consent-link', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({memberId: consentLink.id, branch, action: 'revoke'}),
+      });
+      setMessage(r.ok ? t('اللينك اتلغى. تقدر تعمل واحد جديد.', 'The link is revoked. You can make a new one.') : t('مقدرتش ألغي اللينك', 'Could not revoke the link'));
+      if (r.ok) setConsentLink(null);
+    } catch {
+      setMessage(t('مقدرتش ألغي اللينك', 'Could not revoke the link'));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [watching, setWatching] = useState(false);
@@ -603,7 +639,8 @@ export function AutomaticWhatsAppPanel({
                     </select>
                   </label>
                   {shown.map((m) => (
-                    <label className="preference-row optin-row" key={m.id}>
+                    <div className="optin-entry" key={m.id}>
+                    <label className="preference-row optin-row">
                 <span>{m.name} · <bdi>{m.phone}</bdi></span>
                 <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
                   <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
@@ -614,7 +651,35 @@ export function AutomaticWhatsAppPanel({
                 {m.whatsapp?.at && <small className="member-whatsapp-audit">{m.whatsapp.actor === 'member' ? t('فعّلها العضو', 'set by the member') : t('سجلها النادي', 'recorded by staff')} · <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi></small>}
                 {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
               </label>
+              <button type="button" className="secondary optin-link-button" disabled={linkBusy} onClick={() => void openConsentLink(m)}>
+                {t('لينك موافقة', 'Consent link')}
+              </button>
+                    </div>
                   ))}
+                  {consentLink && (
+                    <div className="consent-link-card">
+                      <h3>{t(`لينك موافقة ${consentLink.name}`, `${consentLink.name}: consent link`)}</h3>
+                      <p role="note" className="preference-note">
+                        {t(
+                          'افتح اللينك على جهاز العضو، أو خليه يمسح الكود. الضغطة بتتسجل باسم العضو نفسه، وأي لينك قديم بيبطّل لما تعمل واحد جديد.',
+                          "Open the link on the member's own device, or let them scan the code. The tap is recorded as the member's own answer, and an older link stops working when you issue a new one."
+                        )}
+                      </p>
+                      <p className="consent-link-url"><bdi dir="ltr">{consentLink.url}</bdi></p>
+                      {consentLink.qr && <img src={consentLink.qr} alt={t('كود QR للينك الموافقة', 'QR code for the consent link')} width={168} height={168} />}
+                      <div className="consent-link-actions">
+                        <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(consentLink.url)}>
+                          {t('انسخ اللينك', 'Copy the link')}
+                        </button>
+                        <button type="button" className="secondary danger" disabled={linkBusy} onClick={() => void revokeConsentLink()}>
+                          {t('إلغاء اللينك', 'Revoke the link')}
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setConsentLink(null)}>
+                          {t('إغلاق', 'Close')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               );
             })()}
