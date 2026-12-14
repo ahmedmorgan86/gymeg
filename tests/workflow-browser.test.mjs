@@ -13,6 +13,14 @@ test('no workflow downloads a browser at run time; the shared action owns it', (
   }
 });
 
+test('every workflow that runs a browser suite takes it from the shared action', () => {
+  const suites = workflows.filter((name) => /npm run (browser|crawl)/.test(read('.github/workflows/' + name)));
+  assert.ok(suites.length >= 3, 'the browser suites are found');
+  for (const name of suites) {
+    assert.match(read('.github/workflows/' + name), /uses: \.\/\.github\/actions\/playwright-browser/, `${name} uses the shared action`);
+  }
+});
+
 test('the merge gate takes its browser from the shared action', () => {
   const gate = read('.github/workflows/merge-gate.yml');
   assert.match(gate, /uses: \.\/\.github\/actions\/playwright-browser/, 'the required browser check uses the shared action');

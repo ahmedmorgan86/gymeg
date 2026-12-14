@@ -26,6 +26,9 @@ export default defineConfig({
   },
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}',
   use: {
+    // The shared action hands the runner's own Chrome to every browser suite, so the
+    // harness has to honour it the way tests/e2e already does.
+    ...(process.env.E2E_CHANNEL ? {channel: process.env.E2E_CHANNEL} : {}),
     locale: 'ar-EG',
     timezoneId: 'Africa/Cairo',
     colorScheme: 'light',

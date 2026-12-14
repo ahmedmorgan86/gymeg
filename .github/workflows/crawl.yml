@@ -42,7 +42,11 @@ jobs:
           cache: npm
           cache-dependency-path: tests/harness/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # The runner's own Chrome, through the shared action; it falls back to installing
+      # Playwright's Chromium only when a runner has no Chrome.
+      - uses: ./.github/actions/playwright-browser
+        with:
+          working-directory: tests/harness
       - name: Choose the page set for this run
         id: pages
         run: |
