@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
-export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/demo','/terms','/privacy'] as const;
+export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 const shareImage='/images/gymeg-share-20261201.png';
 export function publicMetadata(en=false,trial=false):Metadata{

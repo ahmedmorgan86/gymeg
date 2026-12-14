@@ -78,3 +78,11 @@ test('the comparison pages carry no research trail: no dates, no probe URLs, no 
   assert.match(compare, /غير معلن على الموقع/, 'the competitor price stays a plain claim in Arabic');
   assert.match(compare, /Not published on their site/, 'the competitor price stays a plain claim in English');
 });
+
+test('the English legal pages are in the sitemap with their Arabic alternate', () => {
+  const seo = readFileSync(new URL('../app/lib/seo.ts', import.meta.url), 'utf8');
+  assert.match(seo, /'\/en\/terms'/, '/en/terms is listed');
+  assert.match(seo, /'\/en\/privacy'/, '/en/privacy is listed');
+  const map = readFileSync(new URL('../app/sitemap.ts', import.meta.url), 'utf8');
+  assert.match(map, /'\/en\/terms':\['\/terms','\/en\/terms'\]/, 'the pair points at the two real routes');
+});
