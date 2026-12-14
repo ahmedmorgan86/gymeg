@@ -48,6 +48,11 @@ registerHooks({
     if (url.endsWith('/app/chatgpt-auth.ts')) return module('export const getChatGPTUser=async()=>({userId:"qa-user",email:"qa@example.test"});');
     if (url.endsWith('/app/lib/commercial.ts')) return module('export const normalizeLicense=value=>value;export const commercialEnabled=()=>true;');
     if (url.endsWith('/app/lib/member-view.ts')) return module('export const memberView=()=>({});');
+    // The portal's minute poll has its own narrow read; this suite exercises the tenant
+    // check that runs before either read, so the narrow path answers null and the route
+    // falls through to the stubbed full view above.
+    if (url.endsWith('/app/lib/member-status.ts')) return module('export const portalStatus=()=>({status:1});');
+    if (url.endsWith('/app/lib/member-status-read.ts')) return module('export const readMemberStatus=async()=>null;');
     return next(url, context);
   }
 });
