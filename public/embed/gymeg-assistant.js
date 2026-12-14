@@ -45,6 +45,11 @@
        scrolling underneath it. */
     '.gymeg-embed{position:fixed;right:16px;bottom:16px;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}',
     '.gymeg-embed__caption{display:block;margin:0 0 6px;font-size:11px;font-weight:700;color:#3f3f46;background:#fff;border:1px solid #e4e4e7;border-radius:999px;padding:3px 9px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
+    /* A phone has no room for the caption: it is the wide part of the widget, so it sat over a
+       pricing card's text. At this width both buttons are icon-only (the WhatsApp button drops
+       its label at the same breakpoint), and the button keeps its aria-label, so it stays named
+       and reachable. */
+    '@media (max-width:480px){.gymeg-embed__caption{display:none}}',
     '.gymeg-embed__button{width:52px;height:52px;margin-inline-start:auto;border-radius:999px;border:0;cursor:pointer;background:#a855f7;color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(168,85,247,.35);transition:transform .15s ease}',
     '.gymeg-embed__button:active{transform:scale(.94)}',
     '.gymeg-embed__panel{position:fixed;right:16px;bottom:16px;width:min(360px,92vw);height:min(520px,78vh);background:#fff;color:#18181b;border:1px solid #e4e4e7;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.24);display:none;flex-direction:column;overflow:hidden}',
