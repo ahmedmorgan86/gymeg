@@ -1,4 +1,6 @@
 import type {NextConfig} from 'next';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 const securityHeaders=[
  {key:'X-Content-Type-Options',value:'nosniff'},
@@ -31,7 +33,19 @@ function staleDownloads(){
 // the whole browser cache window and a fix looks deployed while nobody receives it.
 const buildId=process.env.VERCEL_GIT_COMMIT_SHA||process.env.VERCEL_DEPLOYMENT_ID||process.env.NEXT_DEPLOYMENT_ID||'local';
 
-const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},
+// The embed URL is versioned by the embed file's own bytes, not by the build id. The standby VM
+// builds inside a container that is handed build.env only, so the build id there is the literal
+// "local" on every build and the URL never changed (measured on the served page, 15 Dec 01:44).
+// A content hash changes exactly when the file changes, on any host, with no build environment.
+const embedVersion=(()=>{
+ try{
+  return createHash('sha256').update(readFileSync(join(process.cwd(),'public/embed/gymeg-assistant.js'))).digest('hex').slice(0,12);
+ }catch{
+  return buildId;
+ }
+})();
+
+const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,NEXT_PUBLIC_EMBED_VERSION:embedVersion},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},
  // /compare and /guides only ever had child pages, so a guessed address used to 404.
  // Temporary redirects: a real index may exist later.
  {source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},
