@@ -19,7 +19,7 @@ on:
         required: false
         default: '1440'
       self_test:
-        description: 'Send the alert on purpose, to prove the alert path reaches the owner'
+        description: 'Run the alert path on purpose, printing the message instead of sending it'
         type: boolean
         default: false
 
@@ -102,12 +102,20 @@ jobs:
           SOURCE: ${{ steps.trace.outputs.source }}
           FINISHED: ${{ steps.trace.outputs.finished }}
           REASON: ${{ steps.trace.outputs.reason }}
+          DRY_RUN: ${{ inputs.self_test }}
           TRACE_URL: ${{ steps.trace.outputs.url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -uo pipefail
           text=$(printf 'GymEG alert: the WhatsApp automation did not run.\n%s\nLast finished run: %s (%ss ago), status %s, caller %s.\nTrace: %s\nRun: %s' \
             "$REASON" "$FINISHED" "$AGE" "$STATUS" "$SOURCE" "$TRACE_URL" "$RUN_URL")
+          # A self-test proves the wording and the decision without putting anything in
+          # the owner's own chat: the message is printed here and nothing is sent.
+          if [ "${DRY_RUN:-false}" = true ]; then
+            printf 'DRY RUN, nothing sent:\n%s\n' "$text"
+            echo "::notice::self-test dry run: the alert above would have been sent to the owner"
+            exit 0
+          fi
           if [ -n "${TG_TOKEN:-}" ] && [ -n "${TG_CHAT:-}" ]; then
             code=$(curl -sS -m 20 -o /tmp/tg.json -w '%{http_code}' \
               "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
