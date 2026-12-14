@@ -87,3 +87,45 @@ assert.ok(labelDerived || labelLiteral === candidateVersion, 'The Windows label 
 assert.ok(previousVersion, 'Previous downloadable Windows version is missing');
 assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/GymEG-Windows-x64-\$\{windowsPreviousVersion\}\.exe/, 'Fallback download URL must be built from the previous published version');
 console.log(`Windows: source ${sourceVersion}; label ${labelDerived ? 'derived from the source version' : labelLiteral}; previous download ${previousVersion}`);
+
+// Guides and manuals must quote the release the site actually serves. The version
+// text used to be typed into the prose and drifted three releases behind the files.
+const guideMetadata = {
+  management: JSON.parse(await readFile(path.join(root, 'public/downloads/gymeg-management-android.json'), 'utf8')),
+  members: JSON.parse(await readFile(path.join(root, 'public/downloads/gymeg-members-android.json'), 'utf8')),
+  support: JSON.parse(await readFile(path.join(root, 'public/downloads/support-android.json'), 'utf8')),
+};
+const installerTemplate = /windowsInstallerName\s*=\s*\(version:string\)\s*=>\s*`([^`]+)`/.exec(windowsRelease)?.[1];
+assert.ok(installerTemplate, 'The Windows installer name template is missing from app/lib/windows-release.ts');
+const installerName = installerTemplate.replace('${version}', sourceVersion);
+const currentVersions = [sourceVersion, guideMetadata.management.version, guideMetadata.members.version, guideMetadata.support.version].sort();
+const publishedFiles = new Set([installerName, ...Object.values(guideMetadata).map(m => path.basename(m.url))]);
+const guides = JSON.parse(await readFile(path.join(root, 'app/lib/guides-data.json'), 'utf8'));
+const guideText = [];
+for (const guide of guides) {
+  for (const value of [guide.ar, guide.en, guide.audience]) guideText.push(String(value ?? ''));
+  for (const [ar, en, pairs] of guide.topics) {
+    guideText.push(String(ar ?? ''), String(en ?? ''));
+    for (const pair of pairs ?? []) guideText.push(String(pair[0] ?? ''), String(pair[1] ?? ''));
+  }
+}
+const allGuideText = guideText.join('\n');
+assert.ok(!/GymEG-Windows-x64-/.test(allGuideText), 'A guide still names the retired bare Windows exe; the release publishes the installer');
+for (const named of allGuideText.match(/GymEG-[A-Za-z0-9._-]+\.(?:exe|apk)/g) ?? []) {
+  assert.ok(publishedFiles.has(named), `A guide names ${named}, which is not the file the release publishes`);
+}
+const claims = allGuideText.match(/(?:الإصدارات الحالية:|Current versions:)[^\n]*/g) ?? [];
+assert.ok(claims.length >= 2, 'The guides no longer carry a current-versions line for this check to verify');
+for (const claim of claims) {
+  const sentence = claim.split(/\.\s/)[0];
+  const quoted = (sentence.match(/\d+\.\d+\.\d+/g) ?? []).sort();
+  assert.deepEqual(quoted, currentVersions, `A guide quotes ${quoted.join(', ') || 'no versions'}; the release is ${currentVersions.join(', ')}`);
+}
+for (const name of readdirSync(path.join(root, 'docs/manuals-sources')).filter(n => n.endsWith('.txt'))) {
+  const text = await readFile(path.join(root, 'docs/manuals-sources', name), 'utf8');
+  assert.ok(!/GymEG-Windows-x64-|Current versions:\s*Windows \d|الإصدارات الحالية:\s*Windows \d|الحزمة الحالية تتضمن Windows \d/.test(text), `${name}: versions must come from the release tokens, not from the prose`);
+}
+const manualManifest = JSON.parse(await readFile(path.join(root, 'public/manuals/manuals-manifest.json'), 'utf8'));
+const expectedLine = `Android Management ${guideMetadata.management.version} | Members ${guideMetadata.members.version} | Support ${guideMetadata.support.version} | Windows ${sourceVersion}`;
+assert.equal(manualManifest.versionLine, expectedLine, 'The manuals are stale: run scripts/build-manuals.py after a release bump');
+console.log(`Guides: ${claims.length} current-version lines quote ${currentVersions.join(' / ')}; installer ${installerName}; manuals match the release`);
