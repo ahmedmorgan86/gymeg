@@ -20,6 +20,8 @@ let s: any = op(emptyState(), 'member.save', {name: 'Demo member 01 / عضو ت�
 s.settings.name = 'Demo Fitness Club';
 s = op(s, 'card.issue', {id: s.members[0].id});
 const memberId = s.members[0].id;
+// logo=url puts a served club logo on the fixture, the shape a real read now carries.
+if (params.get('logo') === 'url') s.settings.logo = '/api/club-logo?v=0123456789abcdef';
 
 // staff=N staff messages in the member's thread, the newest at staffAt; seenAt=ISO puts the
 // member's server-side read marker where a test needs it. Together they separate a phone that

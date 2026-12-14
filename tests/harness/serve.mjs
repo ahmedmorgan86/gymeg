@@ -37,6 +37,12 @@ export async function serveBundle({js, css, lang = 'ar', dir = 'rtl'}) {
       res.writeHead(200, {'content-type': 'text/javascript; charset=utf-8'});
       return res.end(js);
     }
+    // The club logo is served by /api/club-logo in the app; here it answers with the repo's own
+    // icon so a fixture can render a club that has a served logo, not only a stored data URL.
+    if (url === '/api/club-logo') {
+      res.writeHead(200, {'content-type': 'image/png'});
+      return res.end(readFileSync(path.join(publicDir, 'icons/icon-192.png')));
+    }
     if (url === '/favicon.ico') {
       res.writeHead(204);
       return res.end();

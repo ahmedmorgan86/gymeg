@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+registerHooks({resolve(s,c,n){try{return n(s,c);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&s.startsWith('.')&&!/\.[a-z]+$/i.test(s))return n(s+'.ts',c);throw e;}}});
+
+const {clubLogoUrl,logoSrc}=await import('../app/lib/club-logo.ts');
+const {memberView}=await import('../app/lib/member-view.ts');
+const {emptyState}=await import('../app/lib/domain.ts');
+
+const slice=readFileSync(new URL('../app/lib/workspace-slice.ts',import.meta.url),'utf8');
+const space=readFileSync(new URL('../app/lib/server-workspace.ts',import.meta.url),'utf8');
+const portalSlice=readFileSync(new URL('../app/lib/member-portal-slice.ts',import.meta.url),'utf8');
+const packet=readFileSync(new URL('../app/lib/workspace-packet.ts',import.meta.url),'utf8');
+const route=readFileSync(new URL('../app/api/club-logo/route.ts',import.meta.url),'utf8');
+const cards=readFileSync(new URL('../app/cards.tsx',import.meta.url),'utf8');
+const header=readFileSync(new URL('../app/report-header.tsx',import.meta.url),'utf8');
+
+// The club logo is 118 KB of base64 inside settings, and settings travels with every read. These
+// tests hold the two rules that matter: a display read never carries those bytes, and a write
+// still does - a stripped read that a save wrote back would delete the club's logo.
+
+const PNG='data:image/png;base64,'+Buffer.from('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89','latin1').toString('base64');
+
+test('a version becomes one URL and nothing else', () => {
+  assert.equal(clubLogoUrl('abc123'), '/api/club-logo?v=abc123');
+  assert.equal(clubLogoUrl(null), null, 'no logo, no URL');
+  assert.equal(clubLogoUrl(undefined), null);
+  assert.equal(clubLogoUrl(''), null);
+});
+
+test('a screen renders the served URL or a stored data URL, never junk', () => {
+  assert.equal(logoSrc('/api/club-logo?v=abc123'), '/api/club-logo?v=abc123', 'the URL the packet hands it');
+  assert.equal(logoSrc(PNG), PNG, 'the raw bytes still render on the paths that read the club state');
+  assert.equal(logoSrc('javascript:alert(1)'), null);
+  assert.equal(logoSrc('/api/other'), null);
+  assert.equal(logoSrc(null), null);
+  assert.equal(logoSrc(undefined), null);
+});
+
+test('the display read never selects the logo, and the version is computed in the same statement', () => {
+  assert.match(slice, /\(payload::jsonb #- '\{settings,logo\}'\)::text AS payload/, 'the payload leaves Postgres without the logo');
+  assert.match(slice, /left\(encode\(sha256\(convert_to\(payload::jsonb->'settings'->>'logo','UTF8'\)\),'hex'\),16\)/, 'the version comes from the same row');
+  assert.match(slice, /settings\.logoVersion=r\.logo_version/, 'the state carries the version, not the bytes');
+  assert.match(slice, /const strip=opts\?\.stripLogo===true;/, 'the strip is opt-in, because a write must still see the logo');
+  assert.match(slice, /'SELECT payload,revision,NULL::text AS logo_version FROM gymos\.gym_states WHERE user_id=\$1'/, 'every other read keeps the stored row');
+});
+
+test('only the display callers ask for the strip', () => {
+  assert.match(space, /readMemberSlice\(sliceBackend\(\),owner,memberId,branch,normalize,\{stripLogo:true\}\)/, 'the member full load');
+  assert.match(space, /normalize,\{stripLogo:true\}\)/, 'the manager packet');
+  assert.match(portalSlice, /\{skipOccupancy:true,stripLogo:true\}/, 'the member poll');
+});
+
+test('the write paths still read the logo, so a save cannot delete it', () => {
+  assert.match(space, /async function readSpace\(owner:string\)\{[^]*?SELECT payload,revision FROM gym_states/, 'the full read keeps the row as stored');
+  assert.match(space, /async function readSpaceForWrite\(owner:string\)\{[^]*?SELECT payload,revision FROM gym_states/, 'and so does the read a write is built on');
+  assert.doesNotMatch(space.split('async function readSpaceForWrite')[1].split('export async function hash')[0], /#-|delete [a-z]+\.logo/, 'nothing strips the logo near the write read');
+  assert.doesNotMatch(space.split('async function readSpaceCore')[1].split('async function readSpaceForWrite')[0], /#-/, 'and the shared core read keeps it too');
+});
+
+test('the packet carries a URL, never the bytes', () => {
+  assert.match(packet, /state\.settings\.logo=clubLogoUrl\(\(state\.settings as \{logoVersion\?:string\|null\}\)\.logoVersion\)/, 'the packet builds the URL from the version');
+});
+
+test('a member view carries the URL, and a club with no logo gets nothing to render', () => {
+  const s=emptyState(),b=s.branches[0].id;
+  s.members=[{id:'m1',branch:b,name:'M',phone:'0',joined:'2026-01-01',expires:'2027-12-31',demo:false,archived:false,consent:true,card:'C1'}];
+  const now='2026-03-15T11:00:00.000Z';
+  const withVersion={...s,settings:{...s.settings,logoVersion:'v1234567890abcde'}};
+  assert.equal(memberView(withVersion,'m1',b,now).gym.logo,'/api/club-logo?v=v1234567890abcde','the member app loads the logo once');
+  assert.equal(memberView(s,'m1',b,now).gym.logo,null,'a club with no logo has no URL and no error');
+  assert.doesNotMatch(JSON.stringify(memberView(withVersion,'m1',b,now)),/data:image\/png;base64/,'no bytes in the member view');
+});
+
+test('every screen that gated on a data URL now accepts the served one', () => {
+  assert.match(cards, /logoSrc\(logo\)/, 'member passes render the served logo');
+  assert.doesNotMatch(cards, /validBrandLogo\(logo\)/, 'and no longer refuse it');
+  assert.match(header, /logoSrc\(settings\.logo\)\?\?'\/icons\/icon-192\.png/, 'reports keep the club logo and fall back when there is none');
+});
+
+test('the logo route serves the bytes behind the session, cached by version', () => {
+  assert.match(route, /const codeIdentity=codeToken\?await codeMemberIdentity\(request\):null;/, 'a member session is honoured');
+  assert.match(route, /const ctx=signedIn\?null:await context\(\);/, 'and a manager session');
+  assert.doesNotMatch(route, /searchParams\.get\('owner'\)/, 'no parameter can ask for another club');
+  assert.match(route, /max-age=31536000, immutable/, 'an unchanged logo is never downloaded twice');
+  assert.match(route, /if\(ifNoneMatch\(request,etag\)\)return new Response\(null,\{status:304/, 'a repeat is a 304 with no body');
+  assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return reply\(\{error:'notFound'\},404\)/, 'no logo answers 404, not an error');
+});
