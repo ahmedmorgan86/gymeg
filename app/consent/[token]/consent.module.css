@@ -92,3 +92,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.yes:focus-visible,
+.no:focus-visible {
+  outline: 3px solid #4b4a6a;
+  outline-offset: 2px;
+}

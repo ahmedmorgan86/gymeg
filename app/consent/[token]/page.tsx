@@ -1,4 +1,3 @@
-import {notFound} from 'next/navigation';
 import {readSpace} from '../../lib/server-workspace';
 import {verifyConsentLink} from '../../lib/consent-link';
 import ConsentButtons from './consent-buttons';
