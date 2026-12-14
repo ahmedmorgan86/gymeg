@@ -201,7 +201,7 @@ def read_topics(name):
   for line in (SRC / name).read_text(encoding='utf-8').splitlines():
     if line.startswith('## '):
       a, e = line[3:].split('|', 1)
-      topics.append([a, e, []])
+      topics.append([fill(a), fill(e), []])
     elif line.strip():
       a, e = line.split('|', 1)
       topics[-1][2].append([fill(a), fill(e)])

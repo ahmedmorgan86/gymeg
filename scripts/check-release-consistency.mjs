@@ -110,6 +110,7 @@ for (const guide of guides) {
   }
 }
 const allGuideText = guideText.join('\n');
+assert.ok(!/\{\{[A-Z_]+\}\}/.test(allGuideText), 'A guide still shows an unfilled release token; run scripts/build-manuals.py');
 assert.ok(!/GymEG-Windows-x64-/.test(allGuideText), 'A guide still names the retired bare Windows exe; the release publishes the installer');
 for (const named of allGuideText.match(/GymEG-[A-Za-z0-9._-]+\.(?:exe|apk)/g) ?? []) {
   assert.ok(publishedFiles.has(named), `A guide names ${named}, which is not the file the release publishes`);
