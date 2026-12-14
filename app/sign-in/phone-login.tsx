@@ -4,8 +4,15 @@
 // stay on the same screen and are never hidden behind this.
 import { useEffect, useState, type FormEvent } from 'react';
 import styles from './login.module.css';
+import {
+  OTP_REQUEST_TIMEOUT_MS,
+  otpErrorMessage,
+  otpNetworkMessage,
+  otpRetrySeconds,
+  otpSendNotice,
+} from '../lib/otp-messages';
 
-type Reply = { status: number; data: { error?: string; ok?: boolean } };
+type Reply = { status: number; data: { error?: string; ok?: boolean }; retryAfter: number | null };
 
 export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; returnTo?: string }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -23,23 +30,21 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     return () => clearTimeout(id);
   }, [seconds]);
 
+  // The request carries a deadline: without one a stalled connection leaves the
+  // button spinning with no answer at all. Every path out of here sets words.
   async function call(payload: unknown): Promise<Reply> {
     const response = await fetch('/api/session/otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(OTP_REQUEST_TIMEOUT_MS),
     });
     const data = (await response.json().catch(() => ({}))) as { error?: string; ok?: boolean };
-    return { status: response.status, data };
+    return { status: response.status, data, retryAfter: otpRetrySeconds(response.headers.get('retry-after')) };
   }
 
-  function message(status: number, code?: string): string {
-    if (status === 429 || code === 'rate_limit') return t('محاولات كتير. استنى دقيقة وجرب تاني.', 'Too many attempts. Wait a minute and try again.');
-    if (status === 503 || code === 'connection' || code === 'notSupported' || code === 'notEnabled')
-      return t('الدخول بالكود غير متاح دلوقتي. استخدم البريد وكلمة المرور.', 'Code login is unavailable right now. Use email and password.');
-    if (code === 'invalid_phone') return t('رقم الموبايل غير صحيح. اكتبه بالشكل 01xxxxxxxxx.', 'That phone number is not valid. Use 01xxxxxxxxx.');
-    if (code === 'invalid_code') return t('الكود غلط أو انتهت صلاحيته. اطلب كود جديد.', 'The code is wrong or expired. Ask for a new one.');
-    return t('تعذر إتمام العملية. جرب تاني.', 'That did not work. Try again.');
+  function message(reply: Reply): string {
+    return otpErrorMessage({ status: reply.status, code: reply.data.error, retryAfterSeconds: reply.retryAfter }, ar ? 'ar' : 'en');
   }
 
   async function send(event?: FormEvent) {
@@ -48,16 +53,19 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setBusy(true);
     setError('');
     try {
-      const { status, data } = await call({ action: 'send', phone });
-      if (status === 200) {
+      const reply = await call({ action: 'send', phone });
+      if (reply.status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('لو الرقم ده متسجل عندنا، كود من 6 أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
+        setNotice(otpSendNotice(ar ? 'ar' : 'en'));
       } else {
-        setError(message(status, data.error));
+        setError(message(reply));
+        // A refused send must not leave the resend button dead for a minute the
+        // server never asked for: hold it for the wait the server did ask for.
+        if (reply.retryAfter) setSeconds(Math.min(reply.retryAfter, 900));
       }
     } catch {
-      setError(t('تعذر الاتصال بالخادم.', 'Unable to connect.'));
+      setError(otpNetworkMessage(ar ? 'ar' : 'en'));
     } finally {
       setBusy(false);
     }
@@ -69,14 +77,14 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setBusy(true);
     setError('');
     try {
-      const { status, data } = await call({ action: 'verify', phone, token: code });
-      if (status === 200) {
+      const reply = await call({ action: 'verify', phone, token: code });
+      if (reply.status === 200) {
         location.assign(new URL(returnTo, location.origin).href);
         return;
       }
-      setError(message(status, data.error));
+      setError(message(reply));
     } catch {
-      setError(t('تعذر الاتصال بالخادم.', 'Unable to connect.'));
+      setError(otpNetworkMessage(ar ? 'ar' : 'en'));
     } finally {
       setBusy(false);
     }
