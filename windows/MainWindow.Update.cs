@@ -23,6 +23,7 @@ public partial class MainWindow {
   if(UpdateBusy)return;
   var manifest=await UpdateService.FetchAsync(Site);
   if(manifest==null)return;
+  UpdateService.Log("showing the update banner for "+manifest.Version);
   Dispatcher.Invoke(()=>{
    UpdateBannerText.Text="فيه تحديث جديد ("+manifest.Version+"). اضغط «تحديث الآن» والتطبيق يحدّث نفسه.";
    UpdateAction.Tag=manifest;
@@ -43,7 +44,8 @@ public partial class MainWindow {
    UpdateBannerText.Text="جارٍ تثبيت التحديث…";
    UpdateService.LaunchInstaller(path);
    ForceExit=true;Close();
-  }catch(Exception){
+  }catch(Exception ex){
+   UpdateService.Log("update failed: "+ex.GetType().Name+": "+ex.Message);
    UpdateBusy=false;
    UpdateAction.IsEnabled=true;
    UpdateBannerText.Text="تعذر التحديث التلقائي. نزّل النسخة الجديدة من gymeg.com/downloads/windows";
