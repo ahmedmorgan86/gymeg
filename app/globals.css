@@ -814,3 +814,17 @@ html{scrollbar-gutter:stable}
    page never shifts while it loads. */
 .site-badge{display:inline-flex;align-items:center;margin-bottom:14px}
 .site-badge img{display:block;width:240px;height:56px}
+
+/* Phones: the workspace top bar drops the section name instead of printing a cut-off
+   "Attenda…" next to the page's own heading - the menu button and the icons stay, because
+   the drawer is the only navigation on a phone; section strips scroll at full length instead
+   of squeezing "Collect balances" into "Collect bala…"; and the content reserves the same
+   room for the floating assistant that the member app does, so the last card, heading or
+   primary action is never under the bubble at the end of the scroll. */
+@media (max-width: 640px) {
+  .topbar .breadcrumb > b { display: none; }
+  .app-shell { --assistant-clearance: 170px; }
+  .tabs, .tabs.standalone, .operations-page .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 5px; }
+  .tabs::-webkit-scrollbar, .tabs.standalone::-webkit-scrollbar { display: none; }
+  .tabs > button, .tabs.standalone > button, .operations-page .tabs > button { flex: 0 0 auto; white-space: nowrap; }
+}
