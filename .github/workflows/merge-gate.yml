@@ -64,6 +64,10 @@ jobs:
       - name: Build the app the way production does
         run: npm run build
       - name: Serve the build
+        env:
+          # The panel fixture exists only when this is set; the consent-link spec drives the
+          # manager control through it. It renders made-up members and writes nothing.
+          GYMOS_PANEL_FIXTURE: '1'
         run: |
           nohup npm start > /tmp/app.log 2>&1 &
           for attempt in $(seq 1 60); do

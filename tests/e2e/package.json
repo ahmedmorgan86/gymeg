@@ -5,7 +5,7 @@
   "description": "The pre-merge browser gate: the public site, every call to action, every footer link, and the signed-in app screens. The app itself lives at the repo root.",
   "scripts": {
     "test": "playwright test -c playwright.config.ts",
-    "test:public": "playwright test -c playwright.config.ts specs/public-pages.spec.ts specs/cta-targets.spec.ts specs/footer-links.spec.ts",
+    "test:public": "playwright test -c playwright.config.ts specs/public-pages.spec.ts specs/cta-targets.spec.ts specs/footer-links.spec.ts specs/consent-link.spec.ts",
     "test:app": "playwright test -c playwright.config.ts specs/app-screens.spec.ts",
     "report": "playwright show-report test-results/html"
   },
