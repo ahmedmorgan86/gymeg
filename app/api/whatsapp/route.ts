@@ -249,6 +249,10 @@ export async function POST(request: Request) {
       const memberId = String(body.memberId ?? '').trim().slice(0, 100);
       const templateId = String(body.templateId ?? body.kind ?? 'manual').trim().slice(0, 100);
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
+      // A manual reminder is still a WhatsApp message to a member. Sending it to
+      // someone who never agreed is the same ban risk as an automated one.
+      const { state: clubState } = await readSpaceCore(ctx.owner);
+      if (clubState.members.find((m) => m.id === memberId)?.whatsapp?.enabled !== true) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
       const queued = await withScope(ctx.owner, (c) =>
@@ -341,6 +345,10 @@ export async function POST(request: Request) {
       const memberId = String(body.memberId ?? '').trim().slice(0, 100);
       const templateId = String(body.templateId ?? body.kind ?? 'manual').trim().slice(0, 100);
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
+      // A manual reminder is still a WhatsApp message to a member. Sending it to
+      // someone who never agreed is the same ban risk as an automated one.
+      const { state: clubState } = await readSpaceCore(ctx.owner);
+      if (clubState.members.find((m) => m.id === memberId)?.whatsapp?.enabled !== true) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
       const queued = await withScope(ctx.owner, (c) =>
