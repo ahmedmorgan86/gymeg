@@ -15,7 +15,9 @@ const state: GymState = {
   branches: [{ id: 'main', name: 'الفرع الرئيسي' }],
   members: [
     member('f-agreed', 'منى محمد', '01000000001', { whatsapp: { enabled: true, at: '2026-12-10T09:00:00Z', actor: 'member' } }),
+    member('f-staff-yes', 'هالة فؤاد', '01000000006', { whatsapp: { enabled: true, at: '2026-12-09T09:00:00Z', actor: 'staff' } }),
     member('f-refused', 'كريم علي', '01000000002', { whatsapp: { enabled: false, at: '2026-12-11T09:00:00Z', actor: 'staff' } }),
+    member('f-member-no', 'ياسر منير', '01000000007', { whatsapp: { enabled: false, at: '2026-12-12T09:00:00Z', actor: 'member' } }),
     member('f-never-1', 'سارة حسن', '01000000003'),
     member('f-never-2', 'أحمد سمير', '01000000004'),
     member('f-never-3', 'نورهان خالد', '01000000005'),

@@ -4,7 +4,7 @@ import ManualWhatsApp from './manual-whatsapp';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GymState, Operation } from './lib/domain';
 import { type WhatsAppRule } from './lib/whatsapp';
-import { optInGroups, optInShown, type OptInFilter } from './lib/whatsapp-optin';
+import { optInGroups, optInShown, optInStateOf, type OptInFilter } from './lib/whatsapp-optin';
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
@@ -584,21 +584,23 @@ export function AutomaticWhatsAppPanel({
             <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
             {(() => {
               const groups = optInGroups(state, branch);
-              const { agreed, refused, never: neverAsked, live } = groups;
+              const { agreed, staffYes, staffNo, refused, never: neverAsked, live } = groups;
               const shown = optInShown(groups, optInFilter as OptInFilter);
               return (
                 <>
                   <p role="status" className="preference-note">
                     {t(
-                      `${agreed.length} وافقوا · ${refused.length} رفضوا · ${neverAsked.length} لم يُسألوا بعد، من ${live.length} عضو. الرسائل التلقائية لا تذهب إلا لمن وافق؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
-                      `${agreed.length} agreed · ${refused.length} refused · ${neverAsked.length} not asked yet, of ${live.length} members. Automated messages only go to members who agreed; a member who never answered is not counted as a yes.`,
+                      `من ${live.length} عضو: ${agreed.length} وافق العضو نفسه · ${staffYes.length} موافقة سجّلها النادي · ${staffNo.length} رفض سجّله النادي · ${refused.length} رفض العضو نفسه · ${neverAsked.length} لم يُسأل بعد. الرسائل التلقائية لا تذهب إلا لمن قال نعم؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
+                      `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
                     )}
                   </p>
                   <label>{t('اعرض', 'Show')}
                     <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
                       <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
-                      <option value="agreed">{t(`موافق (${agreed.length})`, `Agreed (${agreed.length})`)}</option>
-                      <option value="refused">{t(`رافض (${refused.length})`, `Refused (${refused.length})`)}</option>
+                      <option value="agreed">{t(`وافق العضو (${agreed.length})`, `Agreed by the member (${agreed.length})`)}</option>
+                      <option value="staffYes">{t(`موافقة سجّلها النادي (${staffYes.length})`, `Yes recorded by staff (${staffYes.length})`)}</option>
+                      <option value="staffNo">{t(`رفض سجّله النادي (${staffNo.length})`, `No recorded by staff (${staffNo.length})`)}</option>
+                      <option value="refused">{t(`رفض العضو (${refused.length})`, `Refused by the member (${refused.length})`)}</option>
                       <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
                     </select>
                   </label>
@@ -611,7 +613,19 @@ export function AutomaticWhatsAppPanel({
                   <option value="en">English</option>
                 </select>
                 <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
-                {m.whatsapp?.at && <small className="member-whatsapp-audit">{m.whatsapp.actor === 'member' ? t('فعّلها العضو', 'set by the member') : t('سجلها النادي', 'recorded by staff')} · <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi></small>}
+                {m.whatsapp?.at && (
+                  <small className="member-whatsapp-audit">
+                    {optInStateOf(m) === 'agreed'
+                      ? t('قال نعم', 'said yes')
+                      : optInStateOf(m) === 'refused'
+                        ? t('قال لا', 'said no')
+                        : optInStateOf(m) === 'staffYes'
+                          ? t('نعم سجّلها النادي', 'yes recorded by staff')
+                          : t('لا سجّلها النادي', 'no recorded by staff')}
+                    {' · '}
+                    <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi>
+                  </small>
+                )}
                 {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
               </label>
                   ))}
