@@ -24,8 +24,8 @@
 .member-bottom-nav button{overflow:hidden;white-space:nowrap}.member-bottom-nav button svg{flex-shrink:0}
 
 /* Reserve a real footer row: no member content is painted behind navigation. */
-.member-mobile-app{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;box-sizing:border-box}.member-app-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:30px 28px calc(110px + env(safe-area-inset-bottom));scroll-padding-block:16px;box-sizing:border-box}.member-mobile-app .member-bottom-nav{position:sticky;bottom:0;inset:auto;flex-shrink:0;z-index:30;background:var(--surface);width:calc(100% - 28px);max-width:630px;margin:0 auto;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));border-radius:23px 23px 0 0;box-sizing:border-box;z-index:auto}.member-mobile-app .member-bottom-nav button{min-height:56px}.member-mobile-app .member-content{scroll-margin-block:16px}
-@media(max-width:520px){.member-app-scroll{padding:20px 17px calc(196px + env(safe-area-inset-bottom))}.member-mobile-app .member-bottom-nav{width:calc(100% - 12px);gap:0;padding-inline:5px}}
+.member-mobile-app{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;box-sizing:border-box}.member-app-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:30px 28px calc(18px + env(safe-area-inset-bottom));scroll-padding-block:16px;box-sizing:border-box}.member-mobile-app .member-bottom-nav{position:sticky;bottom:0;inset:auto;flex-shrink:0;z-index:30;background:var(--surface);width:calc(100% - 28px);max-width:630px;margin:0 auto;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));border-radius:23px 23px 0 0;box-sizing:border-box;z-index:auto}.member-mobile-app .member-bottom-nav button{min-height:56px}.member-mobile-app .member-content{scroll-margin-block:16px}
+@media(max-width:520px){.member-app-scroll{padding:20px 17px calc(14px + env(safe-area-inset-bottom))}.member-mobile-app .member-bottom-nav{width:calc(100% - 12px);gap:0;padding-inline:5px}}
 
 .member-mobile-app.club-custom-design{font-size:var(--club-font-size);font-weight:var(--club-font-weight);color:var(--text)}.member-mobile-app.club-custom-design .member-intro h2,.member-mobile-app.club-custom-design .member-section-title,.member-mobile-app.club-custom-design .member-topbar h1{color:var(--text)}.member-mobile-app.club-custom-design .member-intro p{color:var(--muted)}.member-mobile-app.club-custom-design .digital-member-pass{background-image:linear-gradient(#10192ac9,#10192af0),var(--club-member-image);background-size:cover;background-position:center}.member-mobile-app.club-custom-design .member-bottom-nav{background:var(--surface);border-color:var(--line)}
 
@@ -262,19 +262,17 @@
    the final card and the legal links never end underneath it, at 360 and 390. */
 @media(max-width:520px){.member-mobile-app .member-app-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 
-/* Member assistant: the same labelled pill as the staff workspace, in the member's own
-   layout, plus a panel that answers from the member's own data. */
-.member-assistant{position:fixed;inset-block-end:calc(var(--member-nav-top,92px) + 6px);inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0;z-index:45;pointer-events:none}.member-assistant>*{pointer-events:auto}
-/* The member app's assistant moves the same way the workspace one does: a slow rise and
-   fall, small enough to read as alive. Reduced motion keeps it still. */
-/* The member app scrolls inside its own container, so the launcher's clearance has to be
-   reserved there; otherwise the floating button lands on the last card in the scroll. */
-@media(max-width:640px){.member-mobile-app .member-app-scroll{padding-block-end:var(--assistant-clearance,170px)}}
-.member-assistant{animation:member-assistant-float 3.6s ease-in-out infinite}
-@keyframes member-assistant-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@media (prefers-reduced-motion: reduce){.member-assistant{animation:none}}
-.member-assistant-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:0;border-radius:18px;background:var(--accent,#6658ee);color:#fff;box-shadow:0 10px 24px #18122e2e;font:800 14px Cairo,sans-serif;cursor:pointer}
+/* Member assistant: a labelled pill docked in its own band under the member's content,
+   above the bottom navigation. It is part of the layout, not floating over it, so no card
+   can end up underneath it; the band's height is reserved by the flex column itself. */
+.member-assistant{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin:0;padding:2px 14px 8px;background:transparent}
+.member-assistant-label{display:none}
+.member-assistant-pill{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 18px;border:0;border-radius:16px;background:var(--accent,#6658ee);color:#fff;box-shadow:0 8px 20px #18122e26;font:800 13px Cairo,sans-serif;cursor:pointer;transition:transform .14s ease-out}
+.member-assistant-pill:active{transform:scale(1.03)}
 .member-assistant-pill:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* Open, the panel is an overlay above the navigation, so it can be read without pushing the
+   member's screen around; the dock's own row collapses while it is open. */
+.member-assistant.is-open{position:fixed;inset-block-end:calc(var(--member-nav-top,92px) + 8px);inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px));display:block;padding:0;margin:0;z-index:46;background:transparent}
 .member-assistant-panel{width:min(340px,calc(100vw - 28px));max-height:min(58vh,420px);overflow:auto;border:1px solid var(--line,#e7ebf4);border-radius:22px;background:var(--surface,#fff);background-image:none;backdrop-filter:none;color:var(--text,#172540);box-shadow:0 18px 40px #18122e33;padding:18px;margin:0;overscroll-behavior:contain}
 .member-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .member-assistant-panel header b{font:900 15px Cairo,sans-serif;color:inherit}
@@ -286,32 +284,9 @@
 .member-assistant-answer{margin-top:14px;border-top:1px solid var(--line,#e7ebf4);padding-top:12px}
 .member-assistant-answer small{display:block;color:var(--member-label,#5b6478);font-size:11px;margin-bottom:4px}
 .member-assistant-answer p{margin:0;font-size:14px;line-height:1.8;color:inherit}
+@media(max-width:640px){.member-assistant{padding:2px 12px 8px}}
+@media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
 
-
-/* 60/30/10: the membership card keeps its own weight without carrying a
-   saturated accent over a third of the phone screen. Measured on the member
-   home at 390 the hero was 31.2% accent; with a dark tinted surface and white
-   text the accent area drops to the card's edge and its button. */
-.member-hero{color:#fff;background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--hero-ink) 30%,#141220),transparent 60%),linear-gradient(125deg,color-mix(in srgb,var(--hero-ink) 16%,#141220),#141220);border:1px solid color-mix(in srgb,var(--hero-ink) 35%,#141220);box-shadow:0 14px 35px #0006}
-.member-hero:after{border-color:color-mix(in srgb,var(--hero-ink) 18%,transparent)}
-.member-hero .member-hero-label{color:#c9c3e0}
-.member-mobile-app .member-hero h2{color:#fff}
-.member-mobile-app .member-branch{color:#a9a3c4}
-.member-hero-bottom{border-top-color:#ffffff1f}
-.member-hero-bottom small{color:#a9a3c4}
-.member-hero-bottom b{color:#fff}
-.member-pass-button{background:color-mix(in srgb,var(--hero-ink) 55%,#fff);color:#141220;border-color:#ffffff26}
-/* Short windows: the shell scrolls as a document, so the header and the bar cannot eat the whole
-   viewport and leave the body empty, and the assistant docks inside the shell instead of over the footer. */
-@media (max-height:480px){
- .member-mobile-app{display:block;height:auto;min-height:100dvh;overflow:visible}
- .member-mobile-app .member-topbar{position:static;height:auto;max-height:none;min-height:44px;padding-block:6px}
- .member-app-scroll{overflow:visible;flex:none;height:auto;padding-top:12px}
- .member-mobile-app .member-bottom-nav{position:static;width:calc(100% - 28px);max-width:630px;margin:8px auto calc(64px + env(safe-area-inset-bottom));border-radius:23px}
- /* In short windows, keep the assistant in its own row after the pass instead
-    of floating over whichever control the member scrolls to. */
- .member-assistant{position:static;margin:12px 0 0}
-}
 .digital-pass-brand .digital-pass-app-mark{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:8px;background:#ffffff14}
 .digital-pass-brand .digital-pass-app-mark img{width:22px;height:22px;object-fit:contain}
 .digital-pass-brand b.digital-club-primary{font-size:19px}
@@ -319,18 +294,6 @@
 /* The bar hugs the bottom of a phone screen: only the real safe area stays below it, so no
    empty band sits under the navigation. */
 @media(max-width:640px){.member-bottom-nav{bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
-
-/* The member app's assistant is the same small circle stuck to the side of the screen, with
-   a small label above it, so it takes a corner instead of a band over the last card. */
-.member-assistant-label{display:none}
-@media(max-width:640px){
-  .member-assistant{align-items:center}
-  .member-assistant-label{display:block;max-width:92px;padding:3px 8px;border-radius:999px;border:1px solid var(--line,#e7ebf4);background:var(--surface,#fff);color:var(--text,#172540);font:800 10px/1.35 Cairo,sans-serif;text-align:center;overflow-wrap:anywhere}
-  .member-assistant-pill{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;justify-content:center;transition:transform .14s ease-out}
-  .member-assistant-pill:active{transform:scale(1.12)}
-  .member-assistant-pill>span{display:none}
-}
-@media(prefers-reduced-motion:reduce){.member-assistant-pill{transition:none}}
 
 /* Safe area, in one place. An Android WebView answers env(safe-area-inset-*) with 0, so the app
    measures the system bars itself and sets these two properties on the document element; a
