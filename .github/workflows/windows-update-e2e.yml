@@ -37,7 +37,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the tools the proof needs
-        run: choco install innosetup openssl.light --no-progress -y
+        run: choco install innosetup --no-progress -y
 
       - name: Build the newer installer the feed offers
         id: build
@@ -86,38 +86,32 @@ jobs:
 
       - name: Serve the feed over local HTTPS with a trusted test certificate
         shell: pwsh
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: |
-          # Not Git's openssl: run outside Git's own environment it cannot find its msys DLLs and pops a Windows
-          # error box, which blocks the step with no output until it times out. This one is a plain build, and
-          # the path differs between images, so find it instead of assuming one.
-          $candidates = @()
-          if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'OpenSSL-Win64\bin\openssl.exe') }
-          if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} 'OpenSSL-Win64\bin\openssl.exe') }
-          if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'OpenSSL\bin\openssl.exe') }
-          $openssl = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $openssl) {
-            $command = Get-Command openssl.exe -ErrorAction SilentlyContinue
-            if ($command) { $openssl = $command.Source }
-          }
-          if (-not $openssl) { throw "openssl is missing; looked in: $($candidates -join ', ')" }
-          Write-Host "using $openssl"
-          & $openssl version
-          if ($LASTEXITCODE -ne 0) { throw 'openssl does not run.' }
-          Write-Host 'creating the test certificate'
+          # The certificate is made and trusted in-process with .NET, not with the openssl CLI: openssl on a
+          # runner has twice left this step hanging mid-key-generation until the step timed out, and
+          # Import-Certificate raises a Windows security-warning dialog nobody can answer on a runner.
+          # X509Store.Add writes the same store without a dialog, and ExportCertificatePem gives Python the
+          # PEM files its TLS server needs.
           $tls = Join-Path $env:RUNNER_TEMP 'tls'
           New-Item -ItemType Directory -Force -Path $tls | Out-Null
-          & $openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls\key.pem" -out "$tls\cert.pem" -days 2 -subj '/CN=gymeg-update.test' -addext 'subjectAltName=DNS:gymeg-update.test'
-          if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
+          Write-Host 'creating the test certificate'
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            'CN=gymeg-update.test', $rsa,
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          $san = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+          $san.AddDnsName('gymeg-update.test')
+          $request.CertificateExtensions.Add($san.Build())
+          $request.CertificateExtensions.Add([System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true, $false, 0, $true))
+          $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(2))
+          [System.IO.File]::WriteAllText((Join-Path $tls 'cert.pem'), $cert.ExportCertificatePem())
+          [System.IO.File]::WriteAllText((Join-Path $tls 'key.pem'), $rsa.ExportPkcs8PrivateKeyPem())
           Write-Host 'trusting the test certificate for this machine'
-          # Import-Certificate raises the Windows security-warning dialog for a root certificate, and a
-          # non-interactive runner has nobody to answer it: that is how this step hung for eight minutes.
-          # certutil adds the same certificate to the same store with no dialog.
-          $cer = Join-Path $tls 'cert.cer'
-          & $openssl x509 -in "$tls\cert.pem" -outform DER -out $cer
-          if ($LASTEXITCODE -ne 0) { throw 'Could not convert the test certificate.' }
-          & certutil -addstore -f -user Root $cer
-          if ($LASTEXITCODE -ne 0) { throw "certutil could not trust the test certificate (exit $LASTEXITCODE)." }
+          $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'CurrentUser')
+          $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+          try { $store.Add($cert) } finally { $store.Close() }
           $trusted = @(Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Subject -like '*CN=gymeg-update.test*' })
           if ($trusted.Count -eq 0) { throw 'The test certificate is not in the current user trusted root store.' }
           Write-Host "trusted the test certificate ($($trusted[0].Thumbprint))"
