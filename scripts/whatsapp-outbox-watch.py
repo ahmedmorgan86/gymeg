@@ -7,7 +7,7 @@ and only fire when something is actually wrong.
 
 Conditions, all from the path that really sends (the outbox), never the Meta counter:
   a. a due automated row pending longer than PENDING_MINUTES while the session is CONNECTED
-  b. rows were created in 24h but none reached sent in 24h
+  b. rows came due in 24h but none reached sent in 24h
   c. the session is not CONNECTED, or claims CONNECTED with last_connected_at older than SESSION_MINUTES
   d. FAILED_COUNT or more failed rows in 24h
   e. a club's plan lookup fell back to all-features-on, so it is running on
@@ -38,9 +38,14 @@ def fetch():
     if out.returncode != 0:
         raise SystemExit(f"request failed: {out.stderr.strip()[:120]}")
     try:
-        return json.loads(out.stdout)
+        data = json.loads(out.stdout)
     except json.JSONDecodeError:
         raise SystemExit(f"not json: {out.stdout[:160]}")
+    # An error answer is not a healthy answer. Without this, a 503 from the route
+    # ({"error": "unavailable", ...}) read as zero clubs and reported OK.
+    if not isinstance(data, dict) or data.get("error") or "checked_at" not in data:
+        raise SystemExit(f"unexpected answer, not a health payload: {str(data)[:160]}")
+    return data
 
 
 def numbers(club):
@@ -49,7 +54,7 @@ def numbers(club):
         f"{club.get('owner_id','?')}/{club.get('branch','?')}: "
         f"session {club.get('session_status')}, last_connected {club.get('session_age_minutes')} min ago, "
         f"pending {int(club.get('pending') or 0)} (oldest {club.get('oldest_pending_minutes')} min), "
-        f"created24h {int(club.get('created_24h') or 0)}, sent24h {int(club.get('sent_24h') or 0)}, "
+        f"due24h {int(club.get('due_24h') or 0)}, sent24h {int(club.get('sent_24h') or 0)}, "
         f"failed24h {int(club.get('failed_24h') or 0)} (newest {club.get('newest_failure_code') or 'none'})"
     )
 
@@ -65,13 +70,13 @@ def verdict(data):
         oldest = club.get("oldest_pending_minutes")
         sent = int(club.get("sent_24h") or 0)
         failed = int(club.get("failed_24h") or 0)
-        created = int(club.get("created_24h") or 0)
+        due = int(club.get("due_24h") or 0)
         age = club.get("session_age_minutes")
         code = club.get("newest_failure_code")
         if pending and oldest is not None and int(oldest) > PENDING_MINUTES and status == "CONNECTED":
             problems.append(f"{label}: {pending} row(s) pending, oldest {oldest} min (a)")
-        if created > 0 and sent == 0:
-            problems.append(f"{label}: {created} row(s) created in 24h, none sent (b)")
+        if due > 0 and sent == 0:
+            problems.append(f"{label}: {due} row(s) due in 24h, none sent (b)")
         if status != "CONNECTED":
             problems.append(f"{label}: session {status or 'missing'} (c)")
         elif age is not None and int(age) > SESSION_MINUTES:
