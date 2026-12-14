@@ -29,6 +29,9 @@ test('every public page installs the assistant button', () => {
     assert.match(source, /<PublicAssistantEmbed en=\{en\}/, `${path} renders the assistant button`);
   }
   const embed = readFileSync(new URL('../app/public-assistant-embed.tsx', import.meta.url), 'utf8');
-  assert.match(embed, /src="\/embed\/gymeg-assistant\.js"/, 'the embed loads the public script');
+  // The script URL carries the build id (?v=) so a new build is a new URL: a static file under
+  // /embed/ would otherwise sit in a phone's cache for hours and a fix would look deployed while
+  // nobody received it. The path itself is unchanged.
+  assert.match(embed, /\/embed\/gymeg-assistant\.js\?v=\$\{version\}/, 'the embed loads the public script at a URL that carries the build');
   assert.match(embed, /data-lang=\{en \? 'en' : 'ar'\}/, 'the button follows the page language');
 });
