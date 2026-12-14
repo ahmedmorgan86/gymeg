@@ -60,8 +60,15 @@ test('the write paths still read the logo, so a save cannot delete it', () => {
 });
 
 test('the packet carries a URL, never the bytes', () => {
-  assert.match(packet, /const logoUrl=state\.settings\?clubLogoUrl\(\(state\.settings as \{logoVersion\?:string\|null\}\)\.logoVersion\):null;/, 'the packet builds the URL from the version');
-  assert.match(packet, /if\(state\.settings&&logoUrl\)state\.settings\.logo=logoUrl;/, 'and only replaces the logo when it has a URL to replace it with');
+  assert.match(packet, /const version=known\?\?clubLogoVersion\(state\.settings\.logo\);/, 'the packet builds the version even when the read still holds the bytes');
+  assert.match(packet, /if\(url\)\{state\.settings\.logo=url;/, 'and replaces the logo only when it has a URL to replace it with');
+});
+
+test('a save answers with the URL too, not the bytes it just wrote', () => {
+  // The write path reads the stored row, so its state still holds the logo; the packet computes
+  // the version from those bytes instead of shipping 118 KB back on every save.
+  assert.match(packet, /import \{clubLogoVersion\} from '\.\/club-logo-server\.ts';/, 'the packet can hash the stored logo');
+  assert.match(packet, /const version=known\?\?clubLogoVersion\(state\.settings\.logo\);/, 'no version, so one is computed');
 });
 
 test('the slice read forwards the strip to the backend', () => {
