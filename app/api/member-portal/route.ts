@@ -8,6 +8,7 @@ import {withEgress,egressHeader} from '../../lib/db-egress';
 import {portalStatus} from '../../lib/member-status';
 import {readMemberStatus} from '../../lib/member-status-read';
 import {readClubRevision} from '../../lib/club-revision';
+import {countEgress} from '../../lib/egress-counter';
 import {licenseState,CommercialError,type License} from '../../lib/licensing';
 import {normalizeLicense} from '../../lib/commercial';
 import {memberView} from '../../lib/member-view';
@@ -24,7 +25,7 @@ return reply(portalShape({...memberView(state,m.id,m.branch,portalNow,occupancy,
 if(codeIdentity){if(codeIdentity.pin_must_change)return reply({error:'pinChangeRequired'},403);
 const portalNow=new Date().toISOString(),chosen=url.searchParams.get('club');if(chosen&&chosen!==codeIdentity.owner_id)return reply({error:'notLinked'},404);
 // The minute poll answers from the narrow read; anything it is not sure of falls through to the full view.
-if(url.searchParams.get('revision')==='1'){const revision=await readClubRevision(codeIdentity.owner_id);return reply({revision});}
+if(url.searchParams.get('revision')==='1'){const out=await withEgress(async()=>readClubRevision(codeIdentity.owner_id));countEgress(codeIdentity.owner_id,'member-revision',out.bytes);return reply({revision:out.result});}
 if(url.searchParams.get('status')==='1'){const light=await readMemberStatus(codeIdentity.owner_id,codeIdentity.member_id,codeIdentity.branch,portalNow);if(light){if(!await licenseWritable(codeIdentity.owner_id))return reply({error:'licenseReadOnly'},403);return reply({...light,clubs:[{id:codeIdentity.owner_id}],selected:codeIdentity.owner_id});}}
 const {state,occupancy,credit}=await readMemberSpace(codeIdentity.owner_id,codeIdentity.member_id,codeIdentity.branch,portalNow);if(!state.members.some(m=>m.id===codeIdentity.member_id&&m.branch===codeIdentity.branch&&!m.demo&&!m.archived))return reply({error:'notLinked'},404);
 if(!await licenseWritable(codeIdentity.owner_id))return reply({error:'licenseReadOnly'},403);
