@@ -2,8 +2,8 @@ name: Prove Windows in-app update (local feed)
 
 # Proves the desktop app's own update path end to end on a real Windows machine without publishing
 # a build to real users: the published build users already have is installed, pointed at a local
-# HTTPS deployment origin that offers a newer installer, and the app must find the update, show its
-# banner, install it through its own button, and come back running the newer version.
+# HTTPS deployment origin, and the app must first refuse an update whose download is damaged, then
+# find the real update, install it through its own button, and come back running the newer version.
 # The live site manifest is proven separately, at a real release.
 
 on:
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   update:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -59,12 +59,29 @@ jobs:
           if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
           $digest = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
           $size = (Get-Item -LiteralPath $package).Length
-          $manifest = @{ version = $version; url = "https://gymeg-update.test/GymEG-Setup-$version.exe"; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          $url = "https://gymeg-update.test/GymEG-Setup-$version.exe"
+          # The failure-path feed: a manifest that describes the real installer honestly, pointing at
+          # a URL that serves a download cut short - what a broken or interrupted transfer looks like.
+          # The app must refuse it on the SHA-256 check and leave the old install alone.
+          $damaged = Join-Path $feed "GymEG-Setup-$version.damaged.exe"
+          $source = [System.IO.File]::OpenRead($package)
+          $target = [System.IO.File]::Create($damaged)
+          $buffer = New-Object byte[] 1048576
+          $read = $source.Read($buffer, 0, $buffer.Length)
+          $target.Write($buffer, 0, $read)
+          $target.Dispose()
+          $source.Dispose()
+          $good = @{ version = $version; url = $url; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          $bad = @{ version = $version; url = "https://gymeg-update.test/GymEG-Setup-$version.damaged.exe"; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
           $apiDir = Join-Path $feed 'api\windows'
           New-Item -ItemType Directory -Force -Path $apiDir | Out-Null
-          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $manifest)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.good'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.bad'), $bad)
           [System.IO.File]::WriteAllText((Join-Path $feed 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG test feed</title><p>test feed</p>')
-          Write-Host "manifest: $manifest"
+          Write-Host "good manifest: $good"
+          Write-Host "damaged manifest: $bad"
+          Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) of $size bytes"
           "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Serve the feed over local HTTPS with a trusted test certificate
@@ -72,9 +89,21 @@ jobs:
         timeout-minutes: 8
         run: |
           # Not Git's openssl: run outside Git's own environment it cannot find its msys DLLs and pops a Windows
-          # error box, which blocks the step with no output until it times out. This one is a plain build.
-          $openssl = 'C:\Program Files\OpenSSL-Win64\bin\openssl.exe'
-          if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl is missing.' }
+          # error box, which blocks the step with no output until it times out. This one is a plain build, and
+          # the path differs between images, so find it instead of assuming one.
+          $candidates = @()
+          if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'OpenSSL-Win64\bin\openssl.exe') }
+          if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} 'OpenSSL-Win64\bin\openssl.exe') }
+          if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'OpenSSL\bin\openssl.exe') }
+          $openssl = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $openssl) {
+            $command = Get-Command openssl.exe -ErrorAction SilentlyContinue
+            if ($command) { $openssl = $command.Source }
+          }
+          if (-not $openssl) { throw "openssl is missing; looked in: $($candidates -join ', ')" }
+          Write-Host "using $openssl"
+          & $openssl version
+          if ($LASTEXITCODE -ne 0) { throw 'openssl does not run.' }
           Write-Host 'creating the test certificate'
           $tls = Join-Path $env:RUNNER_TEMP 'tls'
           New-Item -ItemType Directory -Force -Path $tls | Out-Null
@@ -102,9 +131,9 @@ jobs:
           Write-Host "feed answers with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
 
-      - name: Prove the installed app updates itself
+      - name: Prove the installed app refuses a damaged update, then updates itself
         shell: pwsh
-        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl 'https://gymeg-update.test'
+        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl 'https://gymeg-update.test' -FeedDirectory '${{ steps.build.outputs.feed }}'
 
       - name: Stop the test feed
         if: always()
