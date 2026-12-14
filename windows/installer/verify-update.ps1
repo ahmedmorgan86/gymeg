@@ -143,6 +143,26 @@ function Get-UpdateText($window) {
   return ''
 }
 
+function Write-UiTree($window, [int]$max = 60) {
+  if (-not $window) { Write-Host 'UI TREE: no window'; return }
+  try {
+    Write-Host "UI TREE for window '$([string]$window.Current.Name)' (class $([string]$window.Current.ClassName))"
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $child = $walker.GetFirstChild($window)
+    $count = 0
+    while ($child -and $count -lt $max) {
+      $count++
+      try {
+        Write-Host ("  UI id='{0}' type='{1}' name='{2}' offscreen={3}" -f $child.Current.AutomationId, $child.Current.ControlType.ProgrammaticName, $child.Current.Name, $child.Current.IsOffscreen)
+      } catch { Write-Host '  UI <element went away>' }
+      $child = $walker.GetNextSibling($child)
+    }
+    Write-Host "UI TREE: listed $count children"
+  } catch {
+    Write-Host "UI TREE: failed to read the tree: $($_.Exception.Message)"
+  }
+}
+
 function Wait-ForWindow($process, [int]$seconds = 180) {
   $deadline = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $deadline) {
@@ -166,6 +186,8 @@ function Wait-ForUpdateOffer($window, [string]$version, [int]$seconds = 180) {
       if ($text -match [regex]::Escape($version)) { return @{ Button = $button; Text = $text } }
     }
   }
+  Write-Host "UPDATE_OFFER_MISSING after $seconds s; last banner text was '$last'"
+  Write-UiTree $window
   throw "The installed app never offered $version in its update banner (last banner text: '$last')."
 }
 
