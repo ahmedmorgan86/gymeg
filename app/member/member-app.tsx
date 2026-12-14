@@ -72,7 +72,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const memberTheme=themeOverride??(clubIsDark?'dark':'light');
  const [phone,setPhone]=useState(''),[pin,setPin]=useState(''),[pinError,setPinError]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]),[loginMessage,setLoginMessage]=useState('');
  const [selectedBranch,setSelectedBranch]=useState('');
- const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);const [showLoginPin,setShowLoginPin]=useState(false);const accountTrigger=useRef<HTMLElement|null>(null);
+ const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);const accountTrigger=useRef<HTMLElement|null>(null);
  const refreshing=useRef<AbortController|null>(null);
  const seenMessageIds=useRef<Set<string>|null>(null);
  const [seenAt,setSeenAt]=useState('');
