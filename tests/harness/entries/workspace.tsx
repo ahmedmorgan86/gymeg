@@ -62,6 +62,7 @@ function buildState() {
   }
   s.settings.theme = params.get('theme') ?? 'pushtorq-light';
   if (params.get('design') === '1') s.settings.design = {...defaultClubDesign('pushtorq-light' as never), fontSize: 19};
+  if (params.get('logo') === 'url') s.settings.logo = '/api/club-logo?v=0123456789abcdef';
   return s;
 }
 
