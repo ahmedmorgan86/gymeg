@@ -3,6 +3,7 @@ import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { verifyWorkerRequest, WPP_SESSION_STATES } from '../../../../lib/wppconnect';
 import { sessionStateChanged, type SessionSnapshot } from '../../../../lib/whatsapp-session-audit';
+import { clubDay } from '../../../../lib/club-day';
 
 /**
  * Always-On Worker Report endpoint:
@@ -101,7 +102,7 @@ export async function POST(request: Request) {
         );
 
         if (status === 'sent' && out.rows[0]?.branch) {
-          const today = new Date().toISOString().slice(0, 10);
+          const today = clubDay();
           await client.query(
             `UPDATE gymos.whatsapp_provider_connections
              SET sent_today = CASE WHEN sent_day = $3 THEN sent_today + 1 ELSE 1 END,
