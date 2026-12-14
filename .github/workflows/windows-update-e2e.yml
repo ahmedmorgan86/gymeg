@@ -37,7 +37,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the tools the proof needs
-        run: choco install innosetup cloudflared --no-progress -y
+        run: choco install innosetup --no-progress -y
 
       - name: Build the newer installer the feed offers
         id: build
@@ -79,54 +79,21 @@ jobs:
           Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) bytes of it"
           "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Serve the feed over HTTPS through a public tunnel
+      - name: Serve the feed on loopback
         id: feed
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 4
         run: |
-          # A Windows runner will not let a non-interactive process write the Trusted Root store: the write
-          # waits on a consent dialog nobody can answer, which is what hung runs #6, #7, #8 and the certutil
-          # attempt in run #9 until their step timeouts. So nothing here touches the certificate stores.
-          # The feed is served over plain HTTP on localhost and put behind a Cloudflare quick tunnel, which
-          # terminates TLS with a certificate Windows already trusts, so the app sees an ordinary public
-          # HTTPS origin - the same shape a customer-hosted deployment has.
-          $tls = Join-Path $env:RUNNER_TEMP 'tls'
-          New-Item -ItemType Directory -Force -Path $tls | Out-Null
+          # Four attempts to give the runner a trusted HTTPS feed all failed: writing the Trusted Root store
+          # waits on a consent dialog nobody can answer (runs #6, #7, #8 and the certutil attempt in #9), and
+          # a Cloudflare quick tunnel was rate limited (#12). Loopback is the one origin the app accepts over
+          # plain HTTP - the bytes never leave the machine - so the feed is served there and the app's real
+          # manifest, download, SHA-256 and installer path is what gets exercised.
+          $logs = Join-Path $env:RUNNER_TEMP 'feed-logs'
+          New-Item -ItemType Directory -Force -Path $logs | Out-Null
           $feed = '${{ steps.build.outputs.feed }}'
           $port = 8080
-          Write-Host 'starting the feed server'
-          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
-          # The server's own output goes to files: a child process holding this step's stdout keeps the
-          # log stream open and the step never finishes, which is how the first attempt hung.
-          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", $feed, "$port") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
-          # The manifests are written only once the tunnel host is known, so the local readiness probe
-          # asks for a file that is already there rather than for the manifest.
-          $local = $null
-          foreach ($attempt in 1..10) {
-            Start-Sleep -Seconds 1
-            try { $local = Invoke-WebRequest "http://127.0.0.1:$port/index.html" -TimeoutSec 5 -ErrorAction Stop } catch { }
-            if ($local) { break }
-            if (-not $local -and $attempt -eq 10) {
-              Get-Content "$tls\feed.out.log", "$tls\feed.err.log" -ErrorAction SilentlyContinue
-              throw 'The feed server never answered on localhost.'
-            }
-          }
-          Write-Host 'starting the tunnel'
-          $cloudflared = (Get-Command cloudflared.exe -ErrorAction SilentlyContinue).Source
-          if (-not $cloudflared) { throw 'cloudflared is missing.' }
-          Start-Process -FilePath $cloudflared -ArgumentList @('tunnel', '--no-autoupdate', '--url', "http://127.0.0.1:$port") -WindowStyle Hidden -RedirectStandardOutput "$tls\tunnel.out.log" -RedirectStandardError "$tls\tunnel.err.log"
-          $base = $null
-          foreach ($attempt in 1..30) {
-            Start-Sleep -Seconds 2
-            $text = (Get-Content "$tls\tunnel.out.log" -Raw -ErrorAction SilentlyContinue) + (Get-Content "$tls\tunnel.err.log" -Raw -ErrorAction SilentlyContinue)
-            if ($text -match 'https://[a-z0-9-]+\.trycloudflare\.com') { $base = $Matches[0]; break }
-          }
-          if (-not $base) {
-            Get-Content "$tls\tunnel.out.log", "$tls\tunnel.err.log" -ErrorAction SilentlyContinue
-            throw 'The tunnel never reported a public URL.'
-          }
-          Write-Host "public feed origin: $base"
-          # The manifests point at the tunnel, so they can only be written now that its host is known.
+          $base = "http://127.0.0.1:$port"
           $meta = Get-Content (Join-Path $feed 'feed-meta.json') -Raw | ConvertFrom-Json
           $apiDir = Join-Path $feed 'api\windows'
           $good = @{ version = $meta.version; url = "$base/GymEG-Setup-$($meta.version).exe"; sha256 = $meta.sha256; size = $meta.size } | ConvertTo-Json -Compress
@@ -136,17 +103,22 @@ jobs:
           [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.bad'), $bad)
           Write-Host "good manifest: $good"
           Write-Host "damaged manifest: $bad"
+          Write-Host 'starting the feed server'
+          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$logs\serve.py" -Force
+          # The server's own output goes to files: a child process holding this step's stdout keeps the
+          # log stream open and the step never finishes, which is how the first attempt hung.
+          Start-Process -FilePath 'python' -ArgumentList @("$logs\serve.py", $feed, "$port") -WindowStyle Hidden -RedirectStandardOutput "$logs\feed.out.log" -RedirectStandardError "$logs\feed.err.log"
           $probe = $null
           foreach ($attempt in 1..15) {
-            Start-Sleep -Seconds 2
-            try { $probe = Invoke-RestMethod "$base/api/windows/latest" -TimeoutSec 15; break }
-            catch { Write-Host "public feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
+            Start-Sleep -Seconds 1
+            try { $probe = Invoke-RestMethod "$base/api/windows/latest" -TimeoutSec 5; break }
+            catch { Write-Host "feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
           }
           if (-not $probe) {
-            Get-Content "$tls\tunnel.out.log", "$tls\tunnel.err.log" -ErrorAction SilentlyContinue
-            throw 'The public feed never answered over HTTPS.'
+            Get-Content "$logs\feed.out.log", "$logs\feed.err.log" -ErrorAction SilentlyContinue
+            throw 'The feed never answered on loopback.'
           }
-          Write-Host "feed answers over HTTPS with version $($probe.version), size $($probe.size)"
+          Write-Host "feed answers with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
           "site=$base" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
@@ -159,5 +131,4 @@ jobs:
         shell: pwsh
         run: |
           Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          Get-Process cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           Get-Process GymOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
