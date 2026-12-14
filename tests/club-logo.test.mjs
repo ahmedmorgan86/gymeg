@@ -10,6 +10,7 @@ const {emptyState}=await import('../app/lib/domain.ts');
 
 const slice=readFileSync(new URL('../app/lib/workspace-slice.ts',import.meta.url),'utf8');
 const space=readFileSync(new URL('../app/lib/server-workspace.ts',import.meta.url),'utf8');
+const portalSlice=readFileSync(new URL('../app/lib/member-portal-slice.ts',import.meta.url),'utf8');
 const packet=readFileSync(new URL('../app/lib/workspace-packet.ts',import.meta.url),'utf8');
 const route=readFileSync(new URL('../app/api/club-logo/route.ts',import.meta.url),'utf8');
 const cards=readFileSync(new URL('../app/cards.tsx',import.meta.url),'utf8');
@@ -41,6 +42,14 @@ test('the display read never selects the logo, and the version is computed in th
   assert.match(slice, /\(payload::jsonb #- '\{settings,logo\}'\)::text AS payload/, 'the payload leaves Postgres without the logo');
   assert.match(slice, /left\(encode\(sha256\(convert_to\(payload::jsonb->'settings'->>'logo','UTF8'\)\),'hex'\),16\)/, 'the version comes from the same row');
   assert.match(slice, /settings\.logoVersion=r\.logo_version/, 'the state carries the version, not the bytes');
+  assert.match(slice, /const strip=opts\?\.stripLogo===true;/, 'the strip is opt-in, because a write must still see the logo');
+  assert.match(slice, /'SELECT payload,revision,NULL::text AS logo_version FROM gymos\.gym_states WHERE user_id=\$1'/, 'every other read keeps the stored row');
+});
+
+test('only the display callers ask for the strip', () => {
+  assert.match(space, /readMemberSlice\(sliceBackend\(\),owner,memberId,branch,normalize,\{stripLogo:true\}\)/, 'the member full load');
+  assert.match(space, /normalize,\{stripLogo:true\}\)/, 'the manager packet');
+  assert.match(portalSlice, /\{skipOccupancy:true,stripLogo:true\}/, 'the member poll');
 });
 
 test('the write paths still read the logo, so a save cannot delete it', () => {

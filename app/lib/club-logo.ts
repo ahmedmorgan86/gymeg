@@ -1,4 +1,4 @@
-import {validBrandLogo} from './branding';
+import {validBrandLogo} from './branding.ts';
 
 /**
  * The club logo is a 118 KB base64 PNG inside settings, and settings travels with every read:

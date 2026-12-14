@@ -25,7 +25,7 @@ export async function readSpaceMeta(owner:string){return (await readSpaceSlice(o
 /** Only the requested collections; falls back to the full read on legacy layout, so callers must not rely on other collections being empty. */
 export async function readSpaceSlice(owner:string,query:SliceQuery|null){const sliced=await readSlice(sliceBackend(),owner,query,normalize);if(sliced)return{state:sliced.state,revision:sliced.revision};return readSpace(owner);}
 /** What the member portal view needs for one member (see readMemberSlice); full read on legacy layout. */
-async function hydrateMemberSpace(owner:string,memberId:string,branch:string,portalNow?:string):Promise<{state:GymState;revision:number;occupancy?:number}>{if(portalNow&&process.env.GYMOS_MEMBER_PORTAL_READS==='1'&&!isFirestorePersistence()){try{const portal=await readMemberPortalSlice(sliceBackend(),withScope,{owner,member:memberId,branch,now:portalNow});if(portal)return portal;}catch{/* Exact existing hydration remains the fallback. */}}const sliced=await readMemberSlice(sliceBackend(),owner,memberId,branch,normalize);if(sliced)return{state:sliced.state,revision:sliced.revision};return readSpace(owner);}
+async function hydrateMemberSpace(owner:string,memberId:string,branch:string,portalNow?:string):Promise<{state:GymState;revision:number;occupancy?:number}>{if(portalNow&&process.env.GYMOS_MEMBER_PORTAL_READS==='1'&&!isFirestorePersistence()){try{const portal=await readMemberPortalSlice(sliceBackend(),withScope,{owner,member:memberId,branch,now:portalNow});if(portal)return portal;}catch{/* Exact existing hydration remains the fallback. */}}const sliced=await readMemberSlice(sliceBackend(),owner,memberId,branch,normalize,{stripLogo:true});if(sliced)return{state:sliced.state,revision:sliced.revision};return readSpace(owner);}
 /** Private money override never enters GymState or invoice output. Refuse stale/capped data. */
 export async function readMemberSpace(owner:string,memberId:string,branch:string,portalNow?:string):Promise<{state:GymState;revision:number;occupancy?:number;credit?:number}>{
  if(process.env.GYMOS_PRIVATE_MEMBER_CREDIT!=='1'||!new Set((process.env.GYMOS_PRIVATE_MEMBER_CREDIT_OWNERS??'').split(',').filter(Boolean)).has(owner))return hydrateMemberSpace(owner,memberId,branch,portalNow);
@@ -44,7 +44,7 @@ export async function readMemberSpace(owner:string,memberId:string,branch:string
 export async function readSpaceForPacket(owner:string,ctx:Pick<Context,'role'|'branches'|'user'>,omit:PacketOmit=[]){
   if(isFirestorePersistence()){const revision=await readRevision(owner);const hit=firestoreCachedSpace(owner,revision);if(hit)return{current:{state:hit,revision},photoVersions:undefined};}
   const be=sliceBackend();
-  const sliced=await readSlice(be,owner,m=>packetQueries(ctx,(m.settings??{}) as GymState['settings'],omit),normalize);
+  const sliced=await readSlice(be,owner,m=>packetQueries(ctx,(m.settings??{}) as GymState['settings'],omit),normalize,{stripLogo:true});
   if(!sliced)return{current:await readSpace(owner),photoVersions:undefined}; // disabled or legacy: no photo scan
   const photoVersions=await be.photoVersions(owner);
   if(await be.revision(owner)!==sliced.revision)return{current:await readSpace(owner),photoVersions:undefined}; // a commit landed between rows and photo versions

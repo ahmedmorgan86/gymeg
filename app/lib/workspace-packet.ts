@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {clubLogoUrl} from './club-logo';
+import {clubLogoUrl} from './club-logo.ts';
 import {licenseState} from './licensing.ts';
 import {fullAdministration} from './access.ts';
 import {coachLink,coachScope} from './coach-scope.ts';

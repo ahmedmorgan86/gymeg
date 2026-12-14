@@ -1,4 +1,4 @@
-import {clubLogoUrl} from './club-logo';
+import {clubLogoUrl} from './club-logo.ts';
 import {receptionPolicy} from './member-console.ts';
 import {latestPresentVisits,presentMemberIds} from './presence-rule.ts';
 import {membershipPeriod,membershipPeriods} from './membership-periods.ts';

@@ -32,7 +32,8 @@ export interface SliceBackend{
   /** True when `open:true` is answered by the query itself. Firestore cannot query a missing field, so it filters after fetching the branch history and reports false. */
   readonly supportsOpen:boolean;
   revision(owner:string):Promise<number|null>;
-  meta(owner:string):Promise<Meta|null>;
+  /** The stored metadata. With stripLogo the club logo's bytes are left in the database and replaced by settings.logoVersion; only display reads ask for that, because a state a write is built on has to keep the logo. */
+  meta(owner:string,opts?:{stripLogo?:boolean}):Promise<Meta|null>;
   entities(owner:string,query:SliceQuery):Promise<Entity[]>;
   photo(owner:string,memberId:string):Promise<string|null>;
   /** member id -> first 16 hex chars of sha256(photo content), the cache-busting version the packet puts in photo URLs. */
@@ -80,7 +81,7 @@ export function postgresBackend(scope:<T>(owner:string,work:(client:Sql)=>Promis
     // display read. It is left out here and replaced by a version the client turns into a URL, so
     // the bytes are fetched once and cached. Writes never come through this path: readSpace and
     // readSpaceForWrite read the row itself, so a save still carries the logo back intact.
-    async meta(owner){return scope(owner,async c=>{const r=(await c.query("SELECT (payload::jsonb #- '{settings,logo}')::text AS payload,revision,CASE WHEN jsonb_typeof(payload::jsonb->'settings'->'logo')='string' AND payload::jsonb->'settings'->>'logo'<>'' THEN left(encode(sha256(convert_to(payload::jsonb->'settings'->>'logo','UTF8')),'hex'),16) END AS logo_version FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0] as {payload:string;revision:number;logo_version:string|null}|undefined;if(!r)return null;const metadata=JSON.parse(r.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(settings)settings.logoVersion=r.logo_version??null;return{metadata,revision:Number(r.revision)};});},
+    async meta(owner,opts){return scope(owner,async c=>{const strip=opts?.stripLogo===true;const r=(await c.query(strip?"SELECT (payload::jsonb #- '{settings,logo}')::text AS payload,revision,CASE WHEN jsonb_typeof(payload::jsonb->'settings'->'logo')='string' AND payload::jsonb->'settings'->>'logo'<>'' THEN left(encode(sha256(convert_to(payload::jsonb->'settings'->>'logo','UTF8')),'hex'),16) END AS logo_version FROM gymos.gym_states WHERE user_id=$1":'SELECT payload,revision,NULL::text AS logo_version FROM gymos.gym_states WHERE user_id=$1',[owner])).rows[0] as {payload:string;revision:number;logo_version:string|null}|undefined;if(!r)return null;const metadata=JSON.parse(r.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(strip&&settings)settings.logoVersion=r.logo_version??null;return{metadata,revision:Number(r.revision)};});},
     async entities(owner,q){
       if(!checkQuery(q))return [];
       const values:unknown[]=[owner,q.collections];const where=['owner_id=$1','collection=ANY($2::text[])'];
@@ -124,8 +125,8 @@ export function firestoreBackend(getDb:()=>FsDb,opts:{indexed?:boolean}={}):Slic
   return{
     supportsOpen:false,
     async revision(owner){const s=await getDb().collection('gym_states').doc(owner).get();return s.exists?Number((s.data() as {revision?:number}).revision??0):null;},
-    async meta(owner){if(!indexed)return null; // composite indexes not confirmed: callers fall back to the full read
-      const s=await getDb().collection('gym_states').doc(owner).get();if(!s.exists)return null;const d=s.data() as {payload:string;revision:number};const metadata=JSON.parse(d.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(settings){const logo=settings.logo;delete settings.logo;settings.logoVersion=typeof logo==='string'&&logo?clubLogoVersion(logo):null;}return{metadata,revision:Number(d.revision)};},
+    async meta(owner,opts){if(!indexed)return null; // composite indexes not confirmed: callers fall back to the full read
+      const s=await getDb().collection('gym_states').doc(owner).get();if(!s.exists)return null;const d=s.data() as {payload:string;revision:number};const metadata=JSON.parse(d.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(opts?.stripLogo===true&&settings){const logo=settings.logo;delete settings.logo;settings.logoVersion=typeof logo==='string'&&logo?clubLogoVersion(logo):null;}return{metadata,revision:Number(d.revision)};},
     async entities(owner,q){
       if(!checkQuery(q))return [];
       if(!indexed)throw new Error('firestore slice indexes not enabled');
@@ -173,9 +174,9 @@ export function firestoreBackend(getDb:()=>FsDb,opts:{indexed?:boolean}={}):Slic
  * unchanged after the reads, no commit landed in between. After a few changed
  * revisions this returns null and callers use the single-snapshot full read.
  */
-export async function consistently<T>(be:SliceBackend,owner:string,work:(meta:Meta)=>Promise<T>):Promise<{value:T;revision:number}|null>{
+export async function consistently<T>(be:SliceBackend,owner:string,work:(meta:Meta)=>Promise<T>,opts?:{stripLogo?:boolean}):Promise<{value:T;revision:number}|null>{
   for(let attempt=0;attempt<3;attempt++){
-    const meta=await be.meta(owner);
+    const meta=await be.meta(owner,opts);
     if(!meta||meta.metadata._entityStorage!==1)return null;
     const value=await work(meta);
     if(await be.revision(owner)===meta.revision)return{value,revision:meta.revision};
@@ -191,7 +192,7 @@ export const readRevisionOnly=(be:SliceBackend,owner:string)=>be.revision(owner)
  * legacy single-payload layout (no entity rows to slice): callers then fall
  * back to the full read. Every other collection is an empty array.
  */
-export async function readSlice(be:SliceBackend,owner:string,query:SliceQuery|SliceQuery[]|null|((metadata:Record<string,unknown>)=>SliceQuery[]),normalizeState:(s:GymState)=>GymState=s=>s):Promise<Sliced|null>{
+export async function readSlice(be:SliceBackend,owner:string,query:SliceQuery|SliceQuery[]|null|((metadata:Record<string,unknown>)=>SliceQuery[]),normalizeState:(s:GymState)=>GymState=s=>s,opts?:{stripLogo?:boolean}):Promise<Sliced|null>{
   const got=await consistently(be,owner,async meta=>{
     const queries=query===null?[]:typeof query==='function'?query(meta.metadata):Array.isArray(query)?query:[query];
     const rows=(await Promise.all(queries.map(q=>be.entities(owner,q)))).flat();
@@ -206,7 +207,7 @@ export async function readSlice(be:SliceBackend,owner:string,query:SliceQuery|Sl
  * programs/sessions their assignments point at. Checked against memberView over
  * the full state in tests. Returns null for legacy single-payload clubs.
  */
-export async function readMemberSlice(be:SliceBackend,owner:string,memberId:string,branch:string,normalizeState:(s:GymState)=>GymState=s=>s,opts?:{skipOccupancy?:boolean}):Promise<Sliced|null>{
+export async function readMemberSlice(be:SliceBackend,owner:string,memberId:string,branch:string,normalizeState:(s:GymState)=>GymState=s=>s,opts?:{skipOccupancy?:boolean;stripLogo?:boolean}):Promise<Sliced|null>{
   if(!be.supportsOpen)return null; // occupancy needs open visits; without a bounded query use the full read
   const got=await consistently(be,owner,async meta=>{
     // Photos live in their own table, not in the member row: the member's own photo must travel with the slice or the Members app never shows it.
@@ -233,7 +234,7 @@ export async function readMemberSlice(be:SliceBackend,owner:string,memberId:stri
     ])).flat();
     const seen=new Set<string>(),rows=[...first,...second].filter(e=>{const k=e.collection+'\0'+e.entity_id;if(seen.has(k))return false;seen.add(k);return true;});
     return normalizeState(assembleState(meta.metadata,rows,ownPhoto?{[memberId]:ownPhoto}:{}));
-  });
+  },{stripLogo:opts?.stripLogo});
   return got?{state:got.value,revision:got.revision,partial:true}:null;
 }
 
