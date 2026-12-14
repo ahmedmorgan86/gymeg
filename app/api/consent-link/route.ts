@@ -1,0 +1,61 @@
+import {z} from 'zod';
+import {readSpace, reply, sameOrigin} from '../../lib/server-workspace';
+import {persistSpace} from '../../lib/entity-store';
+import {verifyConsentLink} from '../../lib/consent-link';
+
+/**
+ * The member's own answer, from the one-tap page at reception.
+ *
+ * This is the same decision the member app makes in app/api/member-whatsapp/route.ts, with
+ * the same guards and the same record: `whatsapp: {enabled, at, actor: 'member'}` and the
+ * same consent event, so the audit line reads the same whichever door the member came
+ * through. It is reachable without a session or a PIN, which is why the token has to be
+ * signed and revocable, and why every failure below looks identical from outside: a bad
+ * token, a revoked token and a rate-limited token all get the same body and reveal nothing
+ * about the member.
+ */
+const bodySchema = z.object({token: z.string().min(10).max(4096), enabled: z.boolean()}).strict();
+
+const ATTEMPTS_PER_HOUR = 10;
+const attempts = new Map<string, {count: number; since: number}>();
+
+function limited(key: string): boolean {
+  const now = Date.now();
+  const seen = attempts.get(key);
+  if (!seen || now - seen.since > 60 * 60 * 1000) {
+    attempts.set(key, {count: 1, since: now});
+    return false;
+  }
+  seen.count += 1;
+  return seen.count > ATTEMPTS_PER_HOUR;
+}
+
+export async function POST(request: Request) {
+  try {
+    if (!sameOrigin(request)) return reply({error: 'unavailable'}, 400);
+    if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({error: 'unavailable'}, 400);
+    const raw = await request.text();
+    if (raw.length > 4096) return reply({error: 'unavailable'}, 400);
+    const body = bodySchema.parse(JSON.parse(raw));
+
+    // The token is the only thing that says who this is. Anything wrong with it stops here,
+    // and the answer is the same one a rate-limited caller gets.
+    const payload = verifyConsentLink(body.token);
+    if (!payload) return reply({error: 'unavailable'}, 400);
+    if (limited(body.token)) return reply({error: 'unavailable'}, 400);
+
+    const current = await readSpace(payload.owner);
+    const member = current.state.members.find((m) => m.id === payload.member && m.branch === payload.branch && !m.demo && !m.archived);
+    if (!member || !payload.nonce || member.consentNonce !== payload.nonce) return reply({error: 'unavailable'}, 400);
+
+    const next = structuredClone(current.state);
+    const m = next.members.find((x) => x.id === member.id)!;
+    const now = new Date().toISOString();
+    m.whatsapp = {enabled: body.enabled, at: now, actor: 'member'};
+    next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id});
+    if (!(await persistSpace(payload.owner, current, next))) return reply({error: 'unavailable'}, 409);
+    return reply({ok: true, enabled: body.enabled, at: now});
+  } catch {
+    return reply({error: 'unavailable'}, 400);
+  }
+}

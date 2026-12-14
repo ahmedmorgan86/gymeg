@@ -52,3 +52,16 @@ test('the path is a plain URL path with the token escaped', () => {
   assert.equal(consentLinkPath('a.b'), '/consent/a.b');
   assert.equal(consentLinkPath('a/b?c'), '/consent/a%2Fb%3Fc');
 });
+
+test('the manager keeps handing back the same link until it is revoked', () => {
+  // The manager control shows a link and a QR once and then re-reads it; the token is
+  // signed, not stored, so the same member and nonce must always produce the same string.
+  assert.equal(signConsentLink(payload, KEY), signConsentLink(payload, KEY));
+  const rotated = signConsentLink({...payload, nonce: newConsentNonce()}, KEY);
+  assert.notEqual(rotated, signConsentLink(payload, KEY), 'revoking changes the link');
+});
+
+test('a token signed with a different secret does not verify', () => {
+  const other = 'z'.repeat(40);
+  assert.equal(verifyConsentLink(signConsentLink(payload, other), KEY), null);
+});

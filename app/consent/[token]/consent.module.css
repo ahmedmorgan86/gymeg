@@ -1,0 +1,94 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f6f7fb;
+  color: #242338;
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+.card {
+  width: 100%;
+  max-width: 520px;
+  background: #fff;
+  border: 1px solid #efeff5;
+  border-radius: 18px;
+  padding: 28px 24px;
+  box-shadow: 0 12px 32px rgba(36, 35, 56, 0.08);
+}
+
+.card h1 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.small {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #9393a5;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.yes,
+.no {
+  min-height: 52px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yes {
+  border: 0;
+  background: #242338;
+  color: #fff;
+}
+
+.no {
+  border: 1px solid #efeff5;
+  background: #fff;
+  color: #242338;
+}
+
+.yes:disabled,
+.no:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.done {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f2f6f2;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.failed {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #a3402f;
+}
+
+@media (min-width: 720px) {
+  .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
