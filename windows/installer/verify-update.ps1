@@ -7,7 +7,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-trap { Write-Host "VERIFY FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; exit 1 }
+$script:FeedServer = $null
+trap { Write-Host "VERIFY FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; if ($script:FeedServer) { Stop-Process -Id $script:FeedServer.Id -Force -ErrorAction SilentlyContinue }; exit 1 }
 
 # Proves the Windows app's own in-app update on a real installed copy, in two passes.
 #
@@ -187,6 +188,30 @@ function Wait-ForBannerText($window, [string]$pattern, [int]$seconds = 300) {
 
 Stop-App
 
+# 0. The feed server runs inside this step: GitHub kills a step's child processes when the step ends,
+#    so a server started in an earlier step is gone by the time the app asks for the manifest.
+if ($FeedDirectory) {
+  $answers = $false
+  try { $null = Invoke-WebRequest 'http://127.0.0.1:8080/index.html' -TimeoutSec 2 -ErrorAction Stop; $answers = $true } catch { }
+  if (-not $answers) {
+    $logs = Join-Path $env:RUNNER_TEMP 'feed-logs'
+    New-Item -ItemType Directory -Force -Path $logs | Out-Null
+    $serve = Join-Path $PSScriptRoot 'test-feed.py'
+    if (-not (Test-Path -LiteralPath $serve)) { throw "The feed server script is missing at $serve." }
+    Write-Host 'starting the feed server inside this step'
+    $script:FeedServer = Start-Process -FilePath 'python' -ArgumentList @($serve, $FeedDirectory, '8080') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logs 'feed.out.log') -RedirectStandardError (Join-Path $logs 'feed.err.log')
+    foreach ($attempt in 1..15) {
+      Start-Sleep -Seconds 1
+      try { $null = Invoke-WebRequest 'http://127.0.0.1:8080/index.html' -TimeoutSec 2 -ErrorAction Stop; $answers = $true; break } catch { }
+    }
+    if (-not $answers) {
+      Get-Content (Join-Path $logs 'feed.out.log'), (Join-Path $logs 'feed.err.log') -ErrorAction SilentlyContinue
+      throw 'The feed server never answered on loopback.'
+    }
+    Write-Host 'FEED_SERVER=started'
+  }
+}
+
 # 1. Install the build users already have, exactly as they install it.
 $download = "https://github.com/$DownloadsRepository/releases/download/windows-$FromVersion/GymEG-Setup-$FromVersion.exe"
 $setup = Join-Path $env:RUNNER_TEMP "GymEG-Setup-$FromVersion.exe"
@@ -277,6 +302,7 @@ if ($app2Version -ne $ToVersion) { throw "The app running after the update repor
 if ($app2.HasExited) { throw 'The updated app exited while it was being checked.' }
 Stop-App
 Write-Host 'NO_UPDATE_OFFERED_AFTER_UPDATE=ok'
+if ($script:FeedServer) { Stop-Process -Id $script:FeedServer.Id -Force -ErrorAction SilentlyContinue; $script:FeedServer = $null }
 
 if ($env:GITHUB_STEP_SUMMARY) {
   @(
