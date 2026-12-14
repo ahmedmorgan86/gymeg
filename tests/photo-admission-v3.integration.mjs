@@ -147,14 +147,20 @@ test('A v3 restore refused at the route names the check that refused it, and the
  try{
   const {POST}=await import('../app/api/backup/route.ts');
   const call=(body)=>POST(new Request('https://gym.example/api/backup',{method:'POST',headers:{origin:'https://gym.example','content-type':'application/json','X-GymOS-Tenant':'qa-tenant'},body:JSON.stringify(body)}));
-  const manifest=(extra={})=>({format:'gymos-backup',version:3,tenant:'qa-tenant',createdAt:new Date().toISOString(),revision:0,core:{bytes:1,digest:'a'.repeat(64),pages:[]},photos:{count:0,pages:[]},events:{count:0,pages:[]},digest:'b'.repeat(64),...extra});
+  const sha=(text)=>createHash('sha256').update(text).digest('hex');
+  const manifest=(tenant='qa-tenant')=>{const m={format:'gymos-backup',version:3,tenant,createdAt:'2026-12-14T10:00:00.000Z',revision:0,core:{bytes:1,digest:'a'.repeat(64),pages:[]},photos:{count:0,pages:[]},events:{count:0,pages:[]}};return {...m,digest:sha(JSON.stringify(m))};};
   const noConfirm=await call({action:'uploadCommit',format:3,session:'s',revision:0,manifest:manifest()});
   const notABackup=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{}});
-  const noCore=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{format:'gymos-backup',version:3,tenant:'qa-tenant',createdAt:new Date().toISOString(),revision:0}});
+  const noCore=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{format:'gymos-backup',version:3,tenant:'qa-tenant',createdAt:'2026-12-14T10:00:00.000Z',revision:0}});
+  const badDigest=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{...manifest(),digest:'c'.repeat(64)}});
+  const foreign=await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:manifest('someone-else')});
   assert.equal(noConfirm.status,400);assert.equal((await noConfirm.json()).reason,'confirm.missing','a commit without the confirm word must say so');
   assert.equal(notABackup.status,400);assert.equal((await notABackup.json()).reason,'manifest.shape','a manifest that is not a backup must say so');
   assert.equal(noCore.status,400);assert.equal((await noCore.json()).reason,'manifest.core','a manifest with no core must say which part is missing');
-  for(const reason of ['confirm.missing','manifest.shape','manifest.core'])assert.ok(logs.some(l=>l.includes('[backup] request refused')&&l.includes(reason)),'the '+reason+' refusal must be logged');
+  const digestBody=await badDigest.json();
+  assert.equal(badDigest.status,400);assert.equal(digestBody.error,'digestMismatch','the code the client already handles is unchanged');assert.equal(digestBody.reason,'manifest.digest.mismatch','a manifest whose own digest is wrong must say so');
+  assert.equal(foreign.status,400);assert.equal((await foreign.json()).reason,'manifest.tenant','another club backup must be named as a tenant mismatch');
+  for(const reason of ['confirm.missing','manifest.shape','manifest.core','manifest.digest.mismatch','manifest.tenant'])assert.ok(logs.some(l=>l.includes('[backup] request refused')&&l.includes(reason)),'the '+reason+' refusal must be logged');
   const body=await (await call({action:'uploadCommit',format:3,confirm:'RESTORE',session:'s',revision:0,manifest:{}})).json();
   assert.deepEqual(Object.keys(body).sort(),['error','reason'],'the client keeps the error code it already handles, plus one field');
  }finally{console.error=realError;}

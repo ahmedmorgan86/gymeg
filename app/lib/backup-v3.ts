@@ -325,7 +325,7 @@ export function validateManifest(value:unknown):BackupV3Manifest{
  }
  if(typeof m.digest!=='string'||!hex64.test(m.digest))throw new TransferError('invalidBackup',400,'manifest.digest');
  const {digest:_,...rest}=m;
- if(backupDigest(Buffer.from(JSON.stringify(rest),'utf8'))!==m.digest)throw new TransferError('digestMismatch');
+ if(backupDigest(Buffer.from(JSON.stringify(rest),'utf8'))!==m.digest)throw new TransferError('digestMismatch',400,'manifest.digest.mismatch');
  return m;
 }
 
