@@ -50,6 +50,5 @@ for (const lang of ['ar', 'en'] as const) {
     expect(posts[0], 'revoke names the member and the action').toContain('"action":"revoke"');
     await expect(card, 'the card closes once the link is revoked').toBeHidden();
   });
-}
  }
 }
