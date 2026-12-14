@@ -28,11 +28,15 @@ test('global control padding rule does not claim the field-with-toggle inputs', 
   assert.match(selector, /:not\(\.member-field-input\)/, 'global rule must exclude .member-field-input');
 });
 
-test('the member login PIN input is marked as a field-with-toggle input', () => {
-  const at = memberApp.indexOf('name="pin"');
-  assert.notEqual(at, -1, 'PIN input not found');
-  const open = memberApp.lastIndexOf('<input', at);
-  assert.match(memberApp.slice(open, at), /className="member-field-input"/);
+// The sign-in PIN is the six-box entry now: one box per digit and no inline eye button, so
+// the old defect (digits running under the toggle in Arabic RTL) is designed out rather than
+// padded around. What must hold is that the form renders that component and the single
+// masked field with its toggle has not come back.
+test('the member login PIN is the six-box entry, not a single field with a toggle', () => {
+  assert.match(memberApp, /<PinBoxes\b/, 'the sign-in form renders the six-box PIN entry');
+  assert.match(memberApp, /import PinBoxes from '\.\/pin-boxes'/, 'and it is the member PIN component');
+  assert.equal(memberApp.includes('name="pin"'), false, 'the single PIN field is gone');
+  assert.equal(memberApp.includes('showLoginPin'), false, 'the show/hide toggle went with it');
 });
 
 // 46px of inline-end padding has to cover the button plus its inset, otherwise the digits reach it.
