@@ -36,7 +36,7 @@ const CASES = [
   {
     lang: 'en' as const,
     url: servers.signinEn,
-    heading: /Sign in|create your account/,
+    heading: /Sign in|create your account/i,
     appOnly: [
       {why: 'the console sidebar', selector: 'nav.sidebar, .sidebar, [class*="sidebar"]'},
       {why: 'the account menu', selector: '[aria-label="Account settings"], [aria-label="إعدادات الحساب"]'},
@@ -58,8 +58,12 @@ for (const c of CASES) {
   test(`the sign-in page shows no signed-in surface (${c.lang})`, async ({page}) => {
     await open(page, c.url, c.lang);
 
-    // The screen has to be there before its absences mean anything.
-    await expect(page.getByRole('heading', {name: c.heading}).first()).toBeVisible();
+    // The screen has to be there before its absences mean anything: its own heading, in its
+    // own language, and the email field of the sign-in form.
+    const heading = page.locator('h1').first();
+    await expect(heading).toBeVisible();
+    await expect(heading, 'the sign-in heading is not in this page language').toHaveText(c.heading);
+    await expect(page.locator('input[type="email"]').first()).toBeVisible();
     const text = (await page.locator('body').innerText()).trim();
     expect(text.length, 'the sign-in screen rendered no text').toBeGreaterThan(20);
 
