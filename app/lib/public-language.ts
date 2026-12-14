@@ -1,8 +1,23 @@
-// Server-side language for routes whose HTML is rendered in English.
-// The client may still refine lang/dir after hydration; this keeps crawlers,
-// no-JS visitors and the initial document consistent with the rendered text.
-export function publicLanguage(pathname:string,search:string):'ar'|'en'{
-  if(pathname==='/en'||pathname.startsWith('/en/'))return 'en';
-  if(pathname==='/demo'&&new URLSearchParams(search).get('lang')==='en')return 'en';
+import {isLang} from './lang-cookie.ts';
+// Server-side language for the <html> element.
+// Precedence: an English route, then an explicit ?lang= parameter, then the account's
+// own language cookie, then Arabic.
+//
+// The cookie is only consulted on surfaces whose language follows the account, never on
+// the public marketing pages: those always render in the language of their own route, so
+// an English-preference account opening the Arabic home page must still get lang="ar".
+const accountPaths = new Set(['/sign-in', '/clubs', '/platform', '/support-login', '/support-install', '/member', '/sign-out']);
+const accountPrefixes = ['/member/', '/clubs/', '/platform/', '/support-login/', '/auth/'];
+function accountSurface(pathname: string, search: string) {
+  if (accountPaths.has(pathname) || accountPrefixes.some((prefix) => pathname.startsWith(prefix))) return true;
+  // The club workspace is the home route with ?workspace=1.
+  return pathname === '/' && new URLSearchParams(search).get('workspace') === '1';
+}
+export function publicLanguage(pathname: string, search: string, preferred?: string | null): 'ar' | 'en' {
+  if (pathname === '/en' || pathname.startsWith('/en/')) return 'en';
+  const asked = new URLSearchParams(search).get('lang');
+  if (asked === 'en') return 'en';
+  if (asked === 'ar') return 'ar';
+  if (isLang(preferred) && accountSurface(pathname, search)) return preferred;
   return 'ar';
 }
