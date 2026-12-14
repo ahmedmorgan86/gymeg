@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {withEgress,egressSummary,egressHeader,rowBytes,statementLabel,meterRows} from '../app/lib/db-egress.ts';
+import {withEgress,egressSummary,egressHeader,egressKeysHeader,rowBytes,statementLabel,meterRows} from '../app/lib/db-egress.ts';
 
 const route = readFileSync(new URL('../app/api/member-portal/route.ts', import.meta.url), 'utf8');
 const database = readFileSync(new URL('../app/lib/database.ts', import.meta.url), 'utf8');
+const workspace = readFileSync(new URL('../app/api/workspace/route.ts', import.meta.url), 'utf8');
 
 // The egress bill is what leaves Postgres for our server. These tests hold the meter that
 // measures it, because every number reported from it is only as good as this count.
@@ -67,4 +68,37 @@ test('the portal reports its database bytes behind the metrics flag, changing no
   assert.match(route, /headers\.set\('x-db-bytes',String\(bytes\)\)/, 'the byte count is reported');
   assert.match(route, /headers\.set\('x-db-queries',egressHeader\(queries\)\)/, 'the biggest reads are reported');
   assert.match(route, /return new Response\(result\.body,\{status:result\.status/, 'the same body and status are returned');
+});
+
+test('a metered request also records the size of each gym_states key', async () => {
+  const payload = JSON.stringify({settings: {timezone: 'Africa/Cairo', name: 'Club'}, community: {posts: [], messages: [{text: 'x'.repeat(200)}]}, competitions: {events: []}});
+  const {keys, bytes} = await withEgress(async () => {
+    meterRows('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1', ['o'], [{payload, revision: 3}]);
+    return null;
+  });
+  assert.equal(bytes, rowBytes([{payload, revision: 3}]), 'the whole row is still counted');
+  assert.ok(keys.community > keys.settings, 'the big key is named as the big key');
+  assert.deepEqual(Object.keys(keys).sort(), ['community', 'competitions', 'settings'], 'every top-level key is sized');
+  assert.equal(keys.community, Buffer.byteLength(JSON.stringify({posts: [], messages: [{text: 'x'.repeat(200)}]})), 'a key is measured at its own size');
+});
+
+test('keys are recorded only for the states read, and never outside a meter', async () => {
+  const {keys} = await withEgress(async () => {
+    meterRows('SELECT payload FROM gymos.gym_entities WHERE collection=ANY($2::text[])', ['o', ['members']], [{payload: '{"settings":{}}'}]);
+    return null;
+  });
+  assert.deepEqual(keys, {}, 'an entities reply has no payload keys to size');
+  meterRows('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1', ['o'], [{payload: '{"a":1}'}]);
+  assert.equal(egressSummary(), null, 'outside a meter nothing is recorded at all');
+});
+
+test('the keys header names the biggest key first', () => {
+  assert.equal(egressKeysHeader({settings: 900, community: 90000, competitions: 4000}), 'community=90000 competitions=4000 settings=900');
+});
+
+test('the manager workspace reports its database bytes and payload keys behind the same flag', () => {
+  assert.match(workspace, /async function handle\(request:Request\)/, 'the answer lives in one function');
+  assert.match(workspace, /if\(new URL\(request\.url\)\.searchParams\.get\('dbmetrics'\)!=='1'\)return handle\(request\);/, 'without the flag the answer is untouched');
+  assert.match(workspace, /headers\.set\('x-db-keys',egressKeysHeader\(keys\)\)/, 'the payload keys are reported');
+  assert.match(workspace, /return new Response\(result\.body,\{status:result\.status/, 'the same body and status are returned');
 });
