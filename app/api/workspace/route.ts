@@ -1,4 +1,5 @@
 import {fullName,memberPhone} from '../../lib/member-console';
+import {withEgress,egressHeader,egressKeysHeader} from '../../lib/db-egress';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {CommercialError,licenseState} from '../../lib/licensing';
 import {persistSpace} from '../../lib/entity-store';
@@ -26,7 +27,7 @@ export const maxDuration=300;
 function scheduleSystemEmail(owner:string,beforeState:GymState,afterState:GymState){
  try{after(async()=>{try{const {systemEmailForWorkspaceWrite}=await import('../../lib/system-email');await systemEmailForWorkspaceWrite({owner,before:beforeState,after:afterState});}catch{}});}catch{}
 }
-export async function GET(request:Request){try{const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));// A client that already holds this revision needs no packet: the revision is
+async function handle(request:Request){try{const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));// A client that already holds this revision needs no packet: the revision is
  // one row/document, so an unchanged poll never reads the club's collections.
  const sinceParam=new URL(request.url).searchParams.get('since');if(sinceParam!==null){const since=parseInt(sinceParam,10);if(Number.isSafeInteger(since)){const revision=await readRevision(ctx.owner);if(since===revision)return reply({unchanged:true,revision,owner:ctx.tenantId,serverNow:Date.now()});}}
  const omit=packetOmit(request);const {current,photoVersions}=await readSpaceForPacket(ctx.owner,ctx,omit);return reply(packet(current,ctx,photoVersions,omit));}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
@@ -76,4 +77,20 @@ async function grantNewBranchToFullManagers(owner:string,actor:string,previousBr
    return {granted:targets.length};
   });
  }catch(error){console.warn('branch_grant_failed',error);return {granted:0,error:error instanceof Error?error.message:'failed'};}
+}
+
+/**
+ * `?dbmetrics=1` answers exactly the same packet inside the egress meter and reports what the
+ * read pulled out of Postgres: `x-db-bytes` for the request, `x-db-queries` for the biggest
+ * single reads, `x-db-keys` for the biggest keys of the gym_states payload. The manager
+ * screens are measured with this before any read is split.
+ */
+export async function GET(request:Request){
+ if(new URL(request.url).searchParams.get('dbmetrics')!=='1')return handle(request);
+ const {result,bytes,queries,keys}=await withEgress(()=>handle(request));
+ const headers=new Headers(result.headers);
+ headers.set('x-db-bytes',String(bytes));
+ headers.set('x-db-queries',egressHeader(queries));
+ headers.set('x-db-keys',egressKeysHeader(keys));
+ return new Response(result.body,{status:result.status,statusText:result.statusText,headers});
 }

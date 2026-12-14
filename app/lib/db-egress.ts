@@ -13,7 +13,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
  * between two requests that read the same shapes, which is what the numbers are for.
  */
 export type EgressQuery={label:string;bytes:number;rows:number};
-export type EgressMeter={bytes:number;queries:EgressQuery[]};
+export type EgressMeter={bytes:number;queries:EgressQuery[];keys:Record<string,number>};
 const store=new AsyncLocalStorage<EgressMeter>();
 
 /** Bytes a driver reply costs, approximated by its compact JSON. */
@@ -47,25 +47,46 @@ export function meterRows(sql:string,values:unknown[]|undefined,rows:unknown){
   const bytes=rowBytes(rows);
   if(!bytes)return;
   const label=statementLabel(sql,values??[]);
+  if(label==='states')meterStateKeys(meter,rows);
   meter.bytes+=bytes;
   const seen=meter.queries.find(q=>q.label===label);
   if(seen){seen.bytes+=bytes;seen.rows+=(rows as unknown[]).length;}
   else meter.queries.push({label,bytes,rows:(rows as unknown[]).length});
 }
 
+/**
+ * The gym_states payload is one row holding every non-collection key: settings, community
+ * messages, competitions. Knowing which key costs what is the difference between trimming
+ * an answer and reading less, so a metered request also records the size of each top-level
+ * key it pulled. Only metered requests parse the payload; nothing else pays for this.
+ */
+function meterStateKeys(meter:EgressMeter,rows:unknown){
+  for(const row of rows as {payload?:unknown}[]){
+    if(typeof row?.payload!=='string')continue;
+    let parsed:Record<string,unknown>;
+    try{parsed=JSON.parse(row.payload) as Record<string,unknown>;}catch{continue;}
+    for(const [key,value] of Object.entries(parsed))meter.keys[key]=(meter.keys[key]??0)+Buffer.byteLength(JSON.stringify(value??null),'utf8');
+  }
+}
+
 /** Run a request with a meter attached. Every database reply inside it is counted. */
-export async function withEgress<T>(work:()=>Promise<T>):Promise<{result:T;bytes:number;queries:EgressQuery[]}>{
-  const meter:EgressMeter={bytes:0,queries:[]};
+export async function withEgress<T>(work:()=>Promise<T>):Promise<{result:T;bytes:number;queries:EgressQuery[];keys:Record<string,number>}>{
+  const meter:EgressMeter={bytes:0,queries:[],keys:{}};
   return store.run(meter,async()=>{
     const result=await work();
-    return{result,bytes:meter.bytes,queries:meter.queries};
+    return{result,bytes:meter.bytes,queries:meter.queries,keys:meter.keys};
   });
 }
 
 /** The running request's totals, or null outside withEgress. */
-export function egressSummary(){const meter=store.getStore();return meter?{bytes:meter.bytes,queries:meter.queries}:null;}
+export function egressSummary(){const meter=store.getStore();return meter?{bytes:meter.bytes,queries:meter.queries,keys:meter.keys}:null;}
 
 /** `x-db-queries` value: biggest first, so a response names the read that costs the most. */
 export function egressHeader(queries:EgressQuery[]):string{
   return [...queries].sort((a,b)=>b.bytes-a.bytes).slice(0,8).map(q=>`${q.label}=${q.bytes}`).join(' ');
+}
+
+/** `x-db-keys` value: the biggest keys of the gym_states payload, biggest first. */
+export function egressKeysHeader(keys:Record<string,number>):string{
+  return Object.entries(keys).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>`${k}=${v}`).join(' ');
 }
