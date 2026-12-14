@@ -28,6 +28,20 @@ test('The English public site never links to a guide without the English paramet
   }
 });
 
+test('English legal links open the English page instead of a redirect through the Arabic one',()=>{
+  for(const file of ['../app/public-site.tsx','../app/guides/guide-view.tsx','../app/mobile-install-guide.tsx','../app/windows-install/page.tsx']){
+    const source=readFileSync(new URL(file,import.meta.url),'utf8');
+    assert.doesNotMatch(source,/'\/(terms|privacy)'\s*\+[^}]*lang=en/,file);
+  }
+});
+
+test('A guessed /compare or /guides address lands on a real page instead of a 404',()=>{
+  const config=readFileSync(new URL('../next.config.ts',import.meta.url),'utf8');
+  for(const [source,destination] of [['/compare','/features'],['/en/compare','/en/features'],['/guides','/#downloads'],['/en/guides','/en/about#downloads']]){
+    assert.ok(config.includes(`source:'${source}',destination:'${destination}'`),`${source} -> ${destination}`);
+  }
+});
+
 test('Client language preference keeps html lang/dir in sync',()=>{
   const source=readFileSync(new URL('../app/use-preference.ts',import.meta.url),'utf8');
   assert.match(source,/key!=='gymos\.language'/);

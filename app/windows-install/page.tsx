@@ -101,8 +101,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         <Link className="button secondary" href={'/guides/windows'+(en?'?lang=en':'')}>{t('دليل Windows', 'Windows guide')}</Link>
       </section>
       <footer style={{ textAlign: 'center', marginTop: 24, display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-        <Link href={'/terms' + (en ? '?lang=en' : '')}>{t('شروط الخدمة', 'Terms of Service')}</Link>
-        <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t('سياسة الخصوصية', 'Privacy Policy')}</Link>
+        <Link href={(en?'/en/terms':'/terms')}>{t('شروط الخدمة', 'Terms of Service')}</Link>
+        <Link href={(en?'/en/privacy':'/privacy')}>{t('سياسة الخصوصية', 'Privacy Policy')}</Link>
       </footer>
     </main>
   );
