@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     const data = await withScope(ctx.owner, async (c) => {
       const connection = (await c.query('SELECT phone_id,api_version,updated_at FROM gymos.whatsapp_connections WHERE owner_id=$1 AND branch=$2', [ctx.owner, branch])).rows[0] ?? null;
       const rules = (await c.query('SELECT payload FROM gymos.whatsapp_rules WHERE owner_id=$1 AND branch=$2', [ctx.owner, branch])).rows.map((r) => r.payload);
-      const outbox = (await c.query('SELECT id,member_id,status,error,updated_at FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND branch=$2 ORDER BY updated_at DESC LIMIT 100', [ctx.owner, branch])).rows;
+      const outbox = (await c.query('SELECT id,member_id,status,error,delivery_status,delivery_updated_at,updated_at FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND branch=$2 ORDER BY updated_at DESC LIMIT 100', [ctx.owner, branch])).rows;
 
       let wppConnection = null;
       let inbox: unknown[] = [];
