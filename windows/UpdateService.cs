@@ -19,8 +19,10 @@ public static class UpdateService {
  static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=true}){Timeout=TimeSpan.FromMinutes(15)};
 
  public static async Task<Manifest?> FetchAsync(string site){
+  var address=site.TrimEnd('/')+"/api/windows/latest";
   try{
-   using var response=await Http.GetAsync(site.TrimEnd('/')+"/api/windows/latest",HttpCompletionOption.ResponseHeadersRead);
+   using var response=await Http.GetAsync(address,HttpCompletionOption.ResponseHeadersRead);
+   Log($"check {address} -> HTTP {(int)response.StatusCode}");
    if(!response.IsSuccessStatusCode)return null;
    using var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync());
    var root=document.RootElement;
@@ -28,11 +30,35 @@ public static class UpdateService {
    var url=root.TryGetProperty("url",out var u)&&u.ValueKind==JsonValueKind.String?u.GetString():null;
    var sha=root.TryGetProperty("sha256",out var s)&&s.ValueKind==JsonValueKind.String?s.GetString():null;
    var size=root.TryGetProperty("size",out var z)&&z.ValueKind==JsonValueKind.Number&&z.TryGetInt64(out var bytes)?bytes:0;
-   if(string.IsNullOrWhiteSpace(version)||string.IsNullOrWhiteSpace(url)||string.IsNullOrWhiteSpace(sha))return null;
-   if(!Uri.TryCreate(url,UriKind.Absolute,out var uri)||!IsAllowedInstallerUri(uri))return null;
-   if(!IsNewer(version,AppInfo.Version))return null;
+   if(string.IsNullOrWhiteSpace(version)||string.IsNullOrWhiteSpace(url)||string.IsNullOrWhiteSpace(sha)){
+    Log($"manifest is incomplete: version={version??"(none)"} url={url??"(none)"} sha={sha??"(none)"}");
+    return null;
+   }
+   if(!Uri.TryCreate(url,UriKind.Absolute,out var uri)||!IsAllowedInstallerUri(uri)){
+    Log($"installer url refused: {url}");
+    return null;
+   }
+   var newer=IsNewer(version,AppInfo.Version);
+   Log($"manifest version={version} current={AppInfo.Version} newer={newer} size={size} url={url}");
+   if(!newer)return null;
    return new Manifest(version!,url!,sha!,size);
-  }catch{return null;}
+  }catch(Exception ex){
+   Log($"check {address} failed: {ex.GetType().Name}: {ex.Message}");
+   return null;
+  }
+ }
+
+ /// <summary>
+ /// Append-only record of every update check, in %LOCALAPPDATA%\GymOS\update.log. A machine that
+ /// never offers an update has to be diagnosable from the machine itself: the banner is invisible
+ /// when the check is refused, and there is nothing else to look at.
+ /// </summary>
+ public static void Log(string message){
+  try{
+   var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GymOS");
+   Directory.CreateDirectory(root);
+   File.AppendAllText(Path.Combine(root,"update.log"),DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss")+" "+message+Environment.NewLine);
+  }catch{/* a log that cannot be written must never stop the check */}
  }
 
  /// <summary>
@@ -88,11 +114,16 @@ public static class UpdateService {
     }
    }
    var digest=await Sha256Async(temporary);
-   if(!string.Equals(digest,manifest.Sha256.Trim(),StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("sha256-mismatch");
+   Log($"downloaded {temporary} sha256={digest} expected={manifest.Sha256.Trim()}");
+   if(!string.Equals(digest,manifest.Sha256.Trim(),StringComparison.OrdinalIgnoreCase)){
+    Log("download rejected: sha256 does not match the manifest");
+    throw new InvalidOperationException("sha256-mismatch");
+   }
    if(File.Exists(target))File.Delete(target);
    File.Move(temporary,target);
    return target;
-  }catch{
+  }catch(Exception ex){
+   Log($"download failed: {ex.GetType().Name}: {ex.Message}");
    try{if(File.Exists(temporary))File.Delete(temporary);}catch{}
    throw;
   }
@@ -106,6 +137,7 @@ public static class UpdateService {
 
  /// <summary>Runs the verified installer silently. The caller closes the app right after.</summary>
  public static void LaunchInstaller(string path){
+  Log($"running the verified installer {path}");
   var info=new System.Diagnostics.ProcessStartInfo(path){UseShellExecute=true,Arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART"};
   System.Diagnostics.Process.Start(info);
  }
