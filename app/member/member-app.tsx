@@ -116,7 +116,28 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  // either left a gap or let the header cover the first card.
  useEffect(()=>{const el=topbar.current;if(!el)return;const apply=()=>document.documentElement.style.setProperty('--member-header-h',Math.round(el.getBoundingClientRect().height)+'px');apply();const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(apply);observer?.observe(el);window.addEventListener('resize',apply);return()=>{observer?.disconnect();window.removeEventListener('resize',apply);};},[]);
  const selectedClub=data?.selected;
- const poll=useEffectEvent(()=>{if(!busy&&navigator.onLine)void load(selectedClub??'');});
+ // Egress: the minute poll asks for the light status shape (about a kilobyte) and merges the
+// fields that change, instead of pulling the whole member view again. The full view still
+// loads on open, on a tab change, on pull-to-refresh and after every action.
+const poll=useEffectEvent(async()=>{
+  if(busy||!navigator.onLine)return;
+  const club=selectedClub??'';
+  try{
+    const r=await fetch('/api/member-portal?status=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!r.ok){if(r.status===401||r.status===403||r.status===404)void load(club);return;}
+    const st=await r.json() as {status?:number;asOf?:string;occupancy?:number;seenAt?:string;issue?:string|null;credit?:number|null;outstanding?:number|null;plan?:string|null};
+    if(st?.status!==1)return;
+    setData(prev=>prev?({...prev,
+      occupancy:typeof st.occupancy==='number'?st.occupancy:prev.occupancy,
+      occupancyAsOf:st.asOf??prev.occupancyAsOf,
+      seenAt:st.seenAt??prev.seenAt,
+      membership:{...prev.membership,
+        ...(st.issue!==undefined?{issue:st.issue}:{}),
+        ...(typeof st.credit==='number'?{credit:st.credit}:{}),
+        ...(typeof st.outstanding==='number'?{outstanding:st.outstanding}:{}),
+        ...(st.plan!==undefined?{plan:st.plan}:{})}} as View):prev);
+  }catch{/* a failed light poll leaves the last view on screen; the next tick or a pull retries */}
+});
  const hasData=Boolean(data);
  // The bar is a real footer row in the current layout, so the page never paints
  // under it. Older shells still float it over the content, so reserve exactly the
