@@ -19,6 +19,7 @@ const testSuites = [
   { name: 'WebP photo admission through a REAL backup v3 session and commit (PGlite): validate then decode before BEGIN', file: 'tests/photo-admission-v3.integration.mjs' },
   { name: 'Backup v3 photo entry predicate (JPEG legacy, WebP flag-gated)', file: 'tests/photo-v3.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Backup v3 round trip: our own export restores through our own import (PGlite)', file: 'tests/backup-v3-roundtrip.integration.mjs' },
+  { name: 'Backup v3 round trip: our own export restores through our own commit (JPEG and WebP)', file: 'tests/backup-roundtrip-v3.integration.mjs' },
   { name: 'Backup restore authorization and provenance', file: 'tests/backup-api.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Member app integration boundaries', file: 'tests/member-api.integration.mjs', loader: './tests/member-api-loader.mjs' },
   { name: 'Phone sign-in boundaries', file: 'tests/member-session.integration.mjs', loader: './tests/member-session-loader.mjs' },
