@@ -607,8 +607,8 @@ function AutomaticWhatsAppPanel({
             <h2>{t('ساعات الإرسال التلقائي', 'Automated sending hours')}</h2>
             <p role="note" className="preference-note">
               {t(
-                'خارج هذه الساعات تُحجز الرسائل التلقائية وتُرسل أول ما يفتح الوقت، ولا تُلغى. الافتراضي ٩ صباحًا حتى ٩ مساءً بتوقيت النادي. رموز الدخول والرسائل اليدوية لا تتأثر.',
-                'Outside these hours automated messages are held and sent as soon as the window opens, never dropped. Default 9am to 9pm in the club timezone. Login codes and manual sends are not affected.',
+                'بدون تحديد ساعات، الرسائل التلقائية تُرسل في أي وقت (٢٤ ساعة) وهذا هو الافتراضي. لو حددت ساعات، الرسائل التلقائية خارجها تُحجز وتُرسل أول ما يفتح الوقت، ولا تُلغى. رموز الدخول والرسائل اليدوية لا تتأثر.',
+                'With no window set, automated messages go at any hour (24 hours), which is the default. If you set one, automated messages outside it are held and sent as soon as the window opens, never dropped. Login codes and manual sends are not affected.',
               )}
             </p>
             <form
@@ -624,12 +624,12 @@ function AutomaticWhatsAppPanel({
               }}
             >
               <label>{t('من الساعة', 'From')}
-                <select name="start" defaultValue={String(state.settings.whatsappQuietHours?.start ?? 9)} disabled={busy}>
+                <select name="start" defaultValue={String(state.settings.whatsappQuietHours?.start ?? 0)} disabled={busy}>
                   {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
                 </select>
               </label>
               <label>{t('إلى الساعة', 'To')}
-                <select name="end" defaultValue={String(state.settings.whatsappQuietHours?.end ?? 21)} disabled={busy}>
+                <select name="end" defaultValue={String(state.settings.whatsappQuietHours?.end ?? 24)} disabled={busy}>
                   {Array.from({ length: 24 }, (_, h) => <option key={h} value={h + 1}>{String(h + 1).padStart(2, '0')}:00</option>)}
                 </select>
               </label>

@@ -1,15 +1,18 @@
 import { CLUB_TIMEZONE } from './club-day.ts';
 
-/** Default window: 09:00 up to (not including) 21:00, in the club's own timezone. */
-export const AUTOMATED_WHATSAPP_WINDOW = { start: 9, end: 21 } as const;
+/**
+ * No window by default: automated messages go at any hour, which is what the owner
+ * asked for. A club that wants one sets its own window in club settings; the
+ * default here is the whole day so that nothing is ever held unless a club says so.
+ */
+export const AUTOMATED_WHATSAPP_WINDOW = { start: 0, end: 24 } as const;
 
 export type QuietWindow = { start: number; end: number };
 
 /**
- * The club's own automated-message window. A club may move it in club settings;
- * anything missing or nonsensical falls back to the default rather than to a
- * window that sends all night. `start === end` is treated as the default because
- * a zero-length window would stop every automated message silently.
+ * The club's own automated-message window. A club may set one in club settings;
+ * anything missing or nonsensical falls back to the default, which is the whole
+ * day, so a broken setting can never hold every automated message silently.
  */
 export function quietWindowFor(settings: { whatsappQuietHours?: { start?: unknown; end?: unknown } } | null | undefined): QuietWindow {
   const raw = settings?.whatsappQuietHours;

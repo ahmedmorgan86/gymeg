@@ -9,23 +9,26 @@ const CAIRO='Africa/Cairo';
 const at0905='2026-12-14T07:05:00Z';
 const at2305='2026-12-14T21:05:00Z';
 
-test('the default window is 09:00-21:00 Cairo and it is what a club without a setting gets',()=>{
- assert.deepEqual(AUTOMATED_WHATSAPP_WINDOW,{start:9,end:21});
- assert.deepEqual(quietWindowFor(undefined),{start:9,end:21});
- assert.deepEqual(quietWindowFor({}),{start:9,end:21});
- assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:21}}),{start:9,end:21});
+test('with no setting there is no window: the owner does not want the automation to stop',()=>{
+ assert.deepEqual(AUTOMATED_WHATSAPP_WINDOW,{start:0,end:24});
+ assert.deepEqual(quietWindowFor(undefined),{start:0,end:24});
+ assert.deepEqual(quietWindowFor({}),{start:0,end:24});
+ assert.equal(automatedWhatsAppAllowed('2026-12-14T21:05:00Z',CAIRO),true,'23:05 Cairo still sends by default');
+ assert.equal(automatedWhatsAppAllowed('2026-12-14T02:05:00Z',CAIRO),true,'04:05 Cairo still sends by default');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:21}}),{start:9,end:21},'a club window is honoured');
 });
 
-test('a broken or empty setting falls back to the default instead of sending all night',()=>{
- assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:21,end:9}}),{start:9,end:21},'backwards window');
- assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:9}}),{start:9,end:21},'zero-length window');
- assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:-1,end:30}}),{start:9,end:21},'out of range');
+test('a broken setting falls back to no window rather than holding everything',()=>{
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:21,end:9}}),{start:0,end:24},'backwards window');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:9,end:9}}),{start:0,end:24},'zero-length window');
+ assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:-1,end:30}}),{start:0,end:24},'out of range');
  assert.deepEqual(quietWindowFor({whatsappQuietHours:{start:'9',end:'21'}}),{start:9,end:21},'numeric strings still read');
 });
 
-test('the default window holds a message at 23:05 and sends it at 09:05',()=>{
- assert.equal(automatedWhatsAppAllowed(at2305,CAIRO),false);
- assert.equal(automatedWhatsAppAllowed(at0905,CAIRO),true);
+test('a club window holds a message at 23:05 and sends it at 09:05',()=>{
+ const day={start:9,end:21};
+ assert.equal(automatedWhatsAppAllowed(at2305,CAIRO,day),false);
+ assert.equal(automatedWhatsAppAllowed(at0905,CAIRO,day),true);
 });
 
 test('a club that moves its window is honoured',()=>{
@@ -36,8 +39,10 @@ test('a club that moves its window is honoured',()=>{
 
 test('a message held at 23:00 is still deliverable at 09:05, not dropped',()=>{
  const held={automated:true,scheduledAt:'2026-12-13T21:00:00Z'}; // queued 23:00 Cairo
- assert.equal(heldAutomatedRowDeliverable(held,at2305,CAIRO),false,'not while the window is shut');
- assert.equal(heldAutomatedRowDeliverable(held,at0905,CAIRO),true,'delivered when the window opens');
+ const day={start:9,end:21};
+ assert.equal(heldAutomatedRowDeliverable(held,at2305,CAIRO,day),false,'not while the window is shut');
+ assert.equal(heldAutomatedRowDeliverable(held,at0905,CAIRO,day),true,'delivered when the window opens');
+ assert.equal(heldAutomatedRowDeliverable(held,at2305,CAIRO),true,'with no window set it goes straight away');
 });
 
 test('a row that is not due yet, and a manual send, are decided differently',()=>{
@@ -51,6 +56,6 @@ test('the pull query reads the club window from the club settings, defaulting to
  const sql=quietHoursSql('o','s');
  assert.match(sql,/\{settings,whatsappQuietHours,start\}/);
  assert.match(sql,/\{settings,timezone\}/);
- assert.ok(sql.includes(', 9)'),'start defaults to 9');
- assert.ok(sql.includes(', 21)'),'end defaults to 21');
+ assert.ok(sql.includes(', 0)'),'start defaults to 0');
+ assert.ok(sql.includes(', 24)'),'end defaults to 24');
 });
