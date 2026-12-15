@@ -66,7 +66,9 @@ test('the public calls to action point where their words say', () => {
   assert.match(features, /href=\{en\?'\/en\/about#downloads':'\/#downloads'\}/, 'downloads stay in the page language');
   assert.match(features, /href=\{en\?'\/demo\?lang=en':'\/demo'\}/, 'the free trial goes to the trial page');
   const pricing = read('app/pricing/pricing-site.tsx');
-  assert.match(pricing, /href=\{en\?'\/clubs\?lang=en':'\/clubs'\}>\{t\('الشراء والتفعيل'/, 'purchase and activation goes to the club account');
+  // The owner changed this on 15 Dec: the secondary action on /pricing is the WhatsApp contact,
+  // because /clubs is behind sign-in and blocked in robots, so it is not a public action.
+  assert.match(pricing, /href=\{`https:\/\/wa\.me\/\$\{WHATSAPP_NUMBER\}`\}[^>]*>\{t\('الشراء والتفعيل'/, 'purchase and activation goes to the club account');
 });
 
 test('the legal pages set the document language and direction', () => {

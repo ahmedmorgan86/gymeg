@@ -837,3 +837,8 @@ html{scrollbar-gutter:stable}
 .consent-link-card h3{margin:0;font-size:15px}
 .consent-link-url{margin:0;font-size:12px;overflow-wrap:anywhere;color:var(--muted)}
 .consent-link-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* /demo: the primary action above the card, and on a phone the pair starts at the top of the
+   page so the button is on the first screen instead of being centred off the top. */
+.auth-cta-top{width:min(460px,100%);display:flex;justify-content:center;margin-block-end:12px}
+@media (max-width:640px){.auth-shell:has(.auth-cta-top){align-content:start;padding-block-start:18px}}

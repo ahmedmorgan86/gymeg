@@ -1,7 +1,7 @@
 "use client";
 import PublicFx from '../public-fx';
 import Image from 'next/image';
-import WhatsAppContact from '../whatsapp-contact';
+import WhatsAppContact, {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
@@ -26,7 +26,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const t=(ar:string,english:string)=>en?english:ar;
- const trialHref=en?'/demo?lang=en':'/demo';
+ const trialHref=en?'/sign-in?register=1&lang=en':'/sign-in?register=1';
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing')}))}).replaceAll('<','\\u003c')}}/>
@@ -42,7 +42,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
-    <a className={styles.secondary} href={en?'/clubs?lang=en':'/clubs'}>{t('الشراء والتفعيل','Purchase and activation')}</a>
+    <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a>
    </div>
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
    <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>

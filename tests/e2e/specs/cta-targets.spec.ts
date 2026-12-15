@@ -72,5 +72,14 @@ test('the home price button and a pricing trial button really navigate', async (
   const trial = page.getByRole('link', {name: /30 يوم|30-day|جرّب|Try/i}).first();
   await expect(trial, 'the pricing page has no trial button').toBeVisible();
   await trial.click();
-  await page.waitForURL((url) => url.pathname === '/demo', {timeout: 20_000});
+  // The owner changed this on 15 Dec: a trial button opens the trial sign-up, not the demo
+  // page, so the visitor lands where the account is created instead of reading another page.
+  await page.waitForURL((url) => url.pathname === '/sign-in' && url.searchParams.get('register') === '1', {timeout: 20_000});
+
+  // The home hero's primary button follows the same rule.
+  await page.goto('/', {waitUntil: 'domcontentloaded'});
+  const hero = page.getByRole('link', {name: /ابدأ تجربة 30 يومًا|Start the 30-day trial/i}).first();
+  await expect(hero, 'the home hero has no trial button').toBeVisible();
+  await hero.click();
+  await page.waitForURL((url) => url.pathname === '/sign-in' && url.searchParams.get('register') === '1', {timeout: 20_000});
 });
