@@ -54,10 +54,53 @@ export function deriveWppSessionId(ownerId: string, branchId: string): string {
  * the worker's public /wake endpoint. Fire-and-forget: a missed wake only means
  * the work is picked up on the next regular poll.
  */
+/**
+ * Where the worker's `/wake` endpoint lives, when a deployment can reach it at all.
+ *
+ * There is deliberately no derived default: the app that serves the site and the worker do not
+ * always share a host (`deploy/standby-vm.md`), so a guessed address would either point at nothing
+ * or force the worker's port open. The sub-second path is the pull long-poll instead
+ * (`GYMEG_WORKER_LONGPOLL_MS`), which needs no address. This returns null when nothing is
+ * configured, and the caller says so once rather than going quiet.
+ */
+export function resolveWorkerWakeUrl(env: Record<string, string | undefined> = process.env): string | null {
+  const explicit = env.GYMEG_WORKER_WAKE_URL?.trim();
+  if (!explicit) return null;
+  try {
+    const url = new URL(explicit);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One warning per process. A wake that cannot be sent is a reply that waits for the next poll,
+ * and the reason this exists is that it went quiet once without anyone noticing.
+ */
+let wakeWarningLogged = false;
+function warnWakeOnce(message: string): void {
+  if (wakeWarningLogged) return;
+  wakeWarningLogged = true;
+  console.warn(`[whatsapp-wake] ${message}`);
+}
+
+/** Test seam: forget that a warning was already logged. */
+export function __resetWakeWarning(): void {
+  wakeWarningLogged = false;
+}
+
 export function wakeWppWorker(reason: string): void {
-  const url = process.env.GYMEG_WORKER_WAKE_URL;
   const secret = process.env.GYMEG_WPP_WORKER_SECRET;
-  if (!url || !secret) return;
+  const url = resolveWorkerWakeUrl();
+  if (!url) {
+    warnWakeOnce('no wake URL: set GYMEG_WORKER_WAKE_URL to a private /wake address, or set GYMEG_WORKER_LONGPOLL_MS so the pull is held open. Replies will wait for the next poll.');
+    return;
+  }
+  if (!secret) {
+    warnWakeOnce('GYMEG_WPP_WORKER_SECRET is missing, so the wake cannot be signed. Replies will wait for the next poll.');
+    return;
+  }
   const ts = String(Date.now());
   const body = JSON.stringify({ reason });
   const signature = signWorkerPayload(ts, body, secret);
@@ -70,7 +113,15 @@ export function wakeWppWorker(reason: string): void {
     },
     body,
     signal: AbortSignal.timeout(4000),
-  }).catch(() => {});
+  })
+    .then((response) => {
+      // A 404 is the failure this change exists for: the URL resolved, nothing accepted it, and
+      // the reply silently waited out the poll.
+      if (!response.ok) warnWakeOnce(`${url} answered ${response.status}; the reply waits for the next poll.`);
+    })
+    .catch((error: unknown) => {
+      warnWakeOnce(`${url} was not reachable (${error instanceof Error ? error.message : String(error)}); the reply waits for the next poll.`);
+    });
 }
 
 export function signWorkerPayload(timestampMs: string, rawBody: string, secret: string): string {

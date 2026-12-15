@@ -100,12 +100,21 @@ export function createRestoreGuard({ minIntervalMs = 10 * 60_000 } = {}) {
   };
 }
 
+/** How long after a held pull to go back for the next one. Short: the hold was the wait. */
+export const AFTER_HOLD_DELAY_MS = 250;
+
 /**
  * How long to wait before the next poll. A pairing in flight is the one moment
  * the owner is watching the screen, so the worker checks the server far more
  * often while a handshake is open and goes back to its normal cadence after.
+ *
+ * A pull that the server held open (long-poll, `GYMEG_WORKER_LONGPOLL_MS`) is itself
+ * the wait: it returns the moment work appears. Sleeping a whole interval after it
+ * leaves a window with nothing listening, which is how a queued reply still waited
+ * 15 seconds with the long-poll switched on.
  */
-export function nextPollDelay({ activeHandshakes, pollMs, fastPollMs }) {
+export function nextPollDelay({ activeHandshakes, pollMs, fastPollMs, heldPull = false }) {
   if (activeHandshakes > 0) return Math.min(fastPollMs, pollMs);
+  if (heldPull) return Math.min(AFTER_HOLD_DELAY_MS, pollMs);
   return pollMs;
 }
