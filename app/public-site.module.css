@@ -159,3 +159,10 @@
  .footer>div{gap:4px 18px}
  .footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* The price line sits directly under the h1: the trial and the entry price come before the
+   buttons, and the old line that glued the price to the sign-in link is gone. */
+.priceLine{margin:14px 0 0;font-size:17px;font-weight:700}
+/* The WhatsApp trust line sits under the trial button, not only in the floating button. */
+.trustLine{margin:14px 0 0;font-size:14px;opacity:.85}
+.trustLine a{font-weight:700;color:#0d7339}

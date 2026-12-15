@@ -1,6 +1,6 @@
 "use client";
 import Image from 'next/image';
-import WhatsAppContact from './whatsapp-contact';
+import WhatsAppContact, {WHATSAPP_NUMBER} from './whatsapp-contact';
 import PublicAssistantEmbed from './public-assistant-embed';
 import PublicFx from './public-fx';
 import Link from 'next/link';
