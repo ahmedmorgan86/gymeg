@@ -14,6 +14,8 @@ const CASES: CtaCase[] = [
   {page: '/pricing', label: 'المميزات', expect: '/features'},
   {page: '/en/pricing', label: 'Pricing', expect: '/en/pricing'},
   {page: '/en/pricing', label: 'Features', expect: '/en/features'},
+  // /features has one trial destination since the bar branch: its own CTA opens registration.
+  {page: '/features', label: 'ابدأ التجربة المجانية', expect: '/sign-in?register=1'},
 ];
 
 // The trial button is moving: the home page still opens the registration screen, and the

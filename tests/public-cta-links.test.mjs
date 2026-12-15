@@ -21,7 +21,9 @@ const rules = [
   {label: /الأسعار|Plans and prices|prices/i, path: '/pricing'},
   // The trial walk-through at /demo ends with its own "create an account" button, so a trial
   // call to action may open either the walk-through or registration, never anywhere else.
-  {label: /ابدأ تجربة|ابدأ تجربتك|Start the 30-day trial|Start your 30-day trial/i, path: ['/demo', '/sign-in']},
+    // «ابدأ التجربة» (the definite form) is the trial button on /features; without it in the
+  // pattern the sweep skipped that button entirely instead of checking where it goes.
+  {label: /ابدأ تجربة|ابدأ تجربتك|ابدأ التجربة|Start the 30-day trial|Start your 30-day trial|Start the trial/i, path: ['/demo', '/sign-in']},
   {label: /المميزات|Features/i, path: '/features'},
 ];
 
