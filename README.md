@@ -40,7 +40,6 @@
 
 - **الأصل**: نسخة Oracle المجانية تخدم gymeg.com مباشرة، وخلفها Cloudflare.
 - **الاحتياطي**: Vercel يعمل كبديل عند تعطّل الأصل، ويحوّل إليه عامل Cloudflare.
-- **قاعدة البيانات والمصادقة**: PostgreSQL ومصادقة مستضافة معنا، لا خدمة خارجية.
 - **النسخ الاحتياطي**: نسخة مشفّرة يومية، مع تصدير كامل واستعادة يتحكم فيها المالك.
 - **سطح المكتب**: تطبيق Windows (WPF + WebView2) يعرض نفس الواجهة، ونسخته الحالية في [`app/lib/windows-release.ts`](app/lib/windows-release.ts).
 
@@ -93,7 +92,6 @@ SMS is included in every plan. The pricing page is the reference, and it reads t
 
 - **Origin**: a free Oracle instance serves gymeg.com directly, behind Cloudflare.
 - **Fallback**: Vercel, which a Cloudflare worker fails over to when the origin is down.
-- **Database and auth**: self-hosted PostgreSQL and authentication, no external service.
 - **Backups**: an encrypted daily backup, with a full export and an owner-controlled restore.
 - **Desktop**: a Windows app (WPF + WebView2) showing the same interface; its current version lives in [`app/lib/windows-release.ts`](app/lib/windows-release.ts).
 
