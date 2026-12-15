@@ -10,16 +10,20 @@ test('the wake URL is the explicit variable when it is set',()=>{
   assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'  http://worker.example:3100/wake  '}),'http://worker.example:3100/wake');
 });
 
-test('without the explicit variable the URL is our own origin relay, never the worker port',()=>{
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com'}),'https://gymeg.com/api/whatsapp/worker/wake');
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com/'}),'https://gymeg.com/api/whatsapp/worker/wake');
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'http://203.0.113.7:3200'}),'http://203.0.113.7:3200/api/whatsapp/worker/wake');
+test('there is no guessed default: an unset variable resolves to null',()=>{
+  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com'}),null,'a derived URL would point at nothing or force the worker port open');
+  assert.equal(resolveWorkerWakeUrl({}),null);
+});
+
+test('a configured wake URL must be http(s), not any string',()=>{
+  assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'ftp://worker.example/wake'}),null);
+  assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'worker.example:3100'}),null);
 });
 
 test('an unusable configuration resolves to null rather than to a guess',()=>{
   assert.equal(resolveWorkerWakeUrl({}),null);
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'not a url'}),null);
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'ftp://gymeg.com'}),null);
+  assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'not a url'}),null);
+  assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'   '}),null);
 });
 
 test('a missing wake URL warns once instead of failing silently',()=>{

@@ -55,25 +55,20 @@ export function deriveWppSessionId(ownerId: string, branchId: string): string {
  * the work is picked up on the next regular poll.
  */
 /**
- * Where the worker's `/wake` endpoint lives.
+ * Where the worker's `/wake` endpoint lives, when a deployment can reach it at all.
  *
- * The app never talks to the worker's own port: the default is our own origin's internal relay
- * (`/api/whatsapp/worker/wake`), which forwards to the worker over the private network. That way
- * the worker port is not opened to the internet and no host address is baked into the deployment.
- * `GYMEG_WORKER_WAKE_URL` still wins when a deployment needs to name something else, and null
- * means the caller says so once instead of going quiet.
+ * There is deliberately no derived default: the app that serves the site and the worker do not
+ * always share a host (`deploy/standby-vm.md`), so a guessed address would either point at nothing
+ * or force the worker's port open. The sub-second path is the pull long-poll instead
+ * (`GYMEG_WORKER_LONGPOLL_MS`), which needs no address. This returns null when nothing is
+ * configured, and the caller says so once rather than going quiet.
  */
-export const WORKER_WAKE_RELAY_PATH = '/api/whatsapp/worker/wake';
-
 export function resolveWorkerWakeUrl(env: Record<string, string | undefined> = process.env): string | null {
   const explicit = env.GYMEG_WORKER_WAKE_URL?.trim();
-  if (explicit) return explicit;
-  const base = env.GYMEG_API_BASE_URL?.trim();
-  if (!base) return null;
+  if (!explicit) return null;
   try {
-    const url = new URL(base);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    return new URL(WORKER_WAKE_RELAY_PATH, url).toString();
+    const url = new URL(explicit);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
   } catch {
     return null;
   }
@@ -99,7 +94,7 @@ export function wakeWppWorker(reason: string): void {
   const secret = process.env.GYMEG_WPP_WORKER_SECRET;
   const url = resolveWorkerWakeUrl();
   if (!url) {
-    warnWakeOnce('no wake URL: set GYMEG_WORKER_WAKE_URL (or GYMEG_API_BASE_URL to derive it). Replies will wait for the next poll.');
+    warnWakeOnce('no wake URL: set GYMEG_WORKER_WAKE_URL to a private /wake address, or set GYMEG_WORKER_LONGPOLL_MS so the pull is held open. Replies will wait for the next poll.');
     return;
   }
   if (!secret) {
