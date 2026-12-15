@@ -1,0 +1,24 @@
+name: Sales cadence tick
+# The sales desk's daily decision. It only enqueues rows scheduled for 10:00 Cairo; the send window
+# is enforced again when the worker claims them, so a late or early run cannot send outside it.
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: sales-cadence
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Call the sales tick
+        env:
+          CRON_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/sales)
+          echo "status $code"; cat /tmp/out.json
+          [ "$code" = 200 ]

@@ -103,7 +103,7 @@ export default function SalesPanel(){
           <div className="flex flex-col gap-2">
             <p className="text-gray-600">{t.noLine}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" dir="ltr" className="w-48 rounded border px-2 py-1" />
+              <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" aria-label={t.line} dir="ltr" className="w-48 rounded border px-2 py-1" />
               <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'connect',phone},'connect')} className="rounded bg-violet-700 px-3 py-1 text-white">{t.connect}</button>
               {session?.pairing_code?<span className="rounded bg-amber-50 px-2 py-1 text-amber-800" dir="ltr">{String(session.pairing_code)}</span>:null}
             </div>

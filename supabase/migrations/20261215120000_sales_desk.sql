@@ -194,3 +194,7 @@ DROP TRIGGER IF EXISTS whatsapp_outbox_sales_receipt ON gymos.whatsapp_outbox;
 CREATE TRIGGER whatsapp_outbox_sales_receipt
   AFTER UPDATE ON gymos.whatsapp_outbox
   FOR EACH ROW EXECUTE FUNCTION gymos_sales.outbox_receipt();
+
+-- The panel's two list reads: leads newest-first, and a lead's thread newest-first.
+CREATE INDEX IF NOT EXISTS sales_leads_recent ON gymos_sales.sales_leads(owner_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS sales_messages_lead ON gymos_sales.sales_messages(owner_id, lead_id, created_at DESC);
