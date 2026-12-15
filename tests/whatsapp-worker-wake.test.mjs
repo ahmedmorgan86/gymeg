@@ -10,10 +10,20 @@ test('the wake URL is the explicit variable when it is set',()=>{
   assert.equal(resolveWorkerWakeUrl({GYMEG_WORKER_WAKE_URL:'  http://worker.example:3100/wake  '}),'http://worker.example:3100/wake');
 });
 
-test('without the explicit variable the URL is derived from the app base, not left empty',()=>{
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com'}),'https://gymeg.com/wake');
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com/'}),'https://gymeg.com/wake');
-  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'http://203.0.113.7:3100'}),'http://203.0.113.7:3100/wake');
+test('without the explicit variable the URL is our own origin relay, never the worker port',()=>{
+  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com'}),'https://gymeg.com/api/whatsapp/worker/wake');
+  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'https://gymeg.com/'}),'https://gymeg.com/api/whatsapp/worker/wake');
+  assert.equal(resolveWorkerWakeUrl({GYMEG_API_BASE_URL:'http://203.0.113.7:3200'}),'http://203.0.113.7:3200/api/whatsapp/worker/wake');
+});
+
+test('the relay forwards over the private network, not to a public address by default',()=>{
+  const source=read('../app/api/whatsapp/worker/wake/route.ts');
+  assert.match(source,/GYMEG_WORKER_INTERNAL_URL/);
+  assert.match(source,/http:\/\/127\.0\.0\.1:3100/,'the default is loopback');
+  // The relay is itself behind the shared secret, so nobody else can make the worker poll.
+  assert.match(source,/verifyWorkerRequest\(request, raw\)/);
+  assert.match(source,/signWorkerPayload\(ts, body, secret\)/);
+  assert.doesNotMatch(source,/console\.log/,'the relay never logs the payload');
 });
 
 test('an unusable configuration resolves to null rather than to a guess',()=>{

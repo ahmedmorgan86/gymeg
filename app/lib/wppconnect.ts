@@ -55,10 +55,16 @@ export function deriveWppSessionId(ownerId: string, branchId: string): string {
  * the work is picked up on the next regular poll.
  */
 /**
- * Where the worker's `/wake` endpoint lives. `GYMEG_WORKER_WAKE_URL` names it directly; without
- * it the URL is derived from `GYMEG_API_BASE_URL`, which a deployment behind one host already has.
- * Null when neither is usable, and the caller says so once instead of going quiet.
+ * Where the worker's `/wake` endpoint lives.
+ *
+ * The app never talks to the worker's own port: the default is our own origin's internal relay
+ * (`/api/whatsapp/worker/wake`), which forwards to the worker over the private network. That way
+ * the worker port is not opened to the internet and no host address is baked into the deployment.
+ * `GYMEG_WORKER_WAKE_URL` still wins when a deployment needs to name something else, and null
+ * means the caller says so once instead of going quiet.
  */
+export const WORKER_WAKE_RELAY_PATH = '/api/whatsapp/worker/wake';
+
 export function resolveWorkerWakeUrl(env: Record<string, string | undefined> = process.env): string | null {
   const explicit = env.GYMEG_WORKER_WAKE_URL?.trim();
   if (explicit) return explicit;
@@ -67,7 +73,7 @@ export function resolveWorkerWakeUrl(env: Record<string, string | undefined> = p
   try {
     const url = new URL(base);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    return new URL('/wake', url).toString();
+    return new URL(WORKER_WAKE_RELAY_PATH, url).toString();
   } catch {
     return null;
   }
