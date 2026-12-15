@@ -82,8 +82,8 @@ const groups:Group[]=[
  ]}
 ];
 
-const shots=[
- {src:'/images/app-dashboard.webp',w:1280,h:720,ar:'لوحة النادي',en:'Club dashboard'},
+const shots:{src:string;srcEn?:string;w:number;h:number;ar:string;en:string}[]=[
+ {src:'/images/app-overview-ar.webp',srcEn:'/images/app-overview-en.webp',w:1512,h:788,ar:'لوحة النادي',en:'Club dashboard'},
  {src:'/images/app-members.webp',w:1280,h:720,ar:'الأعضاء والاشتراكات',en:'Members and memberships'},
  {src:'/images/app-reports-private.webp?v=20261029-gymeg-r2',w:1440,h:1000,ar:'التقارير والتحصيل',en:'Reports and collections'}
 ];
@@ -155,7 +155,7 @@ export default function FeaturesSite({en}:{en:boolean}){
     <p>{t('لقطات من النظام الفعلي ببيانات توضيحية، وليست بيانات عملاء.','Screens from the real system with demonstration data, never customer data.')}</p>
    </div>
    <div className={own.shotGrid}>
-    {shots.map(shot=><figure key={shot.src} className={own.shot}><Image src={shot.src} width={shot.w} height={shot.h} sizes="(max-width:1100px) 50vw, 420px" alt={en?shot.en:shot.ar}/><figcaption>{en?shot.en:shot.ar}</figcaption></figure>)}
+    {shots.map(shot=><figure key={shot.src} className={own.shot}><Image src={en&&shot.srcEn?shot.srcEn:shot.src} width={shot.w} height={shot.h} sizes="(max-width:1100px) 50vw, 420px" alt={en?shot.en:shot.ar}/><figcaption>{en?shot.en:shot.ar}</figcaption></figure>)}
    </div>
    <div className={own.phones}>
     {phones.map(shot=><figure key={shot.src} className={own.phone}><Image src={shot.src} width={390} height={844} sizes="(max-width:640px) 45vw, 240px" alt={en?shot.en:shot.ar}/><span>{en?shot.en:shot.ar}</span></figure>)}
