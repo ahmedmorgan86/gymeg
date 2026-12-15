@@ -103,3 +103,16 @@ export function refusedActionFor(operationType:string):RefusedAction|null{
   if(/^(payment\.|invoice\.|member\.renew)/.test(operationType))return 'money';
   return null;
 }
+
+/**
+ * What to show when the server refused a write because it reached the mirror.
+ *
+ * The server answers 503 `readOnlyFailover` for that case. Anything else (a 409, a validation
+ * error) is not this: it keeps its own message. Returning null means "not a mirror refusal",
+ * so a caller can fall back to the existing error handling without inventing a reason.
+ */
+export function mirrorRefusalMessage(status:number,errorCode:string|undefined,operationType:string,ar:boolean,deviceKept=false):string|null{
+  if(status!==503||errorCode!=='readOnlyFailover')return null;
+  const action=refusedActionFor(operationType)??'attendance';
+  return refusalText(action,ar,deviceKept);
+}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ageMinutes,stampText,memberStampText,refusalText,refusedActionFor} from '../app/lib/mirror-notice.ts';
+import {ageMinutes,stampText,memberStampText,refusalText,refusedActionFor,mirrorRefusalMessage} from '../app/lib/mirror-notice.ts';
 
 // The copy the club is looking at is the backup, and the words have to carry that fact with a
 // real time in them. A stamp with an invented time is worse than no stamp, so an unknown refresh
@@ -61,4 +61,18 @@ test('operations map to the right refusal, and ordinary edits map to none',()=>{
   assert.equal(refusedActionFor('member.save'),null);
   assert.equal(refusedActionFor('settings.save'),null);
   assert.equal(refusedActionFor('class.book'),null);
+});
+
+test('only the mirror refusal code produces a mirror sentence',()=>{
+  assert.equal(mirrorRefusalMessage(503,'readOnlyFailover','visit.scan',false,true),refusalText('attendance',false,true));
+  assert.equal(mirrorRefusalMessage(503,'readOnlyFailover','payment.add',true),refusalText('money',true));
+  // A conflict, a validation error or a generic 503 is not a mirror refusal and must keep its own words.
+  assert.equal(mirrorRefusalMessage(409,'conflict','visit.scan',false),null);
+  assert.equal(mirrorRefusalMessage(400,'invalid','member.save',false),null);
+  assert.equal(mirrorRefusalMessage(503,'unavailable','visit.scan',false),null);
+});
+
+test('an unknown operation still gets a refusal that says nothing was recorded',()=>{
+  const text=mirrorRefusalMessage(503,'readOnlyFailover','some.new.operation',false);
+  assert.equal(text,refusalText('attendance',false,false));
 });

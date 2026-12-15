@@ -27,3 +27,9 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .panel-rows>article{padding:12px 0;border-bottom:1px solid var(--line)}
 .panel-rows>article:last-of-type{border-bottom:0}
 .sub-panel{margin-top:18px;border-top:2px solid var(--purple,#8b5cf6);padding-top:14px}
+
+/* The backup-copy line: a fact, not an alarm. Neutral surface, muted ink, no icon and no
+   animation, so it cannot be mistaken for an error or compete with the club's own header. */
+.mirror-stamp{margin:0 0 10px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--pt-control-radius);background:var(--surface-soft);color:var(--muted);font-size:13px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
+.mirror-stamp:dir(rtl){text-align:right}
+@media (max-width:420px){.mirror-stamp{font-size:12px;padding:7px 10px;margin-bottom:8px}}
