@@ -1,4 +1,5 @@
 "use client";
+import {egressHeaders} from '../lib/egress-client';
 import AutoPushRegistration from '../auto-push-registration';
 import {arabicCount,arabicForms} from '../lib/arabic-count';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
@@ -101,7 +102,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
   const controller=new AbortController();refreshing.current=controller;
   const current=++sequence.current,params=new URLSearchParams();
   if(staffRequest){params.set('member',staffRequest.member);params.set('club',staffRequest.club);}else if(club)params.set('club',club);
-  try{const r=await fetch('/api/member-portal?'+params,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])}),d=await r.json();if(current!==sequence.current)return false;
+  try{const r=await fetch('/api/member-portal?'+params,{cache:'no-store',headers:{...await egressHeaders('user')},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])}),d=await r.json();if(current!==sequence.current)return false;
    setLoading(false);
    if(r.ok){const messages=d.messages??[];const previous=seenMessageIds.current;if(previous===null)seenMessageIds.current=new Set(messages.map((m:{id:string})=>m.id));else{const incoming=unseenIncomingMessages(previous,messages.map((m:{id:string;side:'staff'|'member';text:string})=>({...m,branch:d.branch?.id??''})),'member',d.branch?.id);if(incoming.length&&!staffMode){const latest=incoming[incoming.length-1];const title=t('رسالة جديدة من إدارة النادي','New message from your club');dispatchPlatformNotification(title,messageNotificationBody(latest.text),undefined,'/member',latest.id);}seenMessageIds.current=new Set(messages.map((m:{id:string})=>m.id));}setMustChangePin(false);setData(d);try{const mk='gymos.member-thread-seen.v1.'+d.member.phone;const stored=localStorage.getItem(mk)??'';const marker=effectiveSeenAt(String(d.seenAt??''),stored);if(marker)localStorage.setItem(mk,marker);setSeenAt(marker);/* A message that lands while the member is reading the thread is already on screen, so it must not raise the badge behind them: the tab being open keeps moving the marker. */if(tabRef.current==='messages'){const latest=latestStaffAt(messages as {id:string;text:string;side:'staff'|'member';at:string}[]);if(latest&&latest>marker)markThreadSeen(latest);}}catch{}setMessage('');setLoginMessage('');if(!staffMode&&typeof localStorage!=='undefined'){try{localStorage.setItem('gymos.member-last-view',JSON.stringify(d));}catch{}}return true;}
    if(d.error==='pinChangeRequired'){setMustChangePin(true);setData(null);setMessage('');return false;}setMustChangePin(false);
@@ -141,7 +142,7 @@ const poll=useEffectEvent(async()=>{
     idleTicks.current=(idleTicks.current+1)%5;
     if(lastRevision.current!==null&&idleTicks.current!==0){
       try{
-        const probe=await fetch('/api/member-portal?revision=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+        const probe=await fetch('/api/member-portal?revision=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',headers:{...await egressHeaders('timer')},signal:AbortSignal.timeout(8000)});
         if(probe.ok){
           const seen=await probe.json() as {revision?:number|null};
           if(typeof seen.revision==='number'){
@@ -151,7 +152,7 @@ const poll=useEffectEvent(async()=>{
         }
       }catch{/* a failed probe falls through to the status read, which is the safe direction */}
     }
-    const r=await fetch('/api/member-portal?status=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const r=await fetch('/api/member-portal?status=1'+(club?'&club='+encodeURIComponent(club):''),{cache:'no-store',headers:{...await egressHeaders('timer')},signal:AbortSignal.timeout(15000)});
     if(!r.ok){if(r.status===401||r.status===403||r.status===404)void load(club);return;}
     const st=await r.json() as {status?:number;asOf?:string;occupancy?:number;seenAt?:string;issue?:string|null;credit?:number|null;outstanding?:number|null;plan?:string|null};
     if(st?.status!==1)return;
