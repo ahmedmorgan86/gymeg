@@ -17,8 +17,16 @@
  * the first press waited on a cold full download. A single `bytes=` range is honoured with a real
  * 206, and when the upstream ignores the range the body is sliced here instead.
  */
+import {createReadStream} from 'node:fs';
+import {stat} from 'node:fs/promises';
+import {join} from 'node:path';
+
 const UPSTREAM =
   'https://aynycpumwcopbnkbkqhr.supabase.co/storage/v1/object/public/gymeg-assets/music/defaults';
+/** Where the default tracks live on the host. The repository carries them under assets/music and the
+ *  deployment mounts that directory read-only, so a track is a local read with no third party in the
+ *  path. The bucket stays only as the fallback for a file that is not on disk. */
+const MUSIC_DIR = process.env.GYMEG_MUSIC_DIR || '/app/assets/music';
 const FILE = /^[a-z0-9][a-z0-9-]{0,80}\.mp3$/;
 const CACHE = 'public, max-age=31536000, s-maxage=31536000, immutable';
 
@@ -84,6 +92,49 @@ function slice(stream: ReadableStream<Uint8Array>, start: number, length: number
   });
 }
 
+/**
+ * The track as a local file, or null when it is not on disk so the caller can fall back. Range is
+ * honoured with a real 206 and a Content-Range, the same contract the upstream path keeps: a player
+ * that seeks must never pay for the whole file. A missing file is not an error here - the fallback
+ * decides what to say - and a range past the end is a 416, not a 200.
+ */
+async function localFile(file: string, rangeHeader: string | null): Promise<Response | null> {
+  const path = join(MUSIC_DIR, file);
+  let size: number;
+  try {
+    const info = await stat(path);
+    if (!info.isFile()) return null;
+    size = info.size;
+  } catch {
+    return null;
+  }
+  const base: Record<string, string> = {
+    'Content-Type': 'audio/mpeg',
+    'Cache-Control': CACHE,
+    'X-Content-Type-Options': 'nosniff',
+    'Accept-Ranges': 'bytes',
+  };
+  const span = parseRange(rangeHeader);
+  if (span === 'unsatisfiable') {
+    return new Response(null, {status: 416, headers: {...base, 'Cache-Control': 'no-store', 'Content-Range': `bytes */${size}`}});
+  }
+  if (!span) {
+    return new Response(createReadStream(path) as unknown as ReadableStream, {status: 200, headers: {...base, 'Content-Length': String(size)}});
+  }
+  const window = resolve(span, size);
+  if (!window) {
+    return new Response(null, {status: 416, headers: {...base, 'Cache-Control': 'no-store', 'Content-Range': `bytes */${size}`}});
+  }
+  return new Response(createReadStream(path, {start: window.start, end: window.end}) as unknown as ReadableStream, {
+    status: 206,
+    headers: {
+      ...base,
+      'Content-Range': `bytes ${window.start}-${window.end}/${size}`,
+      'Content-Length': String(window.end - window.start + 1),
+    },
+  });
+}
+
 async function upstreamFetch(file: string, range: string | null): Promise<Response> {
   return fetch(`${UPSTREAM}/${file}`, {
     headers: range ? {range, 'accept-encoding': 'identity'} : {'accept-encoding': 'identity'},
@@ -94,6 +145,11 @@ async function upstreamFetch(file: string, range: string | null): Promise<Respon
 export async function GET(request: Request, ctx: {params: Promise<{file: string}>}) {
   const {file} = await ctx.params;
   if (!FILE.test(file)) return new Response(null, {status: 404});
+
+  // Local disk first: the repository carries the tracks and the host mounts them, so playback does
+  // not depend on the storage project. A file that is not on disk falls through to the bucket.
+  const local = await localFile(file, request.headers.get('range'));
+  if (local) return local;
 
   const span = parseRange(request.headers.get('range'));
   if (span === 'unsatisfiable') {
@@ -167,6 +223,24 @@ export async function GET(request: Request, ctx: {params: Promise<{file: string}
 export async function HEAD(_request: Request, ctx: {params: Promise<{file: string}>}) {
   const {file} = await ctx.params;
   if (!FILE.test(file)) return new Response(null, {status: 404});
+  // A player asks for the size before it seeks, so the same local-first rule applies here.
+  try {
+    const info = await stat(join(MUSIC_DIR, file));
+    if (info.isFile()) {
+      return new Response(null, {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': CACHE,
+          'X-Content-Type-Options': 'nosniff',
+          'Accept-Ranges': 'bytes',
+          'Content-Length': String(info.size),
+        },
+      });
+    }
+  } catch {
+    // Not on disk: the bucket answers below.
+  }
   let upstream: Response;
   try {
     upstream = await fetch(`${UPSTREAM}/${file}`, {method: 'HEAD', cache: 'no-store'});
