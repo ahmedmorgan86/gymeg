@@ -7,7 +7,6 @@ import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest
 
 export const maxDuration = 60;
 
-const lastAutoSync = new Map<string, number>();
 
 // Optional long-poll (off unless GYMEG_WORKER_LONGPOLL_MS is set). While nothing is
 // waiting for the worker, hold the request open and check with one cheap query every
@@ -189,10 +188,17 @@ export async function GET(request: Request) {
 
     await client.query('COMMIT');
 
-    const nowMs = Date.now();
     for (const row of connectedOwners) {
-      if (nowMs - (lastAutoSync.get(row.owner_id) ?? 0) >= AUTO_SYNC_INTERVAL_MS) {
-        lastAutoSync.set(row.owner_id, nowMs);
+      // One sweep per interval across the fleet, claimed in the database instead of in this
+      // instance's memory. The Map guard let every instance sweep its own turn and forgot
+      // everything on each deploy, which measured as one pull a minute against an intended one
+      // every five. The claim uses the database clock, so two instances cannot both take it and
+      // a second one cannot take it two minutes later.
+      const claimed = await getPool()
+        .query('SELECT gymos.whatsapp_sync_claim($1,$2) AS ok', [row.owner_id, Math.floor(AUTO_SYNC_INTERVAL_MS / 1000)])
+        .then(r => (r.rows[0] as { ok?: boolean } | undefined)?.ok === true)
+        .catch(() => false);
+      if (claimed) {
         // The worker polls about every minute, so this keeps reminders and approved Pulse items flowing even when GitHub/Vercel crons skip a run.
         await syncManualRemindersToWppOutbox(row.owner_id).catch(() => {});
         await sweepApprovedPulse(row.owner_id).catch(() => {});
