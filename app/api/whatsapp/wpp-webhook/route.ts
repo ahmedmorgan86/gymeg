@@ -1,6 +1,6 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
 import { describeDecision, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
-import { readInboundSender, readInboundText, senderDisplay, senderThreadKey } from '../../../lib/wpp-inbound';
+import { readInboundSender, readInboundText, replyAddress, senderDisplay, senderThreadKey } from '../../../lib/wpp-inbound';
 import { drainStaffNotifications, queueStaffNotification } from '../../../lib/whatsapp-notify';
 import { recordSalesInbound } from '../../../lib/sales-inbound';
 import { createHash, randomUUID } from 'node:crypto';
@@ -115,6 +115,8 @@ export async function POST(request: Request) {
         const phoneHash = senderThreadKey(sender, (canonical) => createHash('sha256').update(canonical).digest('hex'));
         const normalized = sender.kind === 'none' ? null : whatsappPhone('+' + sender.digits);
         const displayPhone = senderDisplay(sender);
+        // A linked id is answered at its chat id, not as a phone number: WPP refuses the latter.
+        const replyTo = replyAddress(sender, normalized);
         const msgId = typeof payload.id === 'string' ? payload.id.slice(0, 200) : null;
         // The text is not always in `body`: read the other keys the provider uses and record which
         // one carried it, so a lost body is visible instead of silently becoming an empty message.
@@ -272,7 +274,7 @@ export async function POST(request: Request) {
                   new Date().toISOString(),
                   sessionId,
                   JSON.stringify({
-                    to: normalized,
+                    to: replyTo,
                     text: renderWhatsAppText(welcome.template, {
                       name: contactName || normalized,
                       gym: gymName,
@@ -331,11 +333,11 @@ export async function POST(request: Request) {
                 match.matchedRuleId,
                 new Date().toISOString(),
                 sessionId,
-                JSON.stringify({ to: normalized, text: match.replyText }),
+                JSON.stringify({ to: replyTo, text: match.replyText }),
               ]
             );
             await client.query(
-              'UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2',
+              'UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now(), needs_human = false WHERE owner_id = $1 AND id = $2',
               [conn.owner_id, inboxId]
             );
           }
