@@ -13,6 +13,7 @@
   "app/api/member-session/route.ts",
   "app/api/payments/webhook/route.ts",
   "app/api/platform-checkout/route.ts",
+  "app/api/sales/session/route.ts",
   "app/api/staff-device/enroll/route.ts",
   "app/api/staff-device/revoke/route.ts",
   "app/api/staff-device/route.ts",
@@ -28,6 +29,7 @@
   "app/lib/cron-auth.ts",
   "app/lib/cron-heartbeat.ts",
   "app/lib/database.ts",
+  "app/lib/db-acquisition-stats.ts",
   "app/lib/entity-store.ts",
   "app/lib/firebase-messaging.ts",
   "app/lib/legal-content.ts",
@@ -42,6 +44,7 @@
   "app/lib/read-transaction.ts",
   "app/lib/realtime-broadcast.ts",
   "app/lib/retention-archive.ts",
+  "app/lib/sales-store.ts",
   "app/lib/staff-device.ts",
   "app/lib/system-email.ts",
   "app/lib/whatsapp-server.ts"
@@ -84,6 +87,7 @@
   "app/lib/read-transaction.ts",
   "app/lib/realtime-broadcast.ts",
   "app/lib/retention-archive.ts",
+  "app/lib/sales-store.ts",
   "app/lib/staff-device.ts",
   "app/member-console.tsx"
  ],
