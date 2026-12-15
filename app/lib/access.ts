@@ -3,7 +3,11 @@ import {coachAllowedOp} from './coach-scope.ts';
 export function permitted(role:Role,_type:string){if(role==='coach')return coachAllowedOp(_type);if(['demo.complete','design.save','card.restore','backup.restore','reception.settings','reception.permissions','payment.gateway.save'].includes(_type))return role==='owner';return role==='owner'||role==='manager';}
 export function fullAdministration(role:Role,scope:string[]|null,branches:string[]){return role==='owner'||(role==='manager'&&Array.isArray(scope)&&branches.every(id=>scope.includes(id)));}
 
-export function receptionPermitted(role:Role,type:string,grants:string[]=[]){return permitted(role,type)||role==='manager'&&['card.restore','backup.restore'].includes(type)&&grants.includes(type)||role==='reception'&&['member.register','member.details','visit.add','visit.scan','visit.exit','visit.discard','payment.add','invoice.pay','card.replace','card.serial','member.freeze','member.unfreeze','class.book','class.cancel','device.check'].includes(type)&&grants.includes(type);}
+export function receptionPermitted(role:Role,type:string,grants:string[]=[]){return permitted(role,type)||role==='manager'&&['card.restore','backup.restore'].includes(type)&&grants.includes(type)||role==='reception'&&['member.register','member.details','visit.add','visit.scan','visit.exit','visit.discard','payment.add','invoice.pay','card.replace','card.serial','member.freeze','member.unfreeze','class.book','class.cancel','device.check'].includes(type)&&grants.includes(type)
+ // A kept scan still unrecorded after a day is raised by the device that kept it, and that device
+ // could only keep it because it holds visit.scan: the alert follows the scan, not a grant the
+ // desk may never have been given.
+ ||role==='reception'&&type==='visit.unresolved'&&grants.includes('visit.scan');}
 
 /** Legacy (non-commercial) gym_access.branches boundary. null means every branch, so a malformed non-owner grant must never become null: anything that is not an array of strings fails closed to an empty scope. Owners keep unrestricted (null) unless they carry a valid array. */
 export function legacyBranchScope(raw:unknown,role:Role):string[]|null{let value:unknown=raw;if(typeof raw==='string'){try{value=JSON.parse(raw);}catch{value=undefined;}}if(Array.isArray(value)&&value.every(x=>typeof x==='string'))return value as string[];return role==='owner'?null:[];}
