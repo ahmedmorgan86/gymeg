@@ -29,7 +29,6 @@
   "app/lib/cron-heartbeat.ts",
   "app/lib/database.ts",
   "app/lib/db-acquisition-stats.ts",
-  "app/lib/egress-global.ts",
   "app/lib/entity-store.ts",
   "app/lib/firebase-messaging.ts",
   "app/lib/legal-content.ts",
