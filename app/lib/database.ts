@@ -38,6 +38,7 @@ export function databaseSecurityConfig(rawUrl:string,nodeEnv=process.env.NODE_EN
   return {url,ssl};
 }
 import {egressSummary,withEgress} from './db-egress.ts';
+import {meterGlobal} from './egress-global.ts';
 export function getPool(){
   if(!process.env.DATABASE_URL){
    if(mockAllowed()){console.warn('DATABASE_URL is not set — test mock active');return mockPool;}
@@ -50,6 +51,7 @@ export function getPool(){
     pool.on('error',err=>console.error('Database connection lost',err));
     pool.on('connect',client=>client.on('error',err=>console.error('Database client error',err)));
     instrumentAcquisitions(pool);
+    instrumentEgressMeter(pool);
     scheduleAcquisitionFlush(async()=>getPool());
    }
    return pool;
@@ -147,6 +149,47 @@ export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promis
  * falls back to `other:unknown` rather than guessing, so an unattributed row is visible as one.
  * One stack capture per metered request, taken only when a meter starts.
  */
+/**
+ * Count every reply at the pool, not just the ones a route remembered to wrap.
+ *
+ * `withScope` measures a request that knows its club; this measures the connection itself, so a
+ * route that takes a client by hand, a background job, and the mirror's own reads all land in the
+ * same table. The label is the route on the stack, or `other:unknown` when nothing identifies
+ * itself, so an unattributed row is visible as one instead of hiding inside a total.
+ */
+const meteredClients=new WeakSet<object>();
+function instrumentEgressMeter(pool:Pool){
+  const originalQuery=pool.query.bind(pool) as (...a:never[])=>unknown;
+  (pool as unknown as {query:(...a:never[])=>unknown}).query=function(...args:never[]){
+    const result=originalQuery(...args);
+    if(result&&typeof (result as {then?:unknown}).then==='function'){
+      (result as Promise<unknown>).then(r=>meterGlobal(callerRoute(),r)).catch(()=>{});
+    }
+    return result;
+  };
+  const originalConnect=pool.connect.bind(pool) as (...a:never[])=>unknown;
+  (pool as unknown as {connect:(...a:never[])=>unknown}).connect=function(...args:never[]){
+    const result=originalConnect(...args);
+    if(result&&typeof (result as {then?:unknown}).then==='function'){
+      return (result as Promise<unknown>).then(client=>{wrapMeteredClient(client);return client;});
+    }
+    return result;
+  };
+}
+function wrapMeteredClient(client:unknown){
+  const c=client as {query:(...a:never[])=>unknown};
+  if(!c||typeof c.query!=='function'||meteredClients.has(c))return;
+  meteredClients.add(c);
+  const originalQuery=c.query.bind(c) as (...a:never[])=>unknown;
+  c.query=function(...args:never[]){
+    const result=originalQuery(...args);
+    if(result&&typeof (result as {then?:unknown}).then==='function'){
+      (result as Promise<unknown>).then(r=>meterGlobal(callerRoute(),r)).catch(()=>{});
+    }
+    return result;
+  };
+}
+
 function callerRoute():string{
   try{
     const stack=new Error().stack??'';
