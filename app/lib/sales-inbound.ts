@@ -9,7 +9,7 @@ type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Reco
 const STOP = /^(stop|unsubscribe|cancel|end|إلغاء|الغاء|توقف)$/i;
 
 export type SalesInbound = { phoneHash: string; normalized: string; msgId: string | null; bodyText: string; contactName: string };
-export type SalesInboundResult = { ok: true; ignored?: true; duplicate?: true; stopped?: true; leadId?: string };
+export type SalesInboundResult = { ok: true; ignored?: true; duplicate?: true; stopped?: boolean; leadId?: string };
 
 export async function recordSalesInbound(client: Client, owner: string, inbound: SalesInbound): Promise<SalesInboundResult> {
   const contact = (await client.query(
