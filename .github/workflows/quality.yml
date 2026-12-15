@@ -58,7 +58,10 @@ jobs:
         working-directory: tests/harness
   windows-devices:
     runs-on: windows-latest
-    timeout-minutes: 30
+    # 15 December: the job now publishes the previous version, builds its installer, runs the
+    # end-to-end update repro and captures the shell, and 30 minutes ran out mid-capture - the job
+    # was cancelled, not failed, which is why it is 50 now.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -138,7 +141,7 @@ jobs:
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\GymEG\GymOS.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw "the app is not installed at $exe" }
           $proc = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 12
           $proc.Refresh()
           $handle = $proc.MainWindowHandle
           if ($handle -eq [IntPtr]::Zero) { throw 'the app has no main window to capture' }
