@@ -57,7 +57,6 @@
     '@media (max-width:480px){.gymeg-embed__caption{display:none}}',
     '.gymeg-embed__button{width:52px;height:52px;margin-inline-start:auto;border-radius:999px;border:0;cursor:pointer;background:#a855f7;color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(168,85,247,.35);transition:transform .15s ease}',
     '.gymeg-embed__button:active{transform:scale(.94)}',
-    '.gymeg-embed[data-yield=true] .gymeg-embed__button,.gymeg-embed[data-yield=true] .gymeg-embed__caption{opacity:0;pointer-events:none;transition:opacity .2s ease}',
     '.gymeg-embed__panel{position:fixed;right:16px;bottom:16px;width:min(360px,92vw);height:min(520px,78vh);background:#fff;color:#18181b;border:1px solid #e4e4e7;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.24);display:none;flex-direction:column;overflow:hidden}',
     '.gymeg-embed__panel[data-open="1"]{display:flex}',
     '.gymeg-embed__head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#a855f7;color:#fff}',
@@ -97,28 +96,6 @@
 
   var root = el('div', 'gymeg-embed');
   root.setAttribute(MARKER, '1');
-  // Step aside while a page block that already offers the same contact is on screen: on a
-  // 390px phone the launcher otherwise sits on top of the hero's last line of body copy.
-  // The launcher returns as soon as that block has scrolled away.
-  (function () {
-    if (typeof IntersectionObserver === 'undefined') return;
-    var targets = Array.prototype.slice.call(document.querySelectorAll('[data-float-avoid]'));
-    if (!targets.length) return;
-    var seen = [];
-    var apply = function () {
-      var covered = seen.some(function (v) { return v === true; });
-      root.setAttribute('data-yield', covered ? 'true' : 'false');
-    };
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var i = targets.indexOf(entry.target);
-        if (i >= 0) seen[i] = entry.isIntersecting;
-      });
-      apply();
-    }, {threshold: 0});
-    targets.forEach(function (t) { io.observe(t); });
-    apply();
-  })();
   var caption = el('span', 'gymeg-embed__caption', label);
   var button = el('button', 'gymeg-embed__button', '\u2726');
   button.type = 'button';
