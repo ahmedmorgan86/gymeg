@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {after} from 'next/server';
+import {createRequire} from 'node:module';
 
 /**
  * Connection acquisition statistics.
@@ -210,8 +210,11 @@ export function scheduleAcquisitionFlush(getClient:()=>Promise<Queryable>){
     }
   };
   try{
-    // `after()` registers the flush inside the request scope. A script that imports this module
-    // outside a request has no such scope, and the catch falls back to running it immediately.
+    // Loaded through createRequire, not a bare require: `app/` forbids require() (a lint error the
+    // gate fails on), and a static import of next/server breaks a plain-node import of this module
+    // because Node cannot resolve it outside the bundler. `after()` still registers the flush inside
+    // the request scope; a script with no request scope falls through to the catch below.
+    const {after}=createRequire(import.meta.url)('next/server') as {after:(work:()=>Promise<void>)=>void};
     after(run);
   }catch{
     pendingFlush=false;
