@@ -71,6 +71,7 @@ export function dispatchPlatformNotification(title: string, body: string, icon =
         action: 'notification',
         title,
         body,
+        url,
       });
     }
   } catch {}

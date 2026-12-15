@@ -7,7 +7,7 @@ test('the version label always matches the installer the download link serves',(
  assert.equal(windowsVersion,windowsSourceVersion);
  assert.ok(windowsCurrent.endsWith(`/windows-${windowsVersion}/${windowsInstallerName(windowsVersion)}`));
  assert.ok(windowsCurrent.endsWith(`GymEG-Setup-${windowsVersion}.exe`));
- assert.ok(windowsPrevious.endsWith(`GymEG-Windows-x64-${windowsPreviousVersion}.exe`));
+ assert.ok(windowsPrevious.endsWith(`GymEG-Setup-${windowsPreviousVersion}.exe`));
  assert.notEqual(windowsVersion,windowsPreviousVersion);
 });
 test('the release manifest carries the published installer version, URL, size and SHA-256',async()=>{

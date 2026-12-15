@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -18,12 +18,23 @@ public static class UpdateService {
 
  static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=true}){Timeout=TimeSpan.FromMinutes(15)};
 
- public static async Task<Manifest?> FetchAsync(string site){
+ /// <summary>The result of one update check, including why it ended the way it did.</summary>
+ public sealed record Check(Manifest? Manifest,string State,string Detail);
+
+ /// <summary>
+ /// Asks the site for the published installer. State is "newer" when a newer build exists, "current"
+ /// when this build is the newest published one, and "error" when the check itself could not be
+ /// completed - the caller shows that instead of pretending the app is up to date.
+ /// </summary>
+ public static async Task<Check> CheckAsync(string site){
   var address=site.TrimEnd('/')+"/api/windows/latest";
   try{
    using var response=await Http.GetAsync(address,HttpCompletionOption.ResponseHeadersRead);
    Log($"check {address} -> HTTP {(int)response.StatusCode}");
-   if(!response.IsSuccessStatusCode)return null;
+   if(!response.IsSuccessStatusCode){
+    Log($"check refused: HTTP {(int)response.StatusCode}");
+    return new Check(null,"error","HTTP "+(int)response.StatusCode);
+   }
    using var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync());
    var root=document.RootElement;
    var version=root.TryGetProperty("version",out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
@@ -32,19 +43,18 @@ public static class UpdateService {
    var size=root.TryGetProperty("size",out var z)&&z.ValueKind==JsonValueKind.Number&&z.TryGetInt64(out var bytes)?bytes:0;
    if(string.IsNullOrWhiteSpace(version)||string.IsNullOrWhiteSpace(url)||string.IsNullOrWhiteSpace(sha)){
     Log($"manifest is incomplete: version={version??"(none)"} url={url??"(none)"} sha={sha??"(none)"}");
-    return null;
+    return new Check(null,"error","manifest incomplete");
    }
    if(!Uri.TryCreate(url,UriKind.Absolute,out var uri)||!IsAllowedInstallerUri(uri)){
     Log($"installer url refused: {url}");
-    return null;
+    return new Check(null,"error","installer url refused");
    }
    var newer=IsNewer(version,AppInfo.Version);
    Log($"manifest version={version} current={AppInfo.Version} newer={newer} size={size} url={url}");
-   if(!newer)return null;
-   return new Manifest(version!,url!,sha!,size);
+   return newer?new Check(new Manifest(version!,url!,sha!,size),"newer",""):new Check(null,"current","");
   }catch(Exception ex){
    Log($"check {address} failed: {ex.GetType().Name}: {ex.Message}");
-   return null;
+   return new Check(null,"error",ex.GetType().Name);
   }
  }
 

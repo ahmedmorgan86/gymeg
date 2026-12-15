@@ -8,16 +8,16 @@ aliases: [current state, الحالة الحالية]
 This is the only current-state record. Everything dated in
 [docs/archive/](archive/README.md) describes an earlier release.
 
-Last checked: **4 December 2026**.
+Last checked: **15 December 2026**.
 
 ## Versions
 
 | Application | Version | Source of truth |
 |---|---:|---|
-| GymEG Desktop (Windows, WPF/WebView2) | 1.1.26 | `app/lib/windows-release.ts` |
-| GymEG Manager (Android) | 1.1.14 | `public/downloads/gymeg-management-android.json` |
-| GymEG Members (Android) | 1.1.13 | `public/downloads/gymeg-members-android.json` |
-| GymEG Support (Android) | 1.0.14 | `public/downloads/support-android.json` |
+| GymEG Desktop (Windows, WPF/WebView2) | 1.1.32 | `windows/GymOS.Windows.csproj`, `app/lib/windows-release.ts` |
+| GymEG Manager (Android) | 1.1.26 | `public/downloads/gymeg-management-android.json` |
+| GymEG Members (Android) | 1.1.28 | `public/downloads/gymeg-members-android.json` |
+| GymEG Support (Android) | 1.0.26 | `public/downloads/support-android.json` |
 | iPhone roles | web app | role website installed through Safari |
 
 The download card on the public site links `/downloads/windows`, which redirects
@@ -26,7 +26,10 @@ to the GitHub release asset only after checking that the asset exists. The page
 
 ## Running system
 
-- Production site: `https://gymeg.vercel.app` (Vercel, region `fra1`).
+- Production site: `https://gymeg.com` (Cloudflare in front, Oracle primary, Vercel fallback).
+- The Windows build is published automatically when anything under `windows/` changes on `main`;
+  the version in `windows/GymOS.Windows.csproj` and `app/lib/windows-release.ts` must match, and the
+  release workflow refuses to publish when they do not.
 - Database: Supabase Postgres, schema `gymos`, free tier. `/platform` shows the
   database size against the 500 MB free limit, plus club, owner, trial, paid and
   open-order counts.
