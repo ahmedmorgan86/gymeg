@@ -1,14 +1,14 @@
 /** Version of the published Windows installer that the site links to. Bump with the Windows project version. */
-export const windowsSourceVersion='1.1.31';
+export const windowsSourceVersion='1.1.32';
 /** Version of the previous published package, used only as the fallback link. */
-export const windowsPreviousVersion='1.1.28';
+export const windowsPreviousVersion='1.1.31';
 /** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
 export const windowsVersion=windowsSourceVersion;
 const releaseRepository='ahmedmorgan86/gymeg-downloads';
 /** Installer asset name for a version. The installer wraps the app; the bare exe is no longer the download. */
 export const windowsInstallerName=(version:string)=>`GymEG-Setup-${version}.exe`;
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/${windowsInstallerName(windowsSourceVersion)}`;
-export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/GymEG-Windows-x64-${windowsPreviousVersion}.exe`;
+export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
 export type WindowsRelease={version:string;url:string;sha256:string;size:number};
 

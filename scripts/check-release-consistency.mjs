@@ -85,7 +85,7 @@ assert.ok(sourceVersion, 'Windows project version is missing');
 assert.equal(candidateVersion, sourceVersion, 'Windows candidate differs from the current source project');
 assert.ok(labelDerived || labelLiteral === candidateVersion, 'The Windows label must be the version the download link serves');
 assert.ok(previousVersion, 'Previous downloadable Windows version is missing');
-assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/GymEG-Windows-x64-\$\{windowsPreviousVersion\}\.exe/, 'Fallback download URL must be built from the previous published version');
+assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/\$\{windowsInstallerName\(windowsPreviousVersion\)\}/, 'Fallback download URL must be built from the previous published version');
 console.log(`Windows: source ${sourceVersion}; label ${labelDerived ? 'derived from the source version' : labelLiteral}; previous download ${previousVersion}`);
 
 // Guides and manuals must quote the release the site actually serves. The version
