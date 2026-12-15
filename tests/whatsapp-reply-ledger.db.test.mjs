@@ -57,3 +57,23 @@ test('another thread’s reply is not read as this thread’s cooldown',async()=
   const last=await lastSentByRuleForThread(pool(db),OWNER,BRANCH,other);
   assert.deepEqual(last,{});
 });
+
+test('a second club cannot read the ledger, and the app role only sees its own rows',async()=>{
+  const other='tenant-other-club';
+  await recordReplyQueued(pool(db),{ownerId:other,branch:BRANCH,outboxId:'outbox-other-club',inboxId:INBOX,ruleId:'router-sales-ar',intent:'sales'});
+  const asClub=async(owner)=>{
+    await db.exec("SET ROLE gymos_app");
+    try{
+      await db.exec(`SELECT set_config('app.gym_owner','${owner}',false)`);
+      const r=await db.query('SELECT owner_id FROM gymos.whatsapp_auto_reply_sends ORDER BY owner_id');
+      return r.rows.map((row)=>row.owner_id);
+    }finally{
+      await db.exec("SELECT set_config('app.gym_owner','',false);RESET ROLE");
+    }
+  };
+  const mine=await asClub(OWNER);
+  assert.ok(mine.length>0,'the club reads its own rows');
+  assert.ok(mine.every((owner)=>owner===OWNER),'and nothing else');
+  const theirs=await asClub(other);
+  assert.ok(theirs.every((owner)=>owner===other),'the other club reads only its own');
+});
