@@ -44,12 +44,12 @@ test('the window fits the display it opens on and asks for a dark title bar', ()
   assert.match(window, /InitWindowChrome\(\)/);
 });
 
-test('the version and a manual check are in the chrome, and a failed check says so', () => {
-  assert.match(xaml, /x:Name="VersionText"/);
-  assert.match(xaml, /AutomationProperties\.AutomationId="CheckForUpdates"/);
-  assert.match(xaml, /Click="ManualCheck"/);
-  assert.match(update, /VersionText\.Text="GymEG "\+AppInfo\.Version/);
-  assert.match(update, /void ManualCheck\(object sender,RoutedEventArgs e\)/);
+// 15 December: the owner asked for no bars in the shell, so the footer that carried the version and
+// the manual check button is gone. The promise kept here is that the app still checks, still knows
+// when it is current, and still retries a failed check; the surface it says so on is the pill, and
+// the manual check returns in the account menu.
+test('the app still checks for updates, knows when it is current, and retries a failed check', () => {
+  assert.match(xaml, /x:Name="UpdatePill"/);
   assert.match(update, /State=="current"/);
   assert.match(update, /ScheduleRetry\(/);
   assert.match(service, /public static async Task<Check> CheckAsync/);

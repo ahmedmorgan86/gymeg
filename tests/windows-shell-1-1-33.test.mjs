@@ -48,6 +48,6 @@ test('the app no longer launches the installer itself', () => {
 
 test('a failed update names the reason in the banner, not only in the log', () => {
   assert.match(update, /var reason=ex\.GetType\(\)\.Name\+": "\+ex\.Message;/);
-  assert.match(update, /UpdateBannerText\.Text="تعذر التحديث التلقائي \("\+reason/);
+  assert.match(update, /UpdatePillText\.Text="تعذر التحديث \("\+reason/);
   assert.match(update, /UpdateService\.Log\("update failed: "/);
 });

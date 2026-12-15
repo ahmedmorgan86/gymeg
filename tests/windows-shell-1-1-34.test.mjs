@@ -50,5 +50,25 @@ test('the installer is told to expect the app to be running', () => {
 
 test('a download still says it started, and a failure still names its reason', () => {
   assert.match(service, /download start \{manifest\.Url\} version=\{manifest\.Version\} expected=\{manifest\.Size\} bytes/);
-  assert.match(update, /تعذر التحديث التلقائي \("\+reason/);
+  assert.match(update, /UpdatePillText\.Text="تعذر التحديث \("\+reason/);
+});
+
+// 15 December, same day: the owner asked for no bars in the shell. The update lives on a small pill
+// in the bottom corner instead, and the footer that carried the version is gone.
+test('the shell has no bars: no update strip and no footer', () => {
+  const xaml = read('windows/MainWindow.xaml');
+  assert.doesNotMatch(xaml, /x:Name="UpdateBanner"/);
+  assert.doesNotMatch(xaml, /x:Name="FooterBar"/);
+  assert.doesNotMatch(xaml, /x:Name="VersionText"/);
+  assert.doesNotMatch(xaml, /x:Name="CheckStateText"/);
+});
+
+test('the update is a pill in the bottom corner that only appears when there is one', () => {
+  const xaml = read('windows/MainWindow.xaml');
+  assert.match(xaml, /x:Name="UpdatePill"/);
+  assert.match(xaml, /HorizontalAlignment="Right" VerticalAlignment="Bottom"/);
+  assert.match(xaml, /x:Name="UpdatePill"[^>]*Visibility="Collapsed"/);
+  assert.match(update, /ShowPill\("تحديث "\+check\.Manifest\.Version/);
+  assert.match(update, /void HidePill\(\)/);
+  assert.match(update, /UpdateService\.StartDetachedUpdater\(path\)/);
 });
