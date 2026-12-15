@@ -13,6 +13,13 @@ import {rowBytes} from './db-egress.ts';
  * with a request count and a byte count.
  */
 type GlobalRow={bucket:number;route:string;requests:number;bytes:number};
+type PoolLike={connect:()=>Promise<{query:(sql:string,values?:unknown[])=>Promise<unknown>;release:()=>void}>};
+let poolRef:PoolLike|null=null;
+
+/** The pool is handed in rather than imported: a dynamic import of the pool module from inside a
+ * bundled server route resolved to nothing in production, so the flush threw and was swallowed,
+ * and the table stayed empty while the meter looked installed. */
+export function setGlobalMeterPool(pool:PoolLike){poolRef=pool;}
 const pending=new Map<string,GlobalRow>();
 let flushing=false;
 let timer:ReturnType<typeof setInterval>|null=null;
@@ -40,8 +47,9 @@ export async function flushGlobal():Promise<void>{
   const batch=[...pending.values()];
   pending.clear();
   try{
-    const {getPool}=await import('./database.ts');
-    const client=await getPool().connect();
+    const pool=poolRef;
+    if(!pool)return;
+    const client=await pool.connect();
     try{
       for(const row of batch){
         await client.query(

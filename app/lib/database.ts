@@ -38,7 +38,7 @@ export function databaseSecurityConfig(rawUrl:string,nodeEnv=process.env.NODE_EN
   return {url,ssl};
 }
 import {egressSummary,withEgress} from './db-egress.ts';
-import {meterGlobal} from './egress-global.ts';
+import {meterGlobal,setGlobalMeterPool} from './egress-global.ts';
 export function getPool(){
   if(!process.env.DATABASE_URL){
    if(mockAllowed()){console.warn('DATABASE_URL is not set — test mock active');return mockPool;}
@@ -52,6 +52,7 @@ export function getPool(){
     pool.on('connect',client=>client.on('error',err=>console.error('Database client error',err)));
     instrumentAcquisitions(pool);
     instrumentEgressMeter(pool);
+    setGlobalMeterPool(pool as unknown as Parameters<typeof setGlobalMeterPool>[0]);
     scheduleAcquisitionFlush(async()=>getPool());
    }
    return pool;
