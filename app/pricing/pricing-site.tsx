@@ -32,7 +32,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing')}))}).replaceAll('<','\\u003c')}}/>
   <WhatsAppContact en={en} page="pricing"/>
   <header className={styles.header}>
-   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt=""/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
+   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link><a href={en?'/en/about#downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
    <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
   </header>
@@ -105,7 +105,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   </section>
 
   <footer className={styles.footer}><SiteBadge/>
-   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={30} height={30} alt=""/>GymEG</Link>
+   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={30} height={30} alt={en?"GymEG logo":"شعار GymEG"}/>GymEG</Link>
    <div><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href="/member">{t('دخول العضو','Member sign-in')}</Link><Link href={termLink}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link><span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span></div>
   </footer>
   <PublicAssistantEmbed en={en}/>
