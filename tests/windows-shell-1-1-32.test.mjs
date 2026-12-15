@@ -88,7 +88,9 @@ test('the music page stops claiming a provider opened when the shell says it did
   const room = read('app/music-room.tsx');
   assert.match(room, /gymos-music-result/);
   assert.match(room, /action:'musicDuck'/);
-  assert.match(room, /1\.1\.32/);
+  // 15 December: the music page names the published version, which is 1.1.33 with this release.
+  // The promise is that the page names the version the release publishes, not that it is 1.1.32.
+  assert.match(room, /1\.1\.33/);
 });
 
 test('the Windows build publishes itself when the shell changes, and refuses to publish twice', () => {
