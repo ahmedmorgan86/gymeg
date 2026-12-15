@@ -55,10 +55,10 @@ async function run(request:Request,workerAllowed:boolean){
       }catch{/* the desk's own health route reports it; this route must not log */}
     }
     await refireLoginSends();
-    await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped});
+    await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped,sales});
     // The scheduled run keeps its old body; a scoped run also names the clubs it
     // visited and what each one sent, which is what proves a run on a test club.
-    return reply(owner===null?{sent:result.sent,skipped:result.skipped,sales}:result);
+    return reply(owner===null?{sent:result.sent,skipped:result.skipped}:result);
   }catch(error){
     await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
     throw error;
