@@ -95,7 +95,11 @@ public partial class MainWindow {
    UpdateService.Log("update failed: "+ex.GetType().Name+": "+ex.Message);
    UpdateBusy=false;
    UpdateAction.IsEnabled=true;
-   UpdateBannerText.Text="تعذر التحديث التلقائي. نزّل النسخة الجديدة من gymeg.com/downloads/windows";
+   var reason=ex.GetType().Name+": "+ex.Message;
+   if(reason.Length>140)reason=reason.Substring(0,140)+"…";
+   // The reason goes in the banner as well as the log: a banner that only says "failed" is what
+   // made the last install failure impossible to diagnose from his machine.
+   UpdateBannerText.Text="تعذر التحديث التلقائي ("+reason+"). نزّل النسخة الجديدة من gymeg.com/downloads/windows";
   }
  }
 }
