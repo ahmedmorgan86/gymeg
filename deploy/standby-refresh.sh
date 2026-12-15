@@ -68,6 +68,7 @@ set -a
 set +a
 if ! docker run --rm --cpus 2 --memory 8g --memory-swap 8g \
   -e NODE_OPTIONS=--max-old-space-size=6144 \
+  -e VERCEL_GIT_COMMIT_SHA="$SHA" \
   --env-file "$ROOT/build.env" \
   -v "$REL/$SHA:/app" -w /app "$IMAGE" \
   sh -c "npm ci --no-audit --no-fund && npm run build" >>"$LOG" 2>&1; then
