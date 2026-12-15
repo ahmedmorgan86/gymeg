@@ -842,3 +842,25 @@ html{scrollbar-gutter:stable}
    page so the button is on the first screen instead of being centred off the top. */
 .auth-cta-top{width:min(460px,100%);display:flex;justify-content:center;margin-block-end:12px}
 @media (max-width:640px){.auth-shell:has(.auth-cta-top){align-content:start;padding-block-start:18px}}
+
+/* The collections table fits its card instead of growing past it (owner review, 15 Dec).
+   #763 widened the receipt and action columns without taking width from anywhere, so the table
+   ran to 1010px inside a 920px card at 1280 with the sidebar open and the Actions column was
+   clipped. Fixed layout plus widths that add up to 100% means no cell can push the table wider
+   than the card: the member name truncates with the full name in its title, and the action says
+   "Void" and asks for the reason in the dialog it already opens. */
+.reports-page .collections-table{table-layout:fixed;width:100%}
+.reports-page .collections-table .col-receipt{width:13%}
+.reports-page .collections-table .col-date{width:10%}
+.reports-page .collections-table .col-member{width:18%}
+.reports-page .collections-table .col-type{width:12%}
+.reports-page .collections-table .col-method{width:9%}
+.reports-page .collections-table .col-amount{width:14%}
+.reports-page .collections-table .col-status{width:11%}
+.reports-page .collections-table .col-actions{width:13%}
+.reports-page .collections-table td,.reports-page .collections-table th{overflow:hidden;text-overflow:ellipsis;padding-left:10px;padding-right:10px}
+.reports-page .collections-table .receipt-cell bdi{white-space:nowrap;overflow-wrap:normal}
+.reports-page .collections-table .member-cell span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reports-page .collections-table td .text-button{white-space:nowrap;min-height:0;padding:4px 8px;line-height:1.4;max-width:100%}
+@media(min-width:701px){.reports-page .collections-table tbody tr{height:56px}}
+@media(max-width:700px){.reports-page .collections-table{table-layout:auto}.reports-page .collections-table td .text-button{min-height:44px;padding:9px 14px}}
