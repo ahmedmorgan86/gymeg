@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {
   readInboundSender,
   readInboundText,
+  replyAddress,
   senderDisplay,
   senderThreadKey,
 } from '../app/lib/wpp-inbound.ts';
@@ -69,4 +70,19 @@ test('the webhook reads the text and the sender through the helpers, and logs th
   assert.match(routeSource,/inbound\.source/);
   // The thread shows the display form; the send address is unchanged.
   assert.match(routeSource,/matchedMemberId, phoneHash, displayPhone, contactName/);
+});
+
+test('a reply to a linked id goes to its chat id, because WPP refuses it as a phone',()=>{
+  // Probed live on 15 Dec 17:46Z: phone "83786356273244" → wpp_400, "83786356273244@lid" → sent.
+  assert.equal(replyAddress({kind:'lid',digits:'83786356273244'},'+83786356273244'),'83786356273244@lid');
+  assert.equal(replyAddress({kind:'phone',digits:'201012345678'},'+201012345678'),'+201012345678');
+  assert.equal(replyAddress({kind:'none'},null),null);
+});
+
+test('the webhook sends to the reply address and clears the sticky flag when a rule answers',()=>{
+  assert.match(routeSource,/const replyTo = replyAddress\(sender, normalized\)/);
+  assert.match(routeSource,/to: replyTo, text: match\.replyText/);
+  assert.match(routeSource,/to: replyTo,\n\s+text: renderWhatsAppText/);
+  // A thread answered by a rule is no longer waiting for a person.
+  assert.match(routeSource,/SET last_auto_reply_at = now\(\), needs_human = false/);
 });

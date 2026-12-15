@@ -68,6 +68,16 @@ export function senderThreadKey(sender: InboundSender, hash: (canonical: string)
   return null;
 }
 
+/**
+ * The address a reply is sent to. WPPConnect refuses a linked id addressed as a phone number
+ * (`wpp_400`) and accepts the full chat id: the probe on 15 Dec 17:46Z sent to
+ * `83786356273244@lid` and came back sent. A phone keeps the number it always had.
+ */
+export function replyAddress(sender: InboundSender, normalizedPhone: string | null): string | null {
+  if (sender.kind === 'lid') return `${sender.digits}@lid`;
+  return normalizedPhone;
+}
+
 /** What the inbox shows for a thread that has no phone number. */
 export function senderDisplay(sender: InboundSender): string {
   if (sender.kind === 'phone') return `+${sender.digits}`;
