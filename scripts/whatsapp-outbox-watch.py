@@ -54,7 +54,7 @@ def numbers(club):
         f"{club.get('owner_id','?')}/{club.get('branch','?')}: "
         f"session {club.get('session_status')}, last_connected {club.get('session_age_minutes')} min ago, "
         f"pending {int(club.get('pending') or 0)} (oldest {club.get('oldest_pending_minutes')} min), "
-        f"due24h {int(club.get('due_24h') or 0)}, sent24h {int(club.get('sent_24h') or 0)}, "
+        f"due24h {int(club.get('due_24h') or 0)}, dueSoon {int(club.get('due_soon') or 0)}, sent24h {int(club.get('sent_24h') or 0)}, "
         f"failed24h {int(club.get('failed_24h') or 0)} (newest {club.get('newest_failure_code') or 'none'})"
     )
 
@@ -83,6 +83,11 @@ def verdict(data):
             problems.append(f"{label}: session says CONNECTED but last connected {age} min ago (c)")
         if failed >= FAILED_COUNT:
             problems.append(f"{label}: {failed} failed in 24h, newest {code or 'unknown'} (d)")
+        # (f) Silence is not health. Members a reminder should reach exist, and no row was
+        # created at all, so the enqueue path may be dead rather than the club being quiet.
+        due_soon = int(club.get("due_soon") or 0)
+        if due_soon > 0 and due == 0:
+            problems.append(f"{label}: {due_soon} consented member(s) expiring within 7 days, no row created in 24h (f)")
     for fallback in data.get("plan_fallbacks") or []:
         owner = fallback.get("owner", "?")
         source = fallback.get("source", "unknown")
