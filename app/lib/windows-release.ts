@@ -1,7 +1,7 @@
 /** Version of the published Windows installer that the site links to. Bump with the Windows project version. */
-export const windowsSourceVersion='1.1.32';
+export const windowsSourceVersion='1.1.33';
 /** Version of the previous published package, used only as the fallback link. */
-export const windowsPreviousVersion='1.1.31';
+export const windowsPreviousVersion='1.1.32';
 /** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
 export const windowsVersion=windowsSourceVersion;
 /** Releases from 1.1.32 onwards are published to this repository's own releases, so publishing

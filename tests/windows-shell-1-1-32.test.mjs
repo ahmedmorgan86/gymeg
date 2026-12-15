@@ -24,7 +24,9 @@ test('the app version and the version the site advertises are the same number', 
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site);
   assert.equal(app[1], site[1]);
-  assert.equal(app[1], '1.1.32');
+  // 15 December: the pinned number moved to 1.1.33 with the release that carries the install-path
+  // logging. The promise this test makes is that the two numbers agree, not that they are 1.1.32.
+  assert.equal(app[1], '1.1.33');
 });
 
 test('the window is per-monitor DPI aware instead of system aware', () => {
