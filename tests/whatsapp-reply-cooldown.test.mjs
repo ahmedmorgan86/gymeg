@@ -68,14 +68,14 @@ test('the cooldown starts on the send, not on the queue',()=>{
   // Nothing in the webhook stamps the thread's timestamp any more; only the worker report does,
   // and only when the provider said sent.
   assert.doesNotMatch(routeSource,/SET last_auto_reply_at = now\(\)/);
-  assert.match(reportSource,/markReplyResult\(client,\{[\s\S]{0,400}status === 'sent' \? 'sent' : 'failed'/);
+  assert.match(reportSource,/markReplyResult\(client, \{[\s\S]{0,400}status === 'sent' \? 'sent' : 'failed'/);
   assert.match(reportSource,/message_type === 'auto_reply'/);
   assert.match(reportSource,/SET last_auto_reply_at = now\(\)/);
   // The gate is read per rule, under a savepoint, so a database without the migration still answers.
   assert.match(routeSource,/lastSentByRuleForThread\(client, conn\.owner_id, conn\.branch, inboxId\)/);
   assert.match(routeSource,/SAVEPOINT reply_ledger_read[\s\S]{0,600}ROLLBACK TO SAVEPOINT reply_ledger_read/);
   // Both replies a rule queues get a ledger row, and a message no rule answered leaves an audit row.
-  assert.equal((routeSource.match(/recordReplyQueued\(client,\{/g)??[]).length,2);
+  assert.equal((routeSource.match(/recordReplyQueued\(client, \{/g)??[]).length,2);
   assert.equal((routeSource.match(/'router\.skip'/g)??[]).length,2);
 });
 

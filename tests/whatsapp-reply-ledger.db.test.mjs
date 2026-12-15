@@ -61,14 +61,16 @@ test('another thread’s reply is not read as this thread’s cooldown',async()=
 test('a second club cannot read the ledger, and the app role only sees its own rows',async()=>{
   const other='tenant-other-club';
   await recordReplyQueued(pool(db),{ownerId:other,branch:BRANCH,outboxId:'outbox-other-club',inboxId:INBOX,ruleId:'router-sales-ar',intent:'sales'});
+  // A club session, not the messaging worker: the worker flag is what lets the policy read every
+  // owner's rows, so it is cleared for the duration of the read.
   const asClub=async(owner)=>{
-    await db.exec("SET ROLE gymos_app");
+    await db.exec("SELECT set_config('app.messaging_worker','0',false);SET ROLE gymos_app");
     try{
       await db.exec(`SELECT set_config('app.gym_owner','${owner}',false)`);
       const r=await db.query('SELECT owner_id FROM gymos.whatsapp_auto_reply_sends ORDER BY owner_id');
       return r.rows.map((row)=>row.owner_id);
     }finally{
-      await db.exec("SELECT set_config('app.gym_owner','',false);RESET ROLE");
+      await db.exec("SELECT set_config('app.gym_owner','',false);RESET ROLE;SELECT set_config('app.messaging_worker','1',false)");
     }
   };
   const mine=await asClub(OWNER);
