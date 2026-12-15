@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName} from '../app/lib/windows-release.ts';
+import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName} from '../app/lib/windows-release.ts';
 const digest='a'.repeat(64);
 const release=(overrides={})=>({draft:false,tag_name:`windows-${windowsSourceVersion}`,assets:[{name:windowsInstallerName(windowsSourceVersion),state:'uploaded',size:73001580,digest:`sha256:${digest}`,browser_download_url:windowsCurrent}],...overrides});
 test('the version label always matches the installer the download link serves',()=>{
@@ -12,7 +12,9 @@ test('the version label always matches the installer the download link serves',(
 });
 test('the release manifest carries the published installer version, URL, size and SHA-256',async()=>{
  const info=await windowsReleaseInfo(async()=>Response.json(release()));
- assert.deepEqual(info,{version:windowsSourceVersion,url:windowsCurrent,sha256:digest,size:73001580});
+ // The manifest's url is our own origin (it streams the asset), while the release record it is
+ // derived from is still the GitHub asset. 15 Dec 2026: delivery moved off github.com.
+ assert.deepEqual(info,{version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:73001580});
 });
 test('the manifest is refused when the release, the asset or its digest is incomplete',async()=>{
  const cases=[
@@ -31,5 +33,5 @@ test('the manifest is refused when the release, the asset or its digest is incom
 });
 test('Draft, missing or unreachable Windows release keeps the last known public download',async()=>{
  for(const fn of [async()=>new Response('',{status:404}),async()=>new Response('',{status:500}),async()=>{throw Error('network');},async()=>new Response('not JSON')])assert.equal(await windowsDownload(fn),windowsPrevious);
- assert.equal(await windowsDownload(async()=>Response.json(release())),windowsCurrent);
+ assert.equal(await windowsDownload(async()=>Response.json(release())),windowsInstallerUrl);
 });

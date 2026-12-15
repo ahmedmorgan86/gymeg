@@ -12,6 +12,9 @@ const legacyReleaseRepository='ahmedmorgan86/gymeg-downloads';
 /** Installer asset name for a version. The installer wraps the app; the bare exe is no longer the download. */
 export const windowsInstallerName=(version:string)=>`GymEG-Setup-${version}.exe`;
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/${windowsInstallerName(windowsSourceVersion)}`;
+/** The URL a customer's machine actually fetches: our own origin, which streams the release asset.
+ *  The GitHub URL above stays the canonical store and the record the manifest is derived from. */
+export const windowsInstallerUrl='https://gymeg.com/downloads/windows';
 export const windowsPrevious=`https://github.com/${legacyReleaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
 export type WindowsRelease={version:string;url:string;sha256:string;size:number};
@@ -32,7 +35,7 @@ export async function windowsReleaseInfo(fetcher:typeof fetch=fetch):Promise<Win
   if(!asset)return null;
   const digest=String(asset.digest??'').replace(/^sha256:/,'').toLowerCase();
   if(!/^[a-f0-9]{64}$/.test(digest))return null;
-  return {version:windowsSourceVersion,url:windowsCurrent,sha256:digest,size:Number(asset.size)};
+  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size)};
  }catch{return null;}
 }
 
