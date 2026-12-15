@@ -47,6 +47,31 @@ for (const c of CASES) {
     expect(afterBackspace.join('')).toBe('1234');
   });
 
+  test(`paste and autofill fill the whole row, and every box keeps its label (${c.lang})`, async ({page}) => {
+    await open(page, c);
+    const first = page.locator('.pin-boxes').first();
+    const row = () => first.locator('input.pin-box').evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value).join(''));
+
+    // A code pasted into the third box still lands across all six, not from box three onwards.
+    await first.locator('input.pin-box').nth(2).click();
+    await page.evaluate(() => {
+      const el = document.activeElement as HTMLInputElement;
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '١٢٣٤٥٦');
+      el.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+    });
+    await expect.poll(row).toBe('123456');
+
+    // A password manager fills the first box with the whole code; it is spread the same way.
+    await first.locator('input.pin-box').first().fill('654321');
+    await expect.poll(row).toBe('654321');
+
+    // The group and the per-box labels a screen reader reads are still there.
+    await expect(page.getByRole('group', {name: c.lang === 'ar' ? 'الرقم السري الحالي' : 'Current PIN'})).toBeVisible();
+    await expect(first.locator('input.pin-box').first()).toHaveAttribute('aria-label', c.lang === 'ar' ? 'الخانة 1 من 6' : 'Digit 1 of 6');
+    await expect(first.locator('input.pin-box')).toHaveCount(6);
+  });
+
   test(`a short PIN is refused with a message, and Arabic digits are accepted (${c.lang})`, async ({page}) => {
     await open(page, c);
     const boxes = page.locator('.pin-boxes');
