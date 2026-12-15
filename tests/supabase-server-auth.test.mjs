@@ -1,4 +1,5 @@
 import {test, beforeEach, afterEach} from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 
@@ -382,4 +383,54 @@ test('updateUser requires a session, rotates it, and signs out everywhere', asyn
   assert.equal(store.jar.has('gymos_session'), false);
   assert.equal(store.jar.has('sb-token'), false);
   assert.equal(calls.at(-1).key, 'POST /logout?scope=global');
+});
+
+// An auth-server outage must reach the caller as an outage, not as "no user": every route answers
+// null with 401, and the client answers 401 by redirecting to /sign-in, which logged people out.
+test('getUser raises ServiceUnavailable when the auth server answers 5xx', async () => {
+  mockFetch({ 'GET /user': { status: 503, json: { message: 'down' } } });
+  const store = fakeStore({ gymos_session: encodeSession('acc', 'ref') });
+  const { auth } = supabaseServerAuth(store);
+  await assert.rejects(() => auth.getUser(), (error) => {
+    assert.equal(error.name, 'ServiceUnavailable');
+    assert.equal(error.code, 'unavailable');
+    assert.equal(error.reason, 'service');
+    assert.equal(error.retryAfter, 30);
+    return true;
+  });
+});
+
+test('getUser raises ServiceUnavailable when the auth server cannot be reached at all', async () => {
+  mockFetch({ 'GET /user': () => { throw new TypeError('fetch failed'); } });
+  const store = fakeStore({ gymos_session: encodeSession('acc', 'ref') });
+  const { auth } = supabaseServerAuth(store);
+  await assert.rejects(() => auth.getUser(), { name: 'ServiceUnavailable' });
+});
+
+test('getUser raises ServiceUnavailable on the mobile-token path too', async () => {
+  mockFetch({ 'GET /user': { status: 500, json: {} } });
+  const store = fakeStore({ 'sb-token': encodeSession('mob', 'ref') });
+  const { auth } = supabaseServerAuth(store);
+  await assert.rejects(() => auth.getUser(), { name: 'ServiceUnavailable' });
+});
+
+test('getUser still answers "no user" for a rejected token and for no session', async () => {
+  mockFetch({ 'GET /user': { status: 401, json: { error_code: 'bad_jwt' } } });
+  const rejected = supabaseServerAuth(fakeStore({ gymos_session: encodeSession('acc', 'ref') }));
+  assert.equal((await rejected.auth.getUser()).data.user, null);
+  const anonymous = supabaseServerAuth(fakeStore());
+  assert.equal((await anonymous.auth.getUser()).data.user, null);
+});
+
+test('the auth-server call gives up after five seconds, not ten', async () => {
+  const source = readFileSync(new URL('../app/lib/supabase-server-auth.ts', import.meta.url), 'utf8');
+  assert.match(source, /signal: AbortSignal\.timeout\(5000\)/);
+  assert.doesNotMatch(source, /AbortSignal\.timeout\(10000\)/);
+});
+
+test('the workspace route answers an outage with 503, never 401', async () => {
+  const source = readFileSync(new URL('../app/api/workspace/route.ts', import.meta.url), 'utf8');
+  // context() throws ServiceUnavailable; the catch must not turn that into a 401.
+  assert.match(source, /catch\(e\)\{if\(e instanceof CommercialError\)/);
+  assert.match(source, /'unavailable'\},e instanceof Error&&e\.message==='forbidden'\?403:503/);
 });
