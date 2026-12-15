@@ -1,5 +1,6 @@
 import {Pool,type PoolClient} from 'pg';
 import {meterRows} from './db-egress.ts';
+import {recordAcquisition,scheduleAcquisitionFlush,statsRoute} from './db-acquisition-stats.ts';
 import {rootCertificates} from 'node:tls';
 import {SUPABASE_CA_CHAIN} from '../../certs/supabase-ca-chain.ts';
 let pool:Pool|undefined;
@@ -47,6 +48,8 @@ export function getPool(){
     pool=new Pool({connectionString:url.href,ssl,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:20000,keepAlive:true,keepAliveInitialDelayMillis:10000,statement_timeout:30000,query_timeout:45000});
     pool.on('error',err=>console.error('Database connection lost',err));
     pool.on('connect',client=>client.on('error',err=>console.error('Database client error',err)));
+    instrumentAcquisitions(pool);
+    scheduleAcquisitionFlush(async()=>getPool());
    }
    return pool;
   }catch(err){
@@ -54,6 +57,45 @@ export function getPool(){
    throw new Error('Database configuration is invalid; refusing to serve empty data',{cause:err});
   }
 }
+/**
+ * Wrap the pool's connect so every acquisition is measured. `pool.query` acquires through
+ * `connect`, so this covers it too, and the client's `release` is where the hold time ends.
+ * Both of pg's connect signatures (callback and promise) are preserved: a wrapper that returns a
+ * promise where the pool expects a callback hangs `pool.query`.
+ */
+function instrumentAcquisitions(target:Pool){
+ const original=target.connect.bind(target) as (...args:unknown[])=>unknown;
+ const counters=()=>({total:target.totalCount,idle:target.idleCount,waiting:target.waitingCount});
+ // `acquired` is when the client was handed over. Wait is measured to that moment; hold is
+ // measured from it, so a saturated pool does not report its queueing time as holding time.
+ const record=(started:number,outcome:'ok'|'connect_error',label:string,acquired?:number)=>{try{const now=performance.now(),c=counters();recordAcquisition({caller:'route',route:label,waitMs:(acquired??now)-started,holdMs:acquired===undefined?null:now-acquired,outcome,poolTotal:c.total,poolIdle:c.idle,poolWaiting:c.waiting});}catch{}};
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ (target as any).connect=function(...args:any[]){
+  const started=performance.now();
+  // Captured here, where the stack still holds the module that opened the connection: by the
+  // time the client is released that frame is long gone.
+  const label=statsRoute();
+  const callback=typeof args[args.length-1]==='function'?args.pop():undefined;
+  if(callback){
+   return original(...args,(error:unknown,client:PoolClient,done:(...a:unknown[])=>unknown)=>{
+    const acquired=performance.now();
+    if(error){record(started,'connect_error',label);return callback(error,client,done);}
+    const wrapped=(...a:unknown[])=>{record(started,'ok',label,acquired);return done(...a);};
+    return callback(error,client,wrapped);
+   });
+  }
+  const pending=original(...args) as Promise<PoolClient>;
+  return pending.then(client=>{
+   const acquired=performance.now();
+   const release=client.release.bind(client) as (...a:unknown[])=>unknown;
+   let done=false;
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   (client as any).release=(...a:unknown[])=>{if(!done){done=true;record(started,'ok',label,acquired);}return release(...a);};
+   return client;
+  },(error:unknown)=>{record(started,'connect_error',label);throw error;});
+ };
+}
+
 export function postgresSQL(query:string){let index=0;const ignore=/^INSERT OR IGNORE /i.test(query);let sql=query.replace(/\bgym_(states|access|invites|recovery)\b/g,'gymos.gym_$1').replace(/^INSERT OR IGNORE /i,'INSERT ').replace(/\?/g,()=>'$'+(++index));if(ignore)sql+=' ON CONFLICT DO NOTHING';return sql;}
 // Retry classification for withScope/db.batch: ONLY transient connection
 // failures. pg reports SQLSTATE on err.code; a statement_timeout cancel
