@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
-import { evaluateAutoReply, renderWhatsAppText, verifyWorkerRequest } from '../../../lib/wppconnect';
+import { evaluateAutoReply, renderWhatsAppText, verifyWorkerRequest, wakeWppWorker } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { clubDay } from '../../../lib/club-day';
 
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     if (!sessionId) return reply({ ok: true, ignored: true });
 
     const client = await getPool().connect();
+    // Whether this message queued work for the worker. A queued reply that waits for the next poll
+    // is the difference between an answer in a second and an answer in half a minute.
+    let queuedForWorker = false;
     try {
       await client.query('BEGIN');
       await client.query("SELECT set_config('app.messaging_worker','1',true)");
@@ -283,6 +286,7 @@ export async function POST(request: Request) {
                 ]
               );
               await client.query('UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2', [conn.owner_id, inboxId]);
+              queuedForWorker = true;
             }
           }
           await client.query(
@@ -338,6 +342,7 @@ export async function POST(request: Request) {
               'UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2',
               [conn.owner_id, inboxId]
             );
+            queuedForWorker = true;
           }
         }
       } else if (event === 'onack' && typeof payload.id === 'string') {
@@ -361,6 +366,9 @@ export async function POST(request: Request) {
       }
 
       await client.query('COMMIT');
+      // Tell the worker there is work, the same way every other send path does. Without this a
+      // queued reply waits for the next poll: measured 31 s on 15 Dec, against ~1 s when woken.
+      if (queuedForWorker) wakeWppWorker('autoReply');
       // The alert is queued in the same transaction as the message, so it exists only if the
       // message does; it is sent after the response. `after()` is a no-op outside a request.
       try {
