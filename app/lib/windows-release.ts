@@ -14,7 +14,7 @@ export const windowsInstallerName=(version:string)=>`GymEG-Setup-${version}.exe`
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/${windowsInstallerName(windowsSourceVersion)}`;
 /** The URL a customer's machine actually fetches: our own origin, which streams the release asset.
  *  The GitHub URL above stays the canonical store and the record the manifest is derived from. */
-export const windowsInstallerUrl='https://gymeg.com/downloads/windows';
+export const windowsInstallerUrl=`https://gymeg.com/downloads/windows/${windowsInstallerName(windowsSourceVersion)}`;
 export const windowsPrevious=`https://github.com/${legacyReleaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
 export type WindowsRelease={version:string;url:string;sha256:string;size:number};
