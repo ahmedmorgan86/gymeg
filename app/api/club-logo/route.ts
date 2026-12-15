@@ -23,7 +23,10 @@ export async function GET(request:Request){
   try{
     const codeToken=memberSessionToken(request);
     const codeIdentity=codeToken?await codeMemberIdentity(request):null;
-    if(codeToken&&!codeIdentity)return reply({error:'auth'},401);
+    // A member cookie that is present but no longer valid must NOT lock out the owner session.
+    // It used to answer 401 here, before context() was ever consulted, so a stale `gymos_member`
+    // cookie broke the club logo for a signed-in owner on every screen (15 December). The rule is
+    // now the plain one: 401 only when there is no valid session of either kind.
     const signedIn=codeIdentity?codeIdentity.owner_id:null;
     const ctx=signedIn?null:await context();
     if(!signedIn&&!ctx)return reply({error:'auth'},401);
