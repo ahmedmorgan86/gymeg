@@ -26,7 +26,7 @@ test('the app version and the version the site advertises are the same number', 
   assert.equal(app[1], site[1]);
   // 15 December: the pinned number moved to 1.1.33 with the release that carries the install-path
   // logging. The promise this test makes is that the two numbers agree, not that they are 1.1.32.
-  assert.equal(app[1], '1.1.33');
+  assert.equal(app[1], '1.1.34');
 });
 
 test('the window is per-monitor DPI aware instead of system aware', () => {
@@ -90,7 +90,7 @@ test('the music page stops claiming a provider opened when the shell says it did
   assert.match(room, /action:'musicDuck'/);
   // 15 December: the music page names the published version, which is 1.1.33 with this release.
   // The promise is that the page names the version the release publishes, not that it is 1.1.32.
-  assert.match(room, /1\.1\.33/);
+  assert.match(room, /1\.1\.34/);
 });
 
 test('the Windows build publishes itself when the shell changes, and refuses to publish twice', () => {

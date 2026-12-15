@@ -17,9 +17,9 @@ test('1.1.33 is the version in the app and on the site, and 1.1.32 is the fallba
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.33');
-  assert.equal(site[1], '1.1.33');
-  assert.equal(previous[1], '1.1.32');
+  assert.equal(app[1], '1.1.34');
+  assert.equal(site[1], '1.1.34');
+  assert.equal(previous[1], '1.1.33');
 });
 
 test('a download writes a line before the first byte, with the url and the expected size', () => {
@@ -34,17 +34,16 @@ test('the installer keeps its own log next to ours', () => {
   assert.match(service, /install\.log/);
 });
 
-test('a detached watcher outlives the app and records how the install ended', () => {
-  assert.match(service, /static void WatchInstaller\(/);
-  assert.match(service, /install-watch\.ps1/);
+test('something outlives the app and records how the install ended', () => {
+  assert.match(service, /static void StartDetachedUpdater\(/);
+  assert.match(service, /update-apply\.ps1/);
   assert.match(service, /UseShellExecute=false,CreateNoWindow=true/);
-  assert.match(service, /installer finished pid=/);
-  assert.match(service, /installer watcher started for pid=/);
+  assert.match(service, /installer exit code=/);
 });
 
-test('the installer is launched without a shell so the pid is real', () => {
-  assert.match(service, /new System\.Diagnostics\.ProcessStartInfo\(path,arguments\)\{UseShellExecute=false\}/);
-  assert.match(service, /installer started pid=/);
+test('the app no longer launches the installer itself', () => {
+  assert.match(update, /UpdateService\.StartDetachedUpdater\(path\)/);
+  assert.doesNotMatch(service, /public static void LaunchInstaller/);
 });
 
 test('a failed update names the reason in the banner, not only in the log', () => {

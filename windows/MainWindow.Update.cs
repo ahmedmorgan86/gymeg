@@ -89,7 +89,9 @@ public partial class MainWindow {
   try{
    var path=await UpdateService.DownloadAsync(manifest,UpdateService.DownloadDirectory(),progress=>Dispatcher.Invoke(()=>UpdateBannerText.Text="جارٍ تنزيل التحديث… "+(int)Math.Round(progress*100)+"%"));
    UpdateBannerText.Text="جارٍ تثبيت التحديث…";
-   UpdateService.LaunchInstaller(path);
+   // The updater starts the installer after this process has actually exited, then brings the app
+   // back. The app no longer launches the installer and dies in the same breath.
+   UpdateService.StartDetachedUpdater(path);
    ForceExit=true;Close();
   }catch(Exception ex){
    UpdateService.Log("update failed: "+ex.GetType().Name+": "+ex.Message);
