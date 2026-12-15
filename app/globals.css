@@ -857,3 +857,7 @@ html{scrollbar-gutter:stable}
 /* On a phone the same table stacks into cards, so the button is a real touch target
    again and keeps the 44px minimum the rest of the app uses. */
 @media(max-width:700px){.table-card td .text-button{min-height:44px;padding:9px 14px}}
+/* One row height for the whole table: a row whose action cell is empty used to be shorter
+   than a row with a button in it. The height is a minimum, so a cell that needs two lines
+   still grows its row. Only above the stacked breakpoint, where rows are rows. */
+@media(min-width:701px){.table-card tbody tr{height:56px}}
