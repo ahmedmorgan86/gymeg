@@ -864,3 +864,17 @@ html{scrollbar-gutter:stable}
 .reports-page .collections-table td .text-button{white-space:nowrap;min-height:0;padding:4px 8px;line-height:1.4;max-width:100%}
 @media(min-width:701px){.reports-page .collections-table tbody tr{height:56px}}
 @media(max-width:700px){.reports-page .collections-table{table-layout:auto}.reports-page .collections-table td .text-button{min-height:44px;padding:9px 14px}}
+
+/* The header menus are placed, not clipped (owner report, 15 Dec): the branch selector was a native
+   select whose popup sized itself to the control, so a long branch name was cut mid-word and the
+   second row was clipped. The list is drawn in a portal and positioned by placeMenu, each row gets an
+   ellipsis and the full name in its title, and a menu taller than the window scrolls instead of
+   running off the edge. */
+.header-menu{position:relative;display:inline-flex;align-items:center;flex-shrink:0;min-width:0;max-width:220px}
+.header-menu-trigger{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.header-menu-value{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.header-menu-list{position:fixed;z-index:120;min-width:220px;max-width:min(360px,calc(100vw - 16px));overflow-y:auto;overscroll-behavior:contain;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px #27204d2e;display:flex;flex-direction:column;gap:2px}
+.header-menu-item{display:flex;align-items:center;width:100%;min-height:40px;padding:9px 11px;border-radius:9px;font-size:calc(13px * var(--reading-scale,1));font-weight:700;color:var(--text);text-align:start;background:transparent}
+.header-menu-item-text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.header-menu-item:hover{background:var(--purple-soft);color:var(--purple)}
+.header-menu-item.selected{background:var(--purple-soft);color:var(--purple)}
