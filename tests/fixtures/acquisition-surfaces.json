@@ -46,6 +46,7 @@
   "app/lib/sales-store.ts",
   "app/lib/staff-device.ts",
   "app/lib/system-email.ts",
+  "app/lib/whatsapp-notify.ts",
   "app/lib/whatsapp-server.ts"
  ],
  ".connect(": [
@@ -88,6 +89,7 @@
   "app/lib/retention-archive.ts",
   "app/lib/sales-store.ts",
   "app/lib/staff-device.ts",
+  "app/lib/whatsapp-notify.ts",
   "app/member-console.tsx"
  ],
  "readTransaction": [

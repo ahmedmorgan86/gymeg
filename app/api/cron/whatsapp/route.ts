@@ -52,6 +52,12 @@ async function run(request:Request,workerAllowed:boolean){
         const salesOwner=await salesScopeOwner();
         if(salesOwner)await runSalesTick(salesOwner);
       }catch{/* the desk's own health route reports it; this route must not log */}
+      // Stragglers: an alert the webhook queued but never sent (a crash between the commit and the
+      // after() drain) is delivered here. Isolated, so an alert can never affect club sending.
+      try{
+        const {drainStaffNotifications,ownersWithPendingNotifications}=await import('../../../lib/whatsapp-notify');
+        for(const ownerId of await ownersWithPendingNotifications()) await drainStaffNotifications(ownerId).catch(()=>undefined);
+      }catch{/* the inbox counter still stands if this fails */}
     }
     await refireLoginSends();
     await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped});

@@ -1,8 +1,10 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
 import { describeDecision, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
 import { readInboundSender, readInboundText, senderDisplay, senderThreadKey } from '../../../lib/wpp-inbound';
+import { drainStaffNotifications, queueStaffNotification } from '../../../lib/whatsapp-notify';
 import { recordSalesInbound } from '../../../lib/sales-inbound';
 import { createHash, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
@@ -287,6 +289,10 @@ export async function POST(request: Request) {
             'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
             [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.handoff', describeDecision(decision)]
           );
+          // Somebody has to answer this one, and the inbox alone tells nobody. One alert per
+          // thread per ten minutes; the drain runs after the response so a slow push never
+          // delays the provider.
+          await queueStaffNotification(client, { ownerId: conn.owner_id, branch: conn.branch, inboxId });
         } else if (!optedOut) {
           const autoRules = (
             await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [
@@ -355,6 +361,14 @@ export async function POST(request: Request) {
       }
 
       await client.query('COMMIT');
+      // The alert is queued in the same transaction as the message, so it exists only if the
+      // message does; it is sent after the response. `after()` is a no-op outside a request.
+      try {
+        const { after } = createRequire(import.meta.url)('next/server') as { after: (work: () => Promise<void>) => void };
+        after(() => drainStaffNotifications(conn.owner_id).then(() => undefined).catch(() => undefined));
+      } catch {
+        void drainStaffNotifications(conn.owner_id).catch(() => undefined);
+      }
       return reply({ ok: true });
     } catch (e) {
       await client.query('ROLLBACK');
