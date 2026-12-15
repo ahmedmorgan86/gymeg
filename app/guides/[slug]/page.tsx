@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound,redirect} from 'next/navigation';
-import {getChatGPTUser} from '../../chatgpt-auth';
+import {authState} from '../../chatgpt-auth';
+import ServiceDown from '../../service-down';
 import {commercialTransaction} from '../../lib/commercial';
 import {findGuide,privateGuides,publicGuideSlugs} from '../../lib/guides';
 import GuideView from '../guide-view';
@@ -21,7 +22,8 @@ export default async function Page({params,searchParams}:{params:Promise<{slug:s
  const {slug}=await params,{lang}=await searchParams;
  if(!findGuide(slug))notFound();
  if(privateGuides.has(slug)){
-  const u=await getChatGPTUser();
+  const {user:u,outage}=await authState();
+  if(outage)return <ServiceDown/>;
   if(!u)redirect('/support-login');
   if(!await commercialTransaction(u,async(_c,p)=>p))notFound();
  }

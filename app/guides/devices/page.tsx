@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
-import {getChatGPTUser} from '../../chatgpt-auth';
+import {authState} from '../../chatgpt-auth';
+import ServiceDown from '../../service-down';
 import {commercialTransaction} from '../../lib/commercial';
 import {context} from '../../lib/server-workspace';
 export const dynamic='force-dynamic';
@@ -31,7 +32,7 @@ const nginx=`server {
   }
 }`;
 async function allowed(){
- const u=await getChatGPTUser();if(!u)redirect('/sign-in');
+ const {user:u,outage}=await authState();if(outage)return <ServiceDown/>;if(!u)redirect('/sign-in');
  try{const c=await context();if(c&&!c.support&&['owner','manager'].includes(c.role))return true;}catch{}
  try{return Boolean(await commercialTransaction(u,async(_c,p)=>p));}catch{return false;}
 }
