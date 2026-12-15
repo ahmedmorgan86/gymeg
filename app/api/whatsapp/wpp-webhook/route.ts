@@ -291,8 +291,16 @@ export async function POST(request: Request) {
           );
           // Somebody has to answer this one, and the inbox alone tells nobody. One alert per
           // thread per ten minutes; the drain runs after the response so a slow push never
-          // delays the provider.
-          await queueStaffNotification(client, { ownerId: conn.owner_id, branch: conn.branch, inboxId });
+          // delays the provider. Best-effort under a savepoint, for the same reason the intent
+          // writes are: a missing or unreadable notifications table must never fail the inbound.
+          await client.query('SAVEPOINT router_notify');
+          try {
+            await queueStaffNotification(client, { ownerId: conn.owner_id, branch: conn.branch, inboxId });
+            await client.query('RELEASE SAVEPOINT router_notify');
+          } catch {
+            await client.query('ROLLBACK TO SAVEPOINT router_notify');
+            console.warn('[whatsapp-notify] alert not queued (migration 20261215170000 applied?)');
+          }
         } else if (!optedOut) {
           const autoRules = (
             await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [

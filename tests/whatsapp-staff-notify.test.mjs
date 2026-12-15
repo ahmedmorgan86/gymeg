@@ -74,6 +74,8 @@ test('the webhook queues only for a handoff, and drains after the response',()=>
   assert.ok(queue>handoff,'the alert is queued in the handoff branch');
   assert.ok(rulePath>queue,'the rule path is the other branch: an answered message does not alert');
   assert.match(routeSource,/after\(\(\) => drainStaffNotifications\(conn\.owner_id\)/);
+  // A missing notifications table must never fail the inbound: the queue is savepoint-guarded.
+  assert.match(routeSource,/SAVEPOINT router_notify[\s\S]{0,400}ROLLBACK TO SAVEPOINT router_notify/);
   // The alert must not be able to break the inbound: both the queue and the drain are guarded.
   assert.match(routeSource,/catch \{[\s\S]{0,120}drainStaffNotifications/);
 });
