@@ -30,7 +30,22 @@ function Get-AppVersion {
 }
 
 Write-Host "Installing the older build: $FromInstaller"
-$install = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+# Only this step may stop the app. The update step below must run with the app alive, because a
+# running app is exactly the condition the owner hit: the installer waits for it and nothing
+# closes it. Killing it there would turn the repro green while the product bug stays.
+$stale = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue)
+if ($stale.Count -gt 0) {
+  Write-Host "Stopping $($stale.Count) running GymOS process(es) before installing the older build"
+  $stale | Stop-Process -Force
+  $stopDeadline = (Get-Date).AddSeconds(30)
+  while ((Get-Date) -lt $stopDeadline -and @(Get-Process -Name GymOS -ErrorAction SilentlyContinue).Count -gt 0) { Start-Sleep -Milliseconds 500 }
+  if (@(Get-Process -Name GymOS -ErrorAction SilentlyContinue).Count -gt 0) { throw 'a running GymOS would not stop before installing the older build' }
+}
+# Bounded wait: an installer that blocks must fail this check in three minutes, not eat the job.
+$install = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+if (-not $install.WaitForExit(180000)) {
+  throw "the older installer did not finish within 3 minutes (pid $($install.Id)); it is waiting on something, most likely a running app"
+}
 if ($install.ExitCode -ne 0) { throw "the older installer exited $($install.ExitCode)" }
 if (-not (Test-Path -LiteralPath $appExe)) { throw "the app is not installed at $appExe" }
 $before = Get-AppVersion
@@ -38,9 +53,11 @@ Write-Host "Installed version: $before"
 
 if (Test-Path -LiteralPath $updateLog) { Remove-Item -LiteralPath $updateLog -Force }
 
-Write-Host "Handing $ToInstaller to the detached updater"
+Write-Host "UPDATE STEP START $(Get-Date -Format o): handing $ToInstaller to the detached updater from a running app at version $before"
 $app = Start-Process -FilePath $appExe -ArgumentList '--apply-update', $ToInstaller -PassThru
+Write-Host "app started, pid $($app.Id), alive at handover: $(-not $app.HasExited)"
 if (-not $app.WaitForExit(60000)) { throw 'the app did not exit after handing over the update' }
+Write-Host "app exited at $(Get-Date -Format o); the updater now owns the install"
 
 $deadline = (Get-Date).AddMinutes(3)
 while ((Get-Date) -lt $deadline) {
@@ -58,5 +75,6 @@ $after = Get-AppVersion
 Write-Host "Version after the update: $after"
 if ($after -ne $ExpectVersion) { throw "the app came back at $after, not $ExpectVersion" }
 
+Write-Host "UPDATE STEP END $(Get-Date -Format o): the app came back at $after"
 Write-Host 'UPDATE VERIFIED: the app updated itself and came back at the new version'
 Show-Logs

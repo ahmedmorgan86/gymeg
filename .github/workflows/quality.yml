@@ -115,12 +115,6 @@ jobs:
           $package = Join-Path $out "GymEG-Setup-$previous.exe"
           if (-not (Test-Path -LiteralPath $package)) { throw 'the previous installer is missing' }
           "package=$package" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - name: Prove the in-app update replaces the app and records what happened
-        shell: pwsh
-        run: |
-          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
-          $version = [string]$project.Project.PropertyGroup.Version
-          pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version
       # A real screenshot of the built shell, taken on this Windows runner: the owner asked to see the
       # app without the two bars before 1.1.34 goes out, and a screenshot is the only thing that shows
       # it. The "no bars" assertions live in tests/windows-shell-1-1-34.test.mjs.
@@ -166,6 +160,12 @@ jobs:
           name: windows-shell-screenshot
           path: ${{ env.RUNNER_TEMP }}/windows-shell.png
           retention-days: 7
+      - name: Prove the in-app update replaces the app and records what happened
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version
       - name: Keep the update logs when the repro fails
         if: failure()
         uses: actions/upload-artifact@v4
