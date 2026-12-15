@@ -1,5 +1,6 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
 import { describeDecision, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
+import { readInboundSender, readInboundText, senderDisplay, senderThreadKey } from '../../../lib/wpp-inbound';
 import { recordSalesInbound } from '../../../lib/sales-inbound';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from '../../../lib/database';
@@ -7,7 +8,6 @@ import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
 import { evaluateAutoReply, renderWhatsAppText, verifyWorkerRequest } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
-import { whatsappPhoneDigest } from '../../../lib/whatsapp-server';
 import { clubDay } from '../../../lib/club-day';
 
 /**
@@ -106,11 +106,18 @@ export async function POST(request: Request) {
           );
         }
       } else if (event === 'onmessage' && payload.fromMe !== true) {
-        const rawFrom = String(payload.from ?? '').replace(/@c\.us$/i, '').replace(/\D/g, '');
-        const normalized = whatsappPhone('+' + rawFrom);
-        const phoneHash = normalized ? whatsappPhoneDigest(normalized) : null;
+        // The sender is not always a phone: WhatsApp's linked-id addressing sends "<digits>@lid",
+        // and a LID must never be stored or shown as a phone number. A phone keeps its exact
+        // thread key, so no existing conversation moves.
+        const sender = readInboundSender(payload.from);
+        const phoneHash = senderThreadKey(sender, (canonical) => createHash('sha256').update(canonical).digest('hex'));
+        const normalized = sender.kind === 'none' ? null : whatsappPhone('+' + sender.digits);
+        const displayPhone = senderDisplay(sender);
         const msgId = typeof payload.id === 'string' ? payload.id.slice(0, 200) : null;
-        const bodyText = typeof payload.body === 'string' ? payload.body.slice(0, 4000) : '';
+        // The text is not always in `body`: read the other keys the provider uses and record which
+        // one carried it, so a lost body is visible instead of silently becoming an empty message.
+        const inbound = readInboundText(payload);
+        const bodyText = inbound.text;
         const contactName = typeof payload.sender === 'object' && payload.sender
           ? String((payload.sender as { pushname?: unknown; name?: unknown }).pushname ?? (payload.sender as { name?: unknown }).name ?? '').slice(0, 120)
           : '';
@@ -118,6 +125,15 @@ export async function POST(request: Request) {
         if (!phoneHash || !normalized) {
           await client.query('COMMIT');
           return reply({ ok: true, ignored: true });
+        }
+
+        // Diagnosis for the text: which key carried it, and whether the sender was a phone or a
+        // LID. Only written when the answer is not the ordinary one, so it stays rare.
+        if (inbound.source !== 'body' || sender.kind !== 'phone') {
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [conn.owner_id, randomUUID(), conn.branch, 'wpp-webhook', 'inbound.source', `text=${inbound.source} sender=${sender.kind}`]
+          );
         }
 
         // The sales desk owns its own branch of this event and nothing else on the route. It runs
@@ -191,7 +207,7 @@ export async function POST(request: Request) {
                contact_name = CASE WHEN excluded.contact_name <> '' THEN excluded.contact_name ELSE gymos.whatsapp_inbox.contact_name END,
                unread_count = gymos.whatsapp_inbox.unread_count + 1,
                last_message_at = now()`,
-          [conn.owner_id, inboxId, conn.branch, matchedMemberId, phoneHash, normalized, contactName]
+          [conn.owner_id, inboxId, conn.branch, matchedMemberId, phoneHash, displayPhone, contactName]
         );
 
         const messageId = randomUUID();
