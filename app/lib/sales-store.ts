@@ -4,12 +4,12 @@
  */
 import { createHash } from 'node:crypto';
 import { getPool } from './database';
-import { decideNextSends, seedMismatches, cairoDay, type DueSend, type SalesContact, type SalesSend, type SalesContactState } from './sales-cadence';
+import { decideNextSends, seedMismatches, type DueSend, type SalesContact, type SalesSend, type SalesContactState } from './sales-cadence';
 import { SALES_SEED } from './sales-seed';
 
 export const SALES_BRANCH = 'sales';
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Row[]; rowCount: number | null }> };
 
 /** Runs `work` with app.sales_scope set to the owner, which is the only key the sales policies accept. */
@@ -179,7 +179,7 @@ export type TickResult = { enqueued: number; mismatches: string[]; stale: number
 export async function runSalesTick(owner: string, now: Date = new Date()): Promise<TickResult> {
   return withSalesScope(owner, async (client) => {
     await ensureSettings(client, owner);
-    const settings = (await client.query('SELECT * FROM gymos_sales.sales_settings WHERE owner_id = $1 FOR UPDATE', [owner])).rows[0];
+    const settings = (await client.query('SELECT * FROM gymos_sales.sales_settings WHERE owner_id = $1 FOR UPDATE', [owner])).rows[0] as SalesSettingsRow | undefined;
     const swept = await sweep(client, owner);
     const contacts = await readContacts(client, owner);
     const sends = await readSends(client, owner);
@@ -200,9 +200,16 @@ export async function runSalesTick(owner: string, now: Date = new Date()): Promi
   });
 }
 
+export type SalesSettingsRow = { enabled: boolean; daily_cap: number; last_tick_at: string | null; tenant_id: string };
+export type SalesSessionRow = {
+  provider: string; status: string; connected_phone: string | null;
+  qr_data_url: string | null; qr_expires_at: string | null;
+  pairing_code: string | null; pairing_code_expires_at: string | null; pairing_phone: string | null;
+  last_connected_at: string | null; last_error: string | null; session_id: string;
+};
 export type DeskData = {
-  settings: Row | null;
-  session: Row | null;
+  settings: SalesSettingsRow | null;
+  session: SalesSessionRow | null;
   contacts: Row[];
   sends: Row[];
   leads: Row[];
@@ -214,13 +221,13 @@ export type DeskData = {
 export async function readDesk(owner: string): Promise<DeskData> {
   return withSalesScope(owner, async (client) => {
     await ensureSettings(client, owner);
-    const settings = (await client.query('SELECT * FROM gymos_sales.sales_settings WHERE owner_id = $1', [owner])).rows[0] ?? null;
-    const session = (await client.query(
+    const settings = ((await client.query('SELECT * FROM gymos_sales.sales_settings WHERE owner_id = $1', [owner])).rows[0] ?? null) as SalesSettingsRow | null;
+    const session = ((await client.query(
       `SELECT provider, status, connected_phone, qr_data_url, qr_expires_at, pairing_code, pairing_code_expires_at,
               pairing_phone, last_connected_at, last_error, session_id
          FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND branch = $2`,
       [owner, SALES_BRANCH],
-    )).rows[0] ?? null;
+    )).rows[0] ?? null) as SalesSessionRow | null;
     const contacts = (await client.query(
       `SELECT c.id, c.gym_name, c.phone_e164, c.state, c.seeded_positions,
               s.position, s.kind, s.sent_at, s.created_at, s.evidence, o.status AS outbox_status, o.error AS outbox_error

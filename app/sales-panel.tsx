@@ -56,6 +56,8 @@ export default function SalesPanel(){
       setError('');setDesk(body as Desk);
     }catch{setError('unavailable');}
   },[]);
+  // The first read is a fetch; the state it sets lands after the await, as workspace.tsx does.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(()=>{void load();},[load]);
 
   const post=useCallback(async(path:string,body:Record<string,unknown>,tag:string)=>{

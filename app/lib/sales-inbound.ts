@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
-type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, any>[]; rowCount: number | null }> };
+type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }> };
 
 const STOP = /^(stop|unsubscribe|cancel|end|إلغاء|الغاء|توقف)$/i;
 
