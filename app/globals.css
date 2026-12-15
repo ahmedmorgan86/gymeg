@@ -842,3 +842,22 @@ html{scrollbar-gutter:stable}
    page so the button is on the first screen instead of being centred off the top. */
 .auth-cta-top{width:min(460px,100%);display:flex;justify-content:center;margin-block-end:12px}
 @media (max-width:640px){.auth-shell:has(.auth-cta-top){align-content:start;padding-block-start:18px}}
+
+/* Receipt codes and row actions stay on one line in every table (owner review, 15 Dec):
+   the collections table squeezed a seven-character receipt into an 80px column and broke
+   it mid-code ("#8335" over "E7CF"), and "Void with reason" wrapped to three lines, so a
+   row with a button stood 115px tall against 74px for a row without one. The wrap rule on
+   .reports-page td:first-child still applies to long text cells; it just no longer reaches
+   a receipt code. Scoped to .table-card so it holds for every table that uses this table,
+   not only collections. */
+.table-card td.receipt-cell{max-width:none;white-space:nowrap;overflow-wrap:normal}
+.table-card td bdi{white-space:nowrap;overflow-wrap:normal;max-width:none}
+.table-card td .text-button{white-space:nowrap;min-height:0;padding:6px 12px;line-height:1.5}
+.table-card tbody td{vertical-align:middle}
+/* On a phone the same table stacks into cards, so the button is a real touch target
+   again and keeps the 44px minimum the rest of the app uses. */
+@media(max-width:700px){.table-card td .text-button{min-height:44px;padding:9px 14px}}
+/* One row height for the whole table: a row whose action cell is empty used to be shorter
+   than a row with a button in it. The height is a minimum, so a cell that needs two lines
+   still grows its row. Only above the stacked breakpoint, where rows are rows. */
+@media(min-width:701px){.table-card tbody tr{height:56px}}
