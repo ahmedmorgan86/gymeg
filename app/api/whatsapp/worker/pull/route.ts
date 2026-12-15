@@ -124,6 +124,14 @@ export async function GET(request: Request) {
           AND o.status = 'pending'
           AND o.scheduled_at <= now()
           AND ${automatedRowWindowOk('o', 's')}
+          -- Sales desk rows only: a 10:00-20:00 Cairo window of their own, and the contact's own
+          -- state as the allowlist. Every other branch is untouched by both clauses.
+          AND (o.branch <> 'sales' OR (EXTRACT(hour FROM now() AT TIME ZONE 'Africa/Cairo') BETWEEN 10 AND 19))
+          AND (o.branch <> 'sales' OR EXISTS (
+                SELECT 1 FROM gymos_sales.sales_contacts sc
+                 WHERE sc.owner_id = o.owner_id
+                   AND sc.phone_hash = gymos_sales.phone_digest(o.payload->>'to')
+                   AND sc.state = 'active'))
           AND c.provider = 'wppconnect'
           AND c.status = 'CONNECTED'
         ORDER BY o.scheduled_at ASC
@@ -143,7 +151,11 @@ export async function GET(request: Request) {
 
       const to = String(j.payload?.to ?? '');
       const text = String(j.payload?.text ?? '');
-      const phoneDigest = to ? whatsappPhoneDigest(to) : null;
+      // A sales row's decision is its contact's own state (already applied by the claim query above),
+      // never the club's opt-out list: that list is read for the club too, so consulting it here would
+      // cancel a gym silently or opt it out of its own club's messaging.
+      const isSales = j.branch === 'sales';
+      const phoneDigest = !isSales && to ? whatsappPhoneDigest(to) : null;
       const optedOut = phoneDigest
         ? (await client.query('SELECT gymos.whatsapp_opted_out($1,$2) AS out', [j.owner_id, phoneDigest])).rows[0]?.out === true
         : false;
