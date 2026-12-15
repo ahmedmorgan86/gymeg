@@ -40,6 +40,12 @@ test('the attendance figure says it is not live, with the time of the last good 
   assert.match(workspace,/lastOkAtRef\.current\?t\(" — آخر تحديث "," — last update "\)/);
 });
 
+test('the pending count sits beside the attendance figure for as long as any kept item exists', () => {
+  assert.match(workspace,/attendance-pending/);
+  assert.match(workspace,/not recorded yet — they will be recorded as soon as the service returns/);
+  assert.match(workspace,/لسه ماتسجلوش/);
+});
+
 test('the timers back off on the outage state only, and are restored on success', () => {
   assert.match(workspace,/serviceDown\?60000:page==='attendance'\?5000:30000/);
   assert.match(workspace,/serviceDown\?300000:60000/);
