@@ -19,6 +19,9 @@ export const runtime = 'nodejs';
 
 const FILE_NAME = windowsInstallerName(windowsSourceVersion);
 const CACHE = 'public, max-age=300, s-maxage=3600';
+/** Up to this size a 200 body is buffered so the response can carry a real Content-Length.
+ *  Above it the body streams and the header is left to the manifest's size field. */
+const BUFFER_LIMIT = 120 * 1024 * 1024;
 
 type Span = {start: number; end: number | null};
 
@@ -113,9 +116,17 @@ export async function GET(request: Request) {
   }
 
   if (!span) {
-    const length = upstream.headers.get('content-length');
+    const length = Number(upstream.headers.get('content-length'));
+    // Next drops Content-Length on a streamed body, and the desktop updater reads that header for
+    // its progress percentage, so a whole-file request is buffered (capped) and sent with an exact
+    // length. A range request below always streams: a resumed download must never pull the file
+    // into the process.
+    if (Number.isSafeInteger(length) && length > 0 && length <= BUFFER_LIMIT && upstream.body) {
+      const bytes = new Uint8Array(await upstream.arrayBuffer());
+      return new Response(bytes, {status: 200, headers: {...baseHeaders(), 'Content-Length': String(bytes.byteLength)}});
+    }
     const headers = {...baseHeaders()};
-    if (length) headers['Content-Length'] = length;
+    if (Number.isSafeInteger(length) && length > 0) headers['Content-Length'] = String(length);
     return new Response(upstream.body, {status: 200, headers});
   }
 
