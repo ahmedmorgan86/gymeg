@@ -1,0 +1,383 @@
+/* Sales desk. The app's styling is hand-written CSS with tokens from globals.css — there is no
+   Tailwind build behind these pages — so this module uses the same tokens and the same shapes as
+   the rest of the platform (card, button, table head). */
+
+.page {
+  min-height: 100vh;
+  background: var(--bg, #f6f7fb);
+  color: var(--text, #242338);
+  font-family: 'Cairo', sans-serif;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 28px;
+  background: var(--surface, #fff);
+  border-bottom: 1px solid var(--line, #efeff5);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.back {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pt-primary, #7955f6);
+  text-decoration: underline;
+}
+
+.langButton {
+  padding: 7px 12px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text, #242338);
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.muted {
+  font-size: 12px;
+  color: var(--muted, #9393a5);
+  line-height: 1.9;
+}
+
+.note {
+  font-size: 12px;
+  color: #6b6580;
+  background: var(--surface-soft, #fafbfe);
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 8px;
+  padding: 10px 12px;
+  line-height: 1.9;
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #f0d7a8;
+  background: #fdf7ea;
+  color: #8a5b12;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.input {
+  width: 190px;
+  padding: 9px 12px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  font-size: 13px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.primary {
+  background: var(--pt-primary, #7955f6);
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #7045db;
+}
+
+.secondary {
+  background: var(--surface, #fff);
+  border-color: var(--line, #efeff5);
+  color: var(--text, #242338);
+}
+
+.startButton {
+  padding: 11px 18px;
+  border-radius: 9px;
+  border: 1px solid var(--pt-primary, #7955f6);
+  background: var(--pt-primary, #7955f6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 4px 11px #8258ef26;
+}
+
+.startButton:disabled {
+  /* globals dims every disabled button to .45 opacity, which reads as a stray label. */
+  opacity: 1;
+  border-color: #dcd8e8;
+  background: #e9e6f1;
+  color: #7d7691;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.startReason {
+  font-size: 12px;
+  font-weight: 800;
+  color: #9a6412;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gridHead,
+.rowGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) minmax(0, 0.9fr) minmax(0, 96px);
+  gap: 10px;
+  align-items: start;
+}
+
+.gridHead {
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line, #efeff5);
+  font-size: 11px;
+  font-weight: 800;
+  color: #a19aaf;
+}
+
+.gridHead span:last-child {
+  text-align: end;
+}
+
+.gymRow {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, #efeff5);
+}
+
+.gymRow:last-child {
+  border-bottom: 0;
+}
+
+.gymName {
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gymPhone {
+  font-size: 11px;
+  color: var(--muted, #9393a5);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.cell {
+  font-size: 12px;
+  color: #5f5975;
+  min-width: 0;
+}
+
+.cellLabel {
+  display: none;
+  color: #a19aaf;
+  font-weight: 700;
+}
+
+.cellAlert {
+  color: #9a6412;
+  font-weight: 700;
+}
+
+.rowEnd {
+  text-align: end;
+}
+
+.toggle {
+  padding: 6px 10px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pt-primary, #7956f6);
+}
+
+.messages {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 10px;
+  background: var(--surface-soft, #fafbfe);
+}
+
+.nextStep {
+  font-size: 12px;
+  font-weight: 800;
+  color: #4b4560;
+  margin-bottom: 10px;
+}
+
+.bodyLabel {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6b6580;
+  margin-bottom: 4px;
+}
+
+.body {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.95;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.retryRow {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #f0d7a8;
+  border-radius: 8px;
+  background: #fdf7ea;
+  font-size: 11px;
+  color: #8a5b12;
+}
+
+.leadItem {
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.leadTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.leadName {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.leadBody {
+  font-size: 12px;
+  color: #5f5975;
+  margin-top: 4px;
+  line-height: 1.9;
+}
+
+.leadActions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.tinyButton {
+  padding: 5px 9px;
+  border: 1px solid var(--line, #efeff5);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    padding: 14px 16px;
+  }
+
+  .container {
+    padding: 18px 14px 40px;
+  }
+
+  .gridHead {
+    display: none;
+  }
+
+  .rowGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .cellLabel {
+    display: inline;
+    margin-inline-end: 6px;
+  }
+
+  .rowEnd {
+    text-align: start;
+  }
+
+  .cell {
+    font-size: 12px;
+  }
+}
