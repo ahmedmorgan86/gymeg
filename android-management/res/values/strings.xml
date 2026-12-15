@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">GymEG</string></resources>
+<resources><string name="app_name">GymEG</string><string name="service_unavailable">تعذر فتح التطبيق — الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية.\nCould not open the app — the service is unavailable right now. Try again in a moment.</string></resources>

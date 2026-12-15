@@ -9,6 +9,8 @@ import {normalizeMemberPhone} from '../../lib/member-phone';
 import {submitSms} from '../../lib/sms-provider';
 import {resolveSmsConnection} from '../../lib/sms-settings-store';
 export async function POST(request:Request){
+ // Set the moment the message can no longer be proven unsent, so a 503 can say which it is.
+ let dispatched=false;
  try{
   if(!sameOrigin(request))return reply({error:'origin'},403);
   const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
@@ -28,6 +30,7 @@ export async function POST(request:Request){
   row.dispatchAt=now;row.status='dispatching';next.events.push({id:crypto.randomUUID(),branch:row.branch,at:new Date().toISOString(),kind:'sms.dispatch',subject:row.id,actor:ctx.user.userId});
   if(!await persistSpace(ctx.owner,current,next))return reply({error:'conflict'},409);
   let result:{providerId:string;status:'submitted'}|undefined;
+  dispatched=true; // from here on the provider may have the message: the outcome is no longer 'nothing was sent'
   try{result=await submitSms(config,row.to,row.text);}catch{/* Unknown outcome: never retry automatically. */}
   for(let attempt=0;attempt<3;attempt++){
    const latest=await readSpaceForWrite(ctx.owner),after=structuredClone(latest.state),saved=after.engagement?.sms.find(x=>x.id===row.id);
@@ -36,5 +39,5 @@ export async function POST(request:Request){
    if(await persistSpace(ctx.owner,latest,after))return reply({ok:Boolean(result),status:saved.status},result?200:502);
   }
   return reply({error:'reconciliationRequired',status:'dispatching'},503);
- }catch{return reply({error:'unavailable'},503);}
+ }catch{return reply({error:'unavailable',nothingSent:!dispatched},503);}
 }

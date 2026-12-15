@@ -110,3 +110,11 @@ test('coachReadableMembers is null for an account with no linked coach record',(
   const orphan=gymState({settings:{...gymState().settings,coachLinks:{'user-coach':'gone'}}});
   assert.equal(coachReadableMembers(orphan,'user-coach'),null);
 });
+
+test('A discard is reachable from reception and management, never from a coach session',()=>{
+  assert.equal(receptionPermitted('owner','visit.discard'),true);
+  assert.equal(receptionPermitted('manager','visit.discard'),true);
+  assert.equal(receptionPermitted('reception','visit.discard',['visit.discard']),true);
+  assert.equal(receptionPermitted('reception','visit.discard',[]),false,'a grant is still required');
+  assert.equal(receptionPermitted('coach','visit.discard',['visit.discard']),false,'a coach session can never discard a scan');
+});

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import {ServiceUnavailable} from './service-unavailable.ts';
 import type { cookies } from 'next/headers';
 import { logAuthDiagnostic, sessionCookieOptions } from './auth-backend.ts';
 import { decodeSession, encodeSession, SESSION_COOKIE_MAX_BYTES } from './supabase-session-codec.ts';
@@ -37,7 +38,7 @@ async function gotrue(
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(5000),
     });
     const json = (await response.json().catch(() => null)) as Record<string, unknown> | null;
     if (response.ok) return { ok: true, status: response.status, json: json ?? {} };
@@ -161,12 +162,17 @@ export function supabaseServerAuth(store: CookieStore) {
     const { tokens } = readSession();
     if (mobileToken && !tokens) {
       const mobile = await gotrue(config, '/user', { token: mobileToken });
+      // A transport failure or a 5xx is the auth server being unavailable, not the user being
+      // signed out: it must not reach the route as a 401, because the client answers a 401 by
+      // redirecting to /sign-in and an outage would log everyone out.
+      if (!mobile.ok && (mobile.status === 0 || mobile.status >= 500)) throw new ServiceUnavailable();
       // GET /user returns the raw user object, not { user }.
       return toAuthUser(mobile.ok ? confirmedUser(mobile.json) : null);
     }
     if (!tokens) return null;
     const first = await gotrue(config, '/user', { token: tokens.a });
     if (first.ok) return toAuthUser(confirmedUser(first.json));
+    if (first.status === 0 || first.status >= 500) throw new ServiceUnavailable();
     // Expired or rejected access token: rotation belongs exclusively to the
     // middleware refresh boundary (middleware.ts). Rotating here would consume
     // the single-use refresh token in a context that may not be able to
