@@ -44,6 +44,15 @@ async function run(request:Request,workerAllowed:boolean){
   if(owner!==null&&!/^[A-Za-z0-9._:-]{1,120}$/.test(owner))return reply({error:'invalid'},400);
   try{
     const result=await runDue(owner??undefined);
+    // The sales desk's tick rides on this schedule: the same route the VM already calls, so it needs
+    // no new workflow and no new token scope. Isolated, so a sales failure cannot affect club sending.
+    if(owner===null){
+      try{
+        const {runSalesTick,salesScopeOwner}=await import('../../../lib/sales-store');
+        const salesOwner=await salesScopeOwner();
+        if(salesOwner)await runSalesTick(salesOwner);
+      }catch{/* the desk's own health route reports it; this route must not log */}
+    }
     await refireLoginSends();
     await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped});
     // The scheduled run keeps its old body; a scoped run also names the clubs it

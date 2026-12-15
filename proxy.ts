@@ -8,7 +8,7 @@ import {NextResponse,type NextRequest} from 'next/server';
 // header policy (support write-block plus robots/cache headers on the app
 // surfaces) with the Supabase session-refresh boundary, which must run on
 // every matched route because any page render can touch the session.
-const headerPaths=new Set(['/member','/','/clubs','/platform','/support-install','/support-login','/sign-in','/sign-out']);
+const headerPaths=new Set(['/member','/','/clubs','/platform','/platform/sales','/support-install','/support-login','/sign-in','/sign-out']);
 const headerPrefixes=['/auth/','/api/'];
 function headerPath(pathname:string){
   return headerPaths.has(pathname)||headerPrefixes.some((p)=>pathname.startsWith(p));

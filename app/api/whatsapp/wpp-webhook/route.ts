@@ -1,4 +1,5 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
+import { recordSalesInbound } from '../../../lib/sales-inbound';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
@@ -114,6 +115,16 @@ export async function POST(request: Request) {
         if (!phoneHash || !normalized) {
           await client.query('COMMIT');
           return reply({ ok: true, ignored: true });
+        }
+
+        // The sales desk owns its own branch of this event and nothing else on the route. It runs
+        // here, after the sender is normalized and before the club dedupe, so a club session's
+        // behaviour is untouched. qrcode, phoneCode, status-find and onack above still run for a
+        // sales session: they are what let the line connect and what dates a delivered message.
+        if (conn.branch === 'sales') {
+          const result = await recordSalesInbound(client, conn.owner_id, { phoneHash, normalized, msgId, bodyText, contactName });
+          await client.query('COMMIT');
+          return reply(result);
         }
 
         // Deduplicate message if WPPConnect redelivers
