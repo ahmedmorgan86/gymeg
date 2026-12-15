@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import styles from './sales-panel.module.css';
 
 type Send={position:number;kind:string;sent_at:string|null;created_at:string;evidence:string;outbox_status:string|null;outbox_error:string|null};
 type Contact={id:string;gym_name:string;phone_e164:string;state:string;seeded_positions:number};
@@ -70,8 +71,6 @@ const dateOf=(value:string|null|undefined)=>{
   return d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 };
 
-const GRID='md:grid md:grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))_minmax(0,0.9fr)_auto] md:items-start md:gap-2';
-
 export default function SalesPanel(){
   const [lang,setLang]=useState<'ar'|'en'>('ar');
   const [desk,setDesk]=useState<Desk|null>(null);
@@ -137,160 +136,149 @@ export default function SalesPanel(){
   const startDisabled=busy!==''||(!running&&!connected);
 
   return (
-    <main dir={lang==='ar'?'rtl':'ltr'} className="min-h-screen bg-white text-sm text-gray-900">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold">{t.title}</span>
-            <a href="/platform" className="text-xs text-violet-700 underline">{t.platform}</a>
-          </div>
-          <button onClick={()=>setLang(lang==='ar'?'en':'ar')} className="rounded border px-3 py-1">{lang==='ar'?'English':'العربية'}</button>
+    <main dir={lang==='ar'?'rtl':'ltr'} className={styles.page}>
+      <header className={styles.topbar}>
+        <div className={styles.brand}>
+          <strong>{t.title}</strong>
+          <a href="/platform" className={styles.back}>{t.platform}</a>
         </div>
+        <button onClick={()=>setLang(lang==='ar'?'en':'ar')} className={styles.langButton}>{lang==='ar'?'English':'العربية'}</button>
       </header>
 
-      <div className="mx-auto max-w-5xl px-4 py-6">
+      <div className={styles.container}>
         {failed?(
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+          <div className={styles.alert}>
             <span>{t.loadFailed}</span>
-            <button onClick={()=>void load()} className="rounded border border-amber-400 px-3 py-1">{t.tryAgain}</button>
+            <button onClick={()=>void load()} className={styles.button+' '+styles.secondary}>{t.tryAgain}</button>
           </div>
         ):null}
 
-        <section className="mb-6 rounded-lg border p-4">
-          <h2 className="mb-2 font-semibold">{t.line}</h2>
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>{t.line}</h2>
           {connected?(
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700" dir="ltr">{session?.connected_phone??'CONNECTED'}</span>
-              <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'disconnect'},'disconnect')} className="rounded border px-3 py-1">{t.disconnect}</button>
+            <div className={styles.lineRow}>
+              <span className={styles.muted} dir="ltr">{session?.connected_phone??'CONNECTED'}</span>
+              <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'disconnect'},'disconnect')} className={styles.button+' '+styles.secondary}>{t.disconnect}</button>
             </div>
           ):(
-            <div className="flex flex-col gap-2">
-              <p className="text-gray-600">{t.noLine}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" aria-label={t.line} dir="ltr" className="w-48 rounded border px-2 py-1" />
-                <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'connect',phone},'connect')} className="rounded bg-violet-700 px-3 py-1 text-white">{t.connect}</button>
-                {session?.pairing_code?<span className="rounded bg-amber-50 px-2 py-1 text-amber-800" dir="ltr">{String(session.pairing_code)}</span>:null}
+            <div>
+              <p className={styles.muted}>{t.noLine}</p>
+              <div className={styles.lineRow} style={{marginTop:10}}>
+                <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" aria-label={t.line} dir="ltr" className={styles.input} />
+                <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'connect',phone},'connect')} className={styles.button+' '+styles.primary}>{t.connect}</button>
+                {session?.pairing_code?<span className={styles.startReason} dir="ltr">{String(session.pairing_code)}</span>:null}
               </div>
             </div>
           )}
-          <p className="mt-3 text-xs text-gray-500">{t.ignoredNote} {t.blind(desk?.ignoredWeek??0)}</p>
+          <p className={styles.muted} style={{marginTop:10}}>{t.ignoredNote} {t.blind(desk?.ignoredWeek??0)}</p>
         </section>
 
-        <section className="mb-6 rounded-lg border p-4">
-          <h2 className="mb-2 font-semibold">{t.leads} ({desk?.leads.length??0})</h2>
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>{t.leads} ({desk?.leads.length??0})</h2>
           {desk?.leads.length?(
-            <ul className="flex flex-col gap-2">
+            <div>
               {desk.leads.map((lead)=>(
-                <li key={lead.id} className="rounded border p-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{lead.contact_name||lead.display_phone}</span>
-                    <span className="text-xs text-gray-500">{dateOf(lead.last_message_at)}</span>
+                <div key={lead.id} className={styles.leadItem}>
+                  <div className={styles.leadTop}>
+                    <span className={styles.leadName}>{lead.contact_name||lead.display_phone}</span>
+                    <span className={styles.muted}>{dateOf(lead.last_message_at)}</span>
                   </div>
-                  <p className="mt-1 text-gray-700">{lead.last_body_preview}</p>
-                  <div className="mt-2 flex gap-2">
+                  <p className={styles.leadBody}>{lead.last_body_preview}</p>
+                  <div className={styles.leadActions}>
                     {['interested','not_interested','signed_up'].map((status)=>(
-                      <button key={status} disabled={busy!==''} onClick={()=>post('/api/sales/lead',{leadId:lead.id,status},'lead-'+status)} className="rounded border px-2 py-0.5 text-xs">{status.replace('_',' ')}</button>
+                      <button key={status} disabled={busy!==''} onClick={()=>post('/api/sales/lead',{leadId:lead.id,status},'lead-'+status)} className={styles.tinyButton}>{status.replace('_',' ')}</button>
                     ))}
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
-          ):<p className="text-gray-500">{t.empty}</p>}
+            </div>
+          ):<p className={styles.muted}>{t.empty}</p>}
         </section>
 
-        <section className="rounded-lg border p-4">
-          <p className="mb-2 rounded bg-gray-50 px-3 py-2 text-xs text-gray-700">{t.promise}</p>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">{t.list} ({groups.length})</h2>
-            <div className="flex flex-wrap items-center gap-2">
+        <section className={styles.card}>
+          <p className={styles.note}>{t.promise}</p>
+          <div className={styles.sectionHead} style={{marginTop:14}}>
+            <h2 className={styles.cardTitle} style={{marginBottom:0}}>{t.list} ({groups.length})</h2>
+            <div className={styles.headActions}>
               <button
                 disabled={startDisabled}
                 aria-disabled={startDisabled}
                 aria-describedby={startDisabled&&!running?'start-reason':undefined}
                 onClick={()=>post('/api/sales/settings',{enabled:!running},'toggle')}
-                className={'rounded-md border px-4 py-2 font-medium shadow-sm '+(startDisabled
-                  ?'cursor-not-allowed border-gray-300 bg-gray-200 text-gray-500'
-                  :running?'border-gray-700 bg-gray-700 text-white':'border-violet-700 bg-violet-700 text-white')}
+                className={styles.startButton}
               >
                 {running?t.pause:t.start}
               </button>
-              {startDisabled&&!running?<span id="start-reason" className="text-xs font-medium text-amber-800">{t.startNeedsLine}</span>:null}
+              {startDisabled&&!running?<span id="start-reason" className={styles.startReason}>{t.startNeedsLine}</span>:null}
             </div>
           </div>
 
-          <div className={'hidden border-b pb-2 text-xs font-semibold text-gray-600 '+GRID}>
+          <div className={styles.gridHead} aria-hidden="true">
             <span>{t.colGym}</span>
             <span>{t.positions[0]}</span>
             <span>{t.positions[1]}</span>
             <span>{t.positions[2]}</span>
             <span>{t.colStatus}</span>
-            <span className="md:text-end">{t.colMessages}</span>
+            <span>{t.colMessages}</span>
           </div>
 
           {groups.map(({contact,sends})=>{
             const broken=sends.filter((s)=>s.outbox_status==='unknown'||s.outbox_status==='failed');
-            const nextPosition=Math.min(3,(sends.reduce((max,s)=>Math.max(max,s.position),0)||contact.seeded_positions||0)+1);
+            const lastPosition=sends.reduce((max,s)=>Math.max(max,s.position),0)||contact.seeded_positions||0;
+            const nextPosition=Math.min(3,lastPosition+1);
             const expanded=open===contact.id;
             return (
-              <div key={contact.id} className="border-b py-3 last:border-b-0">
-                <div className={GRID}>
-                  <div className="min-w-0">
-                    <div className="font-medium">{contact.gym_name}</div>
-                    <div className="text-xs text-gray-500" dir="ltr">{contact.phone_e164}</div>
+              <div key={contact.id} className={styles.gymRow}>
+                <div className={styles.rowGrid}>
+                  <div>
+                    <div className={styles.gymName}>{contact.gym_name}</div>
+                    <div className={styles.gymPhone}>{contact.phone_e164}</div>
                   </div>
                   {[1,2,3].map((position)=>{
                     const send=sends.find((s)=>s.position===position);
                     const status=send?.outbox_status??(send?'seeded':null);
                     const label=status==='sent'?t.sent:status==='pending'||status==='sending'?t.queued:status==='unknown'||status==='failed'?t.unknown:status==='cancelled'?t.notSent:null;
+                    const isBroken=status==='unknown'||status==='failed';
                     return (
-                      <div key={position} className="mt-1 text-xs md:mt-0">
-                        <span className="text-gray-500 md:hidden">{t.positions[position-1]}: </span>
+                      <div key={position} className={styles.cell}>
+                        <span className={styles.cellLabel}>{t.positions[position-1]}</span>
                         {send?(
-                          <span className={status==='unknown'||status==='failed'?'text-amber-800':'text-gray-800'}>
-                            {label??dateOf(send.sent_at??send.created_at)}
-                          </span>
-                        ):<span className="text-gray-400">—</span>}
+                          <span className={isBroken?styles.cellAlert:undefined}>{label??dateOf(send.sent_at??send.created_at)}</span>
+                        ):<span className={styles.muted}>—</span>}
                       </div>
                     );
                   })}
-                  <div className="mt-1 text-xs md:mt-0">
-                    <span className="text-gray-500 md:hidden">{t.colStatus}: </span>
-                    <span className="text-gray-800">{stateLabel(contact.state)}</span>
+                  <div className={styles.cell}>
+                    <span className={styles.cellLabel}>{t.colStatus}</span>
+                    <span>{stateLabel(contact.state)}</span>
                   </div>
-                  <div className="mt-1 md:mt-0 md:text-end">
-                    <button
-                      aria-expanded={expanded}
-                      onClick={()=>setOpen(expanded?'':contact.id)}
-                      className="rounded border px-2 py-1 text-xs text-violet-800"
-                    >
+                  <div className={styles.rowEnd}>
+                    <button aria-expanded={expanded} onClick={()=>setOpen(expanded?'':contact.id)} className={styles.toggle}>
                       {expanded?t.hideMessages:t.showMessages}
                     </button>
                   </div>
                 </div>
 
                 {broken.map((s)=>(
-                  <div key={'r'+s.position} className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
-                    <button disabled={busy!==''} onClick={()=>post('/api/sales/retry',{contactId:contact.id,position:s.position},'retry-'+contact.id+'-'+s.position)} className="rounded border border-amber-400 px-2 py-0.5">{t.retry}</button>
-                    <span className="ms-2">{t.retryWarn}</span>
+                  <div key={'r'+s.position} className={styles.retryRow}>
+                    <button disabled={busy!==''} onClick={()=>post('/api/sales/retry',{contactId:contact.id,position:s.position},'retry-'+contact.id+'-'+s.position)} className={styles.tinyButton}>{t.retry}</button>
+                    <span style={{marginInlineStart:8}}>{t.retryWarn}</span>
                   </div>
                 ))}
 
                 {expanded?(
-                  <div className="mt-3 rounded bg-gray-50 p-3">
-                    <div className="mb-2 text-xs font-semibold text-gray-700">
-                      {t.nextStep}: {nextPosition<=3?`${t.positions[nextPosition-1]} — ${stepLabel(nextPosition)}`:t.noNext}
+                  <div className={styles.messages}>
+                    <div className={styles.nextStep}>
+                      {t.nextStep}: {lastPosition>=3?t.noNext:`${t.positions[nextPosition-1]} — ${stepLabel(nextPosition)}`}
                     </div>
-                    <div className="mb-1 text-xs font-semibold text-gray-700">{t.messagesTitle}</div>
-                    {[2,3].map((position)=>{
-                      const body=copyFor(position);
-                      return (
-                        <div key={position} className="mt-2 rounded border bg-white p-2">
-                          <div className="mb-1 text-xs font-medium text-gray-600">{t.positions[position-1]} — {stepLabel(position)}</div>
-                          <p dir="rtl" lang="ar" className="whitespace-pre-wrap text-[13px] leading-6 text-gray-900">{body??'—'}</p>
-                        </div>
-                      );
-                    })}
-                    <p className="mt-2 text-xs text-gray-500">{t.messagesNote}</p>
+                    <div className={styles.bodyLabel}>{t.messagesTitle}</div>
+                    {[2,3].map((position)=>(
+                      <div key={position} style={{marginTop:10}}>
+                        <div className={styles.bodyLabel}>{t.positions[position-1]} — {stepLabel(position)}</div>
+                        <p dir="rtl" lang="ar" className={styles.body}>{copyFor(position)??'—'}</p>
+                      </div>
+                    ))}
+                    <p className={styles.muted} style={{marginTop:10}}>{t.messagesNote}</p>
                   </div>
                 ):null}
               </div>
