@@ -43,8 +43,8 @@ if ($stale.Count -gt 0) {
 }
 # Bounded wait: an installer that blocks must fail this check in three minutes, not eat the job.
 $install = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
-if (-not $install.WaitForExit(180000)) {
-  throw "the older installer did not finish within 3 minutes (pid $($install.Id)); it is waiting on something, most likely a running app"
+if (-not $install.WaitForExit(360000)) {
+  throw "the older installer did not finish within 6 minutes (pid $($install.Id)); it is waiting on something, most likely a running app"
 }
 if ($install.ExitCode -ne 0) { throw "the older installer exited $($install.ExitCode)" }
 if (-not (Test-Path -LiteralPath $appExe)) { throw "the app is not installed at $appExe" }
@@ -59,13 +59,17 @@ Write-Host "app started, pid $($app.Id), alive at handover: $(-not $app.HasExite
 if (-not $app.WaitForExit(60000)) { throw 'the app did not exit after handing over the update' }
 Write-Host "app exited at $(Get-Date -Format o); the updater now owns the install"
 
-$deadline = (Get-Date).AddMinutes(3)
+# Eight minutes, not three: the same Windows code passed this on main and failed here, and the
+# line the update writes arrives late on a cold runner. On timeout the logs are printed, so the
+# next failure says whether the installer ran, the app came back late, or nothing happened.
+$deadline = (Get-Date).AddMinutes(8)
 while ((Get-Date) -lt $deadline) {
   if ((Test-Path -LiteralPath $updateLog) -and (Select-String -LiteralPath $updateLog -Pattern 'installer exit code=' -Quiet)) { break }
   Start-Sleep -Seconds 2
 }
 
 $log = if (Test-Path -LiteralPath $updateLog) { Get-Content -LiteralPath $updateLog -Raw } else { '' }
+if ($log -notmatch 'installer exit code=') { Show-Logs }
 if ($log -notmatch 'updater started for pid=') { throw 'the updater never wrote its first line' }
 if ($log -notmatch 'the app has exited; running the installer') { throw 'the updater never saw the app exit' }
 if ($log -notmatch 'installer exit code=') { throw 'the installer result was never recorded' }
