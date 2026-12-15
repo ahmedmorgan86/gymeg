@@ -262,11 +262,18 @@ async function handleOutboxJob(job) {
 }
 
 let polling = false;
+// How long a pull took. A pull the app held open means the long-poll is on, and the next one
+// should follow at once instead of after a full interval.
+const HELD_PULL_MIN_MS = 2000;
+let lastPullHeld = false;
+
 async function pollOnce() {
   if (polling) return;
   polling = true;
   try {
+    const pullStartedAt = Date.now();
     const work = await gymegFetch('/api/whatsapp/worker/pull', 'GET');
+    lastPullHeld = Date.now() - pullStartedAt >= HELD_PULL_MIN_MS;
     const seen = new Set();
     for (const cmd of work.sessionCommands || []) {
       seen.add(cmd.sessionId);
@@ -347,6 +354,7 @@ function scheduleNextPoll() {
     activeHandshakes: handshakes.size(),
     pollMs: POLL_MS,
     fastPollMs: FAST_POLL_MS,
+    heldPull: lastPullHeld,
   });
   setTimeout(() => {
     void pollOnce().then(scheduleNextPoll, scheduleNextPoll);

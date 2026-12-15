@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AFTER_HOLD_DELAY_MS,
   PROBE_FAILURE_THRESHOLD,
   createRestoreGuard,
   createSessionStatusTracker,
@@ -123,4 +124,16 @@ test('the worker polls faster while a pairing is open', () => {
 
 test('a session waiting for the phone-number code is waiting, not failed', () => {
   assert.equal(mapWppStatus('PHONECODE'), 'WAITING_FOR_QR');
+});
+
+
+test('a held pull is followed immediately, so nothing is left unlistened', () => {
+  // With the long-poll on, the pull itself is the wait. Going back after a full interval
+  // leaves a window where a queued reply sits until the next pull starts.
+  assert.equal(nextPollDelay({ activeHandshakes: 0, pollMs: 15000, fastPollMs: 1500, heldPull: true }), AFTER_HOLD_DELAY_MS);
+  // A pairing still wins: the owner is watching the screen.
+  assert.equal(nextPollDelay({ activeHandshakes: 1, pollMs: 15000, fastPollMs: 1500, heldPull: true }), 1500);
+  // Without a hold, the cadence is unchanged.
+  assert.equal(nextPollDelay({ activeHandshakes: 0, pollMs: 15000, fastPollMs: 1500 }), 15000);
+  assert.equal(nextPollDelay({ activeHandshakes: 0, pollMs: 15000, fastPollMs: 1500, heldPull: false }), 15000);
 });
