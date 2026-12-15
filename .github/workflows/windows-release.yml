@@ -38,7 +38,7 @@ jobs:
       - name: Refuse a version that is already published, or one the site does not know
         shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
           $version = [string]$project.Project.PropertyGroup.Version
@@ -47,9 +47,11 @@ jobs:
           if (-not $match) { throw 'app/lib/windows-release.ts has no windowsSourceVersion.' }
           $site = $match.Matches[0].Groups[1].Value
           if ($site -ne $version) { throw "The site says $site and the app is $version. The download card and the update feed read the site constant, so bump both in the same pull request." }
+          # The release lives in this repository, published with the workflow's own token, so the
+          # check reads the same place the publish step writes to.
           $exists = $false
           try {
-            $null = Invoke-RestMethod -Uri "https://api.github.com/repos/ahmedmorgan86/gymeg-downloads/releases/tags/windows-$version" -Headers @{Authorization="Bearer $env:GITHUB_TOKEN";Accept='application/vnd.github+json'} -ErrorAction Stop
+            $null = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/tags/windows-$version" -Headers @{Authorization="Bearer $env:GITHUB_TOKEN";Accept='application/vnd.github+json'} -ErrorAction Stop
             $exists = $true
           } catch {
             if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
@@ -133,8 +135,10 @@ jobs:
 
       - name: Upload installer to GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
-          WINDOWS_RELEASE_REPOSITORY: ahmedmorgan86/gymeg-downloads
+          # The release is created in this repository with the workflow's own token: no personal
+          # access token, and no second repository to keep permissions on.
+          GITHUB_TOKEN: ${{ github.token }}
+          WINDOWS_RELEASE_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
           WINDOWS_PACKAGE_PATH: ${{ steps.installer.outputs.package }}

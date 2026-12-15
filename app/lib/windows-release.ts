@@ -4,11 +4,15 @@ export const windowsSourceVersion='1.1.32';
 export const windowsPreviousVersion='1.1.31';
 /** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
 export const windowsVersion=windowsSourceVersion;
-const releaseRepository='ahmedmorgan86/gymeg-downloads';
+/** Releases from 1.1.32 onwards are published to this repository's own releases, so publishing
+ *  needs only the built-in workflow token and no separate personal access token. */
+const releaseRepository='ahmedmorgan86/gymeg';
+/** 1.1.31 and earlier were published to the separate downloads repository; the fallback link stays there. */
+const legacyReleaseRepository='ahmedmorgan86/gymeg-downloads';
 /** Installer asset name for a version. The installer wraps the app; the bare exe is no longer the download. */
 export const windowsInstallerName=(version:string)=>`GymEG-Setup-${version}.exe`;
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/${windowsInstallerName(windowsSourceVersion)}`;
-export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
+export const windowsPrevious=`https://github.com/${legacyReleaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
 export type WindowsRelease={version:string;url:string;sha256:string;size:number};
 
