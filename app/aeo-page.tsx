@@ -41,6 +41,7 @@ export function aeoMetadata(page: AeoPage, en: boolean): Metadata {
       languages: {ar: origin + page.slug, en: origin + '/en' + page.slug, 'x-default': origin + page.slug},
     },
     openGraph: {type: 'article', siteName: 'GymEG', title: copy.title, description: copy.description, url: origin + path, locale: en ? 'en_US' : 'ar_EG', alternateLocale: [en ? 'ar_EG' : 'en_US']},
+    twitter: {card: 'summary_large_image', title: copy.title, description: copy.description},
     other: {'gymeg-other-language': other},
   };
 }
