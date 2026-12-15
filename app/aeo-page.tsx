@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {siteOrigin} from './lib/seo';
+import {siteOrigin,indexingAllowed} from './lib/seo';
 import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
 import {inlineParts, splitParagraphs} from './lib/aeo-tables';
 import {PublicChrome} from './public-chrome';
@@ -30,6 +30,12 @@ export function aeoMetadata(page: AeoPage, en: boolean): Metadata {
     metadataBase: new URL(origin),
     title: copy.title,
     description: copy.description,
+    // The answer pages are real content with real prices and they are linked from every page's
+    // footer, so they are meant to be found. Without this line they inherited the app-wide
+    // noindex in app/layout.tsx: eight pages in two languages told Google to stay away, which
+    // is why Search Console showed 7 impressions in 90 days. The app paths keep their own
+    // noindex through proxy.ts, so this flips these pages and nothing else.
+    robots: {index: indexingAllowed(), follow: true},
     alternates: {
       canonical: origin + path,
       languages: {ar: origin + page.slug, en: origin + '/en' + page.slug, 'x-default': origin + page.slug},
