@@ -37,7 +37,8 @@ SELECT caller, route,
 FROM gymos.db_acquisition_stats
 WHERE ($1::timestamptz IS NULL OR hour >= $1)
 GROUP BY caller, route
-ORDER BY acquisitions DESC`;
+ORDER BY acquisitions DESC
+LIMIT 5000`;
 
 const {rows} = await pool.query(sql, [since]);
 if (!rows.length) {
