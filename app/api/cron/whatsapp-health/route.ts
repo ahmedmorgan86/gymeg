@@ -94,12 +94,37 @@ export async function GET(request: Request) {
       if (list.length < 5) list.push(row);
       byClub.set(key, list);
     }
-    const clubs = (rows as Record<string, unknown>[]).map((club) => ({...club, recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? []}));
+    const clubs = (rows as Record<string, unknown>[]).map((club) => ({
+      ...club,
+      recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? [],
+      due_soon: dueSoon.get(`${club.owner_id}|${club.branch}`) ?? 0,
+    }));
     // Whether receipts arrive at all. A send the provider accepted and a phone's ack are two
     // different facts, and a wrong webhook URL, a rejected signature and an unparsed event all
     // look identical from the counts above. These two breakdowns tell them apart: manual-chat
     // messages carry the same ack through the same route, so if those have delivered or read
     // rows and the outbox has none, the ack arrives and the outbox match is what is broken.
+    // Who a reminder should reach in the next week: consented, live, expiring soon. Without
+    // this the watchdog cannot tell a quiet club from an enqueue path that stopped working,
+    // because both look like a day with no rows.
+    const dueSoon = new Map<string, number>();
+    try {
+      const rows = (await client.query(`
+        SELECT s.user_id AS owner, COALESCE(m->>'branch','') AS branch, count(*)::int AS n
+        FROM gymos.gym_states s
+        CROSS JOIN LATERAL jsonb_array_elements(COALESCE((s.payload::jsonb)->'members','[]'::jsonb)) m
+        WHERE COALESCE((m->>'archived')::boolean,false) = false
+          AND COALESCE((m->>'demo')::boolean,false) = false
+          AND (m->'whatsapp'->>'enabled')::boolean IS TRUE
+          AND CASE WHEN (m->>'expires') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                   THEN (m->>'expires')::date END <= current_date + 7
+        GROUP BY 1, 2
+      `)).rows as {owner: string; branch: string; n: number}[];
+      for (const row of rows) dueSoon.set(`${row.owner}|${row.branch}`, row.n);
+    } catch {
+      dueSoon.clear();
+    }
+
     let receipts: Record<string, unknown> = {};
     try {
       const outboxReceipts = (await client.query(`
