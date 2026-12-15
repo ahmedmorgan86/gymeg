@@ -19,6 +19,7 @@ import {clubAllows} from '../../lib/plan-features';
 import {administrator,context,readSpace,readSpaceForWrite,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
+import {FailoverReadOnly} from '../../lib/failover';
 import {after} from 'next/server';
 import {sendCommunityPush} from '../../lib/web-push';
 export const dynamic='force-dynamic';
@@ -57,7 +58,10 @@ if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=bo
  if(body.operation.type==='pulse.decide'&&body.operation.approved===true){const pulseId=String(body.operation.id),pulseBranch=body.operation.branch;try{after(async()=>{try{const {enqueuePulseWhatsApp}=await import('../../lib/whatsapp-server');await enqueuePulseWhatsApp(ctx.owner,pulseBranch,pulseId);}catch{}});}catch{}}
  const nextRev=current.revision+1;
  return reply(deltaMode?{ok:true,revision:nextRev,...(branchGrant?{branchGrant}:{})}:{...packet({state,revision:nextRev},ctx,undefined,packetOmit(request)),...(branchGrant?{branchGrant}:{})});
- }catch(e){console.error('[Workspace Route Mutation Error]:',e);const unique=workspaceUniqueError(e);if(unique)return reply({error:unique},409);if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof Error&&e.message.startsWith('member_access_sync_failed'))return reply({error:'memberAccessSyncFailed'},409);if(e instanceof PhotoQuotaExceeded)return reply({error:'photoQuota'},413);if(e instanceof RuleError)return reply({error:e.code},400);if(e instanceof SyntaxError||e instanceof RangeError)return reply({error:'invalid'},400);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
+ }catch(e){console.error('[Workspace Route Mutation Error]:',e);const unique=workspaceUniqueError(e);if(unique)return reply({error:unique},409);if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof Error&&e.message.startsWith('member_access_sync_failed'))return reply({error:'memberAccessSyncFailed'},409);if(e instanceof PhotoQuotaExceeded)return reply({error:'photoQuota'},413);// A write that reached the mirror was refused by Postgres inside its READ ONLY transaction.
+ // Say that plainly and never pretend it was kept: no server-side queue exists to replay it,
+ // and the desk device already holds the check-in itself and retries it.
+ if(e instanceof FailoverReadOnly)return reply({error:'readOnlyFailover'},503);if(e instanceof RuleError)return reply({error:e.code},400);if(e instanceof SyntaxError||e instanceof RangeError)return reply({error:'invalid'},400);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
 
 // Adding a branch must not silently demote the managers who covered every branch:
 // they receive the new branch, so full administration is preserved. Managers the
