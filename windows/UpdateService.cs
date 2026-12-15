@@ -168,19 +168,81 @@ public static class UpdateService {
   var lines=new[]{
    "$ErrorActionPreference='SilentlyContinue'",
    "function Note($text){ Add-Content -Path '"+updateLog+"' -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')+' '+$text) }",
+   "try{",
    "Note 'updater started for pid="+pid+"'",
    "$deadline=(Get-Date).AddMinutes(5)",
    "while((Get-Date) -lt $deadline){ if(-not (Get-Process -Id "+pid+" -ErrorAction SilentlyContinue)){break}; Start-Sleep -Milliseconds 500 }",
    "Note 'the app has exited; running the installer'",
+   // The marker lets the app, on its next start, tell a fresh result from a stale install.log.
+   "Note ('installer started at '+(Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))",
    "$code='unknown'",
    "try{ $p=Start-Process -FilePath '"+installerPath+"' -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=\""+installLog+"\"' -PassThru -Wait; $code=[string]$p.ExitCode }catch{ Note ('installer could not start: '+$_.Exception.Message) }",
    "Note ('installer exit code='+$code)",
    "$tail=Get-Content -Path '"+installLog+"' -Tail 5 -ErrorAction SilentlyContinue",
    "if($tail){ Note ('install.log: '+($tail -join ' | ')) }",
-   "if(Test-Path '"+exe+"'){ Note 'relaunching the app'; Start-Process -FilePath '"+exe+"' } else { Note 'the app executable is missing after the install; nothing to relaunch' }"
+   "if(Test-Path '"+exe+"'){ Note 'relaunching the app'; Start-Process -FilePath '"+exe+"' } else { Note 'the app executable is missing after the install; nothing to relaunch' }",
+   "} finally {",
+   // The task is a one-shot that must not outlive the update, success or failure.
+   " schtasks.exe /Delete /TN '"+TaskName+"' /F | Out-Null",
+   "}"
   };
   File.WriteAllText(script,string.Join(Environment.NewLine,lines)+Environment.NewLine);
-  System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",$"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\""){UseShellExecute=false,CreateNoWindow=true});
+  // A one-shot scheduled task, not a child process: the installer shuts the app down through
+  // RestartManager, which killed the updater before it could record the installer's exit code.
+  // The task is created, run once, and deleted by the script itself when it finishes.
+  var command="powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \""+script+"\"";
+  var create=$"schtasks.exe /Create /TN \"{TaskName}\" /TR \"{command}\" /SC ONCE /ST 23:59 /F /RL LIMITED";
+  var createInfo=new System.Diagnostics.ProcessStartInfo("cmd.exe","/c "+create){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+  var created=System.Diagnostics.Process.Start(createInfo);
+  if(created!=null){
+   created.WaitForExit(20000);
+   if(created.ExitCode!=0)Log($"the updater task could not be created (exit {created.ExitCode})");
+   created.Dispose();
+  }
+  var runInfo=new System.Diagnostics.ProcessStartInfo("schtasks.exe",$"/Run /TN \"{TaskName}\""){UseShellExecute=false,CreateNoWindow=true};
+  try{ using var ran=System.Diagnostics.Process.Start(runInfo); ran?.WaitForExit(20000); }catch(Exception ex){ Log("the updater task could not be started: "+ex.GetType().Name); }
   Log($"updater started installer={installerPath} script={script} installLog={installLog}");
+ }
+
+ const string TaskName="GymEGUpdateApply";
+
+ /// <summary>
+ /// Completes the record when the updater could not: if the last update left an installer marker
+ /// with no exit code after it, the app writes what install.log says, or says plainly that it does
+ /// not know. Matched by the marker's timestamp so a stale log from an earlier update is never
+ /// read as this run's result. Called once at startup, off the UI thread, and it never throws.
+ /// </summary>
+ public static void RecordPendingInstallResult(){
+  try{
+   var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GymOS");
+   var updateLog=Path.Combine(root,"update.log");
+   var installLog=Path.Combine(root,"install.log");
+   if(!File.Exists(updateLog))return;
+   var lines=File.ReadAllLines(updateLog);
+   var marker=-1;
+   for(var i=lines.Length-1;i>=0;i--)if(lines[i].Contains("installer started at ",StringComparison.Ordinal)){marker=i;break;}
+   if(marker<0)return;
+   for(var i=marker+1;i<lines.Length;i++)if(lines[i].Contains("installer exit code=",StringComparison.Ordinal))return;
+   var stamp=lines[marker].Substring(lines[marker].IndexOf("installer started at ",StringComparison.Ordinal)+"installer started at ".Length).Trim();
+   if(!DateTime.TryParseExact(stamp,"yyyy-MM-dd HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var started)){
+    Log("installer result unknown (the marker has no readable timestamp)");return;
+   }
+   var result="unknown";
+   if(File.Exists(installLog)){
+    var tail=File.ReadAllLines(installLog);
+    for(var i=tail.Length-1;i>=0;i--){
+     var text=tail[i].Trim();
+     if(text.Length<19)continue;
+     if(!DateTime.TryParseExact(text.Substring(0,19),"yyyy-MM-dd HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var at))continue;
+     if(at<started)break; // older than this run: never claim it as the result
+     var message=text.Substring(19).Trim();
+     if(message.Length==0)continue;
+     result=message.Length>160?message.Substring(0,160)+"…":message;
+     break;
+    }
+   }
+   Log("installer exit code=unknown (the updater did not record it)");
+   Log("installer result from install.log: "+result);
+  }catch(Exception ex){ try{ Log("installer result could not be read: "+ex.GetType().Name); }catch{} }
  }
 }

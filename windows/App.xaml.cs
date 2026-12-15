@@ -1,5 +1,6 @@
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 namespace GymOS.Windows;
 public partial class App : Application {
@@ -16,6 +17,10 @@ public partial class App : Application {
       Shutdown(0);
       return;
     }
+    // If the last update's helper never got to record the installer's result, finish the record
+    // now. It reads two small files, runs off the UI thread, and never throws, so it cannot delay
+    // or block the window.
+    _ = Task.Run(UpdateService.RecordPendingInstallResult);
     InstanceMutex = new Mutex(true, InstanceMutexName, out bool isPrimary);
     if (!isPrimary) {
       try {
