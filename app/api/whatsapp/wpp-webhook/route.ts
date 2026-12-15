@@ -1,10 +1,11 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
+import { describeDecision, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
 import { recordSalesInbound } from '../../../lib/sales-inbound';
 import { createHash, randomUUID } from 'node:crypto';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
-import { evaluateAutoReply, verifyWorkerRequest } from '../../../lib/wppconnect';
+import { evaluateAutoReply, renderWhatsAppText, verifyWorkerRequest } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { whatsappPhoneDigest } from '../../../lib/whatsapp-server';
 import { clubDay } from '../../../lib/club-day';
@@ -15,6 +16,8 @@ import { clubDay } from '../../../lib/club-day';
  * - Deduplicates by provider_message_id
  * - Enforces STOP/opt-out automatically
  * - Links conversation to matching member in the same club & branch
+ * - Classifies the message (sales / support / booking / other) before any reply, and hands a
+ *   message it cannot place to a person instead of answering it
  * - Evaluates local rule-based Auto-Reply (zero paid AI) with cooldown
  */
 export async function POST(request: Request) {
@@ -175,6 +178,11 @@ export async function POST(request: Request) {
         const inboxId = existingInbox?.id ?? randomUUID();
         const isFirstMessage = !existingInbox;
 
+        // Classify before anything answers: the class picks the reply path, and a class the
+        // router cannot place is handed to a person rather than answered by a rule.
+        // See docs/whatsapp-router.md.
+        const decision = routeInbound(bodyText);
+
         await client.query(
           `INSERT INTO gymos.whatsapp_inbox(owner_id, id, branch, member_id, phone_hash, display_phone, contact_name, unread_count, last_message_at)
            VALUES($1, $2, $3, $4, $5, $6, $7, 1, now())
@@ -186,21 +194,90 @@ export async function POST(request: Request) {
           [conn.owner_id, inboxId, conn.branch, matchedMemberId, phoneHash, normalized, contactName]
         );
 
+        const messageId = randomUUID();
         await client.query(
           `INSERT INTO gymos.whatsapp_messages(owner_id, id, inbox_id, branch, direction, provider, provider_message_id, body, status)
            VALUES($1, $2, $3, $4, 'inbound', 'wppconnect', $5, $6, 'received')`,
-          [conn.owner_id, randomUUID(), inboxId, conn.branch, msgId, bodyText]
+          [conn.owner_id, messageId, inboxId, conn.branch, msgId, bodyText]
         );
 
-        // Evaluate local rule-based Auto-Reply
+        // What the router decided, next to the message and on the thread. Best-effort on purpose:
+        // the routing itself is what decides whether a rule may answer, and that must keep working
+        // on a database that has not taken the router migration yet. A savepoint keeps a failure
+        // here from aborting the whole inbound transaction.
+        await client.query('SAVEPOINT router_intent');
+        try {
+          await client.query(
+            'UPDATE gymos.whatsapp_messages SET intent = $3, intent_confidence = $4 WHERE owner_id = $1 AND id = $2',
+            [conn.owner_id, messageId, decision.intent, decision.confidence]
+          );
+          await client.query(
+            'UPDATE gymos.whatsapp_inbox SET intent = $3, needs_human = gymos.whatsapp_inbox.needs_human OR $4 WHERE owner_id = $1 AND id = $2',
+            [conn.owner_id, inboxId, decision.intent, decision.toHuman]
+          );
+          await client.query('RELEASE SAVEPOINT router_intent');
+        } catch {
+          await client.query('ROLLBACK TO SAVEPOINT router_intent');
+          console.warn('[whatsapp-router] intent not recorded (migration 20261215160000 applied?)');
+        }
+
+        // Evaluate local rule-based Auto-Reply, but only for a class the router is sure of. Below
+        // the threshold nothing answers: the thread is flagged for a person and the reason is
+        // logged without the message body.
         const optedOut = (await client.query('SELECT gymos.whatsapp_opted_out($1,$2) AS out', [conn.owner_id, phoneHash])).rows[0]?.out === true;
-        if (!optedOut) {
+        if (!optedOut && decision.toHuman) {
+          // A greeting is the one message that still gets an answer before a person reads it: the
+          // club's own welcome text, then the thread waits like any other handoff. Everything else
+          // below the threshold stays silent until someone looks.
+          if (decision.greeting) {
+            const welcomeRules = (
+              await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [
+                conn.owner_id,
+                conn.branch,
+              ])
+            ).rows as Array<{ id: string; enabled: boolean; welcome_text?: string; cooldown_minutes?: number }>;
+            const welcome = pickWelcomeReply(welcomeRules, existingInbox?.last_auto_reply_at ?? null, new Date().toISOString());
+            if (welcome) {
+              const welcomeId = createHash('sha256')
+                .update(JSON.stringify([conn.owner_id, 'welcome', inboxId, msgId ?? Date.now()]))
+                .digest('hex');
+              await client.query(
+                `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
+                 VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'auto_reply', $8)
+                 ON CONFLICT DO NOTHING`,
+                [
+                  conn.owner_id,
+                  welcomeId,
+                  conn.branch,
+                  matchedMemberId ?? inboxId,
+                  welcome.ruleId,
+                  new Date().toISOString(),
+                  sessionId,
+                  JSON.stringify({
+                    to: normalized,
+                    text: renderWhatsAppText(welcome.template, {
+                      name: contactName || normalized,
+                      gym: gymName,
+                      branch: branchName,
+                      date: clubDay(new Date(), timeZone),
+                    }),
+                  }),
+                ]
+              );
+              await client.query('UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2', [conn.owner_id, inboxId]);
+            }
+          }
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.handoff', describeDecision(decision)]
+          );
+        } else if (!optedOut) {
           const autoRules = (
             await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [
               conn.owner_id,
               conn.branch,
             ])
-          ).rows;
+          ).rows.filter((rule) => ruleAcceptsIntent((rule as { intents?: unknown }).intents, decision.intent));
           const match = evaluateAutoReply({
             rules: autoRules,
             inboundText: bodyText,

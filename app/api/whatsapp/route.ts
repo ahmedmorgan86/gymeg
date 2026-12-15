@@ -52,10 +52,23 @@ export async function GET(request: Request) {
           'SELECT provider, status, connected_phone, qr_data_url, qr_expires_at, pairing_phone, CASE WHEN pairing_code_expires_at > now() THEN pairing_code END AS pairing_code, pairing_code_expires_at, last_connected_at, last_error, daily_limit, sent_today, updated_at FROM gymos.whatsapp_provider_connections WHERE owner_id=$1 AND branch=$2',
           [ctx.owner, branch]
         )).rows[0] ?? null;
-        inbox = (await c.query(
-          'SELECT id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at FROM gymos.whatsapp_inbox WHERE owner_id=$1 AND branch=$2 ORDER BY last_message_at DESC LIMIT 50',
-          [ctx.owner, branch]
-        )).rows;
+        // The router's two columns arrive with migration 20261215160000. Until it lands the inbox
+        // still opens, just without the class and the needs-staff mark, so a deploy cannot blank
+        // the inbox for a club. A savepoint keeps the failed statement from aborting the read.
+        await c.query('SAVEPOINT router_columns');
+        try {
+          inbox = (await c.query(
+            'SELECT id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at, intent, needs_human FROM gymos.whatsapp_inbox WHERE owner_id=$1 AND branch=$2 ORDER BY last_message_at DESC LIMIT 50',
+            [ctx.owner, branch]
+          )).rows;
+          await c.query('RELEASE SAVEPOINT router_columns');
+        } catch {
+          await c.query('ROLLBACK TO SAVEPOINT router_columns');
+          inbox = (await c.query(
+            'SELECT id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at FROM gymos.whatsapp_inbox WHERE owner_id=$1 AND branch=$2 ORDER BY last_message_at DESC LIMIT 50',
+            [ctx.owner, branch]
+          )).rows;
+        }
         autoReplies = (await c.query(
           'SELECT id, enabled, name, keywords, reply_text, welcome_text, off_hours_text, active_days, start_hour, end_hour, handoff_to_staff, cooldown_minutes FROM gymos.whatsapp_auto_replies WHERE owner_id=$1 AND branch=$2 ORDER BY updated_at DESC LIMIT 30',
           [ctx.owner, branch]

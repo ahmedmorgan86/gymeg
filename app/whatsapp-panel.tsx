@@ -9,6 +9,7 @@ import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
 import {clearInboxUnread} from './lib/inbox-unread'
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
+const intentLabel=(i:string,ar:boolean)=>(({sales:ar?'بيع':'sales',support:ar?'دعم':'support',booking:ar?'حجز':'booking',other:ar?'غير محدد':'other'} as Record<string,string>)[String(i).toLowerCase()]??i);
 
 const kinds = {
   welcome: ['ترحيب بالأعضاء الجدد', 'Welcome new members'],
@@ -44,6 +45,10 @@ type InboxItem = {
   status: string;
   unread_count: number;
   last_message_at: string;
+  /** What the router decided the last message on this thread was about. */
+  intent?: string | null;
+  /** True while the thread holds a message the router would not let a rule answer. */
+  needs_human?: boolean;
 };
 
 type InboxMsg = {
@@ -521,7 +526,11 @@ export function AutomaticWhatsAppPanel({
               {!filteredInbox.length && <p className="muted">{t('لا توجد محادثات بعد.', 'No conversations yet.')}</p>}
               {filteredInbox.map((c) => (
                 <button key={c.id} type="button" className={selectedInbox?.id === c.id ? 'button primary' : 'button secondary'} style={{ width: '100%', justifyContent: 'space-between', marginBottom: 6 }} onClick={() => void openConversation(c)}>
-                  <span>{c.contact_name || c.display_phone}</span>
+                  <span>
+                    <span>{c.contact_name || c.display_phone}</span>
+                    {c.intent && c.intent !== 'other' && <small className="muted"> · {intentLabel(c.intent, ar)}</small>}
+                    {c.needs_human && <small title={t('رسالة محتاجة موظف', 'A message here needs a person')}> · {t('محتاج موظف', 'staff')}</small>}
+                  </span>
                   {c.unread_count > 0 && <small>({c.unread_count})</small>}
                 </button>
               ))}

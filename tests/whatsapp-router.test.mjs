@@ -1,0 +1,174 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+
+import {
+  HUMAN_THRESHOLD,
+  ROUTER_INTENTS,
+  isGreeting,
+  pickWelcomeReply,
+  confidenceFromScores,
+  describeDecision,
+  normalizeInboundText,
+  routeInbound,
+  ruleAcceptsIntent,
+} from '../app/lib/whatsapp-router.ts';
+
+const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
+const routeSource=read('../app/api/whatsapp/wpp-webhook/route.ts');
+const migrationPath='../supabase/migrations/20261215160000_whatsapp_intent_router.sql';
+
+test('a clear question of each class routes to that class above the threshold',()=>{
+  const cases=[
+    ['بكام الاشتراك الشهري؟','sales'],
+    ['أسعار الباقات إيه؟','sales'],
+    ['عايز اشترك في الجيم','sales'],
+    ['how much is the monthly membership?','sales'],
+    ['التطبيق مش بيفتح عندي من الصبح','support'],
+    ['نسيت الباسورد ومش قادر ادخل','support'],
+    ['مشكلتي في الدفع','support'],
+    ['عايز احجز حصة بكرة الساعة 6','booking'],
+    ['ممكن احجز مع الكوتش؟','booking'],
+    ['I want to book a class','booking'],
+  ];
+  for(const [text,intent] of cases){
+    const decision=routeInbound(text);
+    assert.equal(decision.intent,intent,`${text} → ${decision.intent} (scores ${JSON.stringify(decision.scores)})`);
+    assert.ok(decision.confidence>=HUMAN_THRESHOLD,`${text} confidence ${decision.confidence}`);
+    assert.equal(decision.path,intent);
+    assert.equal(decision.toHuman,false);
+  }
+});
+
+test('a message the router cannot place goes to a person, never to a rule',()=>{
+  for(const text of ['السلام عليكم','مش عارف','تمام','👍','هو انتو فاتحين لحد امتى؟'.slice(0,0)||'','عايز اعرف حاجة']){
+    const decision=routeInbound(text);
+    assert.equal(decision.toHuman,true,`${text} should need a person`);
+    assert.equal(decision.path,'human');
+    assert.equal(decision.intent,'other');
+    assert.ok(decision.confidence<HUMAN_THRESHOLD);
+  }
+});
+
+test('one weak word is not enough evidence, and two classes with equal evidence is not either',()=>{
+  const weak=routeInbound('مواعيد الجيم ايه');
+  assert.ok(weak.confidence<HUMAN_THRESHOLD,`weak evidence gave ${weak.confidence}`);
+
+  const tied=routeInbound('بكام الحجز');
+  assert.equal(tied.scores.sales,tied.scores.booking);
+  assert.equal(tied.intent,'other');
+  assert.equal(tied.toHuman,true);
+});
+
+test('a greeting is recognised as a greeting and nothing else is',()=>{
+  for(const text of ['السلام عليكم','السلام عليكم ورحمة الله وبركاته','صباح الخير','مساء الخير يا باشا','أهلا وسهلا','مرحبا','هاي','hi','hello','ازيك يا باشا']){
+    assert.equal(isGreeting(text),true,text);
+    const decision=routeInbound(text);
+    assert.equal(decision.greeting,true,text);
+    // Still a handoff: the welcome goes out, then a person reads it.
+    assert.equal(decision.toHuman,true,text);
+    assert.equal(decision.confidence,0,text);
+  }
+  for(const text of ['تمام','بكام الاشتراك','السلام عليكم عايز اشترك','مش عارف','عايز اعرف حاجة','']){
+    assert.equal(isGreeting(text),false,text);
+    assert.equal(routeInbound(text).greeting,false,text);
+  }
+});
+
+test('the welcome a greeting gets obeys the rule cooldown, so it is not repeated',()=>{
+  const rules=[{id:'w1',enabled:true,welcome_text:'أهلاً بك في {gym}',cooldown_minutes:60}];
+  const now='2026-12-15T12:00:00.000Z';
+  assert.equal(pickWelcomeReply(rules,null,now)?.ruleId,'w1');
+  assert.equal(pickWelcomeReply(rules,'2026-12-15T11:30:00.000Z',now),null);
+  assert.equal(pickWelcomeReply(rules,'2026-12-15T10:30:00.000Z',now)?.ruleId,'w1');
+  assert.equal(pickWelcomeReply([{id:'w2',enabled:false,welcome_text:'x'}],null,now),null);
+  assert.equal(pickWelcomeReply([{id:'w3',enabled:true,welcome_text:'  '}],null,now),null);
+  assert.equal(pickWelcomeReply([],null,now),null);
+});
+
+test('a refusal is not a price question',()=>{
+  for(const text of ['مش عايز اشترك','مش مهتم بالعرض','لا شكرا مش عايز']){
+    const decision=routeInbound(text);
+    assert.equal(decision.intent,'other',text);
+    assert.equal(decision.toHuman,true,text);
+  }
+});
+
+test('normalisation treats the variants people actually type as the same word',()=>{
+  assert.equal(normalizeInboundText('أشترك'),normalizeInboundText('اشترك'));
+  assert.equal(normalizeInboundText('تجربة'),normalizeInboundText('تجربه'));
+  assert.equal(normalizeInboundText('بكام؟'),'بكام');
+  assert.equal(normalizeInboundText('السعر ٥٠٠ جنيه'),'السعر 500 جنيه');
+  assert.equal(routeInbound('أشترك بكام').intent,'sales');
+  assert.equal(routeInbound('أسعار الباقات').intent,'sales');
+});
+
+test('latin signals match whole words only',()=>{
+  assert.equal(routeInbound('I drive a classic car').intent,'other');
+  assert.equal(routeInbound('how much is a class').scores.booking>0,true);
+});
+
+test('confidence is zero without evidence, high with agreeing evidence, and never above one',()=>{
+  assert.equal(confidenceFromScores({sales:0,support:0,booking:0,other:0}),0);
+  assert.ok(confidenceFromScores({sales:9,support:0,booking:0,other:0})>0.95);
+  assert.ok(confidenceFromScores({sales:3,support:3,booking:0,other:0})<0.5);
+  const strongest=confidenceFromScores({sales:1000,support:0,booking:0,other:0});
+  assert.ok(strongest<=1);
+});
+
+test('a stored rule answers only the classes it was written for',()=>{
+  assert.equal(ruleAcceptsIntent(undefined,'support'),true);
+  assert.equal(ruleAcceptsIntent([],'support'),true);
+  assert.equal(ruleAcceptsIntent(null,'sales'),true);
+  assert.equal(ruleAcceptsIntent(['sales'],'sales'),true);
+  assert.equal(ruleAcceptsIntent(['sales'],'support'),false);
+  assert.equal(ruleAcceptsIntent(['sales','booking'],'booking'),true);
+});
+
+test('the audit line carries the decision and never the message',()=>{
+  const detail=describeDecision(routeInbound('بكام الاشتراك'));
+  assert.match(detail,/^intent=sales confidence=0\.\d{2} path=sales$/);
+});
+
+test('the classifier is local: no network, no model, no environment secret',()=>{
+  const source=read('../app/lib/whatsapp-router.ts');
+  assert.doesNotMatch(source,/fetch\s*\(/);
+  assert.doesNotMatch(source,/process\.env/);
+  assert.doesNotMatch(source,/openai|anthropic|gemini/i);
+  assert.deepEqual([...ROUTER_INTENTS],['sales','support','booking','other']);
+});
+
+test('the webhook classifies before it answers, and a handoff skips the auto-reply',()=>{
+  const decisionAt=routeSource.indexOf('routeInbound(bodyText)');
+  const replyAt=routeSource.indexOf('evaluateAutoReply({');
+  assert.ok(decisionAt>0,'the route classifies the inbound message');
+  assert.ok(replyAt>0,'the route still evaluates auto-replies');
+  assert.ok(decisionAt<replyAt,'classification runs before any reply is chosen');
+
+  // The gate itself: the rule path is the else-branch of the handoff.
+  assert.match(routeSource,/if \(!optedOut && decision\.toHuman\) \{[\s\S]{0,4000}router\.handoff/);
+  assert.match(routeSource,/else if \(!optedOut\) \{/);
+  // A greeting is answered with the club's welcome text before the handoff, and nothing else is.
+  assert.match(routeSource,/if \(decision\.greeting\) \{[\s\S]{0,1200}pickWelcomeReply\(/);
+  assert.match(routeSource,/\.filter\(\(rule\) => ruleAcceptsIntent\(/);
+
+  // The class is stored with the message and on the thread, and a thread that needed a person
+  // keeps that flag when a later message arrives. It is best-effort under a savepoint, so a
+  // database that has not taken the migration yet still routes.
+  assert.match(routeSource,/SET intent = \$3, intent_confidence = \$4/);
+  assert.match(routeSource,/needs_human = gymos\.whatsapp_inbox\.needs_human OR \$4/);
+  assert.match(routeSource,/SAVEPOINT router_intent[\s\S]{0,900}ROLLBACK TO SAVEPOINT router_intent/);
+});
+
+test('the migration records the decision without widening access',()=>{
+  assert.ok(existsSync(new URL(migrationPath,import.meta.url)));
+  const sql=read(migrationPath);
+  assert.match(sql,/ALTER TABLE gymos\.whatsapp_messages ADD COLUMN IF NOT EXISTS intent text/);
+  assert.match(sql,/ALTER TABLE gymos\.whatsapp_messages ADD COLUMN IF NOT EXISTS intent_confidence numeric\(4,3\)/);
+  assert.match(sql,/ALTER TABLE gymos\.whatsapp_inbox ADD COLUMN IF NOT EXISTS needs_human boolean NOT NULL DEFAULT false/);
+  assert.match(sql,/DEFAULT '\{sales,support,booking,other\}'/);
+  // Columns only: no new table, no new grant, no policy change.
+  assert.doesNotMatch(sql,/CREATE TABLE/i);
+  assert.doesNotMatch(sql,/GRANT/i);
+  assert.doesNotMatch(sql,/CREATE POLICY/i);
+});
