@@ -5,12 +5,12 @@ import {assertRequestTenant} from '../../lib/request-tenant';
 import {CommercialError} from '../../lib/licensing';
 import {isFirestorePersistence} from '../../lib/firestore-db';
 import {withEgress} from '../../lib/db-egress';
-import {countEgress} from '../../lib/egress-counter';
+import {countEgress,topLabels} from '../../lib/egress-counter';
 import {clientFacts} from '../../lib/egress-labels';
 export async function GET(request:Request){
   let owner='';
   const measured=await withEgress(()=>presence(request,o=>{owner=o;}));
-  if(owner&&measured.result.ok){try{countEgress(owner,'presence',measured.bytes,clientFacts(request));}catch{}}
+  if(owner&&measured.result.ok){try{countEgress(owner,'presence',measured.bytes,clientFacts(request),topLabels(measured.queries));}catch{}}
   return measured.result;
 }
 async function presence(request:Request,setOwner:(owner:string)=>void){try{

@@ -1,0 +1,11 @@
+-- What is inside the bytes, not only how many there were.
+--
+-- The meter already labels every statement (entities:<collections>, states, photos, counters,
+-- other) and the counter threw the labels away at the end of the request. A row now carries the
+-- top few labels with their bytes, summed across the minute, so the next report can name the
+-- collection that dominates instead of reasoning about it.
+--
+-- Additive and bounded: one jsonb column, at most six labels per row, and the row key does not
+-- change, so no cardinality is added to a table that is already one row per club, route, minute,
+-- build and trigger.
+ALTER TABLE gymos.gym_egress_minute ADD COLUMN IF NOT EXISTS labels jsonb NOT NULL DEFAULT '{}'::jsonb;
