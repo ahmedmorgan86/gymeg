@@ -173,9 +173,18 @@ const GREETING_WORDS = new Set([
   'good','morning','evening','afternoon','يا','باشا','استاذ','فندم','جماعه','جميعا',
 ]);
 
+/**
+ * People stretch letters: "هااااااااي", "Hiiiiiiiii". A greeting is still a greeting, so a run of
+ * the same letter collapses to one before the greeting check. This is deliberately not applied to
+ * the intent scoring, where a collapsed run could change what counts as evidence.
+ */
+export function collapseElongation(text: string): string {
+  return text.replace(/(\p{L})\1{2,}/gu, '$1');
+}
+
 /** True only for a message that is nothing but a greeting. */
 export function isGreeting(raw: string): boolean {
-  const text = normalizeInboundText(raw);
+  const text = collapseElongation(normalizeInboundText(raw));
   if (!text) return false;
   const words = text.split(' ');
   if (!words.some((word) => GREETING_CORE.has(word))) return false;
