@@ -38,7 +38,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
  const api=`https://api.github.com/repos/${owner}/${repo}`;
  let release;
  try{release=await jsonRequest(`${api}/releases/tags/${tag}`,{token});}
- catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:"main",name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`,draft:true,prerelease:false}});}
+ catch(error){if(!String(error.message).includes('(404)'))throw error;release=await jsonRequest(`${api}/releases`,{token,method:'POST',body:{tag_name:tag,target_commitish:"main",name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate. Published from ahmedmorgan86/gymeg, which has to stay public for this download to work: if the source repository ever goes private, the Windows releases move back to ahmedmorgan86/gymeg-downloads and publishing needs a fine-grained token with contents: write on that repository, stored as the secret WINDOWS_DOWNLOADS_TOKEN.`,draft:true,prerelease:false}});}
  const existing=(release.assets??[]).find(item=>item.name===asset);
  if(existing){
   const existingDigest=existing.digest?.replace(/^sha256:/,'');
@@ -46,7 +46,7 @@ export async function publishWindowsRelease({token,repository,version,commit,fil
  }else{
   await uploadAsset(release.upload_url,file,asset,token,size);
  }
- if(release.draft){release=await jsonRequest(`${api}/releases/${release.id}`,{token,method:'PATCH',body:{draft:false,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate.`}});}
+ if(release.draft){release=await jsonRequest(`${api}/releases/${release.id}`,{token,method:'PATCH',body:{draft:false,name,body:`Built from commit ${commit}. SHA-256: ${digest}. This Windows installer is not signed with a trusted publisher certificate. Published from ahmedmorgan86/gymeg, which has to stay public for this download to work: if the source repository ever goes private, the Windows releases move back to ahmedmorgan86/gymeg-downloads and publishing needs a fine-grained token with contents: write on that repository, stored as the secret WINDOWS_DOWNLOADS_TOKEN.`}});}
  return {tag,asset,size,digest,url:`https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}`,release:release.html_url};
 }
 
