@@ -17,6 +17,10 @@ handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root
 httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
 if len(sys.argv) > 4:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    # Pinned to TLS 1.2: the library default still allows TLS 1.0 and 1.1 on some builds,
+    # and CodeQL flags the context as insecure when no floor is set. This server is only
+    # used to serve a fake update feed to an installed copy during the update proof.
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(sys.argv[3], sys.argv[4])
     httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
 httpd.serve_forever()
