@@ -41,7 +41,13 @@ test('three groups carry a button and four carry a plain link', () => {
 });
 
 test('both forms of the group line exist and are marked for the observer', () => {
-  assert.ok(site.includes('data-trial-line'), 'the group lines are not marked');
+  assert.ok(site.includes('data-trial-line="button"'), 'the button line is not marked as one');
+  assert.ok(site.includes('data-trial-line="link"'), 'the link line is not marked as one');
   assert.ok(site.includes('tryLineButton'), 'the button form is missing');
   assert.ok(site.includes('tryLineLink'), 'the link form is missing');
+});
+
+test('above 480 the bar yields only to a button line; below it, to any line', () => {
+  assert.match(bar, /matchMedia\('\(min-width: 480px\)'\)/, 'the width the rule changes at is not declared');
+  assert.match(bar, /!wide\.matches\|\|line\.getAttribute\('data-trial-line'\)==='button'/, 'the desktop rule is not the one agreed');
 });
