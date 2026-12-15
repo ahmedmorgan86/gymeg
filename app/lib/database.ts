@@ -37,6 +37,7 @@ export function databaseSecurityConfig(rawUrl:string,nodeEnv=process.env.NODE_EN
   const ssl=isLocal?undefined:{rejectUnauthorized:true,ca:isSupabase?[...rootCertificates,SUPABASE_CA_CHAIN]:[...rootCertificates]};
   return {url,ssl};
 }
+import {egressSummary,withEgress} from './db-egress.ts';
 export function getPool(){
   if(!process.env.DATABASE_URL){
    if(mockAllowed()){console.warn('DATABASE_URL is not set — test mock active');return mockPool;}
@@ -125,7 +126,39 @@ function metered<T extends Queryable>(client:T):T{
     return typeof value==='function'?value.bind(target):value;
   }});
 }
-export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(metered(client));await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
+export async function withScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{
+  // Coverage, not precision: three routes used to be metered by hand, and the meter could not
+  // see the other forty-odd that read Postgres, which is why a 13 GB month looked like 2 MB.
+  // Any scoped read that no caller has measured now measures itself, labelled by the statements
+  // it ran (entities:<collection>, states, photos, counters, other), so the next hour names what
+  // is being read instead of leaving us to guess. A caller that already opened a meter keeps its
+  // own label and is untouched: this never double counts.
+  if(egressSummary())return scopeRun(owner,work);
+  const meter=await withEgress(()=>scopeRun(owner,work));
+  try{const {countEgress}=await import('./egress-counter');countEgress(owner,'route:'+callerRoute(),meter.bytes);}catch{/* a meter that breaks the thing it measures is worse than none */}
+  return meter.result;
+}
+/**
+ * Which route moved these bytes, without asking forty-odd handlers to say their own name.
+ *
+ * A total that is not attributed tells us the size of a problem we already know the size of.
+ * The route module is on the stack at the moment the meter starts, so it is read from there:
+ * `app/api/workspace/changes/route.ts` becomes `workspace/changes`. A frame we cannot read
+ * falls back to `other:unknown` rather than guessing, so an unattributed row is visible as one.
+ * One stack capture per metered request, taken only when a meter starts.
+ */
+function callerRoute():string{
+  try{
+    const stack=new Error().stack??'';
+    const match=/app\/api\/([A-Za-z0-9_\/-]+)\/route\.(?:ts|tsx|js|mjs)/.exec(stack);
+    if(match&&match[1])return match[1];
+    const lib=/app\/lib\/([A-Za-z0-9_\/-]+)\.(?:ts|tsx|js|mjs)/.exec(stack);
+    if(lib&&lib[1])return 'lib:'+lib[1];
+  }catch{}
+  return 'other:unknown';
+}
+
+async function scopeRun<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{let lastError:unknown;for(let attempt=0;attempt<2;attempt++){try{const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const result=await work(metered(client));await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}catch(err){lastError=err;if(attempt===0&&isTransientConnectionError(err)){await new Promise(r=>setTimeout(r,250));continue;}throw err;}}throw lastError;}
 class Statement{
   readonly sql:string;readonly values:unknown[];
   constructor(sql:string,values:unknown[]=[]){this.sql=sql;this.values=values;}
