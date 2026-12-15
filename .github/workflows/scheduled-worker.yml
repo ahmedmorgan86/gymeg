@@ -1,7 +1,12 @@
 name: Scheduled worker
+# The schedule trigger is commented out on purpose (2026-12-15). This workflow is a second
+# caller of /api/cron/whatsapp and GitHub fires it at unpredictable minutes, one to three
+# times a day. The site box runs a systemd timer as the single caller, and two callers would
+# run the WhatsApp send path twice in a window. workflow_dispatch stays so it can still be
+# run by hand.
 on:
-  schedule:
-    - cron: '7,37 * * * *'
+  # schedule:
+  #   - cron: '7,37 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
