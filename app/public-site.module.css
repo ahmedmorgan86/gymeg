@@ -176,6 +176,6 @@
  .hero h1{margin-block:8px}
  .heroCopy>p{line-height:1.7}
  .heroChecks{margin:12px 0;gap:8px}
- .actions{margin-block-start:12px}
+ .actions{margin-block-start:12px;padding-inline:62px}
  .actions .secondary{min-height:42px}
 }
