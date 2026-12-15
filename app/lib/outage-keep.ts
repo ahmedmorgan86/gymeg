@@ -39,7 +39,7 @@ export const OUTBOX_CAP=1000;
 export const queueKey=(p:{user:{id:string};owner:string;role:string})=>'queue:'+p.user.id+'|'+p.owner+'|'+p.role;
 
 export function keptVisit(input:KeepInput,id:string):KeptItem{
-  const operation:Operation={type:'visit.offline',branch:input.branch,at:input.at,generation:input.generation??'v1',...(input.member?{member:input.member}:{code:(input.code??'').trim().toUpperCase()})} as unknown as Operation;
+  const operation:Operation={type:'visit.offline',branch:input.branch,at:input.at,generation:input.generation??'v1',...(input.offsetMs===undefined?{}:{offsetMs:input.offsetMs}),...(input.member?{member:input.member}:{code:(input.code??'').trim().toUpperCase()})} as unknown as Operation;
   return{id,operation,origin:'outage',provisional:true,at:input.at,offsetMs:input.offsetMs};
 }
 
