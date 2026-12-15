@@ -14,7 +14,7 @@ Last checked: **15 December 2026**.
 
 | Application | Version | Source of truth |
 |---|---:|---|
-| GymEG Desktop (Windows, WPF/WebView2) | 1.1.32 | `windows/GymOS.Windows.csproj`, `app/lib/windows-release.ts` |
+| GymEG Desktop (Windows, WPF/WebView2) | 1.1.33 | `windows/GymOS.Windows.csproj`, `app/lib/windows-release.ts` |
 | GymEG Manager (Android) | 1.1.26 | `public/downloads/gymeg-management-android.json` |
 | GymEG Members (Android) | 1.1.28 | `public/downloads/gymeg-members-android.json` |
 | GymEG Support (Android) | 1.0.26 | `public/downloads/support-android.json` |

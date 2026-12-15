@@ -110,6 +110,10 @@ public static class UpdateService {
   if(string.IsNullOrWhiteSpace(name)||!name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))name="GymEG-Setup.exe";
   var target=Path.Combine(directory,name);
   var temporary=target+".part";
+  // The start of a download is written before the first byte: without this line a download that
+  // hangs writes nothing for up to the client timeout, which is the blind window that made the
+  // last failure impossible to place in time.
+  Log($"download start {manifest.Url} version={manifest.Version} expected={manifest.Size} bytes -> {temporary}");
   try{
    using(var response=await Http.GetAsync(manifest.Url,HttpCompletionOption.ResponseHeadersRead)){
     response.EnsureSuccessStatusCode();
@@ -147,8 +151,49 @@ public static class UpdateService {
 
  /// <summary>Runs the verified installer silently. The caller closes the app right after.</summary>
  public static void LaunchInstaller(string path){
-  Log($"running the verified installer {path}");
-  var info=new System.Diagnostics.ProcessStartInfo(path){UseShellExecute=true,Arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART"};
-  System.Diagnostics.Process.Start(info);
+  var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GymOS");
+  Directory.CreateDirectory(root);
+  var installLog=Path.Combine(root,"install.log");
+  // /LOG makes the installer keep its own record next to ours, so an installer-side failure is
+  // written by the installer itself rather than by a process that has already exited.
+  var arguments=$"/SILENT /SUPPRESSMSGBOXES /NORESTART /LOG=\"{installLog}\"";
+  var started=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path,arguments){UseShellExecute=false});
+  Log($"installer started pid={started?.Id.ToString()??"(none)"} args={arguments} log={installLog}");
+  WatchInstaller(started?.Id,root,installLog);
+ }
+
+ /// <summary>
+ /// A detached watcher, because the app has to close before the installer can replace its files, so
+ /// the last line of the record would otherwise never be written. It waits for the installer to
+ /// disappear, then appends the exit code when Windows will give it, and the installer's own last
+ /// lines either way. It is a separate process on purpose: it has to outlive this one.
+ /// </summary>
+ static void WatchInstaller(int? pid,string root,string installLog){
+  if(pid==null)return;
+  try{
+   var script=Path.Combine(root,"install-watch.ps1");
+   var updateLog=Path.Combine(root,"update.log");
+   var lines=new[]{
+    "$ErrorActionPreference='SilentlyContinue'",
+    $"$id={pid.Value}",
+    "$deadline=(Get-Date).AddMinutes(20)",
+    "while((Get-Date) -lt $deadline){",
+    "  $p=Get-Process -Id $id -ErrorAction SilentlyContinue",
+    "  if(-not $p){break}",
+    "  Start-Sleep -Seconds 2",
+    "}",
+    "$code='unknown'",
+    "try{$code=[string]$p.ExitCode}catch{}",
+    "$stamp=(Get-Date).ToString('yyyy-MM-dd HH:mm:ss')",
+    $"Add-Content -Path '{updateLog}' -Value ($stamp+' installer finished pid='+$id+' exit='+$code)",
+    $"$tail=Get-Content -Path '{installLog}' -Tail 5 -ErrorAction SilentlyContinue",
+    $"if($tail){{Add-Content -Path '{updateLog}' -Value ($stamp+' install.log: '+($tail -join ' | '))}}"
+   };
+   File.WriteAllText(script,string.Join(Environment.NewLine,lines)+Environment.NewLine);
+   System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",$"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\""){UseShellExecute=false,CreateNoWindow=true});
+   Log($"installer watcher started for pid={pid.Value} script={script}");
+  }catch(Exception ex){
+   Log($"installer watcher could not start: {ex.GetType().Name}: {ex.Message}");
+  }
  }
 }
