@@ -4,7 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { getPool } from './database';
-import { decideNextSends, seedMismatches, type DueSend, type SalesContact, type SalesSend, type SalesContactState } from './sales-cadence';
+import { copyForPosition, decideNextSends, seedMismatches, type DueSend, type SalesContact, type SalesSend, type SalesContactState } from './sales-cadence';
 import { SALES_SEED } from './sales-seed';
 
 export const SALES_BRANCH = 'sales';
@@ -219,6 +219,9 @@ export type DeskData = {
   leads: Row[];
   messages: Row[];
   ignoredWeek: number;
+  // The exact bodies the send path uses, read from the same module that sends them so the page
+  // cannot drift from what a gym receives.
+  copy: { followup: string; final: string };
 };
 
 /** Everything the page shows, in one scoped read. */
@@ -257,6 +260,9 @@ export async function readDesk(owner: string): Promise<DeskData> {
         WHERE owner_id = $1 AND day >= (now() AT TIME ZONE 'Africa/Cairo')::date - 6`,
       [owner],
     )).rows[0];
-    return { settings, session, contacts, sends: contacts, leads, messages, ignoredWeek: Number(ignored?.total ?? 0) };
+    return {
+      settings, session, contacts, sends: contacts, leads, messages, ignoredWeek: Number(ignored?.total ?? 0),
+      copy: { followup: copyForPosition(2).text, final: copyForPosition(3).text },
+    };
   });
 }
