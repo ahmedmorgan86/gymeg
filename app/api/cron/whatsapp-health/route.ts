@@ -95,8 +95,31 @@ export async function GET(request: Request) {
       byClub.set(key, list);
     }
     const clubs = (rows as Record<string, unknown>[]).map((club) => ({...club, recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? []}));
+    // Whether receipts arrive at all. A send the provider accepted and a phone's ack are two
+    // different facts, and a wrong webhook URL, a rejected signature and an unparsed event all
+    // look identical from the counts above. These two breakdowns tell them apart: manual-chat
+    // messages carry the same ack through the same route, so if those have delivered or read
+    // rows and the outbox has none, the ack arrives and the outbox match is what is broken.
+    let receipts: Record<string, unknown> = {};
+    try {
+      const outboxReceipts = (await client.query(`
+        SELECT COALESCE(delivery_status, 'none') AS receipt, count(*)::int AS n
+        FROM gymos.whatsapp_outbox
+        WHERE updated_at > now() - interval '30 days'
+        GROUP BY 1 ORDER BY 1
+      `)).rows;
+      const messageStatuses = (await client.query(`
+        SELECT status, count(*)::int AS n, max(created_at) AS newest
+        FROM gymos.whatsapp_messages
+        WHERE provider = 'wppconnect' AND created_at > now() - interval '30 days'
+        GROUP BY 1 ORDER BY 1
+      `)).rows;
+      receipts = {outbox: outboxReceipts, messages: messageStatuses};
+    } catch {
+      receipts = {error: 'unavailable'};
+    }
     await client.query('COMMIT');
-    return reply({checked_at: new Date().toISOString(), clubs, plan_fallbacks: planFallbacks}, 200);
+    return reply({checked_at: new Date().toISOString(), clubs, receipts, plan_fallbacks: planFallbacks}, 200);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     return reply({error: 'unavailable', detail: error instanceof Error ? error.message.slice(0, 120) : 'unknown'}, 503);
