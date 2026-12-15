@@ -5,6 +5,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {
   HUMAN_THRESHOLD,
   ROUTER_INTENTS,
+  collapseElongation,
   isGreeting,
   pickWelcomeReply,
   confidenceFromScores,
@@ -73,6 +74,32 @@ test('a greeting is recognised as a greeting and nothing else is',()=>{
     assert.equal(isGreeting(text),false,text);
     assert.equal(routeInbound(text).greeting,false,text);
   }
+});
+
+test('a greeting with stretched letters is still a greeting',()=>{
+  // The live message of 15 Dec 17:18Z: "Hiiiiiiiii هااااااااي" was classed other and got nothing.
+  for(const text of ['Hiiiiiiiii هااااااااي','هااااااااي','هاي','صباح الخييييير','مسااااء الخير','أهلااااا','helloooo','Hiii','hi']){
+    assert.equal(isGreeting(text),true,text);
+    assert.equal(routeInbound(text).greeting,true,text);
+    assert.equal(routeInbound(text).toHuman,true,text);
+  }
+  // Collapsing must not turn a real question into a greeting.
+  for(const text of ['بكاااام الاشتراك','مش شغاااال','عايز احجز حصة']){
+    assert.equal(isGreeting(text),false,text);
+    assert.equal(routeInbound(text).greeting,false,text);
+  }
+  assert.equal(collapseElongation('هااااااااي'),'هاي');
+  assert.equal(collapseElongation('Hiiiiiiiii'),'Hi');
+  // Two repeats are ordinary spelling, not elongation.
+  assert.equal(collapseElongation('hall'),'hall');
+});
+
+test('the collapse touches the greeting check only, never the scoring',()=>{
+  const source=read('../app/lib/whatsapp-router.ts');
+  const route=source.slice(source.indexOf('export function routeInbound'),source.indexOf('export function ruleAcceptsIntent'));
+  assert.doesNotMatch(route,/collapseElongation/,'the intent scoring must not collapse letters');
+  const greeting=source.slice(source.indexOf('export function isGreeting'),source.indexOf('/**',source.indexOf('export function isGreeting')+10));
+  assert.match(greeting,/collapseElongation\(normalizeInboundText\(raw\)\)/);
 });
 
 test('the welcome a greeting gets obeys the rule cooldown, so it is not repeated',()=>{
