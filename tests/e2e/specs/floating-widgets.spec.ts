@@ -85,3 +85,32 @@ for (const path of PAGES) {
     }
   });
 }
+
+// One page, one assistant. The script appends its own node to the document, so a second
+// execution (a re-mount, a second tag, a cached copy) used to add a second pill, and a
+// client-side move from a public page into the console left the public pill sitting next to
+// the console's own assistant button. The file is now idempotent by a marker in the document
+// and hands the node back through __gymegAssistantTeardown.
+test('the assistant cannot be installed twice, and can be taken away again', async ({page}) => {
+  await page.goto('/', {waitUntil: 'domcontentloaded'});
+  await expect(page.locator(ASSISTANT_BUTTON).first(), 'the assistant never installed itself').toBeVisible();
+  await settle(page, 800);
+
+  const roots = () => page.evaluate(() => document.querySelectorAll('.gymeg-embed').length);
+  const buttons = () => page.evaluate(() => document.querySelectorAll('.gymeg-embed__button').length);
+  expect(await roots(), 'more than one assistant root on a public page').toBe(1);
+
+  // A second execution of the same file, the way a re-mount or a second script tag runs it.
+  await page.addScriptTag({url: '/embed/gymeg-assistant.js?v=second-run'});
+  await settle(page, 500);
+  expect(await roots(), 'a second execution added a second assistant root').toBe(1);
+  expect(await buttons(), 'a second execution added a second assistant button').toBe(1);
+
+  // And the page that installed it can remove it, which is what a client-side move into the
+  // console relies on.
+  await page.evaluate(() => {
+    const api = (window as unknown as {__gymegAssistantTeardown?: () => void}).__gymegAssistantTeardown;
+    if (typeof api === 'function') api();
+  });
+  expect(await roots(), 'teardown left the assistant root in the document').toBe(0);
+});
