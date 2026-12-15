@@ -179,3 +179,10 @@
  .actions{margin-block-start:12px;padding-inline:62px}
  .actions .secondary{min-height:42px}
 }
+/* English runs longer than Arabic: at 34px the same sentence takes five lines on a 390px
+   phone and pushes the promise, the price and the button off the first screen. The sentence
+   stays as it is; only the type size drops for English, which brings it back to four lines
+   and keeps the first screen carrying the promise, the price and the button. */
+@media(max-width:520px){
+ :global(html[lang=en]) .hero h1{font-size:26px;line-height:1.45;margin-block:6px}
+}
