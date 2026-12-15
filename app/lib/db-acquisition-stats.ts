@@ -209,11 +209,11 @@ export function scheduleAcquisitionFlush(getClient:()=>Promise<Queryable>){
       if(now-lastErrorLog>60_000){lastErrorLog=now;console.error('acquisition_stats_flush_failed',error);}
     }
   };
+  // Loaded through createRequire, not a bare require: `app/` forbids require() (a lint error the
+  // gate fails on), and a static import of next/server breaks a plain-node import of this module
+  // because Node cannot resolve it outside the bundler. `after()` still registers the flush inside
+  // the request scope; a script with no request scope falls through to the catch below.
   try{
-    // Loaded through createRequire, not a bare require: `app/` forbids require() (a lint error the
-    // gate fails on), and a static import of next/server breaks a plain-node import of this module
-    // because Node cannot resolve it outside the bundler. `after()` still registers the flush inside
-    // the request scope; a script with no request scope falls through to the catch below.
     const {after}=createRequire(import.meta.url)('next/server') as {after:(work:()=>Promise<void>)=>void};
     after(run);
   }catch{
