@@ -93,3 +93,22 @@ test('the recorder never throws into its caller',()=>{
   assert.doesNotThrow(()=>recordAcquisition({caller:'route',route:'pool',waitMs:Number.NaN,outcome:'ok'}));
   assert.doesNotThrow(()=>recordAcquisition({caller:'route',route:'',waitMs:-5,outcome:'connect_error'}));
 });
+
+test('the route label comes from the module that opened the connection, and an explicit label wins',async()=>{
+  const {statsRoute,setAcquisitionRoute}=await import('../app/lib/db-acquisition-stats.ts');
+  // From a test module there is no app/ frame, so the fallback is honest rather than invented.
+  assert.equal(statsRoute(),'pool');
+  setAcquisitionRoute('cron/whatsapp');
+  assert.equal(statsRoute(),'cron/whatsapp');
+  setAcquisitionRoute('');
+  assert.equal(statsRoute(),'pool');
+});
+
+test('the module label is parsed from a real-shaped stack, and database.ts itself is skipped',async()=>{
+  const {labelFromStack}=await import('../app/lib/db-acquisition-stats.ts');
+  const workspace='Error\n    at Pool.connect (/app/app/lib/database.ts:120:9)\n    at readEntitySpace (/app/app/lib/entity-store.ts:14:24)\n    at async POST (/app/app/api/workspace/route.ts:26:18)';
+  assert.equal(labelFromStack(workspace),'lib/entity-store');
+  const cron='Error\n    at Pool.connect (/app/app/lib/database.ts:120:9)\n    at run (/app/app/api/cron/whatsapp/route.ts:72:20)';
+  assert.equal(labelFromStack(cron),'api/cron/whatsapp');
+  assert.equal(labelFromStack('Error\n    at Object.<anonymous> (/app/node_modules/pg/lib/pool.js:1:1)'),'pool');
+});

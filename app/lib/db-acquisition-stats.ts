@@ -228,6 +228,30 @@ export function __resetAcquisitionStats(){buckets.clear();lastFlushAt=0;pendingF
  * with setAcquisitionRoute. The measurement's first question, whether the pool is the constraint,
  * is answered by the caller and the wait/hold distributions without per-route labels.
  */
-let routeLabel='pool';
-export const statsRoute=()=>routeLabel;
-export function setAcquisitionRoute(label:string){routeLabel=label.slice(0,80)||'pool';}
+let routeLabel='';
+const labels=new Map<string,string>();
+/**
+ * The module that opened the connection, taken from the first stack frame outside this file and
+ * database.ts. Next does not expose the matched route to a module at arbitrary depth, but the
+ * module that calls getPool() is exactly what the report needs to tell a check-in from a backup,
+ * so the label is derived there and cached per frame. A route can still override it with
+ * setAcquisitionRoute, and a cron or backup script can set its own.
+ */
+/** Pure, so the parsing can be tested without a live connection. */
+export function labelFromStack(stack:string){
+  const frame=stack.split('\n').find(line=>/app[\\/](api|lib|cron|scripts)[\\/]/.test(line)&&!/database\.ts/.test(line)&&!/db-acquisition-stats\.ts/.test(line));
+  if(!frame)return 'pool';
+  const cached=labels.get(frame);
+  if(cached)return cached;
+  const match=frame.match(/app[\\/]([\w\-./]+?)(?:\.[cm]?[jt]sx?)?[:)]/)??frame.match(/app[\\/]([\w\-./]+)/);
+  const label=((match?.[1]??'pool').replace(/[\\/]+/g,'/').replace(/^app\//,'').replace(/\/route$/,'')).slice(0,80)||'pool';
+  labels.set(frame,label);
+  return label;
+}
+export function statsRoute(){
+  if(routeLabel)return routeLabel;
+  let stack='';
+  try{stack=new Error().stack??'';}catch{return 'pool';}
+  return labelFromStack(stack);
+}
+export function setAcquisitionRoute(label:string){routeLabel=label.slice(0,80)||'';}

@@ -68,16 +68,19 @@ function instrumentAcquisitions(target:Pool){
  const counters=()=>({total:target.totalCount,idle:target.idleCount,waiting:target.waitingCount});
  // `acquired` is when the client was handed over. Wait is measured to that moment; hold is
  // measured from it, so a saturated pool does not report its queueing time as holding time.
- const record=(started:number,outcome:'ok'|'connect_error',acquired?:number)=>{try{const now=performance.now(),c=counters();recordAcquisition({caller:'route',route:statsRoute(),waitMs:(acquired??now)-started,holdMs:acquired===undefined?null:now-acquired,outcome,poolTotal:c.total,poolIdle:c.idle,poolWaiting:c.waiting});}catch{}};
+ const record=(started:number,outcome:'ok'|'connect_error',label:string,acquired?:number)=>{try{const now=performance.now(),c=counters();recordAcquisition({caller:'route',route:label,waitMs:(acquired??now)-started,holdMs:acquired===undefined?null:now-acquired,outcome,poolTotal:c.total,poolIdle:c.idle,poolWaiting:c.waiting});}catch{}};
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
  (target as any).connect=function(...args:any[]){
   const started=performance.now();
+  // Captured here, where the stack still holds the module that opened the connection: by the
+  // time the client is released that frame is long gone.
+  const label=statsRoute();
   const callback=typeof args[args.length-1]==='function'?args.pop():undefined;
   if(callback){
    return original(...args,(error:unknown,client:PoolClient,done:(...a:unknown[])=>unknown)=>{
     const acquired=performance.now();
-    if(error){record(started,'connect_error');return callback(error,client,done);}
-    const wrapped=(...a:unknown[])=>{record(started,'ok',acquired);return done(...a);};
+    if(error){record(started,'connect_error',label);return callback(error,client,done);}
+    const wrapped=(...a:unknown[])=>{record(started,'ok',label,acquired);return done(...a);};
     return callback(error,client,wrapped);
    });
   }
@@ -87,9 +90,9 @@ function instrumentAcquisitions(target:Pool){
    const release=client.release.bind(client) as (...a:unknown[])=>unknown;
    let done=false;
    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-   (client as any).release=(...a:unknown[])=>{if(!done){done=true;record(started,'ok',acquired);}return release(...a);};
+   (client as any).release=(...a:unknown[])=>{if(!done){done=true;record(started,'ok',label,acquired);}return release(...a);};
    return client;
-  },(error:unknown)=>{record(started,'connect_error');throw error;});
+  },(error:unknown)=>{record(started,'connect_error',label);throw error;});
  };
 }
 
