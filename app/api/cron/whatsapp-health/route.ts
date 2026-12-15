@@ -94,16 +94,6 @@ export async function GET(request: Request) {
       if (list.length < 5) list.push(row);
       byClub.set(key, list);
     }
-    const clubs = (rows as Record<string, unknown>[]).map((club) => ({
-      ...club,
-      recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? [],
-      due_soon: dueSoon.get(`${club.owner_id}|${club.branch}`) ?? 0,
-    }));
-    // Whether receipts arrive at all. A send the provider accepted and a phone's ack are two
-    // different facts, and a wrong webhook URL, a rejected signature and an unparsed event all
-    // look identical from the counts above. These two breakdowns tell them apart: manual-chat
-    // messages carry the same ack through the same route, so if those have delivered or read
-    // rows and the outbox has none, the ack arrives and the outbox match is what is broken.
     // Who a reminder should reach in the next week: consented, live, expiring soon. Without
     // this the watchdog cannot tell a quiet club from an enqueue path that stopped working,
     // because both look like a day with no rows.
@@ -125,6 +115,16 @@ export async function GET(request: Request) {
       dueSoon.clear();
     }
 
+    const clubs = (rows as Record<string, unknown>[]).map((club) => ({
+      ...club,
+      recent: byClub.get(`${club.owner_id}|${club.branch}`) ?? [],
+      due_soon: dueSoon.get(`${club.owner_id}|${club.branch}`) ?? 0,
+    }));
+    // Whether receipts arrive at all. A send the provider accepted and a phone's ack are two
+    // different facts, and a wrong webhook URL, a rejected signature and an unparsed event all
+    // look identical from the counts above. These two breakdowns tell them apart: manual-chat
+    // messages carry the same ack through the same route, so if those have delivered or read
+    // rows and the outbox has none, the ack arrives and the outbox match is what is broken.
     let receipts: Record<string, unknown> = {};
     try {
       const outboxReceipts = (await client.query(`
