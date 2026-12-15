@@ -1,5 +1,6 @@
 import { normalizePairingCode } from '../../../lib/wppconnect';
-import { describeDecision, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
+import { describeDecision, describeSkip, pickWelcomeReply, routeInbound, ruleAcceptsIntent } from '../../../lib/whatsapp-router';
+import { lastSentByRuleForThread, recordReplyQueued } from '../../../lib/whatsapp-reply-ledger';
 import { readInboundSender, readInboundText, replyAddress, senderDisplay, senderThreadKey } from '../../../lib/wpp-inbound';
 import { drainStaffNotifications, queueStaffNotification } from '../../../lib/whatsapp-notify';
 import { recordSalesInbound } from '../../../lib/sales-inbound';
@@ -8,7 +9,7 @@ import { createRequire } from 'node:module';
 import { getPool } from '../../../lib/database';
 import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
-import { evaluateAutoReply, renderWhatsAppText, verifyWorkerRequest, wakeWppWorker } from '../../../lib/wppconnect';
+import { evaluateAutoReplyWithTrace, renderWhatsAppText, verifyWorkerRequest, wakeWppWorker } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { clubDay } from '../../../lib/club-day';
 
@@ -206,6 +207,20 @@ export async function POST(request: Request) {
         // See docs/whatsapp-router.md.
         const decision = routeInbound(bodyText);
 
+        // The cooldown gate: when each rule last actually sent on this thread. Per rule, not per
+        // thread, so one sales answer cannot silence a support question or a booking request. Read
+        // under a savepoint: a database without the ledger migration falls back to no cooldown,
+        // which answers a member rather than muting the thread.
+        await client.query('SAVEPOINT reply_ledger_read');
+        let lastSentByRule: Record<string, string | null> = {};
+        try {
+          lastSentByRule = await lastSentByRuleForThread(client, conn.owner_id, conn.branch, inboxId);
+          await client.query('RELEASE SAVEPOINT reply_ledger_read');
+        } catch {
+          await client.query('ROLLBACK TO SAVEPOINT reply_ledger_read');
+          console.warn('[whatsapp-reply-ledger] cooldown ledger unreadable (migration 20261215180000 applied?)');
+        }
+
         await client.query(
           `INSERT INTO gymos.whatsapp_inbox(owner_id, id, branch, member_id, phone_hash, display_phone, contact_name, unread_count, last_message_at)
            VALUES($1, $2, $3, $4, $5, $6, $7, 1, now())
@@ -259,7 +274,7 @@ export async function POST(request: Request) {
                 conn.branch,
               ])
             ).rows as Array<{ id: string; enabled: boolean; welcome_text?: string; cooldown_minutes?: number }>;
-            const welcome = pickWelcomeReply(welcomeRules, existingInbox?.last_auto_reply_at ?? null, new Date().toISOString());
+            const welcome = pickWelcomeReply(welcomeRules, existingInbox?.last_auto_reply_at ?? null, new Date().toISOString(), lastSentByRule);
             if (welcome) {
               const welcomeId = createHash('sha256')
                 .update(JSON.stringify([conn.owner_id, 'welcome', inboxId, msgId ?? Date.now()]))
@@ -287,7 +302,23 @@ export async function POST(request: Request) {
                   }),
                 ]
               );
-              await client.query('UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2', [conn.owner_id, inboxId]);
+              // The cooldown starts when the provider accepts the send, not here: a queued reply
+              // that fails must not buy silence. The worker report stamps the ledger row.
+              await client.query('SAVEPOINT reply_ledger_welcome');
+              try {
+                await recordReplyQueued(client, {
+                  ownerId: conn.owner_id,
+                  branch: conn.branch,
+                  outboxId: welcomeId,
+                  inboxId,
+                  ruleId: welcome.ruleId,
+                  intent: decision.intent,
+                });
+                await client.query('RELEASE SAVEPOINT reply_ledger_welcome');
+              } catch {
+                await client.query('ROLLBACK TO SAVEPOINT reply_ledger_welcome');
+                console.warn('[whatsapp-reply-ledger] welcome reply not recorded (migration 20261215180000 applied?)');
+              }
               queuedForWorker = true;
             }
           }
@@ -307,6 +338,13 @@ export async function POST(request: Request) {
             await client.query('ROLLBACK TO SAVEPOINT router_notify');
             console.warn('[whatsapp-notify] alert not queued (migration 20261215170000 applied?)');
           }
+        } else if (optedOut) {
+          // Opted out: nothing may answer, and the reason is worth a line of its own so a thread
+          // that goes quiet is explainable from the audit log alone.
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.skip', describeSkip(decision, [], 'opt_out')]
+          );
         } else if (!optedOut) {
           const autoRules = (
             await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [
@@ -314,11 +352,12 @@ export async function POST(request: Request) {
               conn.branch,
             ])
           ).rows.filter((rule) => ruleAcceptsIntent((rule as { intents?: unknown }).intents, decision.intent));
-          const match = evaluateAutoReply({
+          const { match, skips } = evaluateAutoReplyWithTrace({
             rules: autoRules,
             inboundText: bodyText,
             isFirstMessage,
             lastAutoReplyAt: existingInbox?.last_auto_reply_at ?? null,
+            lastSentByRule,
             nowIso: new Date().toISOString(),
             timeZone,
             vars: {
@@ -348,11 +387,36 @@ export async function POST(request: Request) {
                 JSON.stringify({ to: replyTo, text: match.replyText }),
               ]
             );
-            await client.query(
-              'UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now(), needs_human = false WHERE owner_id = $1 AND id = $2',
-              [conn.owner_id, inboxId]
-            );
+            // A rule answered, so the thread is not waiting on a person any more. The cooldown is
+            // stamped by the worker report when the send is accepted, not here.
+            await client.query('UPDATE gymos.whatsapp_inbox SET needs_human = false WHERE owner_id = $1 AND id = $2', [
+              conn.owner_id,
+              inboxId,
+            ]);
+            await client.query('SAVEPOINT reply_ledger_queued');
+            try {
+              await recordReplyQueued(client, {
+                ownerId: conn.owner_id,
+                branch: conn.branch,
+                outboxId: outId,
+                inboxId,
+                ruleId: match.matchedRuleId,
+                intent: decision.intent,
+              });
+              await client.query('RELEASE SAVEPOINT reply_ledger_queued');
+            } catch {
+              await client.query('ROLLBACK TO SAVEPOINT reply_ledger_queued');
+              console.warn('[whatsapp-reply-ledger] reply not recorded (migration 20261215180000 applied?)');
+            }
             queuedForWorker = true;
+          } else {
+            // Nothing answered a message the router was sure of. That decision is logged too, with
+            // the rule that was skipped and why, so a silent swallow cannot look like a delivery
+            // that never happened. No message body: only the class, the rules and the reason.
+            await client.query(
+              'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+              [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.skip', describeSkip(decision, skips)]
+            );
           }
         }
       } else if (event === 'onack' && typeof payload.id === 'string') {

@@ -32,11 +32,30 @@ desk line), in this order:
    flagged (`whatsapp_inbox.needs_human`) and one audit row `router.handoff` records
    `intent=… confidence=… path=…` — never the message body;
 5. otherwise the auto-reply rules run, filtered to the rules written for that class
-   (`whatsapp_auto_replies.intents`), with the existing cooldown, hours and handoff behaviour
-   unchanged.
+   (`whatsapp_auto_replies.intents`), with the existing hours and handoff behaviour;
+6. a message no rule answered leaves one audit row `router.skip` naming the rules that were
+   skipped and why (`cooldown`, `off_hours`, `no_keyword`, or `opt_out`), so a question that went
+   unanswered is visible in the log instead of looking like a message that never arrived.
 
 A thread's `needs_human` flag stays set until a person deals with it: a later confident message
-does not clear it (`needs_human = needs_human OR excluded.needs_human`).
+does not clear it (`needs_human = needs_human OR excluded.needs_human`). A rule that answers does
+clear it, because that thread is no longer waiting on a person.
+
+## The cooldown is per rule, not per thread
+
+A rule's cooldown protects one rule on one thread: the same rule does not answer the same thread
+twice inside its `cooldown_minutes`. It is not a thread-wide mute. On 15 Dec the thread stamp was
+read as one gate for every rule, so a sales answer at 17:45 silenced a support question at 18:14
+and a booking request at 18:15 for the full hour, and the reply that was rejected by the provider
+(`wpp_400`) bought that silence too.
+
+`gymos.whatsapp_auto_reply_sends` is the gate
+(`supabase/migrations/20261215180000_whatsapp_auto_reply_sends.sql`): one row per queued reply,
+keyed by the rule and the thread, marked `sent` only when the provider accepts it. A failed reply
+starts no cooldown. The webhook reads the last sent time per rule and passes it to
+`evaluateAutoReplyWithTrace`; the worker's report endpoint stamps the row
+(`app/lib/whatsapp-reply-ledger.ts`). `whatsapp_inbox.last_auto_reply_at` remains as the panel's
+display value, written when a reply is actually sent.
 
 ## How confidence is computed
 

@@ -83,6 +83,8 @@ test('the webhook sends to the reply address and clears the sticky flag when a r
   assert.match(routeSource,/const replyTo = replyAddress\(sender, normalized\)/);
   assert.match(routeSource,/to: replyTo, text: match\.replyText/);
   assert.match(routeSource,/to: replyTo,\n\s+text: renderWhatsAppText/);
-  // A thread answered by a rule is no longer waiting for a person.
-  assert.match(routeSource,/SET last_auto_reply_at = now\(\), needs_human = false/);
+  // A thread answered by a rule is no longer waiting for a person. The cooldown is not stamped
+  // here any more: it starts when the provider accepts the send, so a failed reply buys no silence.
+  assert.match(routeSource,/SET needs_human = false WHERE owner_id = \$1 AND id = \$2/);
+  assert.doesNotMatch(routeSource,/SET last_auto_reply_at = now\(\)/);
 });

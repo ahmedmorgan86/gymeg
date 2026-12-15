@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { verifyWorkerRequest, WPP_SESSION_STATES } from '../../../../lib/wppconnect';
+import { markReplyResult } from '../../../../lib/whatsapp-reply-ledger';
 import { sessionStateChanged, type SessionSnapshot } from '../../../../lib/whatsapp-session-audit';
 import { clubDay } from '../../../../lib/club-day';
 
@@ -97,11 +98,38 @@ export async function POST(request: Request) {
                sent_at = CASE WHEN $3 = 'sent' THEN now() ELSE sent_at END,
                updated_at = now()
            WHERE owner_id = $1 AND id = $2
-           RETURNING branch`,
+           RETURNING branch, message_type`,
           [ownerId, jobId, status, providerMessageId, errorCode]
         );
 
-        if (status === 'sent' && out.rows[0]?.branch) {
+        // An automatic reply's cooldown starts here, on the provider's answer, never at queue time:
+        // a reply that failed must leave the thread free to be answered on the next message. The
+        // ledger write is best-effort under a savepoint, because a worker report that fails makes
+        // the worker retry a send that already happened.
+        const sent = out.rows[0] as { branch?: string; message_type?: string } | undefined;
+        if (sent?.message_type === 'auto_reply' && status !== 'unknown') {
+          await client.query('SAVEPOINT reply_ledger');
+          try {
+            const inboxId = await markReplyResult(client, {
+              ownerId,
+              outboxId: jobId,
+              status: status === 'sent' ? 'sent' : 'failed',
+              errorCode,
+            });
+            if (status === 'sent' && inboxId) {
+              await client.query('UPDATE gymos.whatsapp_inbox SET last_auto_reply_at = now() WHERE owner_id = $1 AND id = $2', [
+                ownerId,
+                inboxId,
+              ]);
+            }
+            await client.query('RELEASE SAVEPOINT reply_ledger');
+          } catch {
+            await client.query('ROLLBACK TO SAVEPOINT reply_ledger');
+            console.warn('[whatsapp-reply-ledger] send result not recorded (migration 20261215180000 applied?)');
+          }
+        }
+
+        if (status === 'sent' && sent?.branch) {
           const today = clubDay();
           await client.query(
             `UPDATE gymos.whatsapp_provider_connections
@@ -109,7 +137,7 @@ export async function POST(request: Request) {
                  sent_day = $3,
                  updated_at = now()
              WHERE owner_id = $1 AND branch = $2`,
-            [ownerId, out.rows[0].branch, today]
+            [ownerId, sent.branch, today]
           );
         }
       }

@@ -284,13 +284,17 @@ export function ruleAcceptsIntent(intents: unknown, intent: RouterIntent): boole
 export function pickWelcomeReply(
   rules: Array<{ id: string; enabled: boolean; welcome_text?: string; cooldown_minutes?: number }>,
   lastAutoReplyAt: string | null,
-  nowIso: string
+  nowIso: string,
+  lastSentByRule?: Record<string, string | null | undefined>
 ): { ruleId: string; template: string } | null {
   const nowMs = Date.parse(nowIso);
   for (const rule of rules) {
     if (!rule.enabled || !rule.welcome_text || !rule.welcome_text.trim()) continue;
     const cooldownMs = Math.max(1, rule.cooldown_minutes ?? 30) * 60 * 1000;
-    if (lastAutoReplyAt && nowMs - Date.parse(lastAutoReplyAt) < cooldownMs) continue;
+    // Same gate as the rule evaluator: the rule's own last send on this thread when the caller
+    // knows it, the thread timestamp only as the fallback.
+    const lastSent = lastSentByRule ? (lastSentByRule[rule.id] ?? null) : lastAutoReplyAt;
+    if (lastSent && nowMs - Date.parse(lastSent) < cooldownMs) continue;
     return { ruleId: rule.id, template: rule.welcome_text };
   }
   return null;
@@ -299,4 +303,28 @@ export function pickWelcomeReply(
 /** One audit-log detail line. Never carries the message body. */
 export function describeDecision(decision: RouterDecision): string {
   return `intent=${decision.intent} confidence=${decision.confidence.toFixed(2)} path=${decision.path}`;
+}
+
+/**
+ * The audit line for a message no rule answered: which rules were skipped and why (cooldown, off
+ * hours, no keyword), or that the thread is opted out. A skip used to leave no trace at all, so a
+ * confident question that nothing answered looked exactly like a message that never arrived.
+ * Never carries the message body.
+ */
+export function describeSkip(
+  decision: RouterDecision,
+  skips: Array<{ ruleId: string; reason: string }>,
+  reason?: 'opt_out'
+): string {
+  const base = describeDecision(decision);
+  if (reason) return `${base} skip=${reason}`;
+  if (!skips.length) return `${base} skip=no_rule`;
+  const byReason = new Map<string, string[]>();
+  for (const skip of skips) {
+    const list = byReason.get(skip.reason) ?? [];
+    list.push(skip.ruleId);
+    byReason.set(skip.reason, list);
+  }
+  const parts = [...byReason.entries()].map(([why, ids]) => `${why}:${ids.join(',')}`);
+  return `${base} skip=${parts.join(' ')}`.slice(0, 400);
 }

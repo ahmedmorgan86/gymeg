@@ -167,7 +167,7 @@ test('the classifier is local: no network, no model, no environment secret',()=>
 
 test('the webhook classifies before it answers, and a handoff skips the auto-reply',()=>{
   const decisionAt=routeSource.indexOf('routeInbound(bodyText)');
-  const replyAt=routeSource.indexOf('evaluateAutoReply({');
+  const replyAt=routeSource.indexOf('evaluateAutoReplyWithTrace({');
   assert.ok(decisionAt>0,'the route classifies the inbound message');
   assert.ok(replyAt>0,'the route still evaluates auto-replies');
   assert.ok(decisionAt<replyAt,'classification runs before any reply is chosen');
