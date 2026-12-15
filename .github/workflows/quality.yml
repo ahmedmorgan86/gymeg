@@ -92,6 +92,42 @@ jobs:
       - name: Verify install, upgrade and uninstall on this runner
         shell: pwsh
         run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.installer.outputs.package }}"
+      # The update path, end to end: an older build is installed, then the newer installer is handed
+      # to the same detached updater the update banner uses, and the app has to come back on the new
+      # version with update.log recording every step. This is the repro that a silent update failure
+      # has to turn red here instead of on a customer's machine.
+      - name: Build the previous version installer for the update repro
+        id: previous
+        shell: pwsh
+        run: |
+          $previous = '1.1.33'
+          $payload = Join-Path $env:RUNNER_TEMP 'gymeg-previous'
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -p:Version=$previous -o $payload
+          if ($LASTEXITCODE -ne 0) { throw 'the previous version did not publish' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'gymeg-previous-installer'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & $iscc "/DAppVersion=$previous" "/DPayloadDir=$payload" "/DOutputDir=$out" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'the previous installer did not build' }
+          $package = Join-Path $out "GymEG-Setup-$previous.exe"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'the previous installer is missing' }
+          "package=$package" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Prove the in-app update replaces the app and records what happened
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version
+      - name: Keep the update logs when the repro fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: windows-update-logs
+          path: |
+            ${{ env.LOCALAPPDATA }}/GymOS/update.log
+            ${{ env.LOCALAPPDATA }}/GymOS/install.log
+          retention-days: 7
       # PRs still build the Windows app, but the 60+ MB package is only kept for
       # main releases or an explicit manual run to avoid exhausting artifact storage.
       - name: Upload Windows package (storage may be recalculating)
