@@ -158,11 +158,13 @@
 }
 
 .startButton:disabled {
-  /* globals dims every disabled button to .45 opacity, which reads as a stray label. */
+  /* globals dims every disabled button to .45 opacity, which reads as a stray label. The colours
+     come from the theme tokens so a disabled button looks inert in the light theme and in the
+     dark one, instead of turning into a bright plate on a dark page. */
   opacity: 1;
-  border-color: #dcd8e8;
-  background: #e9e6f1;
-  color: #7d7691;
+  border-color: var(--line, #efeff5);
+  background: var(--surface-soft, #fafbfe);
+  color: var(--muted, #9393a5);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -225,6 +227,9 @@
 }
 
 .gymPhone {
+  /* Digits read left to right, but the number must sit under the gym name: an inline-block takes
+     the page's own start edge, so RTL puts it on the right and LTR on the left. */
+  display: inline-block;
   font-size: 11px;
   color: var(--muted, #9393a5);
   direction: ltr;
