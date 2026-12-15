@@ -52,7 +52,7 @@ async function run(request:Request,workerAllowed:boolean){
         const {runSalesTick,salesScopeOwner}=await import('../../../lib/sales-store');
         const salesOwner=await salesScopeOwner();
         if(salesOwner)sales=await runSalesTick(salesOwner);
-      }catch(error){console.warn('[sales tick]',error);}
+      }catch{/* the desk's own health route reports it; this route must not log */}
     }
     await refireLoginSends();
     await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped});
