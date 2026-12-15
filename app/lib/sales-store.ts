@@ -113,8 +113,8 @@ async function readSends(client: Client, owner: string): Promise<SalesSend[]> {
   return rows.map((row) => ({
     contactId: String(row.contact_id),
     position: Number(row.position),
-    sentAt: row.sent_at ? new Date(row.sent_at).toISOString() : null,
-    createdAt: new Date(row.created_at).toISOString(),
+    sentAt: row.sent_at ? new Date(String(row.sent_at)).toISOString() : null,
+    createdAt: new Date(String(row.created_at)).toISOString(),
     outboxId: row.outbox_id ? String(row.outbox_id) : null,
     outboxStatus: row.outbox_status ? String(row.outbox_status) : null,
   }));
@@ -190,7 +190,7 @@ export async function runSalesTick(owner: string, now: Date = new Date()): Promi
       await client.query('UPDATE gymos_sales.sales_settings SET last_tick_at = now() WHERE owner_id = $1', [owner]);
       return { ...base, enqueued: 0 };
     }
-    const due = decideNextSends({ contacts, sends, settings: { enabled, dailyCap: Number(settings.daily_cap ?? 20) }, now });
+    const due = decideNextSends({ contacts, sends, settings: { enabled, dailyCap: Number(settings?.daily_cap ?? 20) }, now });
     let enqueued = 0;
     for (const item of due) {
       if (await enqueue(client, owner, item)) enqueued += 1;
