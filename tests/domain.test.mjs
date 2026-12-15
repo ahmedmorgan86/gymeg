@@ -34,3 +34,20 @@ test('A kept visit for a member of another branch is refused, not silently recor
   let s=fixture();const id=s.members[0].id;s.branches.push({id:'other',name:'Other'});
   assert.throws(()=>op(s,'visit.offline',{member:id,branch:'other',at:'2026-10-17T09:30:00Z',generation:s.generation??'v1'}),/notFound/);
 });
+
+test('A discarded kept scan leaves a club event and no visit',()=>{
+  let s=fixture();const id=s.members[0].id;const before=s.visits.length;
+  s=op(s,'visit.discard',{member:id,at:'2026-10-17T09:30:00Z',reason:'scan 2026-10-17T09:30:00Z: wrong member'});
+  assert.equal(s.visits.length,before,'a discard never creates or removes a visit');
+  const event=s.events.at(-1);
+  assert.equal(event.kind,'visit.discard');
+  assert.equal(event.subject,id);
+  assert.equal(event.actor,'tester','the actor is on the club record');
+  assert.match(event.detail,/2026-10-17T09:30:00Z/,'the scan time is on the club record');
+  assert.match(event.detail,/wrong member/,'the reason is on the club record');
+});
+
+test('A discard for a member outside the branch is refused',()=>{
+  let s=fixture();const id=s.members[0].id;s.branches.push({id:'other',name:'Other'});
+  assert.throws(()=>op(s,'visit.discard',{member:id,branch:'other',at:'2026-10-17T09:30:00Z'}),/notFound/);
+});
