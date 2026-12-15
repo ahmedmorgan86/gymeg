@@ -119,10 +119,11 @@ export function renderWhatsAppText(template: string, vars: TemplateVars): string
     .replaceAll('{occasion}', vars.occasion ?? '');
 }
 
-/**
- * Deterministic rule-based auto-reply evaluator (no paid AI required) with cooldown & working-hours guard.
- */
-export function evaluateAutoReply(params: {
+export type AutoReplySkipReason = 'cooldown' | 'off_hours' | 'no_keyword';
+export type AutoReplySkip = { ruleId: string; reason: AutoReplySkipReason };
+export type AutoReplyMatch = { matchedRuleId: string; replyText: string; handoff: boolean };
+
+export type AutoReplyParams = {
   rules: Array<{
     id: string;
     enabled: boolean;
@@ -138,14 +139,31 @@ export function evaluateAutoReply(params: {
   }>;
   inboundText: string;
   isFirstMessage: boolean;
-  lastAutoReplyAt: string | null;
+  /** The thread's last reply. Only used when the caller has no per-rule timestamps. */
+  lastAutoReplyAt?: string | null;
+  /** When each rule last actually sent on this thread, keyed by rule id. */
+  lastSentByRule?: Record<string, string | null | undefined>;
   nowIso: string;
   timeZone: string;
   vars: TemplateVars;
-}): { matchedRuleId: string; replyText: string; handoff: boolean } | null {
-  const { rules, inboundText, isFirstMessage, lastAutoReplyAt, nowIso, timeZone, vars } = params;
+};
+
+/**
+ * Deterministic rule-based auto-reply evaluator (no paid AI required) with cooldown & working-hours guard.
+ *
+ * The cooldown is per rule and per thread, not per thread alone: one sales answer must not silence a
+ * support question or a booking request that lands on the same thread a minute later. A caller that
+ * knows when each rule last sent passes `lastSentByRule`; `lastAutoReplyAt` stays as the fallback for
+ * a caller that only knows one timestamp.
+ *
+ * Every rule that did not answer comes back in `skips` with its reason, so the caller can record a
+ * message no rule answered instead of swallowing it.
+ */
+export function evaluateAutoReplyWithTrace(params: AutoReplyParams): { match: AutoReplyMatch | null; skips: AutoReplySkip[] } {
+  const { rules, inboundText, isFirstMessage, lastAutoReplyAt, lastSentByRule, nowIso, timeZone, vars } = params;
+  const skips: AutoReplySkip[] = [];
   const text = inboundText.trim().toLowerCase();
-  if (!text) return null;
+  if (!text) return { match: null, skips };
 
   const nowMs = Date.parse(nowIso);
   const dt = new Date(nowMs);
@@ -158,11 +176,15 @@ export function evaluateAutoReply(params: {
   const wdMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   const day = wdMap[parts.find((p) => p.type === 'weekday')?.value ?? 'Sun'] ?? 0;
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 12);
+  const lastSentFor = (ruleId: string): string | null =>
+    lastSentByRule ? (lastSentByRule[ruleId] ?? null) : (lastAutoReplyAt ?? null);
 
   for (const r of rules) {
     if (!r.enabled) continue;
     const cooldownMs = Math.max(1, r.cooldown_minutes ?? 30) * 60 * 1000;
-    if (lastAutoReplyAt && nowMs - Date.parse(lastAutoReplyAt) < cooldownMs) {
+    const lastSent = lastSentFor(r.id);
+    if (lastSent && nowMs - Date.parse(lastSent) < cooldownMs) {
+      skips.push({ ruleId: r.id, reason: 'cooldown' });
       continue;
     }
 
@@ -174,32 +196,49 @@ export function evaluateAutoReply(params: {
     if (!inHours) {
       if (r.off_hours_text) {
         return {
-          matchedRuleId: r.id,
-          replyText: renderWhatsAppText(r.off_hours_text, vars),
-          handoff: Boolean(r.handoff_to_staff),
+          match: {
+            matchedRuleId: r.id,
+            replyText: renderWhatsAppText(r.off_hours_text, vars),
+            handoff: Boolean(r.handoff_to_staff),
+          },
+          skips,
         };
       }
+      skips.push({ ruleId: r.id, reason: 'off_hours' });
       continue;
     }
 
     const matchedKeyword = (r.keywords ?? []).some((kw) => kw.trim() && text.includes(kw.trim().toLowerCase()));
     if (matchedKeyword) {
       return {
-        matchedRuleId: r.id,
-        replyText: renderWhatsAppText(r.reply_text, vars),
-        handoff: Boolean(r.handoff_to_staff),
+        match: {
+          matchedRuleId: r.id,
+          replyText: renderWhatsAppText(r.reply_text, vars),
+          handoff: Boolean(r.handoff_to_staff),
+        },
+        skips,
       };
     }
 
     if (isFirstMessage && r.welcome_text) {
       return {
-        matchedRuleId: r.id,
-        replyText: renderWhatsAppText(r.welcome_text, vars),
-        handoff: Boolean(r.handoff_to_staff),
+        match: {
+          matchedRuleId: r.id,
+          replyText: renderWhatsAppText(r.welcome_text, vars),
+          handoff: Boolean(r.handoff_to_staff),
+        },
+        skips,
       };
     }
+
+    skips.push({ ruleId: r.id, reason: 'no_keyword' });
   }
-  return null;
+  return { match: null, skips };
+}
+
+/** The reply a rule would send, or null. See `evaluateAutoReplyWithTrace` for the reasons behind a null. */
+export function evaluateAutoReply(params: AutoReplyParams): AutoReplyMatch | null {
+  return evaluateAutoReplyWithTrace(params).match;
 }
 
 /**
