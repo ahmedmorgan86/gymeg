@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
             'The app is signed by GymEG, but Windows can warn on the first install because the file is new and not yet widely downloaded. The steps below clear the warning in seconds, and you do not need to turn off any protection.'
           )}
         </p>
-        <a className="button primary" href="/downloads/windows">{t('تحميل نسخة Windows', 'Download for Windows')}</a>
+        <a className="button primary" href="/downloads/windows" download>{t('تحميل نسخة Windows', 'Download for Windows')}</a>
       </section>
       <div className="install-platforms">
         <section className="card">
