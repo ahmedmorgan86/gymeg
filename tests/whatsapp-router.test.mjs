@@ -199,3 +199,16 @@ test('the migration records the decision without widening access',()=>{
   assert.doesNotMatch(sql,/GRANT/i);
   assert.doesNotMatch(sql,/CREATE POLICY/i);
 });
+
+test('a queued reply wakes the worker instead of waiting for the next poll',()=>{
+  // Measured on 15 Dec: composed 17:45:39Z, sent 17:46:10Z - 31 s, because the webhook never told
+  // the worker there was work. Every other send path already calls wakeWppWorker.
+  assert.match(routeSource,/if \(queuedForWorker\) wakeWppWorker\('autoReply'\)/);
+  assert.match(routeSource,/let queuedForWorker = false/);
+  // Set on both paths that queue a message, and the wake sits after the commit.
+  const welcome=routeSource.indexOf('queuedForWorker = true;');
+  const autoReply=routeSource.indexOf('queuedForWorker = true;',welcome+1);
+  const commit=routeSource.indexOf("await client.query('COMMIT');\n      // Tell the worker");
+  assert.ok(welcome>0&&autoReply>welcome,'both the welcome and the rule path set it');
+  assert.ok(commit>autoReply,'the wake runs after the commit');
+});
