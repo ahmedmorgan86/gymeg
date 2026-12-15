@@ -13,6 +13,15 @@ export async function POST(request:Request){
     const body=await request.json().catch(()=>null) as {enabled?:unknown;dailyCap?:unknown}|null;
     if(!body||typeof body!=='object')return reply({error:'invalid'},400);
     await ensureSeeded(owner);
+    if(body.enabled===true){
+      // Nothing can be queued without a connected sales line, so enabling without one would be a
+      // switch that does nothing while telling him it started.
+      const lineConnected=await withSalesScope(owner,async(client)=>{
+        const row=(await client.query("SELECT status FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND branch = 'sales'",[owner])).rows[0] as {status?:string}|undefined;
+        return row?.status==='CONNECTED';
+      });
+      if(!lineConnected)return reply({error:'salesNoLine'},409);
+    }
     if(typeof body.enabled==='boolean'&&body.enabled){
       // Enabling runs the seed assertion first: a hand-seeded row that undercounts what a gym already
       // received would widen the three-message bound, so the desk refuses rather than guess.

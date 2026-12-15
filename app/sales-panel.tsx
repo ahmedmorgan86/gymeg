@@ -11,6 +11,7 @@ const L={
     title:'مكتب مبيعات الأندية',line:'خط الواتساب',connect:'اربط رقم',disconnect:'افصل الرقم',
     noLine:'مفيش رقم مربوط للمبيعات — اربط الرقم اللي عايز الرسايل تطلع منه',
     leads:'الليدز',list:'قائمة الأندية',start:'ابدأ المتابعة',pause:'وقّف المتابعة',
+    promise:'مفيش أي حاجة بتتبعت لوحدها. المتابعة مش بتشتغل غير لما تضغط «ابدأ المتابعة»، والرسالة الأولى مش بتتبعت من هنا خالص.',
     unknown:'مش متأكد إنها وصلت',retry:'أعد المحاولة',
     retryWarn:'لو الرسالة وصلت فعلًا، إعادة المحاولة هتبعتها تاني. افتح المحادثة الأول لو ينفع.',
     sent:'اتبعتت',queued:'في الطابور',notSent:'مبعتتش',
@@ -23,6 +24,7 @@ const L={
     title:'Gym outreach desk',line:'WhatsApp line',connect:'Connect a number',disconnect:'Disconnect',
     noLine:'No sales line is connected. Connect the number the messages should come from.',
     leads:'Leads',list:'The gyms',start:'Start the cadence',pause:'Pause',
+    promise:'Nothing is sent automatically. The cadence only runs after you press Start, and it never sends a first message.',
     unknown:'Not confirmed',retry:'Retry',
     retryWarn:'If the message did arrive, retrying sends it again. Open the conversation first if you can.',
     sent:'Sent',queued:'Queued',notSent:'Not sent',
@@ -137,9 +139,10 @@ export default function SalesPanel(){
       </section>
 
       <section className="rounded-lg border p-4">
+        <p className="mb-2 rounded bg-gray-50 px-3 py-2 text-xs text-gray-700">{t.promise}</p>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">{t.list} ({groups.length})</h2>
-          <button disabled={busy!==''} onClick={()=>post('/api/sales/settings',{enabled:!(desk?.settings?.enabled??false)},'toggle')} className={'rounded px-3 py-1 text-white '+(desk?.settings?.enabled?'bg-gray-700':'bg-violet-700')}>
+          <button disabled={busy!=='' || (!desk?.settings?.enabled && !connected)} onClick={()=>post('/api/sales/settings',{enabled:!(desk?.settings?.enabled??false)},'toggle')} className={'rounded px-3 py-1 text-white '+(desk?.settings?.enabled?'bg-gray-700':'bg-violet-700')}>
             {desk?.settings?.enabled?t.pause:t.start}
           </button>
         </div>

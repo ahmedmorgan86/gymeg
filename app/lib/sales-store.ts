@@ -173,7 +173,7 @@ async function enqueue(client: Client, owner: string, item: DueSend) {
   return Boolean(queued.rowCount);
 }
 
-export type TickResult = { enqueued: number; mismatches: string[]; stale: number; stopped: number; enabled: boolean; due: number };
+export type TickResult = { enqueued: number; mismatches: string[]; stale: number; stopped: number; enabled: boolean; due: number; lineConnected: boolean };
 
 /** One tick: sweep, assert the seed, decide, enqueue. Idempotent by construction. */
 export async function runSalesTick(owner: string, now: Date = new Date()): Promise<TickResult> {
@@ -185,8 +185,12 @@ export async function runSalesTick(owner: string, now: Date = new Date()): Promi
     const sends = await readSends(client, owner);
     const mismatches = seedMismatches({ contacts, sends });
     const enabled = Boolean(settings?.enabled);
-    const base = { mismatches, stale: swept.stale, stopped: swept.stopped, enabled, due: 0 };
-    if (!enabled || mismatches.length) {
+    // With no line connected nothing is queued: a queued row would sit pending with no session to
+    // send it, and the page would show a cadence that looks started and does nothing.
+    const line = (await client.query("SELECT status FROM gymos.whatsapp_provider_connections WHERE owner_id = $1 AND branch = 'sales'", [owner])).rows[0] as { status: string } | undefined;
+    const lineConnected = line?.status === 'CONNECTED';
+    const base = { mismatches, stale: swept.stale, stopped: swept.stopped, enabled, due: 0, lineConnected };
+    if (!enabled || mismatches.length || !lineConnected) {
       await client.query('UPDATE gymos_sales.sales_settings SET last_tick_at = now() WHERE owner_id = $1', [owner]);
       return { ...base, enqueued: 0 };
     }
