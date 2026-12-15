@@ -19,7 +19,7 @@ import {clubAllows} from '../../lib/plan-features';
 import {administrator,context,readSpace,readSpaceForWrite,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
-import {FailoverReadOnly} from '../../lib/failover';
+import {FailoverReadOnly,mirrorNotice} from '../../lib/failover';
 import {after} from 'next/server';
 import {sendCommunityPush} from '../../lib/web-push';
 export const dynamic='force-dynamic';
@@ -31,7 +31,7 @@ function scheduleSystemEmail(owner:string,beforeState:GymState,afterState:GymSta
 async function handle(request:Request){try{const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));// A client that already holds this revision needs no packet: the revision is
  // one row/document, so an unchanged poll never reads the club's collections.
  const sinceParam=new URL(request.url).searchParams.get('since');if(sinceParam!==null){const since=parseInt(sinceParam,10);if(Number.isSafeInteger(since)){const revision=await readRevision(ctx.owner);if(since===revision)return reply({unchanged:true,revision,owner:ctx.tenantId,serverNow:Date.now()});}}
- const omit=packetOmit(request);const {current,photoVersions}=await readSpaceForPacket(ctx.owner,ctx,omit);return reply(packet(current,ctx,photoVersions,omit));}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
+ const omit=packetOmit(request);const {current,photoVersions}=await readSpaceForPacket(ctx.owner,ctx,omit);const mirror=await mirrorNotice();return reply(packet(current,ctx,photoVersions,omit,mirror));}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
 export async function POST(request:Request){try{
  if(!sameOrigin(request))return reply({error:'origin'},403);if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(ctx.support)return reply({error:'supportReadOnly'},403);if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1_600_000)return reply({error:'limit'},413);

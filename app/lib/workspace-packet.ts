@@ -15,7 +15,7 @@ export type PacketOmit=readonly (typeof OMITTABLE)[number][];
 export function packetOmit(request:Request|undefined,env:Record<string,string|undefined>=process.env):PacketOmit{return env.GYMOS_PACKET_OMIT_VISITS!=='0'&&request?.headers.get('x-gymos-lazy')==='1'?['visits']:[];}
 /** The single omission decision: only allowlisted collections, deduplicated. Unknown names are dropped (never omitted), so a typo can only keep data. */
 export const effectiveOmit=(omit:readonly string[]|undefined):PacketOmit=>OMITTABLE.filter(c=>omit?.includes(c));
-export function packet(current:{state:GymState;revision:number},ctx:Context,photoVersions?:Record<string,string>,omitIn:readonly string[]=[]){const omit=effectiveOmit(omitIn);const state=structuredClone(current.state);
+export function packet(current:{state:GymState;revision:number},ctx:Context,photoVersions?:Record<string,string>,omitIn:readonly string[]=[],mirror?:{asOf:string|null;boundMinutes:number}){const omit=effectiveOmit(omitIn);const state=structuredClone(current.state);
  // The logo's bytes never travel: the packet carries a version and the image loads once. A read
  // that still holds the stored logo (a write's own state, a legacy club, a fallback full read)
  // gets its version computed here, so a save answers with the same shape as a read.

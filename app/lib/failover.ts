@@ -1,5 +1,6 @@
 import {Pool} from 'pg';
 import {databaseSecurityConfig} from './db-config.ts';
+import type {MirrorNotice} from './mirror-notice.ts';
 
 /**
  * Failover data path.
@@ -154,6 +155,36 @@ export async function enqueueWrite(owner:string,unit:string,statements:Statement
     await client.query('INSERT INTO gymos.failover_write_queue(id,owner_id,unit,statements) VALUES($1,$2,$3,$4::jsonb)',[id,owner,unit,JSON.stringify(statements)]);
   }finally{client.release();}
   return {id,queued:true};
+}
+
+
+let freshness:{at:number;notice:MirrorNotice}|undefined;
+/**
+ * How old the copy is, for the sentence the club reads while the primary is unreachable.
+ *
+ * The honest answer is the mirror's last successful pull, read from `gymos_sync.status`. When
+ * that query cannot run - no grant, a timeout, the view renamed - the answer degrades to a
+ * stated bound instead of a guess, because a stamp with an invented time in it is worse than a
+ * stamp that admits what it does not know. Cached for a minute: the pull runs every two hours,
+ * and one query per request would cost more than it tells anyone.
+ */
+export async function mirrorNotice():Promise<MirrorNotice|undefined>{
+  if(!failoverEnabled())return undefined;
+  if(breaker.state!=='down'&&!primaryDown())return undefined;
+  const bound=Number(process.env.GYMOS_FAILOVER_MAX_AGE_MINUTES??120);
+  const boundMinutes=Number.isFinite(bound)&&bound>0?bound:120;
+  if(freshness&&Date.now()-freshness.at<60000)return freshness.notice;
+  let notice:MirrorNotice={asOf:null,boundMinutes};
+  try{
+    const client=await getMirrorPool().connect();
+    try{
+      const row=(await client.query('SELECT last_pull_at FROM gymos_sync.status LIMIT 1')).rows[0] as {last_pull_at:string|Date}|undefined;
+      const asOf=row?.last_pull_at instanceof Date?row.last_pull_at.toISOString():row?.last_pull_at;
+      if(asOf)notice={asOf:String(asOf),boundMinutes};
+    }finally{client.release();}
+  }catch{/* the bound is the answer when the copy cannot say when it was refreshed */}
+  freshness={at:Date.now(),notice};
+  return notice;
 }
 
 export type DrainReport={applied:number;skipped:number;pending:number;stopped?:{id:string;unit:string;error:string}};
