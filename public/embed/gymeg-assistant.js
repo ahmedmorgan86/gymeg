@@ -12,6 +12,11 @@
  */
 (function () {
   'use strict';
+  // Idempotent by construction: the marker in the document outranks the flag on the window, so
+  // a second execution (a second script tag, a re-mount, a cached copy running again) cannot
+  // add a second pill, launcher or caption beside the one already on the page.
+  var MARKER = 'data-gymeg-assistant';
+  if (document.querySelector('[' + MARKER + ']')) return;
   if (window.__gymegAssistantEmbed) return;
   window.__gymegAssistantEmbed = true;
 
@@ -90,6 +95,7 @@
   };
 
   var root = el('div', 'gymeg-embed');
+  root.setAttribute(MARKER, '1');
   var caption = el('span', 'gymeg-embed__caption', label);
   var button = el('button', 'gymeg-embed__button', '\u2726');
   button.type = 'button';
@@ -182,9 +188,10 @@
 
   button.addEventListener('click', function () { toggle(true); });
   close.addEventListener('click', function () { toggle(false); });
-  document.addEventListener('keydown', function (event) {
+  var onKeydown = function (event) {
     if (event.key === 'Escape' && panel.getAttribute('data-open') === '1') toggle(false);
-  });
+  };
+  document.addEventListener('keydown', onKeydown);
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -209,4 +216,17 @@
   });
 
   (document.body || document.documentElement).appendChild(root);
+
+  /* The host page removes the button when the page that installed it goes away: React calls
+     this from PublicAssistantEmbed's unmount, so moving from a public page into the console
+     leaves no second assistant behind in the same document. */
+  var teardown = function () {
+    document.removeEventListener('keydown', onKeydown);
+    if (root.parentNode) root.parentNode.removeChild(root);
+    if (window.__gymegAssistantTeardown === teardown) {
+      delete window.__gymegAssistantTeardown;
+      window.__gymegAssistantEmbed = false;
+    }
+  };
+  window.__gymegAssistantTeardown = teardown;
 })();
