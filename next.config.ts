@@ -35,7 +35,7 @@ const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId},
  // /compare and /guides only ever had child pages, so a guessed address used to 404.
  // Temporary redirects: a real index may exist later.
  {source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},
- {source:'/guides',destination:'/#downloads',permanent:false},{source:'/en/guides',destination:'/en/about#downloads',permanent:false},
+ {source:'/guides',destination:'/#downloads',permanent:false},{source:'/en/guides',destination:'/en/about#downloads',permanent:false},{source:'/en/guides/windows',destination:'/guides/windows?lang=en',permanent:false},
 ...staleDownloads()];},
 async headers(){return[{source:'/:path*',headers:securityHeaders},{source:'/(fonts|icons|images|music|voices)/:path*',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/embed/:path*',headers:[{key:'Cache-Control',value:'public, max-age=60, must-revalidate'}]},{source:'/manuals/:path*',headers:[{key:'Cache-Control',value:'public, max-age=3600, stale-while-revalidate=86400'}]},{source:'/downloads/:file*.apk',headers:[{key:'Content-Type',value:'application/vnd.android.package-archive'},{key:'Content-Disposition',value:'attachment'},{key:'Cache-Control',value:'public, max-age=300, must-revalidate'}]},{source:'/downloads/:file*.json',headers:[{key:'Cache-Control',value:'no-store'}]}];},serverExternalPackages:['firebase-admin'],poweredByHeader:false,outputFileTracingRoot:process.cwd(),outputFileTracingIncludes:{'/*':['./public/icons/icon-512.png','./public/fonts/cairo-0.ttf','./public/fonts/cairo-3.ttf']},webpack(config){
   // Human's node export otherwise pulls native TensorFlow into the SSR build.
