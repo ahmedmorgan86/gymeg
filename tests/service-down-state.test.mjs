@@ -34,6 +34,12 @@ test('a success clears the state and the ladder', () => {
   assert.equal((workspace.match(/serviceOk\(\);/g)??[]).length,2,'both success paths (unchanged and fresh packet)');
 });
 
+test('the attendance figure says it is not live, with the time of the last good poll', () => {
+  assert.match(workspace,/\{serviceDown&&<em className="attendance-not-live"/);
+  assert.match(workspace,/t\("مش مباشر","Not live"\)/);
+  assert.match(workspace,/lastOkAtRef\.current\?t\(" — آخر تحديث "," — last update "\)/);
+});
+
 test('the timers back off on the outage state only, and are restored on success', () => {
   assert.match(workspace,/serviceDown\?60000:page==='attendance'\?5000:30000/);
   assert.match(workspace,/serviceDown\?300000:60000/);
