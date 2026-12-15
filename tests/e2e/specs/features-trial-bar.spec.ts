@@ -78,13 +78,33 @@ for (const item of CASES) {
     await footerLink.click({trial: true});
   });
 
-  test(`${item.path} · a group's own trial line hides the bar`, async ({page}) => {
-    await page.setViewportSize({width: 1280, height: 900});
+  // On a phone any group line outranks the bar, because the room is tight and the lines are close
+  // together. Above 480 only a line that carries a button outranks it: a plain link line is a weaker
+  // invitation than the bar, and yielding to it left the bar visible at 4 of 18 sampled positions at
+  // 1280, which made it nearly pointless on the width with the most room.
+  test(`${item.path} · a phone hides the bar for any line, a desktop only for a button line`, async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
     await page.goto(item.path, {waitUntil: 'domcontentloaded'});
-    const line = page.locator('[data-trial-line]').first();
-    await line.scrollIntoViewIfNeeded();
-    await expect(line).toBeVisible();
-    await expect(bar(page), 'the bar duplicates a group line that is already on screen').toBeHidden();
+    const anyLine = page.locator('[data-trial-line]').first();
+    await anyLine.scrollIntoViewIfNeeded();
+    await expect(anyLine).toBeVisible();
+    await expect(bar(page), 'the bar duplicates a group line that is already on screen at 390').toBeHidden();
+
+    await page.setViewportSize({width: 1280, height: 900});
+    const buttonLine = page.locator('[data-trial-line="button"]').first();
+    await buttonLine.scrollIntoViewIfNeeded();
+    await expect(buttonLine).toBeVisible();
+    await expect(bar(page), 'the bar duplicates a button line that is already on screen at 1280').toBeHidden();
+
+    const linkLine = page.locator('[data-trial-line="link"]').first();
+    await linkLine.scrollIntoViewIfNeeded();
+    await expect(linkLine).toBeVisible();
+    const box = await bar(page).boundingBox();
+    const lineBox = await linkLine.boundingBox();
+    if (box && lineBox) {
+      // The bar is allowed to stay up over a link line, but never on top of it.
+      expect(box.y).toBeGreaterThan(lineBox.y + lineBox.height);
+    }
   });
 
   test(`${item.path} · 390x640 keeps 60% of the screen for reading`, async ({page}) => {

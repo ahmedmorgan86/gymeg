@@ -144,8 +144,8 @@ export default function FeaturesSite({en}:{en:boolean}){
     </article>)}
    </div>
    {g.tryIt==='button'
-    ? <p className={own.tryLine} data-trial-line><span>{t('جرّب القسم ده على ناديك','Try this part on your own club')}</span><Link className={own.tryLineButton} href={trialHref}>{t('ابدأ التجربة','Start the trial')}<ArrowUpRight size={16}/></Link></p>
-    : <p className={own.tryLine} data-trial-line><Link className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
+    ? <p className={own.tryLine} data-trial-line="button"><span>{t('جرّب القسم ده على ناديك','Try this part on your own club')}</span><Link className={own.tryLineButton} href={trialHref}>{t('ابدأ التجربة','Start the trial')}<ArrowUpRight size={16}/></Link></p>
+    : <p className={own.tryLine} data-trial-line="link"><Link className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
   </section>)}
 
   <section className={own.shots}>

@@ -10,7 +10,11 @@ import own from './features.module.css';
  * as it does today and the bar cannot flash. It appears once the hero has left the viewport, and
  * hides itself in the two situations where it would be in the way:
  *
- * - while a group's own trial line is on screen, which is why it needs no dismiss button;
+ * - while a group's own trial line is on screen, which is why it needs no dismiss button. On a
+ *   phone that means any line, because the lines are close together and the room is tight. Above
+ *   480 the bar only yields to a line that carries a button: a plain link line is a weaker
+ *   invitation than the bar, and yielding to it left the bar visible at 4 of 18 sampled positions
+ *   at 1280, which made it nearly pointless on the width with the most room;
  * - while the footer is on screen, because the footer reserves only 35px above 480px and a fixed
  *   bar there would sit on top of its links.
  *
@@ -28,10 +32,13 @@ export default function FeaturesTrialBar({en}:{en:boolean}){
   const footer=document.querySelector('footer');
   const lines=Array.from(document.querySelectorAll('[data-trial-line]'));
   const seen=new Map<Element,boolean>();
+  // The width the bar switches to its sentence form, and the width above which a plain link line
+  // no longer outranks the bar. Phone behaviour stays exactly as it was: any line hides the bar.
+  const wide=window.matchMedia('(min-width: 480px)');
   const apply=()=>{
    const heroOut=hero?!seen.get(hero):true;
    const footerIn=footer?!!seen.get(footer):false;
-   const lineIn=lines.some(line=>seen.get(line)===true);
+   const lineIn=lines.some(line=>seen.get(line)===true&&(!wide.matches||line.getAttribute('data-trial-line')==='button'));
    const visible=heroOut&&!footerIn&&!lineIn;
    bar.setAttribute('data-visible',visible?'true':'false');
    document.body.style.paddingBlockEnd=visible?`${bar.offsetHeight+16}px`:'';
@@ -44,7 +51,8 @@ export default function FeaturesTrialBar({en}:{en:boolean}){
   if(footer)observer.observe(footer);
   for(const line of lines)observer.observe(line);
   bar.setAttribute('data-visible','false');
-  return()=>{observer.disconnect();document.body.style.paddingBlockEnd='';};
+  wide.addEventListener('change',apply);
+  return()=>{observer.disconnect();wide.removeEventListener('change',apply);document.body.style.paddingBlockEnd='';};
  },[en]);
  return <div ref={ref} className={own.trialBar} data-visible="false" role="region" aria-label={en?'GymEG trial':'تجربة GymEG'}>
   <span className={own.trialBarText}>{en?'30 days on your own club, no card':'30 يوم على ناديك، بلا كارت'}</span>
