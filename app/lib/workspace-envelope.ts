@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {applyOperation} from './domain.ts';
 import type {GymState} from './domain.ts';
 
@@ -22,6 +23,13 @@ export type Envelope={
 };
 
 export const envelopeReceipt=(env:Envelope)=>env.actorId+':'+env.requestId;
+
+/**
+ * The digest the workspace route already computes for a request: SHA-256 hex of the operation
+ * JSON. A repeated request id carrying a different digest is two different writes competing for
+ * one receipt, which is a hard failure, not a retry.
+ */
+export const envelopeDigest=(env:Envelope)=>createHash('sha256').update(JSON.stringify(env.operation)).digest('hex');
 
 /** Apply an envelope to a state exactly as the workspace route does, receipt included. */
 export function applyEnvelope(state:GymState,env:Envelope,newId:()=>string):GymState{

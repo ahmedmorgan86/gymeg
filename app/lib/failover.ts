@@ -199,7 +199,7 @@ export async function enqueueOperation(env:Envelope,mirror:PoolLike=getMirrorPoo
 export type DeviceEnvelope={owner:string;branch:string;device:string;at:string;input:unknown};
 /** Queue a device punch. It is replayed through the same ingest the webhook uses, which ignores a duplicate. */
 export async function enqueueDevice(env:DeviceEnvelope,mirror:PoolLike=getMirrorPool()):Promise<EnqueueResult>{
- const bytes=new TextEncoder().encode(JSON.stringify(env)).byteSize??new TextEncoder().encode(JSON.stringify(env)).byteLength;
+ const bytes=new TextEncoder().encode(JSON.stringify(env)).byteLength;
  if(bytes>maxUnitBytes())throw new Error('failover unit exceeds the queue size limit');
  const id=crypto.randomUUID();
  const client=await mirror.connect();
