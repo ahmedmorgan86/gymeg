@@ -206,12 +206,34 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
 // step). Idempotent: the outbox id is derived from the Pulse id. Only items approved in the last 2 days.
 export async function sweepApprovedPulse(owner: string): Promise<number> {
   if (isFirestorePersistence()) return 0;
-  const { state } = await readSpaceCore(owner);
+  // Only the approved Pulse items, not the club.
+  //
+  // This used to call readSpaceCore(owner), which reads every collection and every state of the
+  // club, and the WhatsApp worker calls it on its auto-sync tick. Measured on the served build on
+  // 15 December: 6 worker pulls in five minutes moved 4.4 MB, about 750 KB each, and this sweep
+  // was the read inside them. The question it asks is one indexed query.
+  //
+  // The filter is the same one the loop applied: approved, a decidedDay that exists, and a
+  // decidedDay no older than the two-day cutoff. A row whose payload carries no branch is
+  // skipped, exactly as state.pulse[].branch being undefined made enqueuePulseWhatsApp a no-op
+  // before, so the sweep's behaviour does not change.
   const cutoff = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  const rows = await withScope(owner, async (c) => (
+    await c.query(
+      `SELECT payload->>'id' AS id, payload->>'branch' AS branch
+         FROM gymos.gym_entities
+        WHERE owner_id = $1
+          AND collection = 'pulse'
+          AND payload->>'status' = 'approved'
+          AND payload->>'decidedDay' IS NOT NULL
+          AND payload->>'decidedDay' >= $2`,
+      [owner, cutoff]
+    )
+  ).rows) as { id: string | null; branch: string | null }[];
   let enqueued = 0;
-  for (const p of state.pulse ?? []) {
-    if (p.status !== 'approved' || !p.decidedDay || p.decidedDay < cutoff) continue;
-    try { enqueued += (await enqueuePulseWhatsApp(owner, p.branch, p.id)).enqueued; } catch { /* isolate */ }
+  for (const row of rows) {
+    if (!row.id || !row.branch) continue;
+    try { enqueued += (await enqueuePulseWhatsApp(owner, row.branch, row.id)).enqueued; } catch { /* isolate */ }
   }
   return enqueued;
 }
