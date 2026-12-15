@@ -64,7 +64,13 @@ test('the shared chrome carries the site identity, not a bare wordmark', () => {
 test('the public calls to action point where their words say', () => {
   const features = read('app/features/features-site.tsx');
   assert.match(features, /href=\{en\?'\/en\/about#downloads':'\/#downloads'\}/, 'downloads stay in the page language');
-  assert.match(features, /href=\{en\?'\/demo\?lang=en':'\/demo'\}/, 'the free trial goes to the trial page');
+  // The free-trial button opened /demo until 2026-12-15, when the owner made the trial button open
+  // registration on every page: the home page already went to /sign-in, and /features was the last
+  // page whose own copy said "start the 30-day trial" and then opened a walk-through. /demo stays
+  // reachable from the navigation and the home page's demo section; it just stopped being what a
+  // trial button does. The assertion follows the decision rather than the old destination.
+  assert.match(features, /href=\{trialHref\}/, 'the free trial goes to the shared trial destination');
+  assert.doesNotMatch(features, /\/demo/, 'a trial link on /features still opens the walk-through');
   const pricing = read('app/pricing/pricing-site.tsx');
   assert.match(pricing, /href=\{en\?'\/clubs\?lang=en':'\/clubs'\}>\{t\('الشراء والتفعيل'/, 'purchase and activation goes to the club account');
 });
