@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {after} from 'next/server';
 
 /**
  * Connection acquisition statistics.
@@ -209,8 +210,8 @@ export function scheduleAcquisitionFlush(getClient:()=>Promise<Queryable>){
     }
   };
   try{
-    // Imported lazily so a script that imports database.ts never loads a request-only module.
-    const {after}=require('next/server') as {after:(work:()=>Promise<void>)=>void};
+    // `after()` registers the flush inside the request scope. A script that imports this module
+    // outside a request has no such scope, and the catch falls back to running it immediately.
     after(run);
   }catch{
     pendingFlush=false;
