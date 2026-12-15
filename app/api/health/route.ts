@@ -1,5 +1,5 @@
 import { getPool } from '../../lib/database.ts';
-import { failoverStatus,getMirrorPool,notePrimaryFailure } from '../../lib/failover.ts';
+import { failoverEnabled,failoverStatus,getMirrorPool,notePrimaryFailure } from '../../lib/failover.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 
@@ -26,14 +26,18 @@ async function health() {
   } catch (e) {
     console.error('database_health', e);
     notePrimaryFailure(e);
-    // The primary is gone. When the mirror is configured and reachable the site is still
-    // serving reads, so it is not down: report read-only instead of a 503, and let the
-    // status route carry the queue depth.
-    try {
-      await getMirrorPool().query('SELECT 1');
-      const status = await failoverStatus();
-      return Response.json({ status: 'ready', provider: 'postgres', database: 'read-only', pendingWrites: status.pending, ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
-    } catch {}
+    // The primary is gone. A reachable mirror keeps the site able to READ, and that is worth
+    // reporting, but it is not health: writes are not landing. The uptime alert fires on a
+    // non-200 and it is the only alert this system has, so a mirror answering must never turn
+    // it green. Failover also has to be switched on before the mirror means anything: with
+    // GYMOS_FAILOVER unset, a mirror URL alone is not a working fallback.
+    if (failoverEnabled()) {
+      try {
+        await getMirrorPool().query('SELECT 1');
+        const status = await failoverStatus();
+        return Response.json({ status: 'degraded', provider: 'postgres', database: 'read-only', primaryDown: true, pendingWrites: status.pending, ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      } catch {}
+    }
     return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

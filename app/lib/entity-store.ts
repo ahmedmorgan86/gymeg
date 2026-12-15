@@ -1,7 +1,8 @@
 import {syncMemberAccess} from './sync-member-access.ts';
 import {RECENT_EVENTS} from './activity-archive.ts';
 import {assertGrowth,CommercialError,licenseState,type License} from './licensing.ts';
-import {getPool} from './database.ts';
+import {getPool,isTransientConnectionError} from './database.ts';
+import {failoverEnabled,notePrimaryFailure,notePrimarySuccess,primaryDown,withMirrorRead} from './failover.ts';
 import type {PoolClient} from 'pg';
 import {assembleState,splitState,entityChanges,type Entity} from './entity-state.ts';
 import type {Event,GymState} from './domain';
@@ -11,9 +12,39 @@ import {PHOTO_TOTAL_BYTE_LIMIT,PhotoQuotaExceeded} from './photo-budget.ts';
 import {isFirestorePersistence,firestorePersistSpace,firestoreReadSpace} from './firestore-db.ts';
  
 export const PHOTO_KEPT_PREFIX='\u0000kept:';
-export async function readEntitySpace(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const images=(await client.query('SELECT member_id,content FROM gymos.gym_photos WHERE owner_id=$1',[owner])).rows as {member_id:string;content:string}[];const state=assembleState(JSON.parse(row.payload),entities,Object.fromEntries(images.map(p=>[p.member_id,p.content])));await client.query('COMMIT');return{state,revision:row.revision};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
+/**
+ * One scope for the entity reads, so an outage does not strand half a page.
+ *
+ * withScope already falls back to the mirror, but these functions opened their own pool
+ * connection, so the first payload read came from the mirror and the next one went to the dead
+ * primary: the page loaded halfway and then failed. They now use the same fallback, which runs
+ * the work inside the mirror's READ ONLY transaction. A write attempted there is refused by
+ * Postgres itself (SQLSTATE 25006), which turns a check-in into a clear "not saved" instead of
+ * a screen that looks saved.
+ */
+async function entityScope<T>(owner:string,work:(client:PoolClient)=>Promise<T>):Promise<T>{
+  if(primaryDown())return withMirrorRead(owner,work as never) as Promise<T>;
+  const client=await getPool().connect();
+  try{
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);
+    const result=await work(client);
+    await client.query('COMMIT');
+    notePrimarySuccess();
+    return result;
+  }catch(error){
+    try{await client.query('ROLLBACK');}catch{}
+    if(failoverEnabled()&&isTransientConnectionError(error)){
+      notePrimaryFailure(error);
+      return withMirrorRead(owner,work as never) as Promise<T>;
+    }
+    throw error;
+  }finally{client.release();}
+}
+
+export async function readEntitySpace(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}return entityScope(owner,async client=>{const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const images=(await client.query('SELECT member_id,content FROM gymos.gym_photos WHERE owner_id=$1',[owner])).rows as {member_id:string;content:string}[];const state=assembleState(JSON.parse(row.payload),entities,Object.fromEntries(images.map(p=>[p.member_id,p.content])));return{state,revision:row.revision};});}
 /** Write-path read: identical to readEntitySpace but photo BODIES are never fetched. Each stored photo is represented by a placeholder (PHOTO_KEPT_PREFIX+id) so persistSpace sees it as unchanged, still deletes it when an operation removes the member or photo, and writes a new body only when the operation sets one. Operations only ever set or delete a photo, never read its content. Use only where the response does not echo state photos. */
-export async function readEntitySpaceForWrite(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const images=(await client.query('SELECT member_id FROM gymos.gym_photos WHERE owner_id=$1',[owner])).rows as {member_id:string}[];const state=assembleState(JSON.parse(row.payload),entities,Object.fromEntries(images.map(p=>[p.member_id,PHOTO_KEPT_PREFIX+p.member_id])));await client.query('COMMIT');return{state,revision:row.revision};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
+export async function readEntitySpaceForWrite(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}return entityScope(owner,async client=>{const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const images=(await client.query('SELECT member_id FROM gymos.gym_photos WHERE owner_id=$1',[owner])).rows as {member_id:string}[];const state=assembleState(JSON.parse(row.payload),entities,Object.fromEntries(images.map(p=>[p.member_id,PHOTO_KEPT_PREFIX+p.member_id])));return{state,revision:row.revision};});}
 /** readEntityCore with availability fallback: a stored core over the admission bound (or otherwise
  unreadable AS CORE with the exact entity-core-limit error) falls back to the full read so
  access/auth paths keep prior availability. Narrow on purpose: ONLY the admission error falls back;
@@ -22,7 +53,7 @@ export async function readEntitySpaceForWrite(owner:string){if(isFirestorePersis
 export async function readEntityCoreOrSpace(owner:string){try{return await readEntityCore(owner);}catch(error){if(error instanceof Error&&error.message==='entity-core-limit'){console.error('[readEntityCoreOrSpace] stored core exceeds admission bound; full hydration fallback:',owner);return readEntitySpace(owner);}throw error;}}
 /** Backup format v3 core derivation: identical assembly to readEntitySpace but photo bodies are excluded AT READ (photos live only in gymos.gym_photos), so deriving the core never clones or scans the owner's photo set. A legacy (pre-entity) payload is returned AS READ - the blob is the full state with photos inline; the caller strips and pages them. NEVER assemble a legacy blob over empty entity rows: that would export empty collections (silent data loss). */
  
-export async function readEntityCore(owner:string){if(isFirestorePersistence())return firestoreReadSpace(owner);const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.gym_owner',$1,true)",[owner]);const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const metadata=JSON.parse(row.payload);if(metadata._entityStorage!==1){await client.query('COMMIT');return{state:metadata as GymState,revision:row.revision,legacy:true as const};}const admission=Number((await client.query('SELECT COALESCE(SUM(octet_length(payload::text)),0)::bigint AS n FROM gymos.gym_entities WHERE owner_id=$1',[owner])).rows[0]?.n??0);if(!Number.isSafeInteger(admission)||admission>STATE_BYTE_LIMIT+1048576)throw new Error('entity-core-limit');const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const state=assembleState(metadata,entities,{});await client.query('COMMIT');return{state,revision:row.revision};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
+export async function readEntityCore(owner:string){if(isFirestorePersistence())return firestoreReadSpace(owner);return entityScope(owner,async client=>{const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR SHARE',[owner])).rows[0] as {payload:string;revision:number};const metadata=JSON.parse(row.payload);if(metadata._entityStorage!==1){return{state:metadata as GymState,revision:row.revision,legacy:true as const};}const admission=Number((await client.query('SELECT COALESCE(SUM(octet_length(payload::text)),0)::bigint AS n FROM gymos.gym_entities WHERE owner_id=$1',[owner])).rows[0]?.n??0);if(!Number.isSafeInteger(admission)||admission>STATE_BYTE_LIMIT+1048576)throw new Error('entity-core-limit');const entities=(await client.query('SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 ORDER BY collection,position',[owner])).rows as Entity[];const state=assembleState(metadata,entities,{});return{state,revision:row.revision};});}
 /**
  * Slice mode (hot operations only). The state passed in is partial, so row positions
  * cannot come from array indexes: existing rows keep the stored position they were
