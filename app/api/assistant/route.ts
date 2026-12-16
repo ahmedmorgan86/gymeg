@@ -7,6 +7,7 @@ import { askAssistant, type AssistantLang } from '../../lib/assistant';
 import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 import { quotaOutcome } from '../../lib/assistant-quota';
 import { guardFigureReply } from '../../lib/assistant-numbers';
+import { recordAssistantQuestion } from '../../lib/assistant-questions';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
     // the log, so nobody reads a cap that never happened.
     console.warn('[assistant] counter store outage; answering from the guide without a counted question');
     const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
+    void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     const response = NextResponse.json({
       reply: fallback.reply,
       action: fallback.section ? { type: 'open', section: fallback.section } : null,
@@ -120,6 +122,7 @@ export async function POST(request: Request) {
     }
     const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
     console.warn(`[assistant] model failed (${result.reason}); answered from the guide (${fallback.section ?? 'no section'})`);
+    void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     return NextResponse.json({
       reply: fallback.reply,
       action: fallback.section ? { type: 'open', section: fallback.section } : null,

@@ -4,6 +4,7 @@ import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore
 import { dbSize } from '../../lib/db-size.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
 import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
+import { recordHealth } from '../../lib/service-incidents.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,6 +53,7 @@ async function health() {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
       if (!ready) throw Error('Firestore not ready');
+      await recordHealth('ok');
       return Response.json({ status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
@@ -71,9 +73,13 @@ async function health() {
     } catch (e) {
       console.error('whatsapp_health', e);
     }
+    // The first healthy answer closes whatever the uptime checks opened, so an
+    // incident's end is the moment the site came back.
+    await recordHealth('ok');
     return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
+    await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
     return Response.json({ status: 'unavailable', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

@@ -3,6 +3,7 @@ import {getPool} from '../../../lib/database';
 import {reply} from '../../../lib/server-workspace';
 import {wakeWppWorker} from '../../../lib/wppconnect';
 import {cronAuthorized} from '../../../lib/cron-auth';
+import {recordHealth} from '../../../lib/service-incidents';
 
 export const dynamic='force-dynamic';
 export const maxDuration=30;
@@ -28,6 +29,8 @@ export async function POST(request:Request){
  const test=state==='test';
  const seconds=Number(body.seconds);
  const detail=Number.isFinite(seconds)&&seconds>0?`${seconds.toFixed(1)}s`:'-';
+ // The public status page reads these incidents; a test alert is not one.
+ if(!test)await recordHealth(slow?'slow':'down',detail);
  const text=test
   ?'اختبار تنبيه GymEG: هذه رسالة تجربة وليست عطلًا. / GymEG alert test: this is a test message, not an outage.'
   :slow
