@@ -166,3 +166,23 @@
 /* The WhatsApp trust line sits under the trial button, not only in the floating button. */
 .trustLine{margin:14px 0 0;font-size:14px;opacity:.85}
 .trustLine a{font-weight:700;color:#0d7339}
+/* Phone: the hero's primary button must not sit under the two floating corner buttons (the
+   WhatsApp contact on the physical left and the assistant launcher on the physical right).
+   Measured at 390x844 the button bottom was y=802 while the floats start at y=772, so the CTA
+   was covered at both ends. These rules lift the action row about 50px without touching any
+   copy: tighter heading margins, a tighter check list, and a slightly tighter body line. */
+@media(max-width:520px){
+ .hero{padding-top:20px}
+ .hero h1{margin-block:8px}
+ .heroCopy>p{line-height:1.7}
+ .heroChecks{margin:12px 0;gap:8px}
+ .actions{margin-block-start:12px;padding-inline:62px}
+ .actions .secondary{min-height:42px}
+}
+/* English runs longer than Arabic: at 34px the same sentence takes five lines on a 390px
+   phone and pushes the promise, the price and the button off the first screen. The sentence
+   stays as it is; only the type size drops for English, which brings it back to four lines
+   and keeps the first screen carrying the promise, the price and the button. */
+@media(max-width:520px){
+ :global(html[lang=en]) .hero h1{font-size:26px;line-height:1.45;margin-block:6px}
+}
