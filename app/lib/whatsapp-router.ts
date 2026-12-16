@@ -306,11 +306,14 @@ export function routeInbound(raw: string): RouterDecision {
 }
 
 /**
- * A stored rule answers only the classes it was written for. An empty or missing list means all
- * of them, which is what every rule written before the router existed carries.
+ * A rule answers only the classes it was written for. A rule that does not say which classes it
+ * answers answers none of them: the old default (an empty or missing list meaning every class)
+ * let a rule written before the router answer a message it was never written for. A rule that
+ * wants every class now has to say so, and the migration that added the column already gives
+ * existing rules all four.
  */
 export function ruleAcceptsIntent(intents: unknown, intent: RouterIntent): boolean {
-  if (!Array.isArray(intents) || intents.length === 0) return true;
+  if (!Array.isArray(intents) || intents.length === 0) return false;
   return intents.includes(intent);
 }
 
@@ -353,7 +356,7 @@ export function describeDecision(decision: RouterDecision): string {
 export function describeSkip(
   decision: RouterDecision,
   skips: Array<{ ruleId: string; reason: string }>,
-  reason?: 'opt_out'
+  reason?: 'opt_out' | 'replies_off'
 ): string {
   const base = describeDecision(decision);
   if (reason) return `${base} skip=${reason}`;

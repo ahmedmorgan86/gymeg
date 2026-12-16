@@ -144,9 +144,13 @@ test('confidence is zero without evidence, high with agreeing evidence, and neve
 });
 
 test('a stored rule answers only the classes it was written for',()=>{
-  assert.equal(ruleAcceptsIntent(undefined,'support'),true);
-  assert.equal(ruleAcceptsIntent([],'support'),true);
-  assert.equal(ruleAcceptsIntent(null,'sales'),true);
+  // Changed 16 Dec 2026: a rule that names no class now answers none. It used to answer every
+  // class, which let a rule written before the router answer a message it was never written for.
+  // Rules written before this carry all four classes from the migration default, so they keep
+  // answering; a rule has to name its classes to answer at all.
+  assert.equal(ruleAcceptsIntent(undefined,'support'),false);
+  assert.equal(ruleAcceptsIntent([],'support'),false);
+  assert.equal(ruleAcceptsIntent(null,'sales'),false);
   assert.equal(ruleAcceptsIntent(['sales'],'sales'),true);
   assert.equal(ruleAcceptsIntent(['sales'],'support'),false);
   assert.equal(ruleAcceptsIntent(['sales','booking'],'booking'),true);
@@ -176,7 +180,12 @@ test('the webhook classifies before it answers, and a handoff skips the auto-rep
   assert.match(routeSource,/if \(!optedOut && decision\.toHuman\) \{[\s\S]{0,4000}router\.handoff/);
   assert.match(routeSource,/else if \(!optedOut\) \{/);
   // A greeting is answered with the club's welcome text before the handoff, and nothing else is.
-  assert.match(routeSource,/if \(decision\.greeting\) \{[\s\S]{0,1200}pickWelcomeReply\(/);
+  // Since 16 Dec 2026 the club switch is checked on the same line: with it off the greeting is
+  // logged as skipped and no welcome is queued.
+  assert.match(routeSource,/if \(decision\.greeting && inboundReplies\) \{[\s\S]{0,1200}pickWelcomeReply\(/);
+  assert.match(routeSource,/else if \(decision\.greeting\) \{[\s\S]{0,400}skip=replies_off|describeSkip\(decision, \[\], 'replies_off'\)/);
+  assert.match(routeSource,/else if \(!optedOut && !inboundReplies\) \{/);
+  assert.match(routeSource,/inboundReplies = state\.settings\.whatsappInboundReplies === true/);
   assert.match(routeSource,/\.filter\(\(rule\) => ruleAcceptsIntent\(/);
 
   // The class is stored with the message and on the thread, and a thread that needed a person

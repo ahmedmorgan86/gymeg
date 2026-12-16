@@ -179,11 +179,18 @@ export async function POST(request: Request) {
         let gymName = 'GymEG';
         let branchName = conn.branch;
         let timeZone = 'Africa/Cairo';
+        // Who may be answered at all is the club's decision, and the default is nobody. While the
+        // switch is off nothing automatic leaves the app, whatever the router decided: the message
+        // is still stored, classified and handed to a person. The router and the rules are left
+        // exactly as they are, so a club that turns the switch on gets the old behaviour back.
+        // A state that cannot be read is silence, not an answer.
+        let inboundReplies = false;
         try {
           const { state } = await readSpaceCore(conn.owner_id);
           gymName = state.settings.name || gymName;
           timeZone = state.settings.timezone || timeZone;
           branchName = state.branches.find((b) => b.id === conn.branch)?.name ?? branchName;
+          inboundReplies = state.settings.whatsappInboundReplies === true;
           const mem = state.members.find(
             (m) => m.branch === conn.branch && !m.archived && !m.demo && whatsappPhone(m.phone) === normalized
           );
@@ -267,7 +274,7 @@ export async function POST(request: Request) {
           // A greeting is the one message that still gets an answer before a person reads it: the
           // club's own welcome text, then the thread waits like any other handoff. Everything else
           // below the threshold stays silent until someone looks.
-          if (decision.greeting) {
+          if (decision.greeting && inboundReplies) {
             const welcomeRules = (
               await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [
                 conn.owner_id,
@@ -321,6 +328,13 @@ export async function POST(request: Request) {
               }
               queuedForWorker = true;
             }
+          } else if (decision.greeting) {
+            // The greeting would have been answered and the switch is off, so it was not. The
+            // reason goes in the log without the message body, the same way an opt-out does.
+            await client.query(
+              'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+              [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.skip', describeSkip(decision, [], 'replies_off')]
+            );
           }
           await client.query(
             'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
@@ -345,6 +359,26 @@ export async function POST(request: Request) {
             'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
             [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.skip', describeSkip(decision, [], 'opt_out')]
           );
+        } else if (!optedOut && !inboundReplies) {
+          // The router was sure enough for a rule to answer, but the club switch is off. Nothing is
+          // sent, and the thread is flagged for a person and alerted on exactly as a handoff would
+          // be: silence must never mean nobody sees it.
+          await client.query(
+            'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+            [conn.owner_id, randomUUID(), conn.branch, 'router', 'router.skip', describeSkip(decision, [], 'replies_off')]
+          );
+          await client.query('UPDATE gymos.whatsapp_inbox SET needs_human = true WHERE owner_id = $1 AND id = $2', [
+            conn.owner_id,
+            inboxId,
+          ]);
+          await client.query('SAVEPOINT replies_off_notify');
+          try {
+            await queueStaffNotification(client, { ownerId: conn.owner_id, branch: conn.branch, inboxId });
+            await client.query('RELEASE SAVEPOINT replies_off_notify');
+          } catch {
+            await client.query('ROLLBACK TO SAVEPOINT replies_off_notify');
+            console.warn('[whatsapp-notify] alert not queued (migration 20261215170000 applied?)');
+          }
         } else if (!optedOut) {
           const autoRules = (
             await client.query('SELECT * FROM gymos.whatsapp_auto_replies WHERE owner_id = $1 AND branch = $2 AND enabled', [

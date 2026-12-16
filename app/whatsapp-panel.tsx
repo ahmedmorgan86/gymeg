@@ -712,6 +712,33 @@ export function AutomaticWhatsAppPanel({
             })()}
           </section>
           <section className="card">
+            <h2>{t('الردود التلقائية على الوارد', 'Automatic replies to incoming messages')}</h2>
+            <p role="note" className="preference-note">
+              {t(
+                'مقفول افتراضيًا: التطبيق لا يرد على أي رسالة واردة. الرسائل تظهر في صندوق الوارد مع تنبيه للموظفين، لكن لا يُرسل رد تلقائي لأي رقم، ولا رسالة ترحيب. افتحه فقط عندما يكون للجيم رقم مخصص للرسائل.',
+                'Off by default: the app answers nobody. Incoming messages still arrive in the inbox with a staff alert, but no automatic reply and no welcome message is sent to any number. Turn it on only when the gym has a number dedicated to messages.',
+              )}
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void mutate({
+                  type: 'settings.save',
+                  name: state.settings.name,
+                  currency: state.settings.currency,
+                  whatsappInboundReplies: f.get('inboundReplies') === 'on',
+                });
+              }}
+            >
+              <label className="checkbox">
+                <input name="inboundReplies" type="checkbox" defaultChecked={state.settings.whatsappInboundReplies === true} disabled={busy} />
+                {t('الرد تلقائيًا على الرسائل الواردة', 'Reply automatically to incoming messages')}
+              </label>
+              <button className="button primary" disabled={busy}>{t('حفظ إعداد الرد على الوارد', 'Save incoming-reply setting')}</button>
+            </form>
+          </section>
+          <section className="card">
             <h2>{t('ساعات الإرسال التلقائي', 'Automated sending hours')}</h2>
             <p role="note" className="preference-note">
               {t(
