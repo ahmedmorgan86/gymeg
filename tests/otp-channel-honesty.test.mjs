@@ -1,0 +1,57 @@
+// The phone door tells the truth about whether a code can be sent.
+//
+// Why this file exists: the owner's number got no code and no reason. The send
+// route answered the same {ok:true} for a number with no club account, a club
+// with no WhatsApp or SMS line, a failing provider and a delivered code, and the
+// screen then promised "a code arrives within a minute". A club with no channel
+// is a fact about the club, not about the person asking, so it can be said out
+// loud without turning the form into a way to ask who is registered. Everything
+// that is per-number stays hidden. Written 2026-12-16.
+import {test, beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+
+const {channelBlocked, recordChannelOutcome, resetChannelState, publicSendResponse, SEND_REPLY_TOTAL_MS} = await import('../app/lib/otp-delivery-log.ts');
+
+beforeEach(() => resetChannelState());
+
+test('a club with no channel is remembered, so the next person is told before being promised anything', () => {
+  const now = 1_000_000;
+  assert.equal(channelBlocked(now), false);
+  recordChannelOutcome('noChannel', now);
+  assert.equal(channelBlocked(now + 1000), true);
+  assert.equal(channelBlocked(now + 4 * 60 * 1000), true, 'still inside the window');
+  assert.equal(channelBlocked(now + 6 * 60 * 1000), false, 'forgotten once the window passes');
+});
+
+test('a delivery clears the block, and a per-number failure never sets it', () => {
+  const now = 2_000_000;
+  recordChannelOutcome('noChannel', now);
+  recordChannelOutcome('delivered', now + 1000);
+  assert.equal(channelBlocked(now + 2000), false);
+
+  resetChannelState();
+  recordChannelOutcome('unknownAccount', now);
+  assert.equal(channelBlocked(now + 1), false, 'whether a number is registered is never said out loud');
+  recordChannelOutcome('failed', now);
+  assert.equal(channelBlocked(now + 1), false);
+});
+
+test('the public answer stays identical for every per-number outcome', () => {
+  assert.deepEqual(publicSendResponse(null), {ok: true});
+  assert.deepEqual(publicSendResponse('unknownAccount'), {ok: true});
+  assert.deepEqual(publicSendResponse('failed'), {ok: true});
+  assert.deepEqual(publicSendResponse('delivered'), {ok: true});
+  assert.ok(SEND_REPLY_TOTAL_MS > 0, 'the reply is still padded to one total');
+});
+
+test('the screen asks before it promises, and says plainly when it cannot send', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const client = await readFile(new URL('../app/sign-in/phone-login.tsx', import.meta.url), 'utf8');
+  const route = await readFile(new URL('../app/api/session/otp/route.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(client, /كود من 6 أرقام بيوصلك/, 'the old promise is gone');
+  assert.match(client, /طلبنا كود للرقم ده/, 'the screen says a code was requested, not that it arrived');
+  assert.match(client, /مش قادرين نبعت كود دلوقتي/, 'a club with no line says so');
+  assert.match(client, /مش مسجل كعضو/, 'an owner whose number is not a member number is told what that means');
+  assert.match(route, /channel: 'none'/, 'the route can say a club has no channel');
+  assert.match(route, /recordChannelOutcome\(outcome\)/, 'the outcome is what teaches it');
+});

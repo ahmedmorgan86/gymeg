@@ -49,10 +49,14 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setError('');
     try {
       const { status, data } = await call({ action: 'send', phone });
+      if (status === 200 && (data as { channel?: string }).channel === 'none') {
+        setError(t('مش قادرين نبعت كود دلوقتي: مفيش خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
+        return;
+      }
       if (status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('لو الرقم ده متسجل عندنا، كود من 6 أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
+        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, sign in with email and password.'));
       } else {
         setError(message(status, data.error));
       }
@@ -99,7 +103,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
             placeholder="01xxxxxxxxx"
           />
         </label>
-        <p>{t('هنبعت كود من 6 أرقام على واتساب النادي، ولو مفيش على SMS.', 'We send a 6-digit code on the club WhatsApp, or by SMS if WhatsApp is not connected.')}</p>
+        <p>{t('الكود بيتبعت على واتساب النادي لأرقام الأعضاء المسجلين، ولو مفيش على SMS. لو رقمك مش مسجل كعضو، مش هيوصلك كود — ادخل بالبريد وكلمة المرور.', 'The code goes to member numbers on the club WhatsApp, or by SMS where WhatsApp is not connected. If your number is not a registered member number, no code can reach it - sign in with email and password.')}</p>
         {error && <p role="alert">{error}</p>}
         <button className={'primary ' + styles.submit} disabled={busy}>
           {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}
