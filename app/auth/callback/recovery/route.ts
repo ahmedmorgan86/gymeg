@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers';
 import { serverAuth } from '../../../lib/auth';
+import { carrySessionCookie } from '../../../lib/recovery-redirect';
 import { publicOrigin } from '../../../lib/public-origin';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +21,11 @@ export async function GET(request: Request) {
     if (tokenHash && type === 'recovery') {
       const { data, error } = await auth.auth.verifyEmailToken(tokenHash, type);
       if (!error && data.session) {
-        return Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303);
+        // The form that follows posts against this session, so it has to arrive with the redirect.
+        return carrySessionCookie(
+          Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303),
+          (await cookies()).get('gymos_session')?.value
+        );
       }
       return fail();
     }
@@ -29,7 +35,10 @@ export async function GET(request: Request) {
       // recoverVerify), so the normal confirmed-session gate applies.
       const { data, error } = await auth.auth.exchangeCodeForSession(code);
       if (!error && data.session) {
-        return Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303);
+        return carrySessionCookie(
+          Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303),
+          (await cookies()).get('gymos_session')?.value
+        );
       }
       if (error && 'code' in error && error.code === 'pkce_verifier_missing') {
         return Response.redirect(new URL('/sign-in?error=confirmation_same_browser', origin), 303);
