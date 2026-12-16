@@ -112,3 +112,26 @@ test('the module label is parsed from a real-shaped stack, and database.ts itsel
   assert.equal(labelFromStack(cron),'api/cron/whatsapp');
   assert.equal(labelFromStack('Error\n    at Object.<anonymous> (/app/node_modules/pg/lib/pool.js:1:1)'),'pool');
 });
+
+test('a fractional wait is written as a whole number instead of failing the flush',async()=>{
+  // performance.now() is a float, and pool_busy_ms / wait_ms / hold_ms are integer columns. Before
+  // 16 Dec 2026 the upsert died with 22P02 every minute and no stats row was ever written, which
+  // looked like a quiet log line rather than a broken meter.
+  __resetAcquisitionStats();
+  const h=at(13);
+  recordAcquisition({caller:'route',route:'pool-fractional',waitMs:12.7,holdMs:3.4,outcome:'ok',at:h});
+  recordAcquisition({caller:'route',route:'pool-fractional',waitMs:0.5,holdMs:null,outcome:'ok',at:h});
+  await flushAcquisitionStats(pool(db),h+60000);
+  const r=(await rows(h)).filter(row=>row.route==='pool-fractional');
+  assert.equal(r.length,1,'the flush wrote its row');
+  assert.equal(Number.isInteger(r[0].pool_busy_ms),true,'pool_busy_ms lands as an integer');
+  assert.equal(Number.isInteger(r[0].pool_busy_ms),true,'pool_busy_ms is an integer column');
+  const samples=await db.query("SELECT wait_ms,hold_ms FROM gymos.db_acquisition_samples WHERE hour=$1 AND route='pool-fractional' ORDER BY wait_ms DESC",[new Date(h)]);
+  assert.equal(samples.rows.length,2);
+  for(const sample of samples.rows){
+    assert.equal(Number.isInteger(sample.wait_ms),true,'wait_ms is an integer');
+    if(sample.hold_ms!==null) assert.equal(Number.isInteger(sample.hold_ms),true,'hold_ms is an integer when present');
+  }
+  assert.equal(samples.rows[0].wait_ms,13,'12.7 is stored as 13');
+  assert.equal(samples.rows[0].hold_ms,3,'3.4 is stored as 3, and it used to fail the whole flush');
+});

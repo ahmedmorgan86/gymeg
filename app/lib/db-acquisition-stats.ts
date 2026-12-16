@@ -120,7 +120,7 @@ const rowFor=(b:Bucket,flushes:number):Row=>({
   hold_p50:percentile(b.holds,b.count,0.5),hold_p90:percentile(b.holds,b.count,0.9),hold_p99:percentile(b.holds,b.count,0.99),
   hold_max:b.holds.reduce((m,c,i)=>c>0?BOUNDS[Math.min(i,BOUNDS.length-1)]:m,0),
   over_300:b.over[300],over_500:b.over[500],over_800:b.over[800],over_1200:b.over[1200],over_2000:b.over[2000],
-  saturation_events:b.saturation,pool_busy_ms:b.poolBusyMs,connect_errors:b.connectErrors,
+  saturation_events:b.saturation,pool_busy_ms:Math.round(b.poolBusyMs),connect_errors:b.connectErrors,
   request_ok:b.requestOk,request_4xx:b.request4xx,request_5xx:b.request5xx,cold_starts:b.coldStarts,
   auth_calls:b.authCalls,auth_p50:percentile(b.authMs,b.authCalls,0.5),auth_p99:percentile(b.authMs,b.authCalls,0.99),auth_errors:b.authErrors,
   first_seen:new Date(b.firstSeen),last_seen:new Date(b.lastSeen),flushes,max_flush_gap_ms:b.maxGapMs,
@@ -161,7 +161,7 @@ export async function flushAcquisitionStats(client:Queryable,now=Date.now()):Pro
     const row=rowFor(b,flushes);
     await client.query(UPSERT,[row.hour,row.process_hash,row.caller,row.route,row.acquisitions,row.wait_p50,row.wait_p90,row.wait_p99,row.wait_max,row.hold_p50,row.hold_p90,row.hold_p99,row.hold_max,row.over_300,row.over_500,row.over_800,row.over_1200,row.over_2000,row.saturation_events,row.pool_busy_ms,row.connect_errors,row.request_ok,row.request_4xx,row.request_5xx,row.cold_starts,row.auth_calls,row.auth_p50,row.auth_p99,row.auth_errors,row.first_seen,row.last_seen,row.flushes,row.max_flush_gap_ms]);
     written+=1;
-    for(const sample of b.samples.slice(0,MAX_SAMPLES))await client.query('INSERT INTO gymos.db_acquisition_samples(hour,process_hash,caller,route,at,wait_ms,hold_ms,pool_total,pool_idle,pool_waiting,cold_start) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[row.hour,processHash,b.caller,b.route,new Date(sample.at),sample.wait,sample.hold,sample.total,sample.idle,sample.waiting,sample.cold]);
+    for(const sample of b.samples.slice(0,MAX_SAMPLES))await client.query('INSERT INTO gymos.db_acquisition_samples(hour,process_hash,caller,route,at,wait_ms,hold_ms,pool_total,pool_idle,pool_waiting,cold_start) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[row.hour,processHash,b.caller,b.route,new Date(sample.at),Math.round(sample.wait),sample.hold===null?null:Math.round(sample.hold),sample.total,sample.idle,sample.waiting,sample.cold]);
     if(closing){
       // The closing total is written above; only now is the accumulator safe to drop.
       buckets.delete(key);closed+=1;
