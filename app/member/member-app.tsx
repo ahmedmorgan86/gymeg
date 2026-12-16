@@ -18,7 +18,6 @@ import {useNetworkStatus,usePreference} from '../use-preference';
 import MemberDashboard from './member-dashboard';
 import MemberPresence from './member-presence';
 import MemberCommunity from './member-community';
-import MemberCodeLogin from './member-code-login';
 import MemberAssistant from './member-assistant';
 import MemberWhatsappCard from './member-whatsapp-card';
 import CountUp from './count-up';
@@ -215,15 +214,13 @@ const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll
   {staffMode&&<section className="member-preview-notice" role="note"><b>{t('عرض إداري لبيانات العضو الحقيقية — للقراءة فقط','Administrative view of real member records — read only')}</b><p>{t('هذا العرض يستخدم صلاحياتك الإدارية، ولا يربط حسابك بالعضو.','This view uses your staff permissions and does not link your account to the member.')}</p><Link href="/?workspace=1">{t('العودة لإدارة النادي','Back to club management')}</Link></section>}
   {!preview&&!online&&<p className="member-offline-state" role="status">{t('الاتصال غير متاح. البيانات المعروضة من آخر تحديث؛ الأعداد والحالة قد تكون تغيرت.','You are offline. Showing the last refresh; counts and status may have changed.')}</p>}
   {message&&data&&<div role="status" className="operation-notice member-error-state"><p>{message}</p><button className="button secondary" disabled={busy} onClick={()=>void load(selectedClub??'')}><RefreshCw size={16}/>{t('إعادة المحاولة','Try again')}</button></div>}{loading&&<section className="member-loading" role="status" aria-label={t('جارٍ تجهيز التطبيق','Preparing the app')}><div/><div/><div/><p>{t('جارٍ تجهيز التطبيق…','Preparing the app…')}</p></section>}
-  {!preview&&!loading&&!data&&!mustChangePin&&<section className="card member-login"><span className="member-login-icon"><QrCode size={32}/></span><h2>{staffMode?t('الدخول الإداري مطلوب','Staff access required'):t('تسجيل الدخول','Sign in')}</h2><p>{staffMode?t('سجل الدخول بحساب إدارة النادي لعرض العضو.','Sign in with your staff account to view this member.'):t('ادخل برقم موبايلك وكود يوصلك على واتساب النادي.','Sign in with your mobile number and a code that arrives on the club WhatsApp.')}</p>
-   {staffMode?<>{message&&!data&&<p role="alert" className="member-login-error">{message}</p>}<Link className="button primary" href="/sign-in">{t('دخول إدارة النادي','Staff sign-in')}</Link></>:<><MemberCodeLogin ar={ar} onSignedIn={()=>{void load();}}/>
-   <details className="member-pin-fallback"><summary>{t('أو استخدم رقم العضوية والرقم السري','Or use your membership number and PIN')}</summary>
-   <form method="post" onSubmit={e=>{e.preventDefault();void phoneSignIn(phone,pin,selectedBranch);}}>
+  {!preview&&!loading&&!data&&!mustChangePin&&<section className="card member-login"><span className="member-login-icon"><QrCode size={32}/></span><h2>{staffMode?t('الدخول الإداري مطلوب','Staff access required'):t('تسجيل الدخول','Sign in')}</h2><p>{staffMode?t('سجل الدخول بحساب إدارة النادي لعرض العضو.','Sign in with your staff account to view this member.'):t('استخدم رقم الهاتف والرقم السري اللي أخذته من ناديك.','Use the mobile number and the PIN you got from your club.')}</p>
+   {staffMode?<>{message&&!data&&<p role="alert" className="member-login-error">{message}</p>}<Link className="button primary" href="/sign-in">{t('دخول إدارة النادي','Staff sign-in')}</Link></>:<form method="post" onSubmit={e=>{e.preventDefault();void phoneSignIn(phone,pin,selectedBranch);}}>
     <label>{t('رقم الموبايل','Mobile number')}<input name="phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={e=>{setPhone(e.target.value);setChoices([]);setSelectedBranch('');setLoginMessage('');setPinError('');}} maxLength={50} placeholder="01… / +20…" required/></label>
     <PinBoxes ar={ar} label={t('الرقم السري / كلمة المرور','PIN / Password')} autoComplete="current-password" disabled={busy} error={pinError} onChange={value=>{setPin(value);if(value)setPinError('');}}/><small className="member-login-hint">{t('6 أرقام · يختلف عن رقم الكارت','6 digits · different from your card number')}</small>
     {choices.length>0&&<label>{t('اختيار النادي','Choose your club')}<select name="account" value={selectedBranch} onChange={e=>{setSelectedBranch(e.target.value);setLoginMessage('');}} required><option value="">{t('اختر النادي','Choose your club')}</option>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {loginMessage&&<p role="alert" className="member-login-error">{loginMessage}</p>}<button className="button primary" disabled={busy}>{busy?t('جارٍ الدخول…','Signing in…'):choices.length>0?t('تأكيد النادي والدخول','Confirm club and sign in'):t('دخول','Sign in')}<ArrowUpRight size={20}/></button>
-   </form></details></>}
+   </form>}
    <MemberBiometricSignIn ar={ar} busy={busy} onBusy={setBusy} onSignedIn={()=>{void load();}}/>
    <p className="member-login-help" style={{marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}>{t('نسيت الرقم السري؟ تواصل مع استقبال ناديك لإعادة تعيينه.','Forgot your PIN? Ask your club reception to reset it.')}</p>
    <p className="member-login-help" style={{marginTop:'6px',fontSize:'0.85rem',opacity:0.85}}>{t('صاحب نادٍ أو مدير؟','Club owner or manager?')} <Link href="/sign-in">{t('دخول إدارة النادي','Club management sign-in')}</Link></p>
