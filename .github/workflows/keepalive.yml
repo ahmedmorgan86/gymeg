@@ -18,6 +18,12 @@ on:
     # Twice a day, at odd minutes so it never queues behind the top-of-hour crowd.
     - cron: '23 5,17 * * *'
   workflow_dispatch:
+  # A self-test on edit: whoever changes this file runs it once, so a broken
+  # keep-alive is found at the change instead of a week later when the database
+  # pauses. It is not a per-push check and does not touch anything else.
+  push:
+    paths:
+      - '.github/workflows/keepalive.yml'
 
 permissions: {}
 
