@@ -77,7 +77,11 @@ if ($log -notmatch 'relaunching the app') { throw 'the app was not relaunched' }
 
 $after = Get-AppVersion
 Write-Host "Version after the update: $after"
-if ($after -ne $ExpectVersion) { throw "the app came back at $after, not $ExpectVersion" }
+# The built app stamps its own commit into the product version (1.1.34+<sha>), which is how a
+# person can tell two builds of the same release apart. The release number is the part before
+# the plus, and that is what the installer was asked to publish.
+$afterRelease = ($after -split '\+')[0]
+if ($afterRelease -ne $ExpectVersion) { throw "the app came back at $after, not $ExpectVersion" }
 
 Write-Host "UPDATE STEP END $(Get-Date -Format o): the app came back at $after"
 Write-Host 'UPDATE VERIFIED: the app updated itself and came back at the new version'

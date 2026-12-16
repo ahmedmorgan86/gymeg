@@ -32,7 +32,13 @@ test('the updater starts the installer, not the app, and only after the app has 
 });
 
 test('the updater waits for the installer, records its exit code and the installer log', () => {
-  assert.match(service, /-PassThru -Wait/);
+  // 2026-12-16: this used to assert `-PassThru -Wait`. That was the defect, not the contract:
+  // -Wait also waits for the children Setup starts, and Setup's Run entry relaunches the app, so
+  // the wait never returned and the exit code was never written. Three runner runs proved it. The
+  // contract is "waits for the installer process and records what it returned", so the assertion
+  // now pins the process handle and the bounded wait instead of the flag that hung.
+  assert.match(service, /-PassThru; if\(\$p\.WaitForExit\(600000\)\)/);
+  assert.doesNotMatch(service, /-PassThru -Wait/);
   assert.match(service, /installer exit code=/);
   assert.match(service, /install\.log: /);
   assert.match(service, /\/LOG=/);
