@@ -223,6 +223,7 @@ const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll
    </form>}
    <MemberBiometricSignIn ar={ar} busy={busy} onBusy={setBusy} onSignedIn={()=>{void load();}}/>
    <p className="member-login-help" style={{marginTop:'12px',fontSize:'0.85rem',opacity:0.85}}>{t('نسيت الرقم السري؟ تواصل مع استقبال ناديك لإعادة تعيينه.','Forgot your PIN? Ask your club reception to reset it.')}</p>
+   <p className="member-login-help" style={{marginTop:'6px',fontSize:'0.85rem',opacity:0.85}}>{t('صاحب نادٍ أو مدير؟','Club owner or manager?')} <Link href="/sign-in">{t('دخول إدارة النادي','Club management sign-in')}</Link></p>
    <div className="member-legal-links" style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap',marginTop:'8px',fontSize:'0.85rem'}}><Link href={'/member/guide'+(ar?'':'?lang=en')}>{t('الدليل','Guide')}</Link><Link href={'/terms'+(ar?'':'?lang=en')}>{t('شروط الخدمة','Terms of Service')}</Link><Link href={'/privacy'+(ar?'':'?lang=en')}>{t('سياسة الخصوصية','Privacy Policy')}</Link></div>
 
 
