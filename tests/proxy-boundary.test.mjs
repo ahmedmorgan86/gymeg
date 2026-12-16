@@ -44,6 +44,17 @@ function req(pathname, { method = 'GET', cookies = {} } = {}) {
   };
 }
 
+// NextRequest.nextUrl is a NextURL, which has clone(); a plain URL does not, so the stale-origin
+// branch needs this shape to run outside a Next server.
+function staleReq(pathname) {
+  return {
+    method: 'GET',
+    nextUrl: { pathname, clone: () => new URL('https://gymeg.com' + pathname) },
+    cookies: { has: () => false, get: () => undefined, set: () => {} },
+    headers: new Headers(),
+  };
+}
+
 let savedEnv;
 beforeEach(() => {
   savedEnv = { ...process.env };
@@ -118,13 +129,7 @@ test('firebase backend skips the refresh plan entirely', async () => {
 // build that did compile. Written 2026-12-17.
 test('fallback origin: the proxy answers the maintenance page, not the app', async () => {
   process.env.VERCEL = '1';
-  const request = {
-    method: 'GET',
-    nextUrl: new URL('https://gymeg.com/clubs'),
-    cookies: { has: () => false, get: () => undefined, set: () => {} },
-    headers: new Headers(),
-  };
-  const response = await proxy(request);
+  const response = await proxy(staleReq('/clubs'));
   assert.equal(response.headers.get('x-gymeg-stale-origin'), '1');
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
@@ -132,13 +137,7 @@ test('fallback origin: the proxy answers the maintenance page, not the app', asy
 test('fallback origin: health, version and the maintenance page still answer as themselves', async () => {
   process.env.VERCEL = '1';
   for (const path of ['/api/health', '/api/version', '/maintenance']) {
-    const request = {
-      method: 'GET',
-      nextUrl: new URL('https://gymeg.com' + path),
-      cookies: { has: () => false, get: () => undefined, set: () => {} },
-      headers: new Headers(),
-    };
-    const response = await proxy(request);
+    const response = await proxy(staleReq(path));
     assert.equal(response.headers.get('x-gymeg-stale-origin'), null, path + ' must stay reachable');
   }
 });
