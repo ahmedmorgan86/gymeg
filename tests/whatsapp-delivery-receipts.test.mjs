@@ -6,7 +6,7 @@ registerHooks({
  resolve(s,c,n){try{return n(s,c);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&s.startsWith('.')&&!/\.[a-z]+$/i.test(s))return n(s+'.ts',c);throw e;}},
  load(url,c,n){return n(url,c);}
 });
-const {receiptFromAck, outboxReceiptSql} = await import('../app/lib/whatsapp-receipts.ts');
+const {ackMessageId, receiptFromAck, outboxReceiptSql} = await import('../app/lib/whatsapp-receipts.ts');
 
 // A delivery receipt is what the phone did, and WPP sends the same one more than once and
 // out of order. These cases pin the ordering: a late 'sent' ack must never take a row back
@@ -65,4 +65,17 @@ test('a receipt for a message that is not in the outbox changes nothing', async 
   } finally {
     await db.close();
   }
+});
+
+// The ack carries the message id it refers to. Reading only one of the two names a
+// WPPConnect build uses is how a whole day of receipts went missing with nothing logged:
+// every ack was dropped before the update, and the outbox simply stayed empty.
+test('the ack id is read from either name, and nothing else counts as an id', () => {
+  assert.equal(ackMessageId({id: 'true_2010@c.us_3EB0'}), 'true_2010@c.us_3EB0');
+  assert.equal(ackMessageId({messageId: 'true_2010@c.us_3EB0'}), 'true_2010@c.us_3EB0');
+  assert.equal(ackMessageId({id: 'from-id', messageId: 'from-message-id'}), 'from-id');
+  assert.equal(ackMessageId({id: ''}), null);
+  assert.equal(ackMessageId({id: '   '}), null);
+  assert.equal(ackMessageId({id: 42}), null);
+  assert.equal(ackMessageId({ack: 2}), null);
 });

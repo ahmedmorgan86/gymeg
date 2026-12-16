@@ -16,6 +16,12 @@ export function receiptFromAck(ack: unknown): DeliveryReceipt | null {
   return map[Number(ack)] ?? null;
 }
 
+/** The message id on an ack payload, from either name a WPPConnect build uses. */
+export function ackMessageId(payload: Record<string, unknown>): string | null {
+  const id = typeof payload.id === 'string' ? payload.id : typeof payload.messageId === 'string' ? payload.messageId : null;
+  return id && id.trim() ? id : null;
+}
+
 /** The same decision in SQL, for the outbox row that matches the provider message id. */
 export function outboxReceiptSql() {
   const rank = (value: string) => `COALESCE(array_position(ARRAY['sent','delivered','read'], ${value}), 0)`;
