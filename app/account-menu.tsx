@@ -46,10 +46,10 @@ export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,bio
  return <div className="account-menu-wrap" ref={wrap}>
   <button type="button" ref={trigger} className="user-avatar" aria-haspopup="menu" aria-expanded={open} aria-label={t('إعدادات الحساب','Account settings')} onClick={()=>setOpen(v=>!v)}><BrandImage src={shown} label={initial} imgClassName="user-avatar-photo"/></button>
   {open&&<div className="account-menu" role="menu">
-   <button type="button" role="menuitem" className="account-menu-item" onClick={()=>{setOpen(false);onSettings();}}><Settings size={16}/>{t('إعدادات الحساب','Account settings')}</button>
-   {onChangePin&&<button type="button" role="menuitem" className="account-menu-item" onClick={()=>{setOpen(false);onChangePin(trigger.current);}}><KeyRound size={16}/>{t('تغيير الرقم السري','Change password')}</button>}
+   <button type="button" role="menuitem" className="account-menu-item" title={t('إعدادات الحساب','Account settings')} onClick={()=>{setOpen(false);onSettings();}}><Settings size={16}/><span className="account-menu-item-text">{t('إعدادات الحساب','Account settings')}</span></button>
+   {onChangePin&&<button type="button" role="menuitem" className="account-menu-item" title={t('تغيير الرقم السري','Change password')} onClick={()=>{setOpen(false);onChangePin(trigger.current);}}><KeyRound size={16}/><span className="account-menu-item-text">{t('تغيير الرقم السري','Change password')}</span></button>}
    {biometric&&<div className="account-menu-biometric">{biometric}</div>}
-   <button type="button" role="menuitem" className="account-menu-item signout-item" onClick={()=>{setOpen(false);onSignOut();}}><LogOut size={16}/>{t('تسجيل الخروج','Sign out')}</button>
+   <button type="button" role="menuitem" className="account-menu-item signout-item" title={t('تسجيل الخروج','Sign out')} onClick={()=>{setOpen(false);onSignOut();}}><LogOut size={16}/><span className="account-menu-item-text">{t('تسجيل الخروج','Sign out')}</span></button>
   </div>}
  </div>;
 }
