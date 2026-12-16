@@ -54,6 +54,7 @@
   "app/api/cron/licence-reminders/route.ts",
   "app/api/cron/whatsapp-health/route.ts",
   "app/api/cron/whatsapp/route.ts",
+  "app/api/health/route.ts",
   "app/api/internal/uptime-alert/route.ts",
   "app/api/member-checkout/route.ts",
   "app/api/member-device/session/route.ts",
