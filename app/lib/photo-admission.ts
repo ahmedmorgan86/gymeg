@@ -17,6 +17,12 @@ import {decodedPhotoKind} from './photo-decode.ts';
 export type PhotoBudget={decodes:number;pixels:number;seen:Set<string>;deadline?:number};
 const OP_DECODES=3,OP_PIXELS=3*2048*2048;
 const MEMBER={max:MEMBER_PHOTO_MAX,side:MEMBER_PHOTO_SIZE},PRODUCT={max:90_000,side:PRODUCT_PHOTO_SIDE},CLUB={max:300_000,side:CLUB_IMAGE_SIDE};
+/** Restore admission measures a stored portrait by the STORE contract (a portrait may predate the 512 write-time slot), so a
+ * legit backup is never refused for being older than a write-time policy. The pixel budget reserves this restore slot per
+ * member, and the distinct-value decode count plus the work deadline remain the operative work bounds. */
+const RESTORE_MEMBER={max:2_000_000,side:4096};
+/** The side a STORED portrait is measured by on restore (write-time member slot stays 512). */
+export const RESTORE_MEMBER_PHOTO_SIDE=RESTORE_MEMBER.side;
 const MAX_ROWS=50_000;
 const obj=(v:unknown):Record<string,unknown>|null=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
 export const operationBudget=(deadline?:number):PhotoBudget=>({decodes:OP_DECODES,pixels:OP_PIXELS,seen:new Set(),deadline});
@@ -27,7 +33,7 @@ export const operationBudget=(deadline?:number):PhotoBudget=>({decodes:OP_DECODE
 export function restoreBudgetFor(state:unknown,deadline?:number):PhotoBudget{
  const s=obj(state),count=(k:string)=>{const r=s?.[k];return Array.isArray(r)?Math.min(r.length,MAX_ROWS+1):0;};
  const m=count('members'),p=count('products');
- return{decodes:m+p+2,pixels:m*MEMBER.side**2+p*PRODUCT.side**2+2*CLUB.side**2,seen:new Set(),deadline};
+ return{decodes:m+p+2,pixels:m*RESTORE_MEMBER.side**2+p*PRODUCT.side**2+2*CLUB.side**2,seen:new Set(),deadline};
 }
 /** Thrown when admission cannot take the work now (queue full, waited too long, or the work deadline passed). Routes answer 503 "busy",
  * never a 400 "invalid": the content was not judged, the client may retry. */
@@ -135,3 +141,5 @@ export async function webpStateOk(state:unknown,budget:PhotoBudget){
 }
 /** One v3 photo page entry (member portrait). Pass the SAME budget for every entry of a restore. */
 export async function webpPhotoEntryOk(content:unknown,budget:PhotoBudget){return admit([{value:content,...MEMBER}],budget);}
+/** One v3 photo page entry on the RESTORE path: same gate, store-contract slot. */
+export async function webpRestorePhotoEntryOk(content:unknown,budget:PhotoBudget){return admit([{value:content,...RESTORE_MEMBER}],budget);}

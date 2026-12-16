@@ -37,7 +37,7 @@ import {STATE_BYTE_LIMIT} from './workspace-slice.ts';
 import {validateBackup} from './backup.ts';
 import {RECENT_EVENTS} from './activity-archive.ts';
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
-import {webpStateOk,webpPhotoEntryOk,restoreBudgetFor,withDecodeGate,DecodeBusy,stateHasWebp,requestClock} from './photo-admission.ts';
+import {webpStateOk,webpRestorePhotoEntryOk,restoreBudgetFor,withDecodeGate,DecodeBusy,stateHasWebp,requestClock} from './photo-admission.ts';
 import {photoWebpEnabled} from './photo-data-url.ts';
 import {isPhotoDataUrl} from './photo-data-url.ts';
 import {isFirestorePersistence,getFirestoreDb} from './firestore-db.ts';
@@ -278,7 +278,7 @@ export async function nextPhotoPage(owner:string,cursor:string|null,pinRevision?
  return scoped(owner,'system',async c=>{
   await assertPinned(c,owner,pinRevision);
   const rows=(await c.query(`WITH s AS (SELECT member_id,octet_length(content) AS n FROM gymos.gym_photos WHERE owner_id=$1 AND ($2::text IS NULL OR member_id>$2) ORDER BY member_id LIMIT 64), w AS (SELECT member_id,n,SUM(octet_length(member_id)+n+9) OVER (ORDER BY member_id) AS running, count(*) OVER () AS scanned FROM s) SELECT p.member_id,p.content,w.scanned FROM w JOIN gymos.gym_photos p ON p.owner_id=$1 AND p.member_id=w.member_id WHERE w.running<=$3 ORDER BY p.member_id`,[owner,cursor,PHOTO_PAGE_BYTES])).rows as {member_id:string;content:string;scanned:string}[]; // byte admission in SQL BEFORE any content transfer: candidates carry ids+sizes only, content fetched for admitted rows alone
-  const page:Record<string,string>=Object.create(null);for(const r of rows)page[r.member_id]=r.content;
+  const page:Record<string,string>=Object.create(null);for(const r of rows){if(!restorablePhotoEntry(r.member_id,r.content))throw new TransferError('invalidBackup',400,'export.photo.unrestorable');page[r.member_id]=r.content;}
   const scanned=Number(rows[0]?.scanned??0);
   return{page,nextCursor:rows.length?rows[rows.length-1].member_id:cursor,done:rows.length===scanned&&scanned<64};
  });
@@ -297,6 +297,7 @@ export async function nextEventPage(owner:string,cursor:{at:string;id:string}|nu
    return{page:[one.payload],nextCursor:{at:head.at,id:head.event_id},done:false};
   }
   const last=rows[rows.length-1];const scanned=Number(rows[0].scanned);
+  for(const r of rows)if(!restorableEvent(r.payload))throw new TransferError('invalidBackup',400,'export.event.unrestorable');
   return{page:rows.map(r=>r.payload),nextCursor:{at:last.at,id:last.event_id},done:rows.length===scanned&&scanned<513};
  });
 }
@@ -329,8 +330,22 @@ export function validateManifest(value:unknown):BackupV3Manifest{
  return m;
 }
 
+/** Restore admission for a stored portrait follows the STORE contract, not the write-time slot caps: a portrait written
+ * before those caps existed (or through a path that does not run them) is still in gym_photos and still displayed, so an
+ * export of it must restore. Byte size is bounded by the page/section caps the transfer already enforces, and the WebP
+ * decode gate keeps its own work bound. The slot caps stay a WRITE-time policy; the exporter refuses (with a reason) only
+ * what even this cannot carry. */
+export const RESTORE_PHOTO_MAX_CHARS=2_000_000;
+export const RESTORE_PHOTO_MAX_SIDE=4096;
+export const restorablePhotoEntry=(id:unknown,content:unknown):id is string=>typeof id==='string'&&id.length>=1&&id.length<=250&&typeof content==='string'&&isPhotoDataUrl(content,RESTORE_PHOTO_MAX_CHARS,RESTORE_PHOTO_MAX_SIDE);
 export const validPhotoEntry=(id:unknown,content:unknown):id is string=>typeof id==='string'&&id.length>=1&&id.length<=250&&typeof content==='string'&&isPhotoDataUrl(content,MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE);
 const validEvent=(e:unknown):e is Event=>!!e&&typeof e==='object'&&Buffer.byteLength(JSON.stringify(e),'utf8')<=65536&&typeof (e as Event).id==='string'&&(e as Event).id.length>=1&&(e as Event).id.length<=250&&typeof (e as Event).at==='string'&&Number.isFinite(Date.parse((e as Event).at))&&typeof (e as Event).kind==='string'&&(e as Event).kind.length<=100&&typeof (e as Event).subject==='string'&&(e as Event).subject.length<=250&&typeof (e as Event).actor==='string'&&(e as Event).actor.length<=500&&typeof (e as Event).branch==='string'&&(e as Event).branch.length<=250&&((e as Event).detail===undefined||typeof (e as Event).detail==='string'&&(e as Event).detail!.length<=500);
+
+/** Restore admission for a stored event follows the STORE contract too: an archived event keeps the fields it was written
+ * with (the archive is immutable and the write path does not apply the import's field-length policy), so re-applying that
+ * policy on restore would make a club's own history unrestorable. Shape and key usability are still required, and the page
+ * and section byte caps still bound the payload. The exporter refuses (with a reason) what even this cannot carry. */
+export const restorableEvent=(e:unknown):e is Event=>!!e&&typeof e==='object'&&typeof (e as Event).id==='string'&&(e as Event).id.length>=1&&(e as Event).id.length<=250&&typeof (e as Event).at==='string'&&Number.isFinite(Date.parse((e as Event).at))&&typeof (e as Event).kind==='string'&&typeof (e as Event).subject==='string'&&typeof (e as Event).actor==='string'&&typeof (e as Event).branch==='string'&&((e as Event).detail===undefined||typeof (e as Event).detail==='string');
 
 export async function readValidatedCore(owner:string,actor:string,sessionId:string,manifest:BackupV3Manifest):Promise<GymState>{
  const row=(await sectionRows(owner,actor,sessionId)).find(r=>r.kind==='core'&&r.ordinal===0);
@@ -379,7 +394,7 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
   let total=0;const seen=new Set<string>();
   for(const p of manifest.photos.pages){
    for(const [id,content] of Object.entries(await pageOf(p))){
-    if(!validPhotoEntry(id,content)||!memberIds.has(id)||seen.has(id))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
+    if(!restorablePhotoEntry(id,content)||!memberIds.has(id)||seen.has(id))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
     seen.add(id);total++;if(typeof content==='string'&&content.startsWith('data:image/webp'))anyWebp=true;
    }
   }
@@ -391,7 +406,7 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
    const r=rows.find(x=>x.kind==='events'&&x.ordinal===p.ordinal&&x.id===p.transfer&&x.bytes===p.bytes&&x.digest===p.digest);
    if(!r)throw new TransferError('invalidBackup',400,'events.section.missing');
    const page=JSON.parse(text(await sectionContent(owner,actor,r.id,'upload')));
-   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
+   if(!Array.isArray(page)||!page.every(restorableEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
    tick();eventTotal+=page.length;
   }
   if(eventTotal!==manifest.events.count)throw new TransferError('invalidBackup',400,'events.count');
@@ -403,7 +418,7 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
    await withDecodeGate(async d=>{
     const budget=restoreBudgetFor(core,d);
     if(!await webpStateOk(core,budget))throw new TransferError('invalidBackup',400,'core.webp');
-    for(const p of manifest.photos.pages)for(const content of Object.values(await pageOf(p))){tick();if(!await webpPhotoEntryOk(content,budget))throw new TransferError('invalidBackup',400,'photos.webp');}
+    for(const p of manifest.photos.pages)for(const content of Object.values(await pageOf(p))){tick();if(!await webpRestorePhotoEntryOk(content,budget))throw new TransferError('invalidBackup',400,'photos.webp');}
     tick();
    },signal);
   }catch(e){if(e instanceof DecodeBusy)throw new TransferError('busy',503);throw e;}
@@ -450,7 +465,7 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
    const page=JSON.parse(decode(await readSection(r))) as Record<string,string>;
    if(!page||typeof page!=='object'||Array.isArray(page))throw new TransferError('invalidBackup',400,'photos.page.shape');
    for(const [id,content]of Object.entries(page)){
-    if(!validPhotoEntry(id,content))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
+    if(!restorablePhotoEntry(id,content))throw new TransferError('invalidBackup',400,'photos.entry.invalid');
     if(!memberIds.has(id))throw new TransferError('invalidBackup',400,'photos.entry.member'); // no orphan portraits: photos must belong to a restored member
     if(seenPhotos.has(id))throw new TransferError('invalidBackup',400,'photos.entry.duplicate'); // no cross-page duplicates
     seenPhotos.add(id);
@@ -464,7 +479,7 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
   let eventTotal=0;
   for(const r of eventRows){
    const page=JSON.parse(decode(await readSection(r))) as Event[]; // one page in memory at a time; discarded after the dup-check insert
-   if(!Array.isArray(page)||!page.every(validEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
+   if(!Array.isArray(page)||!page.every(restorableEvent))throw new TransferError('invalidBackup',400,'events.page.shape');
    for(let i=0;i<page.length;i+=500){
     const chunk=page.slice(i,i+500);
     await client.query('INSERT INTO gym_backup_restore_event_ids(id) SELECT x.id FROM jsonb_to_recordset($1::jsonb) AS x(id text)',[JSON.stringify(chunk.map(e=>({id:e.id})))]);
