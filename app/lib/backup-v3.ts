@@ -34,7 +34,7 @@ import {assembleTransfer,backupDigest,BACKUP_CHUNK_BYTES,BACKUP_MAX_BYTES,decode
 import {readEntityCore,persistSpaceTx,type StagedRestore} from './entity-store.ts';
 import {processWorkspaceOutbox} from './realtime-broadcast.ts';
 import {STATE_BYTE_LIMIT} from './workspace-slice.ts';
-import {validateBackup} from './backup.ts';
+import {validateStoredBackup} from './backup.ts';
 import {RECENT_EVENTS} from './activity-archive.ts';
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
 import {webpStateOk,webpRestorePhotoEntryOk,restoreBudgetFor,withDecodeGate,DecodeBusy,stateHasWebp,requestClock} from './photo-admission.ts';
@@ -380,7 +380,7 @@ async function prevalidateWebpSections(owner:string,actor:string,sessionId:strin
   if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400,'core.section.mismatch');
   // CHEAP checks first, nothing decoded yet: the core goes through the full schema and cardinality validation (member/product caps),
   // then every photo page is read and shape-checked (entry shape, member binding, no duplicates, exact count) exactly as the commit does.
-  const core=validateBackup(JSON.parse(text(await sectionContent(owner,actor,coreRow.id,'upload'))));tick();
+  const core=validateStoredBackup(JSON.parse(text(await sectionContent(owner,actor,coreRow.id,'upload'))));tick();
   if(stateHasWebp(core))anyWebp=true;
   const memberIds=new Set(core.members.map(m=>m.id));
   const pageOf=async(p:SectionRef)=>{
@@ -456,7 +456,7 @@ export async function commitRestoreV3(owner:string,actor:string,sessionId:string
   // never from a pre-commit read another transaction could have replaced.
   const coreRow=rows.find(r=>r.kind==='core'&&r.ordinal===0);
   if(!coreRow||coreRow.bytes!==manifest.core.bytes||coreRow.digest!==manifest.core.digest)throw new TransferError('invalidBackup',400,'core.section.mismatch');
-  let state=validateBackup(JSON.parse(decode(await readSection(coreRow))));
+  let state=validateStoredBackup(JSON.parse(decode(await readSection(coreRow))));
   if(adjust)state=adjust(state,current);
   // Pre-validation pass (no writes): parse + entry shapes + member binding + duplicates + counts.
   const memberIds=new Set(state.members.map(m=>m.id)); // validateBackup caps members at 10000, so this set is bounded

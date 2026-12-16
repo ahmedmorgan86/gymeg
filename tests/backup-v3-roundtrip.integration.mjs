@@ -152,3 +152,61 @@ test('archived events carrying fields beyond the import policy still restore (hi
   assert.equal(rows.find(r=>r.event_id==='e1').payload[label==='subject300'?'subject':label==='actor600'?'actor':'detail'].length,patch.detail?.length??patch.actor?.length??patch.subject?.length,label+' field kept intact');
  }
 });
+
+// The promise cuts both ways: relaxing to the store contract must still refuse a genuinely corrupt payload, with a reason.
+const refusal=async(fn)=>{try{await fn();return null;}catch(e){return {code:e.code??'',reason:e.reason??e.message};}};
+test('a corrupt payload is still refused with a named reason, never silently restored',async()=>{
+ const src='rt-neg-'+uid(),dst='rt-neg-dst-'+uid();
+ let st=club(1);st={...st,members:[{...st.members[0],photo:await webpOf(320)}]};
+ await seedOwner(src,st);
+ const good=await exportClub(src,'tenant-'+src);
+
+ // 1. a WebP portrait truncated mid-container: still a data:image/webp prefix, no longer a parseable image
+ const truncated=structuredClone(good);
+ const memberId=st.members[0].id;
+ truncated.photos[memberId]=truncated.photos[memberId].slice(0,120);
+ await seedOwner(dst,emptyState());
+ let r=await refusal(()=>restoreClub(dst,'a',truncated));
+ assert.ok(r&&/invalidBackup/.test(r.code),'truncated image refused: '+JSON.stringify(r));
+ assert.equal(r.reason,'photos.entry.invalid','truncated image names the check');
+
+ // 2. a broken data URL in a portrait slot
+ const broken=structuredClone(good);
+ broken.photos[memberId]='not-a-data-url';
+ await seedOwner(dst,emptyState());
+ r=await refusal(()=>restoreClub(dst,'a',broken));
+ assert.ok(r&&/invalidBackup/.test(r.code),'broken data URL refused: '+JSON.stringify(r));
+ assert.equal(r.reason,'photos.entry.invalid','broken data URL names the check');
+
+ // 3. a manifest whose digest does not match its own content
+ await seedOwner(dst,emptyState());
+ r=await refusal(async()=>{
+  const session=await createSession(dst,'a','upload');
+  try{
+   const coreRef=await stage(dst,'a',session,'core',0,new TextEncoder().encode(JSON.stringify(good.core)));
+   const m={format:'gymos-backup',version:3,tenant:good.tenant,createdAt:good.createdAt,revision:good.revision,core:{bytes:coreRef.bytes,digest:coreRef.digest},photos:{count:0,pages:[]},events:{count:0,pages:[]}};
+   const tampered={...m,digest:'0'.repeat(64)};
+   const manifest=validateManifest(tampered);
+   return await commitRestoreV3(dst,'a',session,manifest,await readEntityCore(dst));
+  }finally{await discardSession(dst,'a',session).catch(()=>{});}
+ });
+ assert.ok(r&&/digestMismatch/.test(r.code),'tampered manifest digest refused: '+JSON.stringify(r));
+ assert.equal((await readEntityCore(dst)).state.members.length,0,'nothing was written by any refused payload');
+});
+
+test('a club whose live data breaks a referential rule (a member who moved branch after booking) still restores',async()=>{
+ const {validateBackup}=await import('../app/lib/backup.ts');
+ const src='rt-ref-'+uid(),dst='rt-ref-dst-'+uid();
+ let st=club(2);
+ const b2={id:'branch-b',name:'Second'};
+ st={...st,branches:[...st.branches,b2]};
+ st={...st,members:st.members.map((m,i)=>i===1?{...m,branch:'branch-b'}:m)};
+ st={...st,classes:[{id:'c1',title:'Morning',at:'2026-12-20T07:00:00.000Z',capacity:5,members:[st.members[0].id],waitlist:[],demo:false,branch:'branch-b',cancelled:false}]};
+ assert.throws(()=>validateBackup(JSON.parse(JSON.stringify(st))),'the write-time policy really does reject this shape');
+ await seedOwner(src,st);
+ const file=await exportClub(src,'tenant-'+src);
+ await seedOwner(dst,emptyState());
+ assert.equal(await restoreClub(dst,'a',file),true,'restore committed');
+ const after=await readEntityCore(dst);
+ assert.equal(after.state.classes[0].members[0],st.members[0].id,'the class booking survived the round trip');
+});
