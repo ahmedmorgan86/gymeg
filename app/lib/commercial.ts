@@ -80,7 +80,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    await client.query("INSERT INTO gymos.commercial_plans(id,name,currency,monthly_minor,annual_minor,perpetual_minor,maintenance_minor,limits,published) VALUES($1,'استخدام صاحب المنصة - مجاني','EGP',0,0,0,0,$2,false) ON CONFLICT(id) DO NOTHING",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS)]);
    await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode='perpetual',status='active',starts_at=now(),ends_at=NULL,maintenance_until=NULL,limits=$2,revision=revision+1,updated_at=now() WHERE tenant_id=$3",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS),id]);
    await audit(client,user,id,'license.owner_complimentary',{reason:'Verified platform owner personal club; no charge or renewal'});
-  }else if(action==='setup'&&body.startTrial)await commercialWork(client,platform,user,{action:'trial.start',tenant:id});
+  }else if((action==='create'&&body.startTrial!==false)||(action==='setup'&&body.startTrial))await commercialWork(client,platform,user,{action:'trial.start',tenant:id}); /* a club created through the ordinary flow starts its free trial immediately: the pricing page promises 30 days, and a club that lands on a pending licence accepts typing while the server refuses every write. A paid plan still goes through manual activation. */
   return{id,created:true};
  }
  // Plans, their prices and what each plan includes belong to the platform owner alone:
