@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import '../member-install/install.css';
+import '../app-shell.css';
 
 export const metadata = {
   title: 'GymEG Windows — تثبيت التطبيق',

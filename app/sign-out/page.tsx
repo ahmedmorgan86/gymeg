@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {clearClubBrand} from '../use-club-brand';
 import {authClient} from '../lib/auth-client';
 import {usePreference} from '../use-preference';
+import '../app-shell.css';
 
 // Signing out is destructive: it ends the session everywhere this account is open.
 // The page used to render both languages at once and showed no way back, so it now

@@ -1,4 +1,5 @@
 'use client';
+import './app-shell.css';
 import {WORKSPACE_PATH} from './lib/navigation';
 import ClubHub from './club-hub';
 import SupportNotificationControls from './support-notification-controls';

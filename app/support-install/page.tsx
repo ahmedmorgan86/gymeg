@@ -7,6 +7,7 @@ import ServiceDown from '../service-down';
 import {commercialTransaction} from '../lib/commercial';
 import {supportApkFilename,supportApkUrl,supportApkVersion,supportFallbackQrPath,supportMinAndroid,supportMobileEntryPath,resolveDeploymentOrigin,generateQrDataUrl} from '../lib/support-release';
 import '../member-install/install.css';
+import '../app-shell.css';
 export const dynamic='force-dynamic';
 export const metadata={title:'GymEG Support — تطبيق الموبايل',robots:{index:false,follow:false},manifest:'/support.webmanifest',appleWebApp:{capable:true,title:'GymEG الدعم الفني',statusBarStyle:'default' as const},icons:{icon:'/icons/support-192.png?v=20261030-role-icons',apple:'/icons/support-180.png?v=20261030-role-icons'}};
 export default async function Page(){

@@ -1,3 +1,5 @@
+'use client';
+import '../app-shell.css';
 "use client";
 import {egressHeaders} from '../lib/egress-client';
 import AutoPushRegistration from '../auto-push-registration';
