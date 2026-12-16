@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
-export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
+export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 const shareImage='/images/gymeg-share-20261201.png';
 export function publicMetadata(en=false,trial=false):Metadata{
@@ -18,6 +18,14 @@ export function pricingMetadata(en=false):Metadata{
  const description=en?'GymEG plans in EGP: Basic 500, Standard 800 and Pro 1,400 per month, SMS in every plan, and a 30-day free trial before you pay.':'أسعار GymEG بالجنيه المصري: Basic بـ500 وStandard بـ800 وPro بـ1,400 شهريًا، مع SMS في كل باقة وتجربة 30 يومًا قبل أي دفع.';
  const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
+}
+// The English downloads page has no Arabic twin page (the Arabic site keeps its downloads block on
+// the home page), so it is canonical on its own and the Arabic home anchor is the alternate.
+export function downloadsMetadata():Metadata{
+ const origin=siteOrigin(),path='/en/downloads';
+ const title='Download the GymEG apps | Windows, Android and iPhone';
+ const description='Download GymEG for club management on Windows and Android, and the members app for Android or iPhone. Same club, same account, same data.';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/#downloads',en:origin+path,'x-default':origin+'/#downloads'}}};
 }
 export function featureMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/features':'/features';
