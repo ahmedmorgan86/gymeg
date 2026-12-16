@@ -85,6 +85,9 @@ export async function POST(request: Request) {
   try {
     const client = await getPool().connect();
     try {
+      // set_config(..., true) is transaction-local: outside a transaction the RLS
+      // setting is gone by the time the INSERT runs and every send fails.
+      await client.query('BEGIN');
       if (!(await consumeBucket(client, memberCodeHash('member-code-ip:' + ip), IP_LIMIT))) {
         const r = reply({ error: 'rateLimit' }, 429);
         r.headers.set('Retry-After', '900');
@@ -95,6 +98,10 @@ export async function POST(request: Request) {
         r.headers.set('Retry-After', '900');
         return r;
       }
+      await client.query('COMMIT');
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch { /* connection already gone */ }
+      throw error;
     } finally {
       client.release();
     }
