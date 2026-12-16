@@ -56,7 +56,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       if (status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, sign in with email and password.'));
+        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.'));
       } else {
         setError(message(status, data.error));
       }
@@ -103,7 +103,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
             placeholder="01xxxxxxxxx"
           />
         </label>
-        <p>{t('الكود بيتبعت على واتساب النادي لأرقام الأعضاء المسجلين، ولو مفيش على SMS. لو رقمك مش مسجل كعضو، مش هيوصلك كود — ادخل بالبريد وكلمة المرور.', 'The code goes to member numbers on the club WhatsApp, or by SMS where WhatsApp is not connected. If your number is not a registered member number, no code can reach it - sign in with email and password.')}</p>
+        <p>{t('الدخول بالكود متاح لأرقام الحسابات اللي ليها حساب دخول في النظام (المالك أو الموظفين)، والكود بيوصل على واتساب النادي أو SMS. رقم عضو النادي لوحده مش كفاية — الأعضاء بيدخلوا من بوابة الأعضاء. أو ادخل بالبريد وكلمة المرور.', 'Code login works for numbers on an existing sign-in account (owner or staff), and the code arrives on the club WhatsApp or by SMS. A member record on its own is not enough - members sign in from the member portal. Or use email and password.')}</p>
         {error && <p role="alert">{error}</p>}
         <button className={'primary ' + styles.submit} disabled={busy}>
           {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}

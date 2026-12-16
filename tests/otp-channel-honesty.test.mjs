@@ -51,7 +51,14 @@ test('the screen asks before it promises, and says plainly when it cannot send',
   assert.doesNotMatch(client, /كود من 6 أرقام بيوصلك/, 'the old promise is gone');
   assert.match(client, /طلبنا كود للرقم ده/, 'the screen says a code was requested, not that it arrived');
   assert.match(client, /مش قادرين نبعت كود دلوقتي/, 'a club with no line says so');
-  assert.match(client, /مش مسجل كعضو/, 'an owner whose number is not a member number is told what that means');
+  // Superseded 2026-12-16: the screen used to say the code reaches "registered member numbers".
+  // That was backwards. deliverOtp resolves the club from the requesting user's tenant
+  // memberships, so only a number on an existing sign-in account (owner or staff) can ever
+  // get a code; a member record alone never queues anything. Proven live: a member number
+  // produced no outbox row while a direct club-line send to the same number arrived.
+  assert.match(client, /ليها حساب دخول في النظام/, 'the screen names who can get a code: numbers on a sign-in account');
+  assert.match(client, /رقم عضو النادي لوحده مش كفاية/, 'and says a member record alone is not enough');
+  assert.doesNotMatch(client, /مش مسجل كعضو/, 'the old member-number promise is gone');
   assert.match(route, /channel: 'none'/, 'the route can say a club has no channel');
   assert.match(route, /recordChannelOutcome\(outcome\)/, 'the outcome is what teaches it');
 });
