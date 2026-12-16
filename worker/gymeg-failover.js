@@ -111,7 +111,14 @@ export default {
     }
     const safe = ['GET', 'HEAD'].includes(request.method);
     try {
-      return await toPrimary(request, env, safe);
+      const answer = await toPrimary(request, env, safe);
+      // A proxy-level failure is the origin being unreachable, not the app saying
+      // something: Caddy answers 502/504 when the container is not there. Those get
+      // the maintenance page too, so an outage reads as one page instead of a bare
+      // "bad gateway" from the edge. A 503 is left alone because the app itself uses
+      // it to say something true, like a licence that is not active.
+      if (answer.status === 502 || answer.status === 504) return maintenanceResponse();
+      return answer;
     } catch (e) {
       return maintenanceResponse();
     }

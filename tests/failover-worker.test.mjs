@@ -45,10 +45,15 @@ test('the failure branch answers the page with 503, not plain text', () => {
   assert.match(after, /catch \(e\) \{\s*return maintenanceResponse\(\);/, 'the catch branch returns the page');
 });
 
+test('a proxy-level failure from the origin also shows the page', () => {
+  assert.match(after, /answer\.status === 502 \|\| answer\.status === 504/, 'a 502 or 504 from the origin is mapped');
+  assert.ok(!/answer\.status === 503/.test(after), 'a 503 from the app is left alone: the app uses it to say something true');
+});
+
 test('the proof path needs a secret and cannot be reached without one', () => {
   assert.match(after, /if \(env\.MAINTENANCE_PREVIEW_KEY && request\.headers\.get\('x-maintenance-preview'\) === env\.MAINTENANCE_PREVIEW_KEY\)/);
   const guard = after.indexOf('MAINTENANCE_PREVIEW_KEY && request.headers');
-  const primary = after.indexOf('return await toPrimary(request, env, safe);');
+  const primary = after.indexOf('await toPrimary(request, env, safe)');
   assert.ok(guard > 0 && guard < primary, 'the guard is checked before the origin is called');
 });
 
