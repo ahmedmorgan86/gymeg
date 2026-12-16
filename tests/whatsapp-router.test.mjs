@@ -212,3 +212,45 @@ test('a queued reply wakes the worker instead of waiting for the next poll',()=>
   assert.ok(welcome>0&&autoReply>welcome,'both the welcome and the rule path set it');
   assert.ok(commit>autoReply,'the wake runs after the commit');
 });
+
+test('a message that is not about the club goes to a person, whatever it scores',()=>{
+  // Live on 16 Dec 05:51Z: a member wrote this to the club line. شاهد is a streaming service and
+  // the request was personal; the support list carried "باسورد" as evidence, so it scored support
+  // 0.78 and got a GymEG template.
+  const credential=routeInbound('ممكن تبعتلي باسورد شاهد');
+  assert.equal(credential.toHuman,true);
+  assert.equal(credential.path,'human');
+  assert.ok(credential.handoff.includes('باسورد'),`handoff ${JSON.stringify(credential.handoff)}`);
+
+  // The first message of that conversation: a name, nothing to classify.
+  const name=routeInbound('احمد');
+  assert.equal(name.intent,'other');
+  assert.equal(name.confidence,0);
+  assert.equal(name.toHuman,true);
+
+  // Another service's account, and money, are each a reason on their own.
+  assert.equal(routeInbound('عندك نتفليكس؟').toHuman,true);
+  assert.equal(routeInbound('ممكن تبعتلي فلوس').toHuman,true);
+  assert.equal(routeInbound('عايز احول فودافون كاش').toHuman,true);
+
+  // The handoff reason reaches the audit line as a keyword, never the message.
+  const detail=describeDecision(credential);
+  assert.match(detail,/path=human/);
+  assert.match(detail,/handoff=باسورد/);
+  assert.doesNotMatch(detail,/شاهد/,'the matched phrase list is a keyword, not the text');
+});
+
+test('club questions keep their class, and a forgotten password is still an app problem',()=>{
+  const cases=[
+    ['بكام الاشتراك الشهري','sales'],
+    ['التطبيق مش بيفتح عندي','support'],
+    ['عايز احجز حصة بكرة','booking'],
+    ['نسيت الباسورد ومش قادر ادخل','support'],
+  ];
+  for(const [text,intent] of cases){
+    const decision=routeInbound(text);
+    assert.equal(decision.intent,intent,`${text} → ${decision.intent}`);
+    assert.equal(decision.toHuman,false,`${text} should be answerable`);
+    assert.deepEqual(decision.handoff,[],`${text} has no handoff reason`);
+  }
+});
