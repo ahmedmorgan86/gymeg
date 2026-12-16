@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { readStatus } from '../lib/status';
 import styles from './status.module.css';
 
@@ -40,9 +41,9 @@ export default async function StatusPage({ searchParams }: { searchParams: Promi
     <main dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.head}>
-          <a href="/" className={styles.brand}>
+          <Link href="/" className={styles.brand}>
             GymEG
-          </a>
+          </Link>
           <a className={styles.lang} href={`/status?lang=${ar ? 'en' : 'ar'}`}>
             {t('English', 'العربية')}
           </a>

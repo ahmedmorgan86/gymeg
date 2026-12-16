@@ -8,6 +8,24 @@
 -- (/platform/health) refuses anyone who is not a platform admin before it queries.
 -- Every club is reached through tenants.storage_key, the same owner key gym_states
 -- and gym_entities use.
+
+-- Assistant questions that the screen guide had to answer because the model could
+-- not (or because its answer was unusable). Only those are stored: a question the
+-- assistant answered well is not a product signal and is not kept. The route inserts
+-- at most one small row on that path, and the club health view counts the last week.
+CREATE TABLE IF NOT EXISTS gymos.assistant_questions (
+  id bigserial PRIMARY KEY,
+  tenant_id text NOT NULL,
+  section text,
+  lang text NOT NULL DEFAULT 'ar',
+  answered boolean NOT NULL DEFAULT false,
+  asked_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS assistant_questions_recent ON gymos.assistant_questions(tenant_id, asked_at DESC);
+REVOKE ALL ON gymos.assistant_questions FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,DELETE ON gymos.assistant_questions TO gymos_app;
+GRANT USAGE,SELECT ON SEQUENCE gymos.assistant_questions_id_seq TO gymos_app;
+
 CREATE OR REPLACE VIEW gymos.club_health AS
 SELECT
   t.id AS tenant_id,
@@ -40,20 +58,3 @@ LEFT JOIN (
 
 REVOKE ALL ON gymos.club_health FROM PUBLIC,anon,authenticated;
 GRANT SELECT ON gymos.club_health TO gymos_app;
-
--- Assistant questions that the screen guide had to answer because the model could
--- not (or because its answer was unusable). Only those are stored: a question the
--- assistant answered well is not a product signal and is not kept. The route inserts
--- at most one small row on that path, and the club health view counts the last week.
-CREATE TABLE IF NOT EXISTS gymos.assistant_questions (
-  id bigserial PRIMARY KEY,
-  tenant_id text NOT NULL,
-  section text,
-  lang text NOT NULL DEFAULT 'ar',
-  answered boolean NOT NULL DEFAULT false,
-  asked_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS assistant_questions_recent ON gymos.assistant_questions(tenant_id, asked_at DESC);
-REVOKE ALL ON gymos.assistant_questions FROM PUBLIC,anon,authenticated;
-GRANT SELECT,INSERT,DELETE ON gymos.assistant_questions TO gymos_app;
-GRANT USAGE,SELECT ON SEQUENCE gymos.assistant_questions_id_seq TO gymos_app;
