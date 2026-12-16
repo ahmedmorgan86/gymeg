@@ -1,4 +1,5 @@
 import {supportWriteBlocked} from './app/lib/support-policy';
+import {servesFromStaleOrigin} from './app/lib/stale-origin';
 import {publicLanguage} from './app/lib/public-language';
 import {LANG_COOKIE} from './app/lib/lang-cookie.ts';
 import {planSupabaseSessionRefresh} from './app/lib/supabase-session-refresh';
@@ -41,6 +42,19 @@ function buildCsp(nonce:string){
 }
 
 export async function proxy(request:NextRequest){
+  // Next 16 allows one entry point, so this lives here rather than in a middleware file.
+  // On the fallback host every page except health, version, static assets and the maintenance
+  // page itself is answered with the maintenance page. See app/lib/stale-origin.ts for why,
+  // and tests/stale-origin.test.mjs for the cases.
+  if(servesFromStaleOrigin(request.nextUrl.pathname,{vercel:process.env.VERCEL,allowStale:process.env.GYMOS_ALLOW_STALE_ORIGIN})){
+    const url=request.nextUrl.clone();
+    url.pathname='/maintenance';
+    const stale=NextResponse.rewrite(url);
+    stale.headers.set('x-gymeg-stale-origin','1');
+    stale.headers.set('cache-control','no-store');
+    return stale;
+  }
+
   if(supportWriteBlocked(request.method,request.nextUrl.pathname,request.cookies.has('gymos-support')))
     return NextResponse.json({error:'supportReadOnly'},{status:403,headers:{'Cache-Control':'no-store'}});
 

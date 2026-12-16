@@ -1,6 +1,7 @@
 import {test, beforeEach, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
+import {existsSync, readFileSync} from 'node:fs';
 
 // Real-behavior tests for the Next 16 proxy: it executes in the Node
 // runtime, so the real module and the real NextResponse run here.
@@ -109,4 +110,42 @@ test('firebase backend skips the refresh plan entirely', async () => {
   assert.equal(fetchCalled, false);
   assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(response.headers.get('X-Robots-Tag'), ROBOTS);
+});
+
+// The stale-origin guard used to live in a separate middleware.ts. Next 16 allows one entry point,
+// so from commit 29bb2e91 until this test the box build failed with "Both middleware file
+// './middleware.ts' and proxy file './proxy.ts' are detected" and gymeg.com stayed on the last
+// build that did compile. Written 2026-12-17.
+test('fallback origin: the proxy answers the maintenance page, not the app', async () => {
+  process.env.VERCEL = '1';
+  const request = {
+    method: 'GET',
+    nextUrl: new URL('https://gymeg.com/clubs'),
+    cookies: { has: () => false, get: () => undefined, set: () => {} },
+    headers: new Headers(),
+  };
+  const response = await proxy(request);
+  assert.equal(response.headers.get('x-gymeg-stale-origin'), '1');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('fallback origin: health, version and the maintenance page still answer as themselves', async () => {
+  process.env.VERCEL = '1';
+  for (const path of ['/api/health', '/api/version', '/maintenance']) {
+    const request = {
+      method: 'GET',
+      nextUrl: new URL('https://gymeg.com' + path),
+      cookies: { has: () => false, get: () => undefined, set: () => {} },
+      headers: new Headers(),
+    };
+    const response = await proxy(request);
+    assert.equal(response.headers.get('x-gymeg-stale-origin'), null, path + ' must stay reachable');
+  }
+});
+
+test('one entry point: the guard lives in proxy.ts and no middleware file exists beside it', () => {
+  assert.equal(existsSync(new URL('../middleware.ts', import.meta.url)), false,
+    'a middleware.ts beside proxy.ts fails every production build on Next 16');
+  const source = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
+  assert.match(source, /servesFromStaleOrigin/);
 });
