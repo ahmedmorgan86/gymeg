@@ -7,6 +7,7 @@ import {StatValue} from './stat-value';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import type {License} from './lib/licensing';
 import {displayDate} from './lib/display-date';
+import {refusalFrom,refusalText,licenceStateOf} from './lib/refusal';
 
 type Staff={user_id:string;name:string;role:'owner'|'manager'|'reception'|'coach';branches:string;revoked:number};
 export type Licence=License&{writable:boolean;state:string;maintenance:boolean};
@@ -45,7 +46,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
     setCodeBusy(true);setCodeNote('');
     try{
       const response=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json','X-GymOS-Tenant':tenant},body:JSON.stringify({action:'invite',role:'reception',branches:[branch]})});
-      if(!response.ok)throw Error();
+      if(!response.ok){/* A licence refusal is not a connection problem: name it. */const refusal=await refusalFrom(response);setCodeNote(refusal?refusalText(refusal,ar,licenceStateOf(license)):t('تعذر إنشاء الكود؛ راجع الاتصال وحاول مرة أخرى.','Could not create the code; check the connection and try again.'));return;}
       const data=await response.json() as {code?:string};
       if(!data.code)throw Error();
       setCode(data.code);

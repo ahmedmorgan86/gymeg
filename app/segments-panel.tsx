@@ -54,7 +54,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
   switch(d.error){
    case 'noConnection':return t('مفيش رقم واتساب متوصل للكلوب. اربط الرقم من صفحة واتساب الأول.','No WhatsApp number is connected for the club. Connect it on the WhatsApp page first.');
    case 'plan':return t('خطة الكلوب الحالية مش بتشمل رسايل واتساب.','The club plan does not include WhatsApp messages.');
-   case 'license':return t('الاشتراك موقوف، والإرسال مقفول.','The subscription is not active, so sending is blocked.');
+   case 'license':return t('الاشتراك موقوف، والإرسال مقفول. افتح الأندية والتراخيص للتفعيل أو التجديد.','The subscription is not active, so sending is blocked. Open Clubs & licenses to activate or renew.');
    case 'confirmLarge':return t(`الشريحة فيها ${arabicCount(d.recipients??0,arabicForms.member)}. لازم تأكد الإرسال لعدد كبير.`,`${d.recipients??0} members in this segment. Confirm the large send.`);
    case 'dailyLimit':return t(`حد الرسايل اليومي مش كافي (فاضل ${d.remaining??0}).`,`Today's message limit is not enough (${d.remaining??0} left).`);
    case 'tooMany':return t('الحد الأقصى 500 عضو في المرة الواحدة.','At most 500 members in one send.');

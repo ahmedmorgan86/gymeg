@@ -3,6 +3,8 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {displayDateTime} from './lib/display-date'
 type View={configured:boolean;usernameHint?:string;updatedAt?:string;lastTestAt?:string|null;lastTestOk?:boolean|null;testsLeft:number;enabled?:boolean;source?:'server'};
 const MESSAGES:Record<string,[string,string]>={
+ licenseReadOnly:['ناديك لم يُفعّل بعد أو انتهى ترخيصه، فلم يُحفظ أي تعديل. افتح الأندية والتراخيص لبدء التجربة أو التجديد.','Your club is not active yet or its licence has ended, so nothing was saved. Open Clubs & licenses to start the free trial or renew.'],
+ supportReadOnly:['جلسة دعم للقراءة فقط؛ لا يمكن تعديل بيانات النادي.','Read-only support session; club records cannot be edited.'],
  badCredentials:['اسم المستخدم أو كلمة المرور غير صحيحين. انسخهما من الشاشة الرئيسية للتطبيق.','Username or password is wrong. Copy them from the app Home tab.'],
  noDevice:['لا يوجد هاتف مسجل بهذا الحساب. شغّل الخدمة (Start Service) أولًا.','No phone is registered for this account. Press Start Service first.'],
  unreachable:['تعذر الوصول إلى خدمة SMS Gateway. حاول بعد قليل.','Could not reach SMS Gateway. Try again shortly.'],
