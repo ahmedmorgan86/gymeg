@@ -176,7 +176,10 @@ public static class UpdateService {
    // The marker lets the app, on its next start, tell a fresh result from a stale install.log.
    "Note ('installer started at '+(Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))",
    "$code='unknown'",
-   "try{ $p=Start-Process -FilePath '"+installerPath+"' -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=\""+installLog+"\"' -PassThru -Wait; $code=[string]$p.ExitCode }catch{ Note ('installer could not start: '+$_.Exception.Message) }",
+   // WaitForExit on the process object, not -Wait: -Wait also waits for the children Setup
+// starts, and Setup's Run entry relaunches the app, so the wait never returned and the
+// installer's exit code was never written. Ten minutes, then the code is recorded as timeout.
+"try{ $p=Start-Process -FilePath '"+installerPath+"' -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=\""+installLog+"\"' -PassThru; if($p.WaitForExit(600000)){ $code=[string]$p.ExitCode } else { $code='timeout' } }catch{ Note ('installer could not start: '+$_.Exception.Message) }",
    "Note ('installer exit code='+$code)",
    "$tail=Get-Content -Path '"+installLog+"' -Tail 5 -ErrorAction SilentlyContinue",
    "if($tail){ Note ('install.log: '+($tail -join ' | ')) }",

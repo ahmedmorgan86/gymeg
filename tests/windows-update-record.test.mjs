@@ -32,6 +32,12 @@ test('a start with no recorded result completes the record, or says it does not 
   assert.match(service, /if\(at<started\)break;/, 'a stale install.log must never be read as this run');
 });
 
+test('the updater waits on the installer process, not on the children Setup launches', () => {
+  assert.ok(!/-PassThru -Wait/.test(service), 'Start-Process -Wait also waits for the relaunched app');
+  assert.match(service, /\$p\.WaitForExit\(600000\)/);
+  assert.match(service, /\$code='timeout'/);
+});
+
 test('a failed installer still names itself, so the check fails on the version and not on silence', () => {
   assert.match(service, /installer could not start: /);
 });
