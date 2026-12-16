@@ -10,6 +10,7 @@ import {submitSms} from '../../../lib/sms-provider';
 import {licenseState,type License} from '../../../lib/licensing';
 import {normalizeLicense} from '../../../lib/commercial';
 import {isFirestorePersistence} from '../../../lib/firestore-db';
+import {memberCodeDeliveryAnswer} from '../../../lib/member-code-channel';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -164,48 +165,52 @@ export async function POST(request: Request) {
 
     const text = otpMessage(code, 'ar');
 
-    if (line?.session_id && line.branch) {
-      const issued = (await withScope(account.owner_id, async (c) =>
-        (await c.query('SELECT gymos.member_login_code_issue($1,$2,$3,$4,$5,$6,$7::interval) AS ok', [
-          phoneHash, codeHash, account.owner_id, account.member_id, account.branch, account.version, CODE_TTL,
-        ])).rows[0] as { ok: boolean }
-      )).ok;
-      if (!issued) return reply({ error: 'unavailable' }, 503);
+    // Decide the channel before anything is sent: a club with no line and no
+    // gateway must get a plain answer, not a code that goes nowhere.
+    let smsBranch: string | null = null;
+    if (!(line?.session_id && line.branch)) {
+      for (const branch of branchesOf.length ? branchesOf : [{ id: account.branch }]) {
+        try {
+          await resolveSmsConnection(account.owner_id, branch.id, process.env.GYMOS_SMS_CONNECTIONS ?? '[]');
+          smsBranch = branch.id;
+          break;
+        } catch {
+          /* try the next branch */
+        }
+      }
+    }
 
+    const plan = memberCodeDeliveryAnswer({ line, smsAvailable: smsBranch !== null });
+    if (plan.channel === 'none') return reply({ error: 'noChannel' }, 503);
+
+    const issued = (await withScope(account.owner_id, async (c) =>
+      (await c.query('SELECT gymos.member_login_code_issue($1,$2,$3,$4,$5,$6,$7::interval) AS ok', [
+        phoneHash, codeHash, account.owner_id, account.member_id, account.branch, account.version, CODE_TTL,
+      ])).rows[0] as { ok: boolean }
+    )).ok;
+    if (!issued) return reply({ error: 'unavailable' }, 503);
+
+    if (plan.channel === 'whatsapp') {
       const id = createHash('sha256').update(['member-login', account.owner_id, account.member_id, phone, String(Date.now())].join('|')).digest('hex');
       const inserted = (await withScope(account.owner_id, async (c) =>
         (await c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id,id,branch,member_id,rule_id,occurrence,status,provider,session_id,message_type,payload)
            VALUES($1,$2,$3,$4,'member-login-code',$5,'pending','wppconnect',$6,'member_login_code',$7) ON CONFLICT DO NOTHING RETURNING id`,
-          [account.owner_id, id, line.branch, account.member_id, id, line.session_id, JSON.stringify({ to: phone, text })]
+          [account.owner_id, id, plan.branch, account.member_id, id, plan.session, JSON.stringify({ to: phone, text })]
         )).rows.length
       )) > 0;
       if (!inserted) return reply({ error: 'unavailable' }, 503);
-
       wakeWppWorker('memberLoginCode');
       return reply({ ok: true, channel: 'whatsapp' });
     }
 
-    // No connected line for this club: use the club's own SMS gateway, branch by
-    // branch, exactly as the console code path does.
-    const branches = branchesOf.length ? branchesOf : [{ id: account.branch }];
-    for (const branch of branches) {
-      try {
-        const config = await resolveSmsConnection(account.owner_id, branch.id, process.env.GYMOS_SMS_CONNECTIONS ?? '[]');
-        await submitSms(config, phone, text);
-        const issued = (await withScope(account.owner_id, async (c) =>
-          (await c.query('SELECT gymos.member_login_code_issue($1,$2,$3,$4,$5,$6,$7::interval) AS ok', [
-            phoneHash, codeHash, account.owner_id, account.member_id, account.branch, account.version, CODE_TTL,
-          ])).rows[0] as { ok: boolean }
-        )).ok;
-        if (!issued) return reply({ error: 'unavailable' }, 503);
-        return reply({ ok: true, channel: 'sms' });
-      } catch {
-        /* try the next branch */
-      }
+    try {
+      const config = await resolveSmsConnection(account.owner_id, smsBranch!, process.env.GYMOS_SMS_CONNECTIONS ?? '[]');
+      await submitSms(config, phone, text);
+      return reply({ ok: true, channel: 'sms' });
+    } catch {
+      return reply({ error: 'noChannel' }, 503);
     }
-
-    return reply({ error: 'noChannel' }, 503);
   } catch {
     return reply({ error: 'unavailable' }, 503);
   }
