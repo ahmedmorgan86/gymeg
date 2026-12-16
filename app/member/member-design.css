@@ -270,6 +270,14 @@
 /* A voided payment says so on its own line rather than leaving a bare amount. */
 .member-tag-void{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:#fde8e8;color:#b42318;font-size:11px;font-weight:800;vertical-align:middle}
 
+/* The floating assistant sits in the bottom corner and its float lifts it 4px above its rest
+   box, so the member home keeps the last row of quick actions clear of the bubble's highest
+   point. Measured at 390 in English: "Contact club" ended 3px inside the bubble's top edge
+   once the web font landed (the text above it is 3px taller than with the previous fonts),
+   and the corner read as covered. 14px off the dashboard's top gap buys that row 11px of air
+   in both languages. */
+@media(max-width:520px){.member-mobile-app .member-overview{margin-top:8px}.member-mobile-app .member-today-head{margin-bottom:8px}}
+
 /* The tab bar is the last thing on the screen: the scroll area keeps room for it so
    the final card and the legal links never end underneath it, at 360 and 390. */
 @media(max-width:520px){.member-mobile-app .member-app-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
