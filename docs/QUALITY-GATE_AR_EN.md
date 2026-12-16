@@ -121,3 +121,18 @@ is ticked; `gate / public e2e` builds this branch the way production does and ru
 `gate / signed-in app screens` walks the three apps nightly against the live site with a
 demo club account. No external plugin and no third-party hook: the checklist, the suite and
 the workflow all live in this repository.
+
+## بنية أساسية ممنوع تتشال: إبقاء قاعدة البيانات صاحية
+
+قاعدة بيانات Supabase على الخطة المجانية بتتقفل (pause) بعد أسبوع من غير أي نشاط، وساعتها
+المنتج كله بيقف لحد ما حد يفتحها من الداشبورد. لحد دلوقتي النشاط الوحيد اللي بيخليها صاحية
+هو العامل بتاعنا على سيرفر أوراكل، ولو السيرفر وقع أسبوع، القاعدة بتقفل تحته.
+
+علشان كده فيه workflow اسمه `Database keep-alive` في
+`.github/workflows/keepalive.yml`: بيشتغل مرتين في اليوم من جدولة GitHub (مجاني على ريبو
+عام) وبيسأل `/api/health` على `gymeg.vercel.app` الأول — أصل الموقع اللي مش معتمد على
+سيرفر أوراكل — وبعدها `gymeg.com`. المسار ده بيقرا قاعدة البيانات فعلًا (بيرجّع حجمها وآخر
+تشغيل لعامل واتساب)، فنجاح النداء معناه نشاط حقيقي مش مجرد زيارة صفحة.
+
+**ممنوع تشيله أو تعطّله.** لو اتشال، القاعدة بتقفل بعد أسبوع من وقوع سيرفر أوراكل، والموقع
+بيرجع برسالة خطأ لحد ما حد يفتحها يدويًا.

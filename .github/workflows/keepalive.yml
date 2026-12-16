@@ -1,0 +1,52 @@
+name: Database keep-alive
+
+# Supabase pauses a free project after a week with no activity, and then the whole
+# product is down until somebody un-pauses it in a dashboard.
+#
+# Until now the only thing keeping the database awake was our own worker on the
+# Oracle box. If that box dies and stays dead for a week, the database pauses
+# underneath us, so the wake-up has to live somewhere that survives the box.
+# This runs on GitHub's scheduler, is free on a public repo, and asks the Vercel
+# origin first, which is the one origin that does not depend on the box.
+#
+# /api/health reads the database (it reports the database size and the WhatsApp
+# worker's last run), so a successful call is real activity, not a page hit.
+# Do not remove this workflow: docs/QUALITY-GATE_AR_EN.md lists it as required.
+
+on:
+  schedule:
+    # Twice a day, at odd minutes so it never queues behind the top-of-hour crowd.
+    - cron: '23 5,17 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
+jobs:
+  wake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Wake the database through an origin that does not depend on the box
+        run: |
+          set -uo pipefail
+          # Vercel first: it is the fallback origin, so it answers even when the
+          # Oracle box is dead, which is exactly the case this workflow exists for.
+          for url in https://gymeg.vercel.app/api/health https://gymeg.com/api/health; do
+            for try in 1 2 3; do
+              code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 25 "$url" || echo 000)
+              echo "$url try $try: http $code"
+              if [ "$code" = 200 ] && grep -q '"status":"ready"' /tmp/health.json; then
+                echo "database awake via $url"
+                cat /tmp/health.json; echo
+                exit 0
+              fi
+              [ "$try" -lt 3 ] && sleep 20
+            done
+          done
+          echo "::error::no origin answered /api/health with status ready; the database may be paused or unreachable"
+          cat /tmp/health.json 2>/dev/null || true
+          exit 1
