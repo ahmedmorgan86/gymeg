@@ -483,6 +483,12 @@ export function supabaseServerAuth(store: CookieStore) {
         return { data: { session }, error: null };
       },
 
+      // The session the exchange just wrote, for a route that builds its own redirect: the cookie
+      // store belongs to this client, so the route never has to reach for next/headers.
+      sessionCookieValue() {
+        return store.get('gymos_session')?.value;
+      },
+
       // Supabase-backend-only entry points; the routes branch on
       // authBackend() before calling them, so these never run on Firebase.
       // (Kept on the Firebase provider instead; see firebase-server-auth.ts.)

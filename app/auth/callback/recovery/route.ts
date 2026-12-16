@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import { serverAuth } from '../../../lib/auth';
 import { carrySessionCookie } from '../../../lib/recovery-redirect';
 import { publicOrigin } from '../../../lib/public-origin';
@@ -24,7 +23,7 @@ export async function GET(request: Request) {
         // The form that follows posts against this session, so it has to arrive with the redirect.
         return carrySessionCookie(
           Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303),
-          (await cookies()).get('gymos_session')?.value
+          typeof auth.auth.sessionCookieValue === 'function' ? auth.auth.sessionCookieValue() : undefined
         );
       }
       return fail();
@@ -37,7 +36,7 @@ export async function GET(request: Request) {
       if (!error && data.session) {
         return carrySessionCookie(
           Response.redirect(new URL('/auth/action?mode=resetPassword', origin), 303),
-          (await cookies()).get('gymos_session')?.value
+          typeof auth.auth.sessionCookieValue === 'function' ? auth.auth.sessionCookieValue() : undefined
         );
       }
       if (error && 'code' in error && error.code === 'pkce_verifier_missing') {
