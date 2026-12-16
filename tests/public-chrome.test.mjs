@@ -63,7 +63,10 @@ test('the shared chrome carries the site identity, not a bare wordmark', () => {
 
 test('the public calls to action point where their words say', () => {
   const features = read('app/features/features-site.tsx');
-  assert.match(features, /href=\{en\?'\/en\/about#downloads':'\/#downloads'\}/, 'downloads stay in the page language');
+  // Until 2026-12-17 the English side of this link was the English about page's downloads anchor;
+  // the English site now has its own /en/downloads page, so the assertion follows the new
+  // destination while keeping the rule it was written for: the link stays in the page language.
+  assert.match(features, /href=\{en\?'\/en\/downloads':'\/#downloads'\}/, 'downloads stay in the page language, and English has its own page');
   // The free-trial button opened /demo until 2026-12-15, when the owner made the trial button open
   // registration on every page: the home page already went to /sign-in, and /features was the last
   // page whose own copy said "start the 30-day trial" and then opened a walk-through. /demo stays
