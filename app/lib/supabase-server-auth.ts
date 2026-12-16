@@ -280,7 +280,7 @@ export function supabaseServerAuth(store: CookieStore) {
           if (result.status >= 500 || result.status === 0) return { data: { session: null }, error: { message: 'Registration unavailable', status: 503 } };
           if (result.status === 429) return { data: { session: null }, error: { message: 'Too many attempts', status: 429 } };
           if (result.code === 'user_already_exists' || result.code === 'email_exists') return { data: { session: null }, error: { code: 'email_exists', message: 'Email already registered', status: 400 } };
-          if (result.code === 'weak_password') return { data: { session: null }, error: { message: 'Password too short', status: 400 } };
+          if (result.code === 'weak_password') return { data: { session: null }, error: { code: 'weak_password', message: 'Password too weak', status: 400 } };
           return { data: { session: null }, error: { message: 'Registration failed', status: 400 } };
         }
         // Only a successful send earns the verifier: a failed request must
@@ -404,6 +404,9 @@ export function supabaseServerAuth(store: CookieStore) {
         const result = await gotrue(config, '/user', { method: 'PUT', token, body: { password: data.password } });
         if (!result.ok) {
           logAuthDiagnostic('update-user', result.status, result.code);
+          // A weak password is the person's answer to fix, not an outage: it has
+          // to reach the form as a password rule, never as an invalid link.
+          if (result.code === 'weak_password') return { data: { user: null }, error: { code: 'weak_password', message: 'Password too weak', status: 400 } };
           return { data: { user: null }, error: { message: 'Update failed', status: 503 } };
         }
         const revoked = await gotrue(config, '/logout?scope=global', { token, body: {} });

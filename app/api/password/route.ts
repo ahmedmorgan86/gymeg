@@ -1,3 +1,4 @@
+import {passwordRuleProblem} from '../../lib/password-rule';
 import {serverAuth} from '../../lib/auth';
 import { publicOrigin } from '../../lib/public-origin';
 import {authBackend} from '../../lib/auth-backend';
@@ -72,13 +73,17 @@ export async function POST(request:Request){
     return reply({ok:true});
    }
    if(body.action==='update'){
-    if(typeof body.password!=='string'||body.password.length<12||body.password.length>128)return reply({error:'invalid'},400);
+    // The rule the form promises, checked here first: a password that is one
+    // character short must come back as a password rule, not as an invalid link.
+    if(passwordRuleProblem(body.password))return reply({error:'password_rule'},400);
     const user=await auth.auth.getUser();if(user.error||!user.data.user)return reply({error:'auth'},401);
     const limit=await consumeAuthRateLimit('password:update',request,user.data.user.email??user.data.user.id,5);
     if(limit.outage){const r=reply({error:'connection'},503);r.headers.set('Retry-After',String(limit.retryAfter));return r;}
     if(!limit.allowed)return limited(limit.retryAfter);
-    const result=await auth.auth.updateUser({password:body.password});
-    if(result.error)return reply({error:'invalid'},400);
+    const result=await auth.auth.updateUser({password:typeof body.password==='string'?body.password:''});
+    // A password the auth server itself refuses for weakness is still a
+    // password answer, not an invalid link.
+    if(result.error)return reply({error:(result.error as {code?:string}).code==='weak_password'?'weak_password':'invalid'},400);
     return reply({ok:true});
    }
    return reply({error:'invalid'},400);

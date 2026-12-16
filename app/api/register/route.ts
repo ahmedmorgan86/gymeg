@@ -3,6 +3,7 @@ import { serverAuth } from '../../lib/auth';
 import { singleFlight } from '../../lib/single-flight';
 import { publicOrigin } from '../../lib/public-origin';
 import { loginCredentials } from '../../lib/login-errors';
+import { passwordRuleProblem } from '../../lib/password-rule';
 import { notifyOwnerTelegram } from '../../lib/owner-telegram';
 import { sameOrigin } from '../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../lib/auth-rate-limit';
@@ -20,7 +21,8 @@ export async function POST(request: Request) {
     try { parsed = JSON.parse(raw); } catch { return reply({ error: 'invalid' }, 400); }
     const credentials = loginCredentials(parsed);
     const name = (parsed as { name?: unknown } | null)?.name;
-    if (!credentials || credentials.password.length < 12 || typeof name !== 'string' || !name.trim() || name.length > 100) return reply({ error: 'invalid' }, 400);
+    if (!credentials || typeof name !== 'string' || !name.trim() || name.length > 100) return reply({ error: 'invalid' }, 400);
+    if (passwordRuleProblem(credentials.password)) return reply({ error: 'password_rule' }, 400);
     const limit = await consumeAuthRateLimit('session:register', request, credentials.email, 5);
     if (limit.outage) { const response = reply({ error: 'connection' }, 503); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
     if (!limit.allowed) { const response = reply({ error: 'rate_limit' }, 429); response.headers.set('Retry-After', String(limit.retryAfter)); return response; }
