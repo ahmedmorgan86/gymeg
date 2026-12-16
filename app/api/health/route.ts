@@ -2,6 +2,8 @@ import { getPool } from '../../lib/database.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 import { dbSize } from '../../lib/db-size.ts';
+import { readCronRun } from '../../lib/cron-heartbeat.ts';
+import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +14,29 @@ export const dynamic = 'force-dynamic';
 // the fact. Booleans only: nothing about the token or the chat leaves the server.
 const ownerAlertsConfigured = () =>
   Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
+
+// The WhatsApp automation, published so a watchdog can see it stop. Read-only and
+// aggregate only: no owner id, phone number or message body, because this route is
+// public. Never fatal: an unreadable summary must not turn health red, the same way
+// the database size does not.
+async function whatsappBlock() {
+  const client = await getPool().connect();
+  let outbox: WhatsappOutboxSummary | null = null;
+  try {
+    await client.query('BEGIN');
+    // The outbox is FORCE RLS: an aggregate across clubs is only visible to the
+    // messaging worker scope, which this transaction sets and drops with it.
+    await client.query("SELECT set_config('app.messaging_worker','1',true)");
+    outbox = ((await client.query(WHATSAPP_OUTBOX_SQL)).rows[0] as WhatsappOutboxSummary | undefined) ?? null;
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+  return whatsappHealth(await readCronRun('whatsapp'), outbox);
+}
 
 async function health() {
   try {
@@ -31,7 +56,13 @@ async function health() {
     } catch (e) {
       console.error('database_size', e);
     }
-    return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+    let whatsapp: Awaited<ReturnType<typeof whatsappBlock>> | undefined;
+    try {
+      whatsapp = await whatsappBlock();
+    } catch (e) {
+      console.error('whatsapp_health', e);
+    }
+    return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
