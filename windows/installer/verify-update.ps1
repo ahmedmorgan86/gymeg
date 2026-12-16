@@ -62,9 +62,17 @@ Write-Host "app exited at $(Get-Date -Format o); the updater now owns the instal
 # Eight minutes, not three: the same Windows code passed this on main and failed here, and the
 # line the update writes arrives late on a cold runner. On timeout the logs are printed, so the
 # next failure says whether the installer ran, the app came back late, or nothing happened.
+# The loop waits for both lines, not just the first. On 16 December it broke the moment the
+# exit code appeared and read the log before the updater had appended its next line a few
+# milliseconds later, so a successful update was reported as "the app was not relaunched".
+# Both lines are written by the same updater run, so waiting for both costs nothing when the
+# update works and still fails in eight minutes when it does not.
 $deadline = (Get-Date).AddMinutes(8)
 while ((Get-Date) -lt $deadline) {
-  if ((Test-Path -LiteralPath $updateLog) -and (Select-String -LiteralPath $updateLog -Pattern 'installer exit code=' -Quiet)) { break }
+  if (Test-Path -LiteralPath $updateLog) {
+    $seen = Get-Content -LiteralPath $updateLog -Raw
+    if ($seen -match 'installer exit code=' -and $seen -match 'relaunching the app') { break }
+  }
   Start-Sleep -Seconds 2
 }
 
