@@ -27,7 +27,8 @@ test('the updater marks when it started the installer, so a later start can matc
 test('a start with no recorded result completes the record, or says it does not know', () => {
   assert.match(app, /RecordPendingInstallResult/);
   assert.match(app, /Task\.Run\(UpdateService\.RecordPendingInstallResult\)/, 'it must run off the UI thread');
-  assert.match(service, /installer result unknown/);
+  assert.match(service, /installer result unknown \(the updater did not record an exit code\)/);
+  assert.ok(!/Log\("installer exit code=unknown/.test(service), 'the fallback must not look like the updater\'s own line');
   assert.match(service, /if\(at<started\)break;/, 'a stale install.log must never be read as this run');
 });
 

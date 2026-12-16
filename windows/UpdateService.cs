@@ -235,13 +235,16 @@ public static class UpdateService {
      if(text.Length<19)continue;
      if(!DateTime.TryParseExact(text.Substring(0,19),"yyyy-MM-dd HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var at))continue;
      if(at<started)break; // older than this run: never claim it as the result
-     var message=text.Substring(19).Trim();
+     // Skip "yyyy-MM-dd HH:mm:ss.SSS" so the message does not start with a stray fraction.
+     var message=text.Length>23?text.Substring(23).Trim():"";
      if(message.Length==0)continue;
      result=message.Length>160?message.Substring(0,160)+"…":message;
      break;
     }
    }
-   Log("installer exit code=unknown (the updater did not record it)");
+   // Deliberately not worded "installer exit code=": the repro waits for the updater's own line,
+   // and a fallback that looks like it would let the check pass without the updater ever speaking.
+   Log("installer result unknown (the updater did not record an exit code)");
    Log("installer result from install.log: "+result);
   }catch(Exception ex){ try{ Log("installer result could not be read: "+ex.GetType().Name); }catch{} }
  }
