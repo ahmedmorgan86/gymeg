@@ -10,6 +10,7 @@ import Link from 'next/link';
 import Copyright from './copyright';
 import {daysLeft,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from './lib/licensing';
 import {isLockCode,subscriptionLockCopy} from './lib/subscription-copy';
+export {isLockCode};
 import {displayDate} from './lib/display-date';
 
 type NoticeProps={license:License|null|undefined;ar:boolean;timezone?:string};

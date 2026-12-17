@@ -49,7 +49,7 @@ export function subscriptionClosed(license:License|null|undefined,now=Date.now()
 
 // Whole days left, rounded up, so the last day reads "1 day left" and the day it ends
 // reads 0. Null when the licence has no end (perpetual, or no date yet).
-export function daysLeft(license:License|null|undefined,now=Date.now()):number|null{
+export function daysLeft(license:{mode?:string;ends_at?:string|null}|null|undefined,now=Date.now()):number|null{
  if(!license||license.mode==='perpetual'||!license.ends_at)return null;
  const end=Date.parse(license.ends_at);
  if(!Number.isFinite(end))return null;
