@@ -789,6 +789,31 @@ html{scrollbar-gutter:stable}
 .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .table-stack td:first-child::before{display:none}
 }
+/* The members table needs 891px of container before it fits without a sideways scroll: measured on
+   the live build 2026-12-17, it fits at a 1180 viewport and does not at 1150, and the container is
+   the viewport minus the sidebar and the page padding. Below that width the same rows are shown as
+   stacked cards, so no width ever shows a table whose primary action sits outside its own box. The
+   rules below are the phone ones, repeated because this console needs them up to a much wider
+   width; the pinned-column rules from the wide layout are switched off here. */
+@media(min-width:701px) and (max-width:1170px){
+  #console-members-table .table-stack{overflow-x:visible}
+  #console-members-table .table-stack table,
+  #console-members-table .table-stack thead,
+  #console-members-table .table-stack tbody,
+  #console-members-table .table-stack tr,
+  #console-members-table .table-stack td{display:block;width:auto}
+  #console-members-table .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
+  #console-members-table .table-stack tr,#console-members-table .table-stack td{max-width:100%;min-width:0;box-sizing:border-box}
+  #console-members-table .table-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #console-members-table .table-stack tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;background:var(--surface)}
+  #console-members-table .table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px;align-items:baseline;overflow-wrap:anywhere}
+  #console-members-table .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:calc(11px * var(--reading-scale,1));font-weight:600}
+  #console-members-table .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+  #console-members-table .table-stack td:first-child::before{display:none}
+  #console-members-table .table-stack td:last-child{position:static;width:auto;box-shadow:none}
+  #console-members-table .table-scroll{overflow:visible;max-height:none}
+  #console-members-table .table-scroll thead th{position:static}
+}
 /* A wrapper with overflow-y:hidden is a scroll container, so a sticky thead
    pins inside the wrapper instead of under the app's own top bar and the rows
    slide over each other. Above the stacked-table breakpoint the wrapper must
