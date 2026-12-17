@@ -199,3 +199,7 @@
 @keyframes heroIn{from{transform:translateY(10px)}}
 .heroCopy{animation:heroIn .28s ease-out both}
 .primary:active,.secondary:active,.signout:active,.chip:active{transform:scale(.96)}
+
+/* Lighthouse target-size (2026-12-17): the sign-in link in the hero's small line measured 167.7x23.
+   24px tall on inline-flex is the audit's minimum and leaves the line looking the same. */
+.signInLine a{display:inline-flex;align-items:center;min-height:24px}
