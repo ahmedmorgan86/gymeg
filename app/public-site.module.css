@@ -321,3 +321,8 @@
 @media(max-width:1000px){.plansFaq{grid-template-columns:1fr}.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li:nth-child(3){border-inline-start:0}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}}
 @media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:64px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
 @media(max-width:560px){.statStrip{padding-inline:20px}.statStrip ul{grid-template-columns:1fr}.statStrip li{border-inline-start:0}.statStrip li+li{border-top:1px solid var(--band-line)}.planGrid{grid-template-columns:1fr}.heroPhone{width:108px;padding:4px;border-radius:22px}.heroPhone img{border-radius:17px}.laptopScreen{border-width:7px;border-bottom-width:9px;border-radius:12px 12px 5px 5px}.heroBand .hero h1{font-size:28px}.plansFaq{padding:44px 20px}.faqBeside{padding:18px 16px}}
+
+/* Page review (2026-12-17): on a phone the floating chip sat on top of the capture and the
+   four figures stacked into four full rows before any content. */
+@media(max-width:850px){.heroBand .visualTag{display:none}}
+@media(max-width:560px){.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li{border-top:0}.statStrip li:nth-child(2n){border-inline-start:1px solid var(--band-line)}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}.statStrip b{font-size:20px}.statStrip span{font-size:12px}}
