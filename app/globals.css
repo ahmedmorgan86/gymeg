@@ -184,8 +184,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      page scrolls and its pinned header ends up hidden behind the bar at y=21 (2026-12-17). */
   #console-members-table .table-scroll{overflow:auto;position:sticky;top:var(--admin-topbar-h);max-height:calc(100dvh - var(--admin-topbar-h) - 26px)}
   #console-members-table .table-scroll thead th{top:0}
-  #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:7;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
-  #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:8}
+  /* Below the header's own z-index:6 on purpose. A pinned cell that paints over the pinned
+     header puts a row's button on top of the header and of the row underneath it (2026-12-17:
+     elementFromPoint at a row cell returned a BUTTON). */
+  #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
+  #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:6}
 }
 .app-shell table thead th{position:sticky;top:var(--admin-topbar-h);z-index:6}
 .app-shell .table-scroll thead th,.app-shell .table-wrap thead th{background:var(--surface-soft)}

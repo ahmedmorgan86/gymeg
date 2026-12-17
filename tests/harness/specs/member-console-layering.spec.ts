@@ -71,6 +71,11 @@ for (const cfg of LANGS) {
         insideRow: Boolean(top && top.closest('tbody tr') === first.r),
         topTag: top?.tagName ?? null,
         topClass: String(top?.className ?? '').slice(0, 48),
+        // Named so a failure says what is actually on top, not only that it is not the row:
+        // a tag and an empty class cost a whole run to guess at (2026-12-17).
+        topText: String(top?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+        topInHeader: Boolean(top && top.closest('thead')),
+        topRowIndex: top ? [...document.querySelectorAll('#console-members-table tbody tr')].indexOf(top.closest('tbody tr') as HTMLTableRowElement) : -1,
         buttonHit,
       };
     });
