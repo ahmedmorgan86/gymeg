@@ -13,3 +13,14 @@ export function pageRange(page: number, pageSize: number, total: number): { from
   const safe = Math.min(Math.max(1, page), last);
   return { from: (safe - 1) * pageSize + 1, to: Math.min(safe * pageSize, total) };
 }
+
+/**
+ * A number must never be separated from its unit by a line break (2026-12-17). Arabic reads wrong when a
+ * price ends a line at "500" and the currency opens the next one, and it is the first number a visitor
+ * sees. Every number-and-unit pair is joined with a non-breaking space.
+ */
+const UNIT_PAIR = /(\d[\d,.\u0660-\u0669]*)\s+(ج\.م|ج\.م\.|%|يوم|أيام|شهر|شهور|سنة|سنوات|EGP|LE|month|months|year|years|day|days)(?![\p{L}])/gu;
+
+export function keepUnits(text: string): string {
+  return text.replace(UNIT_PAIR, (_match, figure, unit) => figure + '\u00a0' + unit);
+}

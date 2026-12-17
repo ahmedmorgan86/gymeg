@@ -1,0 +1,35 @@
+// A price must never break between the figure and its unit (2026-12-17): the 390 homepage hero ended a
+// line at "500" with "ج.م" opening the next, which reads wrong in Arabic and is the first number a
+// visitor sees. keepUnits joins every figure to its unit with a non-breaking space.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {keepUnits} from '../app/lib/number-text.ts';
+
+const NBSP = '\u00a0';
+
+test('a price and its currency stay on one line', () => {
+  assert.equal(keepUnits('وبعدها من 500 ج.م في الشهر'), 'وبعدها من 500' + NBSP + 'ج.م في الشهر');
+});
+
+test('a percentage, a day count and a month count are joined too', () => {
+  assert.equal(keepUnits('خصم 20 % على 30 يوم'), 'خصم 20' + NBSP + '% على 30' + NBSP + 'يوم');
+});
+
+test('a figure with thousands separators keeps them', () => {
+  assert.equal(keepUnits('14,000 ج.م سنويًا'), '14,000' + NBSP + 'ج.م سنويًا');
+});
+
+test('English units are joined as well', () => {
+  assert.equal(keepUnits('from 500 EGP a month'), 'from 500' + NBSP + 'EGP a month');
+});
+
+test('text with no unit is left exactly as it was', () => {
+  const plain = 'اشتراكات وحضور وتحصيل ناديك في نظام واحد';
+  assert.equal(keepUnits(plain), plain);
+});
+
+test('the homepage hero price line goes through it', () => {
+  const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
+  assert.match(site, /keepUnits\(t\('تجربة 30 يوم كاملة بلا كارت/, 'the hero price line must keep its units');
+});
