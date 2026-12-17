@@ -112,11 +112,3 @@
 .rowMenuList button{min-height:44px;width:100%;text-align:start}
 @media(max-width:900px){.rowActions button,.rowMenu>summary{min-height:48px!important}.rowMenu>summary{min-width:48px}}
 .moreActions>div{box-shadow:0 8px 24px rgba(15,23,42,.12)}
-
-/* The assistant launcher is pinned to the bottom corner, and the members table used to scroll under it: a row
-   at the viewport's bottom edge had its action button behind the launcher (2026-12-17, found on the live site
-   at 1280x900 in both languages). The table card is its own scroller now, and its bottom edge stops above the
-   launcher, so no row can render underneath it at any scroll position. The tabs stay pinned to the card's top. */
-@media(min-width:641px){
-  .tableCard{max-height:calc(100dvh - var(--admin-topbar-h,82px) - 132px);overflow:auto;overscroll-behavior:contain}
-}
