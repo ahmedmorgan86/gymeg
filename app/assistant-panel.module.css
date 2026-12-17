@@ -11,7 +11,7 @@
   padding: 10px 14px 10px 10px;
   border: 1px solid var(--line, #e3e1ec);
   border-radius: 999px;
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   box-shadow: 0 10px 28px rgba(24, 18, 46, 0.16);
   font-family: 'Cairo', sans-serif;
@@ -53,7 +53,7 @@
   max-height: min(72vh, 620px);
   display: flex;
   flex-direction: column;
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   border: 1px solid var(--line, #e3e1ec);
   border-radius: 18px;
@@ -105,7 +105,7 @@
   height: 30px;
   border-radius: 9px;
   border: 1px solid var(--line, #e3e1ec);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--muted, #6c6b80);
   font-size: 14px;
   line-height: 1;
@@ -270,7 +270,7 @@
   padding: 9px 12px;
   border-radius: 11px;
   border: 1px solid var(--line, #e3e1ec);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   font-family: inherit;
   font-size: 13px;
@@ -282,7 +282,7 @@
   border-radius: 11px;
   border: 0;
   background: var(--pt-primary, #7c3aed);
-  color: #fff;
+  color: var(--paper);
   font-size: 18px;
   cursor: pointer;
 }
@@ -351,7 +351,7 @@
   border: 0;
   border-radius: 18px;
   background: var(--accent, #6658ee);
-  color: #fff; /* replaced at runtime by the contrast-chosen ink */
+  color: var(--paper); /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
   font-family: 'Cairo', sans-serif;
   font-size: 14px;
@@ -362,7 +362,7 @@
   white-space: nowrap;
 }
 .launcher:hover { filter: brightness(1.05); }
-.launcher:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.launcher:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 
 /* On a phone the floating entry point hugs the bottom edge, so it keeps only the real safe
    area below it. This sits after the base rule because the base margin was moving it up. */
@@ -398,7 +398,7 @@
     padding: 3px 8px;
     border-radius: 999px;
     border: 1px solid var(--line, #e7ebf4);
-    background: var(--surface, #fff);
+    background: var(--surface, var(--paper));
     color: var(--text, #172540);
     font-family: 'Cairo', sans-serif;
     font-size: 10px;

@@ -12,7 +12,7 @@
 .card {
   width: 100%;
   max-width: 520px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid #efeff5;
   border-radius: 18px;
   padding: 28px 24px;
@@ -56,12 +56,12 @@
 .yes {
   border: 0;
   background: #242338;
-  color: #fff;
+  color: var(--paper);
 }
 
 .no {
   border: 1px solid #efeff5;
-  background: #fff;
+  background: var(--paper);
   color: #242338;
 }
 

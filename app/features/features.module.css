@@ -80,10 +80,10 @@
 /* The trial bar. Hidden by default so a page without JS looks exactly as it does today and the
    bar cannot flash; the geometry clears the WhatsApp control and the assistant launcher by
    physical left/right insets, since the launcher is physically right in both languages. */
-.trialBar{display:none;position:fixed;z-index:70;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 10px;inset-block-end:14px;left:74px;right:84px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 10px 30px #00000033}
+.trialBar{display:none;position:fixed;z-index:70;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 10px;inset-block-end:14px;left:74px;right:84px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 10px 30px var(--ink)33}
 .trialBar[data-visible="true"]{display:flex}
 .trialBarText{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800;color:var(--landing-sub)}
-.trialBarLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap}
+.trialBarLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:var(--on-accent);font-size:12.5px;font-weight:900;white-space:nowrap}
 .trialBarLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
 @media(max-width:479px){.trialBar{flex-direction:column;height:auto;gap:6px;padding:8px 10px}.trialBarText{display:block;white-space:normal;text-align:center;line-height:1.3}}
 @media(min-width:480px){.trialBar{height:64px;inset-block-end:18px;left:150px;right:152px}.trialBarText{display:block}}
@@ -92,7 +92,7 @@
 /* One short invitation at the end of a group: a button where trying the feature is the argument,
    a plain link everywhere else. */
 .tryLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--soft);font-size:12.5px;font-weight:800;color:var(--landing-sub)}
-.tryLineButton{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:#fff;font-weight:900;font-size:12.5px}
+.tryLineButton{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:var(--on-accent);font-weight:900;font-size:12.5px}
 .tryLineLink{display:inline-flex;align-items:center;gap:6px;color:var(--landing-accent);font-weight:900;text-decoration:underline;text-underline-offset:3px}
 .tryLineButton:focus-visible,.tryLineLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
 @media(max-width:640px){.tryLine{margin-top:14px;padding:12px 14px}}
