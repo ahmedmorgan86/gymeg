@@ -822,6 +822,28 @@ html{scrollbar-gutter:stable}
   #console-members-table .table-scroll{overflow:visible;max-height:none}
   #console-members-table .table-scroll thead th{position:static}
 }
+/* The two settings tables need 700px of their own column before they fit: measured on the live build
+   2026-12-17, the branches table is 700 wide inside a 554 container at a 718 viewport, and inside a
+   408 column at 960 where the settings cards sit two-up. The viewport is the wrong ruler here, the
+   card is, so these follow their container: narrower than 720 and the rows become cards, wherever
+   the card happens to sit. Nothing on this screen scrolls sideways to reach a control. */
+.settings-grid>.card{container-type:inline-size}
+@container (max-width:720px){
+  .settings-grid .table-stack{overflow-x:visible}
+  .settings-grid .table-stack table,
+  .settings-grid .table-stack thead,
+  .settings-grid .table-stack tbody,
+  .settings-grid .table-stack tr,
+  .settings-grid .table-stack td{display:block;width:auto}
+  .settings-grid .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
+  .settings-grid .table-stack tr,.settings-grid .table-stack td{max-width:100%;min-width:0;box-sizing:border-box}
+  .settings-grid .table-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .settings-grid .table-stack tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--surface)}
+  .settings-grid .table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px;align-items:baseline;overflow-wrap:anywhere}
+  .settings-grid .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:calc(11px * var(--reading-scale,1));font-weight:600}
+  .settings-grid .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+  .settings-grid .table-stack td:first-child::before{display:none}
+}
 /* A wrapper with overflow-y:hidden is a scroll container, so a sticky thead
    pins inside the wrapper instead of under the app's own top bar and the rows
    slide over each other. Above the stacked-table breakpoint the wrapper must
