@@ -12,6 +12,7 @@ import {daysLeft,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from '.
 import {isLockCode,subscriptionLockCopy,unsavedWorkNote} from './lib/subscription-copy';
 export {isLockCode};
 import {displayDate} from './lib/display-date';
+import {arabicCount,arabicForms} from './lib/arabic-count';
 
 type NoticeProps={license:License|null|undefined;ar:boolean;timezone?:string};
 
@@ -20,11 +21,12 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  if(left===null)return null;
  const soon=left<=SUBSCRIPTION_WARNING_DAYS;
  const date=license?.ends_at?displayDate(license.ends_at):'';
+ // The Arabic count agrees with the number: "باقي يوم واحد", "باقي يومين", "باقي 7 أيام",
+ // "باقي 30 يومًا". A fixed singular read as "باقي 7 يوم" - wrong, and it was the line a club
+ // saw most often in the week before its subscription ended.
  const days=left===0
   ?(ar?'اشتراك ناديك ينتهي اليوم.':'Your club subscription ends today.')
-  :left===1
-   ?(ar?'باقي يوم واحد على انتهاء اشتراك ناديك.':'1 day left on your club subscription.')
-   :(ar?`باقي ${left} يوم على انتهاء اشتراك ناديك.`:`${left} days left on your club subscription.`);
+  :(ar?`باقي ${arabicCount(left,arabicForms.day)} على انتهاء اشتراك ناديك.`:`${left} ${left===1?'day':'days'} left on your club subscription.`);
  return <p className={'operation-notice subscription-notice'+(soon?' is-warning':'')} role="status" dir={ar?'rtl':'ltr'}>
   {license?.mode==='trial'?(ar?'تجربة مجانية — ':'Free trial — '):''}
   {days}{date?<> ({ar?'حتى ':'until '}<bdi dir="ltr">{date}</bdi>)</>:null}{' '}
