@@ -902,3 +902,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
    must not be "fixed" back. */
 :root{--display-1:32px;--display-2:42px;--display-3:46px}
 html[lang=en] h1,html[lang=en] h2,html[lang=en] h3{line-height:1.2}
+
+/* Table rules (2026-12-17): drop the cell grid and keep one thin line between rows, make the header
+   quiet (small, grey, uppercase - Arabic has no case, so it stays as written), and set every figure in
+   tabular numerals so a column of numbers lines up on one edge. */
+table thead th{border:0;background:transparent;color:var(--muted);font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:12px 14px}
+table tbody td{border:0;border-top:1px solid var(--line);padding:12px 14px}
+table tbody tr:first-child td{border-top:0}
+table td,table th{font-variant-numeric:tabular-nums}
