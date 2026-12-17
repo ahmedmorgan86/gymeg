@@ -167,10 +167,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(max-width:1000px){:root{--admin-topbar-h:70px}}
 @media(max-width:720px){:root{--admin-topbar-h:65px}}
 @media(max-width:480px){:root{--admin-topbar-h:56px}}
-/* Between 641 and 1000 the shell is a tablet: the collapsed rail is there, so the drawer rules from
-   the max-width:1000 block must not apply. Below 641 the drawer stays, above 1000 the full sidebar
-   comes back. (2026-12-17: at 834 the sidebar was off-canvas and navigation was a hamburger.) */
-@media(min-width:641px) and (max-width:1000px){
+/* Between 641 and 1250 the shell keeps the collapsed rail, so the drawer rules from the
+   max-width:1000 block must not apply there. Below 641 the drawer stays; above 1250 the full
+   sidebar comes back. The rail runs that far because the members table needs 891px of container to
+   fit, and the full 220px sidebar takes that away between 1000 and 1250: with the rail the table
+   returns at about 1035 instead of 1180, and a tablet does not get a card list where a table fits
+   (2026-12-17). */
+@media(min-width:641px) and (max-width:1250px){
   :root{--sidebar:78px}
   .app-shell .sidebar{transform:none;box-shadow:none;transition:none}
   .app-shell[dir=ltr] .sidebar{transform:none}
@@ -789,13 +792,13 @@ html{scrollbar-gutter:stable}
 .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .table-stack td:first-child::before{display:none}
 }
-/* The members table needs 891px of container before it fits without a sideways scroll: measured on
-   the live build 2026-12-17, it fits at a 1180 viewport and does not at 1150, and the container is
-   the viewport minus the sidebar and the page padding. Below that width the same rows are shown as
-   stacked cards, so no width ever shows a table whose primary action sits outside its own box. The
+/* The members table needs 891px of container before it fits without a sideways scroll (measured on
+   the live build 2026-12-17: it does not fit with 874 and does with 904). With the rail at 78px up
+   to 1250 that container arrives at about a 1035 viewport, so below 1035 the same rows are shown as
+   stacked cards and no width ever shows a table whose primary action sits outside its own box. The
    rules below are the phone ones, repeated because this console needs them up to a much wider
    width; the pinned-column rules from the wide layout are switched off here. */
-@media(min-width:701px) and (max-width:1170px){
+@media(min-width:701px) and (max-width:1034px){
   #console-members-table .table-stack{overflow-x:visible}
   #console-members-table .table-stack table,
   #console-members-table .table-stack thead,

@@ -30,7 +30,7 @@ test('the rail class never shrinks the phone drawer', () => {
   // hamburger at 834 while there was room for the rail).
   assert.match(workspace, /ASSISTANT_ON&&\(rail\|\|tabletRail\)&&!narrow\?" rail":""/, 'rail class is gated on a wide viewport');
   assert.match(workspace, /matchMedia\("\(max-width:640px\)"\)/, 'the phone breakpoint is the drawer breakpoint');
-  assert.match(workspace, /matchMedia\("\(min-width:641px\) and \(max-width:1000px\)"\)/, 'the tablet range is watched too');
+  assert.match(workspace, /matchMedia\("\(min-width:641px\) and \(max-width:1250px\)"\)/, 'the tablet range is watched too');
 });
 
 test('the phone drawer closes with Escape and with its own button', () => {
