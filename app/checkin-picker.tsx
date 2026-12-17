@@ -1,0 +1,23 @@
+"use client";
+// The manual attendance picker: search by name, membership number or card, then the member's membership state
+// and the outcome of a check-in before «تأكيد وحفظ» is pressed. The rule itself lives in lib/checkin-eligibility,
+// which is what the server enforces in visit.add. This screen used to show nothing until the save came back
+// refused (Ahmed, 2026-12-17).
+import type {GymState,Member} from './lib/domain';
+import {checkinEligibility} from './lib/checkin-eligibility';
+import {displayDate} from './lib/display-date';
+
+export default function CheckinPicker({state,members,today,value,onChange,query,onQuery,ar,label,id='checkin'}:{
+ state:GymState;members:Member[];today:string;value:string;onChange:(id:string)=>void;query:string;onQuery:(q:string)=>void;ar:boolean;label:(m:Member)=>string;id?:string;
+}){
+ const t=(a:string,e:string)=>ar?a:e;
+ const term=query.trim().toLowerCase();
+ const options=members.filter(m=>!m.archived&&(!term||[m.name,m.membershipNumber,m.card,...(m.cards??[]).map(c=>c.code)].filter(Boolean).some(v=>String(v).toLowerCase().includes(term))));
+ const picked=members.find(m=>m.id===value)??null,info=picked?checkinEligibility(state,picked,today,ar):null;
+ return <>
+  <label>{t('ابحث عن العضو','Find the member')}<input type="search" value={query} onChange={e=>{onQuery(e.target.value);onChange('');}} placeholder={t('الاسم أو رقم العضوية أو الكارنيه','Name, membership number or card')} autoComplete="off"/></label>
+  <label>{t('العضو','Member')}<select name="member" id={id} required value={value} onChange={e=>onChange(e.target.value)}><option value="" disabled>{t('اختار عضو...','Select a member...')}</option>{options.map(m=><option value={m.id} key={m.id}>{label(m)}{m.demo?t(' · تجريبي',' · Demo'):''}</option>)}</select></label>
+  {picked&&info&&<div className={'operation-notice'+(info.ok?'':' checkin-blocked')} role="status" data-eligible={info.ok?'yes':'no'}><b>{t('حالة العضوية','Membership state')}: {info.state}</b>{' · '}{t('ينتهي','Ends')} {displayDate(info.expires)}{info.reason&&<><br/>{info.reason}</>}</div>}
+  {term&&!options.length&&<p className="operation-notice">{t('لا عضو بهذا الاسم أو الرقم.','No member matches that name or number.')}</p>}
+ </>;
+}
