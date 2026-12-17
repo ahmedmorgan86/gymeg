@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {actionReason} from '../lib/action-reasons';
 import Link from 'next/link';
 import { canAccessSupportRequest, type SupportRequest } from '../lib/support-requests';
 import {displayDateTime} from '../lib/display-date'
@@ -93,7 +94,9 @@ export default function SupportRequests({ platform, userId, available }: { platf
       const status = err instanceof Error ? err.message : '';
       setError(status === '429'
         ? 'تم إرسال عدد كبير من الطلبات. انتظر قليلًا ثم أعد المحاولة.'
-        : 'تعذر تنفيذ الطلب. تحقق من صلاحياتك وحالة الطلب ثم أعد المحاولة.');
+        : status === 'clubChanged' || status === 'conflict'
+          ? actionReason(status, true).text
+          : 'تعذر تنفيذ الطلب. تحقق من صلاحياتك وحالة الطلب ثم أعد المحاولة.');
       return false;
     } finally {
       setBusy(false);

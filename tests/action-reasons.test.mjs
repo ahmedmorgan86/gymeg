@@ -1,0 +1,49 @@
+// A control that cannot act must say why, in plain Arabic, with the real reason (2026-12-17): the backup
+// button was disabled with nothing on screen, and a 409 clubChanged came out as "Backup download failed".
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {actionReason, failureCode} from '../app/lib/action-reasons.ts';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('the club-being-written reason is the sentence the owner asked for, and offers a retry', () => {
+  assert.equal(actionReason('clubChanged', true).text, 'النادي بيتعدّل دلوقتي، جرّب بعد شوية');
+  assert.equal(actionReason('clubChanged', true).retry, true);
+  assert.equal(actionReason('conflict', true).text, actionReason('clubChanged', true).text, 'a revision conflict says the same thing');
+});
+
+test('reasons that cannot be fixed by trying again do not offer a retry', () => {
+  assert.equal(actionReason('forbidden', true).retry, false);
+  assert.equal(actionReason('auth', true).retry, false);
+});
+
+test('an unknown code still says what to do instead of going silent', () => {
+  const reason = actionReason('somethingNew', true);
+  assert.ok(reason.text.length > 10);
+  assert.match(reason.text, /جرّب تاني/);
+  assert.equal(reason.retry, true);
+});
+
+test('the code survives a thrown error and a bare string', () => {
+  assert.equal(failureCode(new Error('clubChanged')), 'clubChanged');
+  assert.equal(failureCode('busy'), 'busy');
+  assert.equal(failureCode(null), '');
+});
+
+test('the backup panel shows the reason while disabled, and the reason plus a retry when refused', () => {
+  const panel = read('../app/backup-panel.tsx');
+  assert.match(panel, /const blocked=busy\|\|Boolean\(clubBusy\)/, 'a workspace write disables the button up front');
+  assert.match(panel, /id="backup-download-blocked"[^>]*>\{actionReason\('clubChanged',ar\)\.text\}/, 'the pre-click reason is on screen');
+  assert.match(panel, /id="backup-download-why"/, 'the busy state says it is preparing');
+  assert.match(panel, /actionReason\(failure,ar\)\.text/, 'the refusal shows the server reason');
+  assert.match(panel, /runDownload\(\)\}\>\{t\('جرّب تاني','Try again'\)\}/, 'the retry sits next to it');
+  const workspace = read('../app/workspace.tsx');
+  assert.match(workspace, /<BackupPanel[^>]*clubBusy=\{busy\}/, 'the panel is told when the club is being written');
+});
+
+test('a refused download keeps the server code instead of a flat backup error', () => {
+  const client = read('../app/lib/backup-client.ts');
+  assert.match(client, /const errorCode=async\(r:Response\)/, 'the client reads the code off the response');
+  assert.doesNotMatch(client, /if\(!r\.ok\)throw Error\('backup'\)/, 'no refusal is flattened to "backup"');
+});

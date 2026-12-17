@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {displayDateTime} from './lib/display-date'
+import {actionReason} from './lib/action-reasons'
 type View={configured:boolean;usernameHint?:string;updatedAt?:string;lastTestAt?:string|null;lastTestOk?:boolean|null;testsLeft:number;enabled?:boolean;source?:'server'};
 const MESSAGES:Record<string,[string,string]>={
  licenseReadOnly:['ناديك لم يُفعّل بعد أو انتهى ترخيصه، فلم يُحفظ أي تعديل. افتح الأندية والتراخيص لبدء التجربة أو التجديد.','Your club is not active yet or its licence has ended, so nothing was saved. Open Clubs & licenses to start the free trial or renew.'],
@@ -20,7 +21,7 @@ export default function SmsSettingsCard({owner,branch,ar}:{owner:string;branch:s
  const headers={'Content-Type':'application/json','X-GymOS-Tenant':owner};
  const [tick,setTick]=useState(0),load=async()=>{setTick(n=>n+1);};
  useEffect(()=>{let live=true;fetch('/api/sms-settings?branch='+encodeURIComponent(branch),{headers:{'X-GymOS-Tenant':owner}}).then(r=>r.ok?r.json():null).then(v=>{if(live)setView(v);}).catch(()=>{if(live)setView(null);});return()=>{live=false;};},[branch,owner,tick]);
- async function call(body:Record<string,unknown>){setBusy(true);setNote('');try{const r=await fetch('/api/sms-settings',{method:'POST',headers,body:JSON.stringify({...body,branch}),signal:AbortSignal.timeout(30000)});const j=await r.json().catch(()=>({}));if(!r.ok){const m=MESSAGES[j.error];setNote(m?(ar?m[0]:m[1]):t('تعذر تنفيذ الطلب.','Request failed.'));return false;}return j;}catch{setNote(t('تعذر الاتصال.','Connection failed.'));return false;}finally{setBusy(false);}}
+ async function call(body:Record<string,unknown>){setBusy(true);setNote('');try{const r=await fetch('/api/sms-settings',{method:'POST',headers,body:JSON.stringify({...body,branch}),signal:AbortSignal.timeout(30000)});const j=await r.json().catch(()=>({}));if(!r.ok){const m=MESSAGES[j.error];setNote(m?(ar?m[0]:m[1]):actionReason(j.error,ar).text);return false;}return j;}catch{setNote(t('تعذر الاتصال.','Connection failed.'));return false;}finally{setBusy(false);}}
  async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,f=new FormData(form);const r=await call({action:'save',username:String(f.get('username')??'').trim(),password:String(f.get('password')??'')});if(r){form.reset();setNote(t('تم التحقق من الحساب وحفظه.','Account verified and saved.'));await load();}}
  async function test(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const r=await call({action:'test',to:String(f.get('to')??'')});if(r){setNote(t('أُرسلت رسالة الاختبار إلى هاتف النادي. تحقق من وصولها على رقمك.','Test message sent through the club phone. Check it arrived on your number.'));await load();}else await load();}
  async function remove(){if(!window.confirm(t('حذف بيانات SMS Gateway لهذا الفرع؟','Remove the SMS Gateway account for this branch?')))return;if(await call({action:'remove'})){setNote(t('تم الحذف.','Removed.'));await load();}}
