@@ -159,10 +159,16 @@ export function AutomaticWhatsAppPanel({
 
   const [handshakeSince, setHandshakeSince] = useState(0);
 
+  // The status poll and the manual refresh both call load(). Without a sequence the slower response
+  // wins and the panel shows older connection state than the request that answered last
+  // (slow-first-response race, read 2026-12-17). Only the newest request may write.
+  const loadSeq = useRef(0);
   async function load() {
+    const seq = ++loadSeq.current;
     const r = await fetch(url, { headers, cache: 'no-store' });
     if (!r.ok) throw Error();
     const next: NonNullable<typeof data> = await r.json();
+    if (seq !== loadSeq.current) return;
     const active = ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(next.wppConnection?.status ?? '');
     setHandshakeSince(previous => active ? (previous || Date.now()) : 0);
     setData(next);
