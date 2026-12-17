@@ -26,3 +26,36 @@ export function priceMinor(value:unknown,optional=false){if(optional&&(value===n
 export function trialClosed(license:License|null|undefined,now=Date.now()){return license?.mode==='trial'&&!licenseState(license,now).writable;}
 
 export function trialWorkspaceLocked(license:License|null|undefined,online:boolean,support=false,platformOwnerAccess=false){return !support&&!platformOwnerAccess&&license?.mode==='trial'&&(!online||!licenseState(license).writable);}
+
+// A club is locked out of the app - not read-only - when its subscription has run out or
+// when the platform owner has suspended it. The two are separate states on purpose: an
+// expired club is asked to renew, a suspended one is asked to contact the owner, and one
+// message for both would tell a suspended club something untrue.
+//
+// What never locks: a perpetual licence, and a licence that has not started yet (a club
+// created on a paid plan stays read-only until it is activated, which is how sign-up
+// works today). The platform owner's own access and the platform panel are outside this
+// predicate: context() checks platformOwnerAccess and support before it, and the panel
+// never calls context() at all.
+export type ClosedCode='trialExpired'|'subscriptionEnded'|'subscriptionSuspended';
+export function closedCode(license:License|null|undefined,now=Date.now()):ClosedCode|null{
+ if(!license)return null;
+ if(license.status==='suspended')return 'subscriptionSuspended';
+ if(license.mode==='perpetual'||license.status!=='active')return null;
+ if(licenseState(license,now).state!=='expired')return null;
+ return license.mode==='trial'?'trialExpired':'subscriptionEnded';
+}
+export function subscriptionClosed(license:License|null|undefined,now=Date.now()){return closedCode(license,now)!==null;}
+
+// Whole days left, rounded up, so the last day reads "1 day left" and the day it ends
+// reads 0. Null when the licence has no end (perpetual, or no date yet).
+export function daysLeft(license:{mode?:string;ends_at?:string|null}|null|undefined,now=Date.now()):number|null{
+ if(!license||license.mode==='perpetual'||!license.ends_at)return null;
+ const end=Date.parse(license.ends_at);
+ if(!Number.isFinite(end))return null;
+ return Math.max(0,Math.ceil((end-now)/86400000));
+}
+
+// The warning window the owner asked for: the app itself says something at seven days,
+// three days and one day, and the notice turns into a warning inside seven.
+export const SUBSCRIPTION_WARNING_DAYS=7;

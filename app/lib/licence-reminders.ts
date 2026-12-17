@@ -48,3 +48,19 @@ export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay
     `Renew by transferring to ${enPay}, then enter the transfer reference on the renewal page.`,
   ].filter(Boolean).join(' ');
 }
+
+/**
+ * What the platform owner is told when a club's subscription actually ends. He reads it on
+ * his phone, so it names the club, what ran out and the date it ran out on, and says where
+ * to reactivate. Kept here so the wording is checked without a database or a bot token.
+ */
+export function endedAlertDetail(club: string, mode: string, endsAt: string) {
+  const date = endsAt.slice(0, 10);
+  const what = mode === 'trial' ? 'free trial' : 'subscription';
+  return {
+    club: club.slice(0, 60),
+    what,
+    ended: date,
+    where: 'open /platform to reactivate or suspend',
+  };
+}
