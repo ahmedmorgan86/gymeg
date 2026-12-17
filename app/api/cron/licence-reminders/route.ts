@@ -126,6 +126,9 @@ async function runDue(){
  * reminders use. Nothing here touches club data; it reads a licence row and writes one
  * operational row.
  */
+// The club id is text in gymos.tenants and uuid in this claim table, so the id is cast on the
+// way in and on the way back out. Postgres has no uuid = text operator, and a missing cast here
+// took the whole route down with a 500 - reminders included - the first time it ran for real.
 type Ended={tenant_id:string;name:string;mode:string;ends_at:string};
 
 async function alertEndedSubscriptions(){
@@ -139,7 +142,7 @@ async function alertEndedSubscriptions(){
    const ok=await notifyOwnerTelegram(ENDED_ALERT_EVENT,endedAlertDetail(row.name,row.mode,row.ends_at));
    if(!ok){failed++;console.warn(`[licence-reminders] ended alert for ${row.tenant_id} not accepted by Telegram, left unclaimed`);continue;}
    await client.query(
-    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1,$2) ON CONFLICT DO NOTHING',
+    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1::uuid,$2) ON CONFLICT DO NOTHING',
     [row.tenant_id,row.ends_at]
    );
    sent++;
@@ -158,7 +161,7 @@ async function endedSubscriptions(){
      WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
        AND l.ends_at IS NOT NULL AND l.ends_at <= now()
        AND t.name NOT LIKE '[deleted]%'
-       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at)
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id::uuid AND a.ends_at=l.ends_at)
      ORDER BY l.ends_at
      LIMIT 15`
   )).rows as Ended[];
