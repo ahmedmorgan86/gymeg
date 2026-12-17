@@ -124,3 +124,8 @@
 @media(max-width:1034px){
  .responsiveTable .memberCell span:last-child{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
 }
+
+/* Renewal preview beside «اعتماد التجديد والتحصيل»: the dates the save will store, not a tentative guess. */
+.renewPreview{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-soft);display:grid;gap:6px}
+.renewPreview p{margin:0;font-size:13px;line-height:1.8}
+.renewPreview p:first-child{font-size:14px}
