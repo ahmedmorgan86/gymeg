@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import Copyright from './copyright';
 import {daysLeft,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from './lib/licensing';
-import {isLockCode,subscriptionLockCopy} from './lib/subscription-copy';
+import {isLockCode,subscriptionLockCopy,unsavedWorkNote} from './lib/subscription-copy';
 export {isLockCode};
 import {displayDate} from './lib/display-date';
 
@@ -32,12 +32,13 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  </p>;
 }
 
-export function LockedScreen({code,license,ar,onRetry}:{code:ClosedCode;license?:License|null;ar:boolean;timezone?:string;onRetry?:()=>void}){
+export function LockedScreen({code,ar,unsaved=false,onRetry}:{code:ClosedCode;license?:License|null;ar:boolean;timezone?:string;unsaved?:boolean;onRetry?:()=>void}){
  const date=license?.ends_at?displayDate(license.ends_at):'';
  const copy=subscriptionLockCopy(code,ar,date);
  return <main className="loading-page locked-page" dir={ar?'rtl':'ltr'}>
   <h1>{copy.title}</h1>
   <p>{copy.body}</p>
+  {unsaved&&<p className="form-note" role="alert">{unsavedWorkNote(ar)}</p>}
   <p className="muted small">{ar?'طريقة الدفع وبيانات التواصل في صفحة الاشتراك.':'Payment details and the contact line are on the subscription page.'}</p>
   <a className="button primary" href="/clubs">{copy.cta}</a>
   <button className="button secondary" type="button" onClick={onRetry??(()=>{location.reload();})}>{ar?'تحقق من جديد':'Check again'}</button>

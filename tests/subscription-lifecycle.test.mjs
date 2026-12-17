@@ -93,3 +93,15 @@ test('The lock is enforced on the server context and never reaches his panel or 
   assert.ok(!/closedCode|context\(/.test(source),`the door gateway must stay outside the lock: ${file}`);
  }
 });
+
+test('A lock that arrives mid-work tells the person their edit was not saved',async()=>{
+ const {unsavedWorkNote}=await import('../app/lib/subscription-copy.ts');
+ const ar=unsavedWorkNote(true),en=unsavedWorkNote(false);
+ assert.match(ar,/لم يُحفظ/);
+ assert.match(en,/not saved/);
+ assert.notEqual(ar,en);
+ const screen=readFileSync(new URL('../app/subscription-state.tsx',import.meta.url),'utf8');
+ assert.match(screen,/unsaved&&<p className="form-note" role="alert">\{unsavedWorkNote\(ar\)\}/);
+ const workspace=readFileSync(new URL('../app/workspace.tsx',import.meta.url),'utf8');
+ assert.match(workspace,/setLockUnsaved\(true\);setLock\(/,'a refused write must mark the work as lost');
+});
