@@ -186,9 +186,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    than to the page, and the action column stays on screen while the rest slides under it. The
    page itself still never scrolls sideways. */
 @media(min-width:721px){
-  /* The container is also held below the app bar: without that it slides under the bar when the
-     page scrolls and its pinned header ends up hidden behind the bar at y=21 (2026-12-17). */
-  #console-members-table .table-scroll{overflow:auto;position:sticky;top:calc(var(--admin-topbar-h) + var(--console-tabs-h));max-height:calc(100dvh - var(--admin-topbar-h) - var(--console-tabs-h) - 26px)}
+  /* The card is what sticks, not the scroll container: the container is the card's last child and
+     fills it, so a sticky container has no room to move inside its parent and stays where the page
+     leaves it (2026-12-17: the container sat at y=75 with the tab strip painted over its header).
+     The card holds the tab strip and the table together, below the app bar. */
+  section.card:has(> #console-members-table){position:sticky;top:var(--admin-topbar-h)}
+  #console-members-table .table-scroll{overflow:auto;max-height:calc(100dvh - var(--admin-topbar-h) - var(--console-tabs-h) - 26px)}
   #console-members-table .table-scroll thead th{top:0}
   /* Below the header's own z-index:6 on purpose. A pinned cell that paints over the pinned
      header puts a row's button on top of the header and of the row underneath it (2026-12-17:
