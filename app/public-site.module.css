@@ -228,3 +228,82 @@
   .mobileNavPanel{position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:40;display:flex;flex-direction:column;gap:8px;min-width:220px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(36,35,56,.12)}
   .mobileNavPanel a{display:flex;align-items:center;min-height:48px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:700}
 }
+
+/* Landing rebuild (2026-12-17): the dark band is the hero only, the facts under it are product
+   facts rather than invented growth numbers, and the plans sit beside the questions people ask
+   while they decide. Everything below the band keeps the light identity. */
+.site{--band:#0d0918;--band-mid:#1a1230;--band-ink:#f7f5ff;--band-sub:#c6bcdd;--band-line:color-mix(in srgb,var(--paper) 13%,transparent)}
+.header{background:var(--band);border-bottom-color:var(--band-line);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
+.heroBand{background:radial-gradient(125% 105% at 72% 0%,#2b1b4f 0%,#1a1230 42%,var(--band) 100%);color:var(--band-ink);position:relative;overflow:hidden}
+.heroBand:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--paper) 7%,transparent) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(70% 65% at 50% 25%,var(--ink) 10%,transparent 100%)}
+.heroBand .hero{padding-block:clamp(34px,4vw,58px) clamp(26px,3vw,40px)}
+.heroBand .hero:before{display:none}
+.heroBand .hero h1{color:var(--paper);font-size:clamp(30px,3.3vw,42px);line-height:1.5}
+.heroBand .heroCopy>p{color:var(--band-sub)}
+.heroBand .priceLine{color:#e7dcff}
+.heroBand .heroChecks li{color:#eae4fb}
+.heroBand .heroChecks svg{color:#c4a6ff;background:color-mix(in srgb,#a855f7 18%,transparent)}
+.heroBand .primary{background:linear-gradient(180deg,#8f63f7,#7c3aed);color:var(--paper);box-shadow:0 12px 30px #7c3aed4d}
+.heroBand .primary:hover{box-shadow:0 16px 36px #7c3aed66}
+.heroBand .secondary{border-color:color-mix(in srgb,var(--paper) 24%,transparent);background:color-mix(in srgb,var(--paper) 6%,transparent);color:var(--paper)}
+.heroBand .secondary:hover{border-color:#c4a6ff}
+.heroBand .trustLine,.heroBand .signInLine{color:var(--band-sub)}
+.heroBand .trustLine a{color:#d9c8ff}
+.heroBand .productVisual{padding:6px 0 clamp(52px,7vw,78px)}
+.laptop{position:relative;filter:drop-shadow(0 34px 58px #06031a99)}
+.laptopScreen{border:11px solid #241c3b;border-bottom-width:13px;border-radius:16px 16px 6px 6px;background:#08050f;overflow:hidden;box-shadow:inset 0 0 0 1px #453663}
+.laptopScreen img{display:block;width:100%;height:auto}
+.laptopBase{display:block;height:12px;margin-inline:-5%;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#3b3159,#1c1630)}
+.laptopBase:after{content:'';display:block;width:16%;height:5px;margin:0 auto;border-radius:0 0 8px 8px;background:#120e20}
+.heroPhone{position:absolute;inset-inline-start:-16px;bottom:-18px;width:clamp(118px,15%,168px);padding:6px;background:#171226;border:1px solid #4b3d6b;border-radius:26px;box-shadow:0 22px 44px #06031c99}
+.heroPhone img{display:block;width:100%;height:auto;border-radius:20px}
+.heroBand .visualTag{background:color-mix(in srgb,#151029 78%,transparent);border-color:color-mix(in srgb,var(--paper) 16%,transparent);color:#efe9ff}
+.heroBand .visualTag>svg{color:#c4a6ff}
+.heroBand .captureNote{position:static;margin:14px 0 0;color:var(--band-sub);font-size:14px;line-height:1.8;text-align:center}
+.statStrip{max-width:1380px;margin:0 auto;padding:0 40px clamp(26px,3vw,40px)}
+.statStrip ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--band-line);border-radius:18px;background:color-mix(in srgb,var(--paper) 4%,transparent);overflow:hidden}
+.statStrip li{padding:18px 20px;display:flex;flex-direction:column;gap:4px;border-inline-start:1px solid var(--band-line)}
+.statStrip li:first-child{border-inline-start:0}
+.statStrip b{font-size:20px;line-height:1.3;color:var(--paper);font-weight:700}
+.statStrip span{font-size:14px;line-height:1.7;color:var(--band-sub)}
+.plansFaq{max-width:1320px;margin:auto;padding:clamp(48px,6vw,84px) 32px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(22px,3vw,40px);align-items:start}
+.plansFaq h2{font-size:clamp(22px,2.4vw,30px);line-height:1.5;margin:0 0 10px}
+.plansCol>p{color:var(--landing-sub);font-size:16px;line-height:1.9;margin:0;max-width:60ch}
+.cycleRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0}
+.cycleToggle{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--soft)}
+.cycleToggle button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;padding:8px 18px;border-radius:999px;color:var(--landing-sub);cursor:pointer;transition:background-color var(--t-fast),color var(--t-fast)}
+.cycleToggle button[aria-pressed=true]{background:var(--landing-accent);color:var(--paper)}
+.cycleNote{font-size:14px;font-weight:700;color:var(--landing-sub)}
+.planGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.planCard{position:relative;display:flex;flex-direction:column;gap:9px;padding:22px 18px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.planCard[data-featured=true]{border-color:#8b5cf6;box-shadow:0 14px 32px #7c3aed1f}
+.planBadge{position:absolute;top:-11px;inset-inline-start:16px;background:var(--landing-accent);color:var(--paper);font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.6}
+.planCard h3{margin:4px 0 0;font-size:20px;font-weight:700}
+.planPrice{display:flex;align-items:baseline;gap:6px;margin:0;flex-wrap:wrap}
+.planPrice strong{font-size:28px;line-height:1.2;font-weight:700}
+.planPrice span{font-size:14px;color:var(--landing-sub)}
+.planLimits{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:5px;font-size:14px;color:var(--landing-sub)}
+.planFeatures{list-style:none;margin:4px 0 14px;padding:11px 0 0;border-top:1px solid var(--border);display:grid;gap:7px;font-size:14px}
+.planFeatures li{display:flex;align-items:center;gap:7px}
+.planFeatures li[data-on=false]{color:var(--landing-sub)}
+.planFeatures svg{flex-shrink:0}
+.planFeatures li[data-on=true] svg{color:#208b70}
+.planCta{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:11px;border:1px solid var(--border);font-size:14px;font-weight:700;transition:transform var(--t-fast) var(--ease),border-color var(--t-fast)}
+.planCta:active{transform:scale(.98)}
+.planCard[data-featured=true] .planCta{background:var(--landing-accent);border-color:var(--landing-accent);color:var(--paper)}
+.plansFoot{margin:14px 0 0;font-size:14px;color:var(--landing-sub)}
+.plansFoot a{font-weight:700;color:var(--landing-accent);text-decoration:underline;text-underline-offset:4px}
+.faqBeside{border:1px solid var(--border);border-radius:20px;padding:22px 20px;background:var(--soft)}
+.faqBeside h2{font-size:20px;margin:0 0 6px}
+.faqLead{margin:0 0 6px;font-size:14px;line-height:1.8;color:var(--landing-sub)}
+.faqBeside details{border-bottom:1px solid var(--border);padding:13px 0}
+.faqBeside details:last-of-type{border-bottom:0}
+.faqBeside summary{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;cursor:pointer;list-style:none;line-height:1.8}
+.faqBeside summary::-webkit-details-marker{display:none}
+.faqBeside summary svg{flex-shrink:0;transition:transform var(--t-mid) var(--ease)}
+.faqBeside details[open] summary svg{transform:rotate(180deg)}
+.faqBeside details p{margin:0;padding-top:10px;font-size:14px;line-height:1.9;color:var(--landing-sub)}
+.faqMore{display:inline-flex;margin-top:14px;font-size:14px;font-weight:700;color:var(--landing-accent)}
+@media(max-width:1000px){.plansFaq{grid-template-columns:1fr}.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li:nth-child(3){border-inline-start:0}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}}
+@media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:64px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
+@media(max-width:560px){.statStrip{padding-inline:20px}.statStrip ul{grid-template-columns:1fr}.statStrip li{border-inline-start:0}.statStrip li+li{border-top:1px solid var(--band-line)}.planGrid{grid-template-columns:1fr}.heroPhone{width:108px;padding:4px;border-radius:22px}.heroPhone img{border-radius:17px}.laptopScreen{border-width:7px;border-bottom-width:9px;border-radius:12px 12px 5px 5px}.heroBand .hero h1{font-size:28px}.plansFaq{padding:44px 20px}.faqBeside{padding:18px 16px}}

@@ -41,5 +41,5 @@ test('the billing switch offers two choices and the discount sits outside it', (
 
 test('/en opens the English home instead of redirecting to the about page', () => {
   assert.doesNotMatch(englishHome, /redirect\(/, 'no redirect');
-  assert.match(englishHome, /<PublicSite en\s*\/>/, 'it renders the English site');
+  assert.match(englishHome, /<PublicSite en plans=\{await publishedPlans\(\)\} \/>/, 'it renders the English site');
 });
