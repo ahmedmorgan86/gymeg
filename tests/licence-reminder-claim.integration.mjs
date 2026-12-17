@@ -31,6 +31,7 @@ async function freshDb() {
     CREATE TABLE gymos.subscription_end_alerts(
       tenant_id uuid NOT NULL, ends_at timestamptz NOT NULL,
       alerted_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, ends_at));
+    CREATE TABLE gymos.commercial_plans(id text PRIMARY KEY, name text NOT NULL);
     CREATE TABLE gymos.platform_settings(payload jsonb NOT NULL);
     INSERT INTO gymos.platform_settings(payload) VALUES ('{"instapayAddress":"pay@club.test","walletNumber":"01000000000"}'::jsonb);
   `);

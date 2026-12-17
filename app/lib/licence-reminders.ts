@@ -54,13 +54,56 @@ export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay
  * his phone, so it names the club, what ran out and the date it ran out on, and says where
  * to reactivate. Kept here so the wording is checked without a database or a bot token.
  */
-export const ENDED_ALERT_EVENT = 'انتهى اشتراك نادي';
-export function endedAlertDetail(club: string, mode: string, endsAt: string) {
-  const date = endsAt.slice(0, 10);
-  return {
-    'النادي': club.slice(0, 60),
-    'النوع': mode === 'trial' ? 'تجربة مجانية' : 'اشتراك',
-    'انتهى في': date,
-    'الإجراء': 'افتح /platform للتفعيل أو الإيقاف',
-  };
+export const ENDED_ALERT_EVENT = 'اشتراك نادي انتهى';
+
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+/** 2026-12-16 → "16 ديسمبر 2026". English digits, Arabic month, the way he writes dates. */
+export function arabicDate(iso: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''));
+  if (!m) return String(iso ?? '');
+  const month = AR_MONTHS[Number(m[2]) - 1] ?? m[2];
+  return `${Number(m[3])} ${month} ${m[1]}`;
+}
+
+/** What ran out, in his words: the trial by name, otherwise the plan's own name. */
+export function planLabel(mode: string, planName?: string | null) {
+  const named = String(planName ?? '').trim();
+  if (named) return named;
+  if (mode === 'trial') return 'تجربة مجانية';
+  if (mode === 'annual') return 'اشتراك سنوي';
+  if (mode === 'monthly') return 'اشتراك شهري';
+  return mode;
+}
+
+/**
+ * The message Ahmed reads on his phone when a club's subscription ends. His wording,
+ * verbatim: the club, the plan, the date in Arabic, the lock, and the three taps that
+ * renew it. No keys, no paths as values, nothing a person has to decode.
+ */
+export function endedOwnerMessage(club: string, plan: string, endsAt: string) {
+  return [
+    'GymEG — اشتراك نادي انتهى',
+    `النادي: ${club}`,
+    `الباقة: ${plan}`,
+    `انتهى في: ${arabicDate(endsAt)}`,
+    'الحساب مقفول، والنادي مش هيقدر يدخل لحد التجديد.',
+    'للتجديد: لوحة المنصة ← الأندية ← تجديد الاشتراك',
+  ].join('\n');
+}
+
+/**
+ * The same news to the club itself. It never mentions the platform panel - that is his
+ * screen, not theirs - and it names the club's own subscription page and the review step,
+ * because a transfer that is never reviewed is the thing a club gets wrong.
+ */
+export function endedClubMessage(club: string, plan: string, endsAt: string) {
+  return [
+    'GymEG — اشتراك ناديك انتهى',
+    `النادي: ${club}`,
+    `الباقة: ${plan}`,
+    `انتهى في: ${arabicDate(endsAt)}`,
+    'الحساب مقفول، وبياناتك كلها محفوظة زي ما هي.',
+    'للتجديد: صفحة الاشتراك في حساب النادي، وبعد التحويل بيتفعّل بعد المراجعة.',
+  ].join('\n');
 }
