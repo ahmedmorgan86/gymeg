@@ -32,9 +32,11 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  </p>;
 }
 
-export function LockedScreen({code,ar,unsaved=false,onRetry}:{code:ClosedCode;license?:License|null;ar:boolean;timezone?:string;unsaved?:boolean;onRetry?:()=>void}){
- const date=license?.ends_at?displayDate(license.ends_at):'';
- const copy=subscriptionLockCopy(code,ar,date);
+export function LockedScreen({code,ar,unsaved=false,onRetry}:{code:ClosedCode;ar:boolean;unsaved?:boolean;onRetry?:()=>void}){
+ // No date: a closed answer arrives as a 403 that carries none, and the tab's cached copy is
+ // exactly the stale date this screen used to print. The state and the way out are what it can
+ // honestly say.
+ const copy=subscriptionLockCopy(code,ar,'');
  return <main className="loading-page locked-page" dir={ar?'rtl':'ltr'}>
   <h1>{copy.title}</h1>
   <p>{copy.body}</p>
