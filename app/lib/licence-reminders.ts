@@ -54,13 +54,13 @@ export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay
  * his phone, so it names the club, what ran out and the date it ran out on, and says where
  * to reactivate. Kept here so the wording is checked without a database or a bot token.
  */
+export const ENDED_ALERT_EVENT = 'انتهى اشتراك نادي';
 export function endedAlertDetail(club: string, mode: string, endsAt: string) {
   const date = endsAt.slice(0, 10);
-  const what = mode === 'trial' ? 'free trial' : 'subscription';
   return {
-    club: club.slice(0, 60),
-    what,
-    ended: date,
-    where: 'open /platform to reactivate or suspend',
+    'النادي': club.slice(0, 60),
+    'النوع': mode === 'trial' ? 'تجربة مجانية' : 'اشتراك',
+    'انتهى في': date,
+    'الإجراء': 'افتح /platform للتفعيل أو الإيقاف',
   };
 }

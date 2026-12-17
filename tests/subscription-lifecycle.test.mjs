@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {closedCode,subscriptionClosed,daysLeft,licenseState} from '../app/lib/licensing.ts';
-import {endedAlertDetail,reminderStep} from '../app/lib/licence-reminders.ts';
+import {ENDED_ALERT_EVENT,endedAlertDetail,reminderStep} from '../app/lib/licence-reminders.ts';
 import {subscriptionLockCopy} from '../app/lib/subscription-copy.ts';
 
 const license=(over={})=>({tenant_id:'t',plan_id:'custom',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-01T00:00:00.000Z',maintenance_until:null,limits:{branches:1,members:10,staff:1},revision:1,...over});
@@ -74,11 +74,13 @@ test('A trial is warned at seven, three and one days like any other subscription
 
 test('The expiry alert names the club, what ran out and the date he will read on his phone',()=>{
  const trial=endedAlertDetail('Morgan Club','trial','2026-02-01T21:00:00.000Z');
- assert.equal(trial.club,'Morgan Club');
- assert.equal(trial.what,'free trial');
- assert.equal(trial.ended,'2026-02-01');
+ assert.equal(trial['النادي'],'Morgan Club');
+ assert.equal(trial['النوع'],'تجربة مجانية');
+ assert.equal(trial['انتهى في'],'2026-02-01');
+ assert.match(trial['الإجراء'],/\/platform/);
  const paid=endedAlertDetail('Nadi Club','monthly','2026-02-01T00:00:00.000Z');
- assert.equal(paid.what,'subscription');
+ assert.equal(paid['النوع'],'اشتراك');
+ assert.match(ENDED_ALERT_EVENT,/اشتراك/);
 });
 
 test('The lock is enforced on the server context and never reaches his panel or a gym door',()=>{
