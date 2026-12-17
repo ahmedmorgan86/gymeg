@@ -20,7 +20,7 @@ function headerPath(pathname:string){
 // attaches, every click is dead, and nothing obvious says why. Production builds contain no
 // eval, so the exemption is development-only and never reaches a served page.
 const dev=process.env.NODE_ENV!=='production';
-function buildCsp(nonce:string){
+function buildCsp(nonce:string,frameAncestors:string){
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev?" 'unsafe-eval'":""}`,
@@ -33,7 +33,7 @@ function buildCsp(nonce:string){
     "media-src 'self' blob: data: https://*.supabase.co",
     "worker-src 'self' blob:",
     `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co${dev?" ws: http://localhost:* http://127.0.0.1:*":""}`,
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors}`,
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
@@ -73,7 +73,9 @@ export async function proxy(request:NextRequest){
   // browser stores it.
   if(plan&&plan.action==='set')request.cookies.set('gymos_session',plan.value);
   const nonce=Buffer.from(crypto.randomUUID()).toString('base64');
-  const csp=buildCsp(nonce);
+  // The report preview frames our own export route. Everything else refuses to be framed at all,
+  // and the exception is by exact path so no other response inherits it.
+  const csp=buildCsp(nonce,request.nextUrl.pathname==='/api/reports/export'?"'self'":"'none'");
   const requestHeaders=new Headers(request.headers);
   requestHeaders.set('x-nonce',nonce);
   requestHeaders.set('Content-Security-Policy',csp);

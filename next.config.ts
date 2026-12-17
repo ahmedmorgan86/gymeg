@@ -2,9 +2,13 @@ import type {NextConfig} from 'next';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+// The report preview renders /api/reports/export in an iframe on our own origin, so that one path
+// is the single exception to the app-wide refusal to be framed, and it is framed by ourselves only.
+// The global rule below excludes it by name: two matching rules would send two X-Frame-Options
+// values, which browsers treat as invalid, and that is how this broke in the first place.
+const PREVIEW_FRAME_PATH='/api/reports/export';
 const securityHeaders=[
  {key:'X-Content-Type-Options',value:'nosniff'},
- {key:'X-Frame-Options',value:'DENY'},
  {key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},
  {key:'Permissions-Policy',value:'camera=(self), microphone=(self), geolocation=(), payment=()'},
  {key:'Strict-Transport-Security',value:'max-age=63072000; includeSubDomains; preload'},
@@ -51,7 +55,7 @@ const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,N
  {source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},
  {source:'/guides',destination:'/#downloads',permanent:false},{source:'/en/guides',destination:'/en/about#downloads',permanent:false},{source:'/en/guides/windows',destination:'/guides/windows?lang=en',permanent:false},
 ...staleDownloads()];},
-async headers(){return[{source:'/:path*',headers:securityHeaders},{source:'/(fonts|icons|images|music|voices)/:path*',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/embed/:path*',headers:[{key:'Cache-Control',value:'public, max-age=60, must-revalidate'}]},{source:'/manuals/:path*',headers:[{key:'Cache-Control',value:'public, max-age=3600, stale-while-revalidate=86400'}]},{source:'/downloads/:file*.apk',headers:[{key:'Content-Type',value:'application/vnd.android.package-archive'},{key:'Content-Disposition',value:'attachment'},{key:'Cache-Control',value:'public, max-age=300, must-revalidate'}]},{source:'/downloads/:file*.json',headers:[{key:'Cache-Control',value:'no-store'}]}];},serverExternalPackages:['firebase-admin'],poweredByHeader:false,outputFileTracingRoot:process.cwd(),outputFileTracingIncludes:{'/*':['./public/icons/icon-512.png','./public/fonts/cairo-0.ttf','./public/fonts/cairo-3.ttf']},webpack(config){
+async headers(){return[{source:PREVIEW_FRAME_PATH,headers:[...securityHeaders,{key:'X-Frame-Options',value:'SAMEORIGIN'}]},{source:'/:path((?!api/reports/export$).*)',headers:[...securityHeaders,{key:'X-Frame-Options',value:'DENY'}]},{source:'/(fonts|icons|images|music|voices)/:path*',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/embed/:path*',headers:[{key:'Cache-Control',value:'public, max-age=60, must-revalidate'}]},{source:'/manuals/:path*',headers:[{key:'Cache-Control',value:'public, max-age=3600, stale-while-revalidate=86400'}]},{source:'/downloads/:file*.apk',headers:[{key:'Content-Type',value:'application/vnd.android.package-archive'},{key:'Content-Disposition',value:'attachment'},{key:'Cache-Control',value:'public, max-age=300, must-revalidate'}]},{source:'/downloads/:file*.json',headers:[{key:'Cache-Control',value:'no-store'}]}];},serverExternalPackages:['firebase-admin'],poweredByHeader:false,outputFileTracingRoot:process.cwd(),outputFileTracingIncludes:{'/*':['./public/icons/icon-512.png','./public/fonts/cairo-0.ttf','./public/fonts/cairo-3.ttf']},webpack(config){
   // Human's node export otherwise pulls native TensorFlow into the SSR build.
   // Camera inference is loaded only on demand in the client component.
   config.resolve.alias={...config.resolve.alias,'@vladmandic/human$':join(process.cwd(),'node_modules/@vladmandic/human/dist/human.esm.js')};
