@@ -1,7 +1,9 @@
 name: Licence expiry reminders
+# The daily run is NOT scheduled here. It fires from a systemd timer on the box, which already
+# holds the CRON_SECRET the route checks - see infra/licence-reminders/. Two schedulers would send
+# a reminder twice, and the claim table would hide that rather than show it. This workflow stays as
+# the manual path: dispatch it to prove the route answers, which is what caught the 403 on 17 Dec.
 on:
-  schedule:
-    - cron: '15 6 * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
