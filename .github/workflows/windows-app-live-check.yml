@@ -1,0 +1,142 @@
+name: Check the Windows app against the live site
+
+# Builds, installs and runs the desktop app on a real Windows machine against the live site, captures
+# what it shows, and commits the picture to this branch so the evidence is a file anyone can open.
+# Dispatch only, and only on a branch: it never touches main.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    if: github.ref != 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the payload and the installer
+        id: build
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Windows package version.' }
+          Write-Host "app version in the project: $version"
+          $payload = Join-Path $env:RUNNER_TEMP "gymeg-payload-$version"
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -o $payload
+          if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'gymeg-installer'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & $iscc "/DAppVersion=$version" "/DPayloadDir=$payload" "/DOutputDir=$out" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          $package = Join-Path $out "GymEG-Setup-$version.exe"
+          if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
+          "package=$package" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Install, upgrade and uninstall on this runner
+        shell: pwsh
+        run: pwsh -NoProfile -File windows/installer/verify-install.ps1 -Installer "${{ steps.build.outputs.package }}"
+
+      - name: Check the endpoints the app talks to
+        shell: pwsh
+        run: |
+          foreach ($path in @('/sign-in', '/api/windows/latest', '/api/workspace', '/api/helper/alerts', '/api/helper/pair', '/api/health')) {
+            try {
+              $response = Invoke-WebRequest "https://gymeg.com$path" -Method Head -TimeoutSec 20 -SkipHttpErrorCheck
+              Write-Host ("ENDPOINT {0} -> {1}" -f $path, [int]$response.StatusCode)
+            } catch {
+              Write-Host ("ENDPOINT {0} -> error {1}" -f $path, $_.Exception.Message)
+            }
+          }
+          $manifest = Invoke-RestMethod 'https://gymeg.com/api/windows/latest' -TimeoutSec 20
+          Write-Host ("MANIFEST version={0} size={1}" -f $manifest.version, $manifest.size)
+
+      - name: Install, run it against gymeg.com, and photograph it
+        shell: pwsh
+        run: |
+          $setup = "${{ steps.build.outputs.package }}"
+          $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/NOLAUNCH=1' -PassThru
+          if (-not $install.WaitForExit(240000)) { throw 'The installer did not finish within four minutes.' }
+          if ($install.ExitCode -ne 0) { throw "Installer failed with exit code $($install.ExitCode)." }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\GymEG\GymOS.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw 'Installed executable is missing.' }
+          Write-Host "installed version: $((Get-Item -LiteralPath $exe).VersionInfo.FileVersion)"
+
+          # A window that fits the runner's screen, so the picture is the whole window.
+          $data = Join-Path $env:LOCALAPPDATA 'GymOS'
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          '{"windowWidth":1000,"windowHeight":720,"windowMaximized":false}' | Out-File -FilePath (Join-Path $data 'desktop-settings.json') -Encoding utf8
+          # WebView2 renders through the GPU by default, and a GPU surface photographs as black.
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu --disable-gpu-compositing --disable-features=UseSkiaRenderer'
+
+          $app = Start-Process -FilePath $exe -PassThru
+          $deadline = (Get-Date).AddSeconds(120)
+          $opened = $false
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 700
+            $app.Refresh()
+            if ($app.HasExited) { throw "The app exited during startup with code $($app.ExitCode)." }
+            if ($app.MainWindowHandle -ne 0) { $opened = $true; break }
+          }
+          if (-not $opened) { throw 'The app started but never opened a window.' }
+          Write-Host "WINDOW_TITLE=$($app.MainWindowTitle)"
+          Write-Host 'letting the page load'
+          Start-Sleep -Seconds 25
+
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class Win32Capture {
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+          }
+"@
+          $app.Refresh()
+          $handle = $app.MainWindowHandle
+          [Win32Capture]::ShowWindow($handle, 9) | Out-Null
+          [Win32Capture]::SetForegroundWindow($handle) | Out-Null
+          Start-Sleep -Seconds 3
+          $rect = New-Object Win32Capture+RECT
+          [Win32Capture]::GetWindowRect($handle, [ref]$rect) | Out-Null
+          $width = $rect.Right - $rect.Left
+          $height = $rect.Bottom - $rect.Top
+          Write-Host "WINDOW_RECT=${width}x${height} at $($rect.Left),$($rect.Top)"
+          $bitmap = New-Object System.Drawing.Bitmap $width, $height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+          $graphics.Dispose()
+          New-Item -ItemType Directory -Force -Path 'docs/proof' | Out-Null
+          $png = Join-Path (Get-Location) 'docs/proof/windows-app-running.png'
+          $bitmap.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+          $bitmap.Dispose()
+          Write-Host "SCREENSHOT=$png ($((Get-Item -LiteralPath $png).Length) bytes)"
+
+          $log = Join-Path $data 'update.log'
+          if (Test-Path -LiteralPath $log) { Write-Host 'UPDATE LOG:'; Get-Content -LiteralPath $log | ForEach-Object { Write-Host "  $_" } } else { Write-Host 'UPDATE LOG: the app wrote none' }
+          Get-Process GymOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+      - name: Commit the picture to this branch
+        shell: pwsh
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'GymEG CI'
+          git add docs/proof/windows-app-running.png
+          git commit -m "Proof: the Windows app running against gymeg.com (${{ steps.build.outputs.version }})"
+          git push origin "HEAD:${{ github.ref_name }}"
+          Write-Host "RAW_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/docs/proof/windows-app-running.png"
