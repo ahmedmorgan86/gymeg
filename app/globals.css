@@ -827,23 +827,31 @@ html{scrollbar-gutter:stable}
    2026-12-17, the branches table is 700 wide inside a 554 container at a 718 viewport, and inside a
    408 column at 960 where the settings cards sit two-up. The viewport is the wrong ruler here, the
    card is, so these follow their container: narrower than 720 and the rows become cards, wherever
-   the card happens to sit. Nothing on this screen scrolls sideways to reach a control. */
-.settings-grid>.card{container-type:inline-size}
+   the card happens to sit. Nothing on this screen scrolls sideways to reach a control.
+   The club settings page renders its cards as .club-page .card, not .settings-grid>.card, so the
+   first version of this never matched there and the branches table stayed a 700px table clipped to
+   554 at 718 and to 468 in 408 at 960 (live check 09:56). Both card shapes are containers now. */
+.settings-grid>.card,.club-page .card{container-type:inline-size}
 @container (max-width:720px){
-  .settings-grid .table-stack{overflow-x:visible}
-  .settings-grid .table-stack table,
-  .settings-grid .table-stack thead,
-  .settings-grid .table-stack tbody,
-  .settings-grid .table-stack tr,
-  .settings-grid .table-stack td{display:block;width:auto}
-  .settings-grid .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
-  .settings-grid .table-stack tr,.settings-grid .table-stack td{max-width:100%;min-width:0;box-sizing:border-box}
-  .settings-grid .table-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .settings-grid .table-stack tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--surface)}
-  .settings-grid .table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px;align-items:baseline;overflow-wrap:anywhere}
-  .settings-grid .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:calc(11px * var(--reading-scale,1));font-weight:600}
-  .settings-grid .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
-  .settings-grid .table-stack td:first-child::before{display:none}
+  .table-stack{overflow-x:visible}
+  .table-stack table,
+  .table-stack thead,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td{display:block;width:auto}
+  .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
+  .table-stack tr,.table-stack td{max-width:100%;min-width:0;box-sizing:border-box}
+  .table-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .table-stack tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--surface)}
+  .table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px;align-items:baseline;overflow-wrap:anywhere}
+  .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:calc(11px * var(--reading-scale,1));font-weight:600}
+  .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+  .table-stack td:first-child::before{display:none}
+  /* The status word (المفتوح) is a bare span, so as a grid item in a stacked card it stretched to
+     the whole column and its tint read as a full-width band across the card (2026-12-17). It keeps
+     its own pill, at the row's start edge, only as wide as its text, the same treatment the members
+     card got. The table's own badge is untouched. */
+  .table-stack td>span{justify-self:start;width:auto}
 }
 /* A wrapper with overflow-y:hidden is a scroll container, so a sticky thead
    pins inside the wrapper instead of under the app's own top bar and the rows
