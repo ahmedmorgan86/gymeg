@@ -220,6 +220,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      column with a smaller number (2026-12-17). Shrink-to-fit plus no wrapping sizes the column to
      "View details" and the menu together, in either direction. */
   #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{width:1%;white-space:nowrap}
+  /* The table's width is ours, not the content's. Until now its minimum was set by its longest
+     member name (891 measured), which is why the 1251 handover had no margin at all. Fixed columns
+     with an actions column sized for both controls mean the table cannot grow because someone
+     typed a long Arabic name, and the name truncates inside its own cell instead. */
+  #console-members-table table{table-layout:fixed;width:100%}
+  #console-members-table th:last-child,#console-members-table td:last-child{width:170px}
   /* The table was 41px wider than its container at 1280, so the menu button at the end of the row
      sat past the edge even though "View details" was inside (2026-12-17: cell right edge 1271,
      container 1233). A sticky cell cannot fix that on its own: it pins to its row, and the row is
