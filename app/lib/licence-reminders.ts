@@ -28,25 +28,24 @@ function arabicDays(step: ReminderStep) {
 }
 
 /**
- * One short bilingual reminder. It names the end date and both transfer routes,
- * and asks for the transfer reference, which is the step the owner forgets.
+ * The warning the club reads on its own devices before the licence ends. It is written the
+ * way the ended message is: a person's sentence, the date in Arabic rather than an ISO
+ * string, and the transfer reference named, because that is the step a club forgets. It is
+ * Arabic only - the club's screens are Arabic and a second English half is noise.
  */
 export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay?: string; wallet?: string }) {
-  const date = endsAt.slice(0, 10);
-  const arPay = [
+  const routes = [
     pay.instapay ? `InstaPay: ${pay.instapay}` : '',
     pay.wallet ? `المحفظة: ${pay.wallet}` : '',
-  ].filter(Boolean).join(' أو ');
-  const enPay = [
-    pay.instapay ? `InstaPay ${pay.instapay}` : '',
-    pay.wallet ? `wallet ${pay.wallet}` : '',
-  ].filter(Boolean).join(' or ');
+  ].filter(Boolean);
+  const payLine = routes.length
+    ? `للتجديد حوّل على ${routes.join(' أو ')}، وبعدها سجّل مرجع التحويل في صفحة اشتراك النادي.`
+    : 'للتجديد افتح صفحة اشتراك النادي في حسابك، وسجّل مرجع التحويل بعد ما تحوّل.';
   return [
-    `اشتراك ناديك ينتهي بعد ${arabicDays(step)} (${date}).`,
-    `للتجديد حوّل على ${arPay} ثم أدخل مرجع التحويل في صفحة التجديد.`,
-    `Your club licence ends in ${step} day${step === 1 ? '' : 's'} (${date}).`,
-    `Renew by transferring to ${enPay}, then enter the transfer reference on the renewal page.`,
-  ].filter(Boolean).join(' ');
+    `اشتراك ناديك ينتهي بعد ${arabicDays(step)} — ${arabicDate(endsAt)}.`,
+    payLine,
+    'بعد التاريخ ده الحساب بيتقفل لحد التجديد، وبياناتك كلها بتفضل محفوظة.',
+  ].join('\n');
 }
 
 /**

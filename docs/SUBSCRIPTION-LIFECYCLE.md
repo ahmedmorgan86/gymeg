@@ -66,7 +66,10 @@ operational row (`gymos.subscription_end_alerts`) naming the club and the end da
   subscription card in `/clubs`.
 - **Warnings at seven, three and one days** by push to the club's own devices, from
   `app/api/cron/licence-reminders` (daily, 06:15 UTC, GitHub workflow
-  `.github/workflows/licence-reminders.yml`). Trials are included. Each step is claimed in
+  `.github/workflows/licence-reminders.yml`). Trials are included. The message is Arabic, the
+  way the club's own screens are: how many days are left, the end date written out
+  (`24 ديسمبر 2026`, never an ISO string), the transfer routes with the reference step named,
+  and a plain sentence that the account locks and the data stays. Each step is claimed in
   `gymos.licence_reminders` only after a send reached a device, so a repeated run is safe and a
   club with no device keeps its reminder for the next run.
 - **The lock screen** when the subscription has ended: why, the end date, a link to `/clubs` to
