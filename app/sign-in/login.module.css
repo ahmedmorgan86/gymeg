@@ -6,10 +6,10 @@
 .card{
   width:min(440px,100%);padding:18px 30px 20px;border:1px solid #a855f72e;border-radius:22px;
   background:radial-gradient(ellipse at 100% 0,#7c3aed0d,transparent 60%),var(--pt-panel);
-  box-shadow:0 26px 80px var(--ink)4d,0 2px 0 var(--paper)08 inset;
+  box-shadow:0 26px 80px color-mix(in srgb, var(--ink) 30.2%, transparent),0 2px 0 color-mix(in srgb, var(--paper) 3.1%, transparent) inset;
 }
 .topBar{display:flex;justify-content:space-between;align-items:center;min-height:34px;gap:10px}
-.language{padding:7px 12px;border:1px solid var(--line);background:var(--paper)fff05;color:var(--pt-muted);font-size:11.5px;font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
+.language{padding:7px 12px;border:1px solid var(--line);background:color-mix(in srgb, var(--paper) 2%, transparent);color:var(--pt-muted);font-size:11.5px;font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
 .language:hover{color:var(--pt-text);border-color:#a855f74d}
 .brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:10px 0 12px;gap:6px}
 .brand>img{width:64px;height:64px;filter:drop-shadow(0 8px 22px #7c3aed33)}
@@ -18,7 +18,7 @@
 .tagline{font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
 .card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
 .card h1+p{text-align:center;color:var(--pt-muted);font-size:12.5px;line-height:1.85;max-width:330px;margin:0 auto}
-.entryTabs{display:flex;gap:4px;margin-top:16px;background:var(--ink)33;border:1px solid var(--line);padding:4px;border-radius:12px}
+.entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
 .entryTabs button{line-height:1.25;flex:1;padding:10px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-muted);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s}
 .entryTabs button:hover{color:var(--pt-text)}
 .entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#A855F7);color:var(--on-accent);box-shadow:0 4px 16px #7c3aed33}
@@ -26,7 +26,7 @@
 .card form p{font-size:12px;line-height:1.5;margin:0;color:var(--pt-muted)}
 .card label{line-height:1.3;font-size:12px;font-weight:600;color:var(--pt-text);gap:8px;display:flex;flex-direction:column}
 .labelRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.card input{line-height:1.25;background:var(--pt-panel-raised);border:1px solid var(--paper)14;width:100%;min-height:46px;padding:8px 12px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.card input{line-height:1.25;background:var(--pt-panel-raised);border:1px solid color-mix(in srgb, var(--paper) 7.8%, transparent);width:100%;min-height:46px;padding:8px 12px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
 .card input::placeholder{color:var(--pt-muted);opacity:.55}
 .card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
 .passwordToggle{padding:0;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
@@ -36,7 +36,7 @@
 .divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
-.register:hover{border-color:#a855f766;background:var(--paper)fff0f}
+.register:hover{border-color:#a855f766;background:color-mix(in srgb, var(--paper) 5.9%, transparent)}
 .register[hidden]{display:none}
 .links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:11.5px}
 .links a,.legal a{color:var(--pt-muted);text-decoration:none}
