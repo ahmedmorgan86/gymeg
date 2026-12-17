@@ -219,7 +219,7 @@ jobs:
           # A window that fits the runner's screen, so the picture is the whole window.
           $data = Join-Path $env:LOCALAPPDATA 'GymOS'
           New-Item -ItemType Directory -Force -Path $data | Out-Null
-          '{"windowWidth":1000,"windowHeight":720,"windowMaximized":false}' | Out-File -FilePath (Join-Path $data 'desktop-settings.json') -Encoding utf8
+          '{"windowWidth":1000,"windowHeight":720,"windowMaximized":true}' | Out-File -FilePath (Join-Path $data 'desktop-settings.json') -Encoding utf8
           # WebView2 renders through the GPU by default, and a GPU surface photographs as black.
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu --disable-gpu-compositing --disable-features=UseSkiaRenderer'
 
@@ -238,29 +238,17 @@ jobs:
           Start-Sleep -Seconds 25
 
           Add-Type -AssemblyName System.Drawing
-          Add-Type @"
-          using System;
-          using System.Runtime.InteropServices;
-          public class Win32Capture {
-            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-          }
-"@
-          $app.Refresh()
-          $handle = $app.MainWindowHandle
-          [Win32Capture]::ShowWindow($handle, 9) | Out-Null
-          [Win32Capture]::SetForegroundWindow($handle) | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          # The window is maximised (desktop-settings.json), so the primary screen is the window, and
+          # bringing it to the front through WScript.Shell avoids any P/Invoke in this script.
+          $shell = New-Object -ComObject WScript.Shell
+          $null = $shell.AppActivate($app.Id)
           Start-Sleep -Seconds 3
-          $rect = New-Object Win32Capture+RECT
-          [Win32Capture]::GetWindowRect($handle, [ref]$rect) | Out-Null
-          $width = $rect.Right - $rect.Left
-          $height = $rect.Bottom - $rect.Top
-          Write-Host "WINDOW_RECT=${width}x${height} at $($rect.Left),$($rect.Top)"
-          $bitmap = New-Object System.Drawing.Bitmap $width, $height
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "SCREEN=$($bounds.Width)x$($bounds.Height)"
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+          $graphics.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $bitmap.Size)
           $graphics.Dispose()
           New-Item -ItemType Directory -Force -Path 'docs/proof' | Out-Null
           $png = Join-Path (Get-Location) 'docs/proof/windows-app-running.png'
