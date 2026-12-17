@@ -91,11 +91,13 @@ test('the legal pages set the document language and direction', () => {
   }
 });
 
-test('phone tap targets reach 44px and the footers clear the floating buttons', () => {
+// The bar was 44px until 2026-12-17, when the spacing rules set buttons at 48px tall with 8px between
+// them. The assertion follows the rule; the intent (a thumb can hit it) is unchanged.
+test('phone tap targets reach 48px and the footers clear the floating buttons', () => {
   const files = ['app/public-site.module.css', 'app/public-chrome.module.css', 'app/pricing/pricing.module.css'];
   for (const path of files) {
     const css = read(path);
-    assert.match(css, /min-height:44px/, `${path} raises the tap targets`);
+    assert.match(css, /min-height:48px/, `${path} raises the tap targets`);
     assert.match(css, /padding-bottom:104px/, `${path} leaves room for the floating buttons`);
   }
   assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:44px/, 'the section pills reach 44px');

@@ -18,7 +18,7 @@
 }
 
 @media(max-width:700px){
- .nav a{min-height:44px;display:inline-flex;align-items:center}
+ .nav a{min-height:48px;display:inline-flex;align-items:center}
  .footer{padding-bottom:104px}
  .footer a{min-height:44px;display:inline-flex;align-items:center}
 }
