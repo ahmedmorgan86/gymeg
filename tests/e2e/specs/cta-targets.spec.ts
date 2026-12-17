@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect, type Page} from '@playwright/test';
 
 // A button must land where its own words say. Each case names the page, the exact label
 // and the path that label promises, so a failure reads as: home / "الأسعار والباقات" went
@@ -28,6 +28,23 @@ const path = (href: string, base: string) => {
   return url.pathname + url.search;
 };
 
+// Under 718px the public header becomes a real menu (a2c3b8b): the desktop nav is
+// display:none and the same links live inside a closed <details>. getByRole reads the
+// accessibility tree, so at a phone width neither copy is there until the menu is open.
+// Opening it is what a visitor does, so the test does the same instead of failing on a
+// link that is one tap away.
+async function openHeaderMenu(page: Page) {
+  const desktopNav = page.locator('header nav').first();
+  if (await desktopNav.count() && await desktopNav.isVisible()) return;
+  const menu = page.locator('header details summary').first();
+  // A missing button is a real regression, not a reason to carry on: without it a visitor
+  // at this width has no way to reach /pricing or /features at all.
+  if (!(await menu.count())) {
+    throw new Error('the header has no visible nav and no menu button, so nothing at this width can reach /pricing or /features');
+  }
+  await menu.click();
+}
+
 test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
   const link = page.getByRole('link', {name: 'ابدأ التجربة المجانية', exact: true}).first();
@@ -39,6 +56,7 @@ test('/ · the free-trial button opens a trial page, never the club list', async
 for (const item of CASES) {
   test(`${item.page} · "${item.label}" goes to ${item.expect}`, async ({page, baseURL}) => {
     await page.goto(item.page, {waitUntil: 'domcontentloaded'});
+    await openHeaderMenu(page);
     const link = page.getByRole('link', {name: item.label, exact: true}).first();
     await expect(link, `${item.page} has no link labelled "${item.label}"`).toHaveCount(1);
     const href = await link.getAttribute('href');
