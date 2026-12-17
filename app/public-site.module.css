@@ -216,3 +216,15 @@
   .dlQr{width:104px;height:104px}
   .dlQr img{width:92px;height:92px}
 }
+
+/* The header used to wrap its nav onto two rows at 390. Under 718px the inline nav is replaced by a
+   real menu button that opens the same links in a panel (audit 2026-12-17). */
+.mobileNav{display:none}
+@media(max-width:718px){
+  .header nav{display:none}
+  .mobileNav{display:block;position:relative;margin-inline-start:auto}
+  .mobileNav>summary{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;list-style:none}
+  .mobileNav>summary::-webkit-details-marker{display:none}
+  .mobileNavPanel{position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:40;display:flex;flex-direction:column;gap:8px;min-width:220px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(36,35,56,.12)}
+  .mobileNavPanel a{display:flex;align-items:center;min-height:48px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:800}
+}
