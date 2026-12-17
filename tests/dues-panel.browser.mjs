@@ -91,5 +91,19 @@ try{
  const headline=await page.$eval('.operations-page .card h2',e=>e.innerText.replace(/\s+/g,' '));
  console.log('headline:',headline);
  check(/1,?050|1050/.test(headline),'headline total dropped from 1,300 to 1,050: '+headline);
+ // the same invoice on a desktop: a side panel against the inline end, the list still beside it
+ await page.setViewport({width:1280,height:900});await new Promise(r=>setTimeout(r,400));
+ await page.evaluate(()=>document.querySelector('[role=dialog] button[aria-label]')?.click());
+ await new Promise(r=>setTimeout(r,300));
+ await page.evaluate(()=>{const tr=[...document.querySelectorAll('table tbody tr')].find(t=>/اشتراك مستحق/.test(t.innerText));tr.querySelector('button').click();});
+ await page.waitForSelector('[role=dialog]',{timeout:8000});await new Promise(r=>setTimeout(r,500));
+ const desk=await page.evaluate(()=>{const d=document.querySelector('[role=dialog]').getBoundingClientRect();const t=document.querySelector('table').getBoundingClientRect();
+  return{left:Math.round(d.left),right:Math.round(d.right),w:Math.round(d.width),h:Math.round(d.height),tableVisible:t.width>200&&t.right<=d.left+1,vw:window.innerWidth,vh:window.innerHeight};});
+ console.log('desktop panel',JSON.stringify(desk));
+ check(desk.w<=520,'the desktop panel is a side panel, not a full-width card: '+desk.w);
+ check(desk.right>=desk.vw-1,'the desktop panel is anchored to the inline end: '+desk.right+'/'+desk.vw);
+ check(desk.h>=desk.vh-2,'the desktop panel runs the full height: '+desk.h+'/'+desk.vh);
+ check(desk.tableVisible,'the invoice list stays visible beside the panel');
+ await page.screenshot({path:'/tmp/signin-shots/dues-panel-1280.png'});
 }finally{await browser.close();server.close();}
 console.log(ok?'ALL PASS':'FAILURES');process.exit(ok?0:1);

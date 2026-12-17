@@ -148,8 +148,8 @@
   .panelKicker{margin:0;font-size:11px;letter-spacing:2px;color:#a78bfa}
   .panelTitle{margin:0;font-size:21px;line-height:1.5;color:#f6f1ff}
   .panelCopy{margin:0;font-size:12px;line-height:1.85;color:#c9bce2}
-  .panelShots{display:flex;align-items:flex-end;gap:10px;margin-top:auto}
+  .panelShots{position:relative;display:block;margin-top:auto}
   .panelShots img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 12px 40px #00000066}
-  .panelShots img.panelPhone{width:84px;border-radius:12px}
-  .panelNote{margin:0;font-size:10px;line-height:1.7;color:#a99cbf}
+  .panelShots img.panelPhone{position:absolute;inset-block-end:-6px;inset-inline-start:-12px;width:74px;border:2px solid #171126;border-radius:12px;box-shadow:0 10px 26px #000000aa}
+  .panelNote{margin:18px 0 0;font-size:10px;line-height:1.7;color:#a99cbf}
 }
