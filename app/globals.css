@@ -189,6 +189,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      elementFromPoint at a row cell returned a BUTTON). */
   #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
   #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:6}
+  /* The pinned cell has to be as wide as both controls it holds. At its natural column width the
+     menu button was sliced off by the container edge, which is the same defect as a clipped
+     column with a smaller number (2026-12-17). Shrink-to-fit plus no wrapping sizes the column to
+     "View details" and the menu together, in either direction. */
+  #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{width:1%;white-space:nowrap}
+  #console-members-table .table-scroll td:last-child>div{flex-wrap:nowrap}
 }
 .app-shell table thead th{position:sticky;top:var(--admin-topbar-h);z-index:6}
 .app-shell .table-scroll thead th,.app-shell .table-wrap thead th{background:var(--surface-soft)}
