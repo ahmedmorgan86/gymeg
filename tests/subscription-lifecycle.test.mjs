@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {closedCode,subscriptionClosed,daysLeft,licenseState} from '../app/lib/licensing.ts';
-import {ENDED_ALERT_EVENT,endedAlertDetail,reminderStep} from '../app/lib/licence-reminders.ts';
+import {arabicDate,endedClubMessage,endedOwnerMessage,planLabel,reminderStep} from '../app/lib/licence-reminders.ts';
 import {subscriptionLockCopy} from '../app/lib/subscription-copy.ts';
 
 const license=(over={})=>({tenant_id:'t',plan_id:'custom',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-01T00:00:00.000Z',maintenance_until:null,limits:{branches:1,members:10,staff:1},revision:1,...over});
@@ -72,15 +72,30 @@ test('A trial is warned at seven, three and one days like any other subscription
  assert.equal(reminderStep(trialEnd,'2026-01-15'),null);
 });
 
-test('The expiry alert names the club, what ran out and the date he will read on his phone',()=>{
- const trial=endedAlertDetail('Morgan Club','trial','2026-02-01T21:00:00.000Z');
- assert.equal(trial['النادي'],'Morgan Club');
- assert.equal(trial['النوع'],'تجربة مجانية');
- assert.equal(trial['انتهى في'],'2026-02-01');
- assert.match(trial['الإجراء'],/\/platform/);
- const paid=endedAlertDetail('Nadi Club','monthly','2026-02-01T00:00:00.000Z');
- assert.equal(paid['النوع'],'اشتراك');
- assert.match(ENDED_ALERT_EVENT,/اشتراك/);
+test('The expiry alert to him is his own wording, with the date in Arabic',()=>{
+ assert.equal(arabicDate('2026-12-16'),'16 ديسمبر 2026');
+ assert.equal(arabicDate('2027-01-15'),'15 يناير 2027');
+ assert.equal(planLabel('trial',null),'تجربة مجانية');
+ assert.equal(planLabel('monthly','Standard'),'Standard');
+ const message=endedOwnerMessage('TEST CLUB 4','تجربة مجانية','2026-12-16');
+ const lines=message.split('\n');
+ assert.equal(lines[0],'GymEG — اشتراك نادي انتهى');
+ assert.equal(lines[1],'النادي: TEST CLUB 4');
+ assert.equal(lines[2],'الباقة: تجربة مجانية');
+ assert.equal(lines[3],'انتهى في: 16 ديسمبر 2026');
+ assert.match(lines[4],/الحساب مقفول/);
+ assert.match(lines[5],/لوحة المنصة ← الأندية ← تجديد الاشتراك/);
+ assert.ok(!/\d{4}-\d{2}-\d{2}/.test(message),'no raw ISO date reaches his phone');
+});
+
+test('The club gets its own message, and it never mentions his platform panel',()=>{
+ const message=endedClubMessage('TEST CLUB 4','تجربة مجانية','2026-12-16');
+ assert.equal(message.split('\n')[0],'GymEG — اشتراك ناديك انتهى');
+ assert.match(message,/انتهى في: 16 ديسمبر 2026/);
+ assert.match(message,/بياناتك كلها محفوظة/);
+ assert.match(message,/صفحة الاشتراك في حساب النادي/);
+ assert.ok(!message.includes('لوحة المنصة'),'the panel is his screen, not theirs');
+ assert.ok(!message.includes('/platform'));
 });
 
 test('The lock is enforced on the server context and never reaches his panel or a gym door',()=>{

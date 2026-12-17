@@ -34,3 +34,29 @@ export async function notifyOwnerTelegram(
     return false;
   }
 }
+
+/**
+ * Send one exact message body, already written for the owner's phone. Used where the
+ * wording is the product's own (an Arabic sentence with a date in it), not a
+ * key: value dump. Same token, same timeout, same never-throw rule.
+ */
+export async function notifyOwnerTelegramText(
+  text: string,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+): Promise<boolean> {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  const chat = env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) return false;
+  try {
+    const response = await fetcher(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chat, text: text.slice(0, 4000), disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(3000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
