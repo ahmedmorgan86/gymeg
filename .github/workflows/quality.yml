@@ -13,8 +13,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    # Pinned, not ubuntu-latest: Playwright 1.56 refuses to install Chromium on 26.04,
-    # and this job now runs the browser suite itself.
+    # Pinned, not ubuntu-latest: Playwright 1.56 refuses to install Chromium on 26.04, and the
+    # release checks in this job run on the same pinned image the rest of the project uses.
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -45,17 +45,51 @@ jobs:
       - name: Verify Android release signatures and original publisher
         run: node scripts/verify-android-signatures.mjs
       - run: npm run build
-      # The browser suite belongs in this job. While it lived in its own workflow it was
-      # red on main for hours and every merge landed without a browser regression pass.
-      - run: npm ci --prefix tests/harness
-      - name: Give the harness its own Chromium
-        uses: ./.github/actions/playwright-browser
-        with:
-          working-directory: tests/harness
-          channel: chromium
-      - name: Browser regression suite
-        run: npm run browser
-        working-directory: tests/harness
+      # The browser suite is not re-run here. It lives in the Test harness workflow, which runs the
+      # same suite on the same commit; running it twice made the same spec pass in one copy and
+      # stall or get cancelled in the other, doubled the wall time, and left the deploy gate waiting
+      # on a duplicate (2026-12-17). This job keeps typecheck, lint, unit, integration and build,
+      # and the harness-gate job below makes this workflow report the harness's result, so the
+      # suite still cannot be ignored the way it was when nothing consumed it.
+  # Consumes the Test harness workflow's conclusion for this exact commit instead of running the
+  # browser suite a second time. "Application quality" therefore means what it says: the app checks
+  # and the browser suite both passed for this head.
+  harness-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for the Test harness run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          echo "Waiting for the Test harness result for $SHA"
+          deadline=$(( $(date +%s) + 1500 ))
+          while :; do
+            latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"')
+            status=${latest%% *}
+            conclusion=${latest##* }
+            echo "status=$status conclusion=$conclusion"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                echo "The browser suite passed on $SHA."
+                exit 0
+              fi
+              echo "The browser suite concluded '$conclusion' on $SHA." >&2
+              exit 1
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "No completed Test harness run for $SHA within 25 minutes." >&2
+              exit 1
+            fi
+            sleep 30
+          done
   windows-devices:
     runs-on: windows-latest
     # 15 December: the job now publishes the previous version, builds its installer, runs the
