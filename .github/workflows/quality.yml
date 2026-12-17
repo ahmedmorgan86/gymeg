@@ -65,7 +65,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          # On a pull request github.sha is the merge commit, but the Actions API indexes a
+          # pull_request run by the head commit, so asking for the merge commit finds nothing and
+          # this gate waited out its 25 minutes and failed on every pull request. Wait for the head.
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -eu
           echo "Waiting for the Test harness result for $SHA"
