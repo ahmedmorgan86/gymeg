@@ -20,6 +20,14 @@ async function openCards(page: Page, c: (typeof CASES)[number], theme: string, n
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: c.tab}).first().click();
   await page.locator('#console-members-table').waitFor();
+  // The table sorts by the displayed name, so the first row is a different person in each language. Filter
+  // to the member we mean instead of trusting the sort order (2026-12-17: in English the first row was a
+  // member with no card history at all).
+  if (name) {
+    const search = page.locator('#console-members-table input').first();
+    await search.fill(name);
+    await page.waitForTimeout(600);
+  }
   await page.getByRole('button', {name: c.details}).first().click();
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: c.cards}).first().click();
