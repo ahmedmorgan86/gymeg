@@ -10,7 +10,9 @@ test('the hero note is one short price line, not the whole plan table', () => {
   // The owner moved this line from a <small> under the buttons to a paragraph directly under
   // the h1, in his own words, on 15 Dec. The contract is the same: one short line naming the
   // starting price, not the plan table.
-  const note = [...site.matchAll(/<p className=\{styles\.priceLine\}>\{t\('([^']+)','([^']+)'\)\}<\/p>/g)].find((m) => m[1].includes('500'));
+  // Updated 2026-12-17: the line now goes through keepUnits(), so a price can never be split from its
+  // currency across a line break. The wrapper is allowed here; the contract is unchanged.
+  const note = [...site.matchAll(/<p className=\{styles\.priceLine\}>\{(?:keepUnits\()?t\('([^']+)','([^']+)'\)\)?\}<\/p>/g)].find((m) => m[1].includes('500'));
   assert.ok(note, 'the hero carries a single price note');
   const [ar, en] = [note[1], note[2]];
   assert.match(ar, /500/, 'the Arabic line names the starting price');
