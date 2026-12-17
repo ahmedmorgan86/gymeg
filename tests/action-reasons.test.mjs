@@ -59,3 +59,12 @@ test('the console submit carries the reason instead of one vague line', () => {
   assert.doesNotMatch(ops, /تعذر تنفيذ العملية\. راجع الاتصال والحقول/, 'the catch no longer collapses every code into one line');
   assert.match(ops, /setNotice\(actionReason\(e,ar\)\.text\)/, 'the thrown code decides the sentence');
 });
+
+test('a download start waits out the club-being-written window, bounded', () => {
+  const client = read('../app/lib/backup-client.ts');
+  assert.match(client, /const RETRY_GAP_MS=2500,RETRY_ATTEMPTS=3/, 'three attempts, 2.5s apart');
+  assert.match(client, /retryOnBusy&&\(code==='conflict'\|\|code==='clubChanged'\)&&attempt<RETRY_ATTEMPTS/, 'only those two codes, only while attempts remain');
+  assert.match(client, /request\(owner,\{action:'downloadStart',recovery\},true\)/, 'the text download start retries');
+  assert.match(client, /request\(owner,\{action:'downloadStart',format:3,recovery\},true\)/, 'the v3 download start retries');
+  assert.match(client, /request\(owner,\{action:'uploadCommit',id:m\.id,revision,confirm:'RESTORE'\}\)/, 'nothing that writes is retried');
+});
