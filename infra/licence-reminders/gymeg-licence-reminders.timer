@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily licence-expiry reminders at 06:15 UTC
+Description=Licence expiry reminders, daily at 06:15 UTC
 
 [Timer]
 OnCalendar=*-*-* 06:15:00 UTC

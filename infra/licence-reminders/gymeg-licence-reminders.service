@@ -1,8 +1,9 @@
 [Unit]
-Description=Send the daily licence-expiry reminders
+Description=Call the app's daily licence-reminder cron
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
+TimeoutStartSec=180
 ExecStart=/usr/local/bin/gymeg-licence-reminders.sh
