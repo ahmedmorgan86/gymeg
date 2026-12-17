@@ -170,10 +170,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 /* Between 641 and 1250 the shell keeps the collapsed rail, so the drawer rules from the
    max-width:1000 block must not apply there. Below 641 the drawer stays; above 1250 the full
    sidebar comes back. The rail runs that far because the members table needs 891px of container to
-   fit, and the full 220px sidebar takes that away between 1000 and 1250: with the rail the table
-   returns at about 1035 instead of 1180, and a tablet does not get a card list where a table fits
-   (2026-12-17). */
-@media(min-width:641px) and (max-width:1250px){
+   fit, and the full sidebar takes that away between 1000 and 1320: with the rail the table returns
+   at about 1035 instead of 1180, and a tablet does not get a card list where a table fits. 1320
+   rather than 1250 because at 1251 the container lands on exactly 891, no margin at all, and the
+   first long member name would push it back to a sideways scroll (2026-12-17). */
+@media(min-width:641px) and (max-width:1320px){
   :root{--sidebar:78px}
   .app-shell .sidebar{transform:none;box-shadow:none;transition:none}
   .app-shell[dir=ltr] .sidebar{transform:none}
@@ -814,6 +815,10 @@ html{scrollbar-gutter:stable}
   #console-members-table .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
   #console-members-table .table-stack td:first-child::before{display:none}
   #console-members-table .table-stack td:last-child{position:static;width:auto;box-shadow:none}
+  /* The status badge is a bare span, so as a grid item it stretched to the whole column and its tint
+     read as a full-width divider across the card (2026-12-17, Arabic 1024). It keeps its own pill,
+     at the row's start edge, only as wide as its text. The table's badge is untouched. */
+  #console-members-table .table-stack td>span{justify-self:start;width:auto;display:inline-block;padding:5px 8px;border-radius:7px;font-size:12px;line-height:1.5}
   #console-members-table .table-scroll{overflow:visible;max-height:none}
   #console-members-table .table-scroll thead th{position:static}
 }
