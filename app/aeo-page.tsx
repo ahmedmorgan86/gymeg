@@ -3,13 +3,24 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {siteOrigin,indexingAllowed} from './lib/seo';
 import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
-import {inlineParts, splitParagraphs} from './lib/aeo-tables';
+import {Fragment} from 'react';
+import {inlineParts, plainText, splitParagraphs} from './lib/aeo-tables';
 import {PublicChrome} from './public-chrome';
 import styles from './aeo-page.module.css';
 
 // One answer page, rendered in whichever language the route asked for. The Arabic and English
 // text live in the same record, so the two versions cannot drift apart, and the FAQPage markup
 // below is built from the same questions the page prints.
+
+// One renderer for every run of inline text on these pages: table cells, paragraphs, bullets and
+// both FAQ answers. The copy in aeo-pages.ts marks bold with ** and code with backticks, and every
+// one of those strings used to be printed raw, so the markers reached the reader as characters.
+function Inline({text}:{text:string}) {
+  return <>{inlineParts(text).map((part, at) =>
+    part.code ? <code key={at}>{part.text}</code>
+      : part.strong ? <strong key={at}>{part.text}</strong>
+        : <Fragment key={at}>{part.text}</Fragment>)}</>;
+}
 
 export function staticParamsFor(prefix = '') {
   return aeoPages
@@ -55,7 +66,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
     {
       '@type': 'FAQPage',
       inLanguage: en ? 'en' : 'ar',
-      mainEntity: copy.questions.map(([q, a]) => ({'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: a}})),
+      mainEntity: copy.questions.map(([q, a]) => ({'@type': 'Question', name: plainText(q), acceptedAnswer: {'@type': 'Answer', text: plainText(a)}})),
     },
     {
       '@type': 'BreadcrumbList',
@@ -70,7 +81,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
       <article className={styles.page}>
         <h1>{copy.h1}</h1>
-        <p className={styles.lead}>{copy.lead}</p>
+        <p className={styles.lead}><Inline text={copy.lead}/></p>
         {copy.body.map((block) => (
           <section key={block.h}>
             {block.h ? <h2>{block.h}</h2> : null}
@@ -78,25 +89,25 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
               item.kind === 'table' ? (
                 <div key={item.head.join('|')} className={styles.tableWrap}>
                   <table className={styles.table}>
-                    <thead><tr>{item.head.map((cell, index) => <th key={index}>{inlineParts(cell).map((part, at) => part.code ? <code key={at}>{part.text}</code> : part.text)}</th>)}</tr></thead>
+                    <thead><tr>{item.head.map((cell, index) => <th key={index}><Inline text={cell}/></th>)}</tr></thead>
                     <tbody>
                       {item.rows.map((row, index) => (
-                        <tr key={index}>{row.map((cell, at) => <td key={at}>{inlineParts(cell).map((part, pos) => part.code ? <code key={pos}>{part.text}</code> : part.text)}</td>)}</tr>
+                        <tr key={index}>{row.map((cell, at) => <td key={at}><Inline text={cell}/></td>)}</tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                <p key={item.text}>{item.text}</p>
+                <p key={item.text}><Inline text={item.text}/></p>
               )
             )}
-            {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
+            {block.bullets.length ? <ul>{block.bullets.map((b) => <li key={b}><Inline text={b}/></li>)}</ul> : null}
           </section>
         ))}
         <section className={styles.faq}>
           <h2>{en ? 'Questions about this page' : 'أسئلة عن الصفحة دي'}</h2>
           {copy.questions.map(([q, a]) => (
-            <details key={q}><summary>{q}</summary><p>{a}</p></details>
+            <details key={q}><summary><Inline text={q}/></summary><p><Inline text={a}/></p></details>
           ))}
         </section>
         <p className={styles.start}>
