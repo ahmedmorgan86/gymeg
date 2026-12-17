@@ -168,6 +168,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(max-width:720px){:root{--admin-topbar-h:65px}}
 @media(max-width:480px){:root{--admin-topbar-h:56px}}
 @media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
+/* Phones keep the floating launcher and do not get the app-bar button: two controls with the
+   same name on one screen is a duplicate for a thumb and for a check that picks the first one
+   (2026-12-17). Wide screens are the other way round. */
+@media(max-width:640px){.assistant-topbar-button{display:none}}
+
 /* The members console is the one table that does not fit a 1280 laptop: seven columns plus the
    action column, and with clip the ACTIONS column was cut off with no way to reach it, so every
    row's primary action was a dead control (2026-12-17, harness screenshot). The console's own
