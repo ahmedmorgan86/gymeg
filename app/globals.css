@@ -171,10 +171,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    max-width:1000 block must not apply there. Below 641 the drawer stays; above 1250 the full
    sidebar comes back. The rail runs that far because the members table needs 891px of container to
    fit, and the full sidebar takes that away between 1000 and 1320: with the rail the table returns
-   at about 1035 instead of 1180, and a tablet does not get a card list where a table fits. 1320
-   rather than 1250 because at 1251 the container lands on exactly 891, no margin at all, and the
-   first long member name would push it back to a sideways scroll (2026-12-17). */
-@media(min-width:641px) and (max-width:1320px){
+   at about 1035 instead of 1180, and a tablet does not get a card list where a table fits. It stops
+   at 1250, not higher, because 1280 is a desktop width and must keep the full sidebar with its
+   labels: pushing the rail past 1280 turned every 1280 laptop into an icon-only rail and broke the
+   sidebar checks, which was the right outcome for them to report (2026-12-17). */
+@media(min-width:641px) and (max-width:1250px){
   :root{--sidebar:78px}
   .app-shell .sidebar{transform:none;box-shadow:none;transition:none}
   .app-shell[dir=ltr] .sidebar{transform:none}
