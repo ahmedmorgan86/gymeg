@@ -22,5 +22,11 @@ export default function sitemap():MetadataRoute.Sitemap{
     const ar=origin+'/guides/'+slug,en=ar+'?lang=en',alternates={languages:{ar,en,'x-default':ar}};
     return [{url:ar,lastModified:ownerDates[guideOwner]??publicContentUpdated,alternates},{url:en,lastModified:ownerDates[guideOwner]??publicContentUpdated,alternates}];
   });
-  return [...pages,...answers,...guides];
+  // The Windows install page is help content a user looks for at the moment Windows warns them,
+  // and it exists in both languages on one route, so it is listed once per language with the
+  // other as its alternate.
+  const install=origin+'/windows-install',installEn=install+'?lang=en';
+  const installAlternates={languages:{ar:install,en:installEn,'x-default':install}};
+  const installPages=[{url:install,lastModified:publicContentUpdated,alternates:installAlternates},{url:installEn,lastModified:publicContentUpdated,alternates:installAlternates}];
+  return [...pages,...answers,...guides,...installPages];
 }

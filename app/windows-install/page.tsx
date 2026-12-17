@@ -1,11 +1,19 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import '../member-install/install.css';
+import {indexingAllowed, siteOrigin} from '../lib/seo';
 
-export const metadata = {
-  title: 'GymEG Windows — تثبيت التطبيق',
-  description: 'خطوات تثبيت تطبيق GymEG على Windows وتجاوز تحذير SmartScreen في أول تشغيل.',
-  robots: { index: false, follow: false },
-};
+// The install page is real help content: it answers the first-run SmartScreen warning every
+// Windows user meets, with the steps and the labels on the dialog. It is one page in two
+// languages, so each language gets its own canonical address and the pair a hreflang link
+// instead of being read as a duplicate of each other.
+export async function generateMetadata({searchParams}:{searchParams:Promise<{lang?:string}>}):Promise<Metadata>{
+  const {lang}=await searchParams,en=lang==='en',origin=siteOrigin();
+  const arPath='/windows-install',enPath=arPath+'?lang=en';
+  const title=en?'Installing GymEG on Windows | Clearing the SmartScreen warning':'تثبيت GymEG على Windows | تجاوز تحذير SmartScreen';
+  const description=en?'Step by step: install the GymEG Windows app, get past "Windows protected your PC" without turning off any protection, and sign in with your existing club account.':'خطوات تثبيت تطبيق GymEG على Windows وتجاوز رسالة "Windows protected your PC" دون تعطيل أي حماية، ثم الدخول بحساب النادي الحالي.';
+  return {metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+(en?enPath:arPath),languages:{ar:origin+arPath,en:origin+enPath,'x-default':origin+arPath}},openGraph:{type:'article',siteName:'GymEG',title,description,url:origin+(en?enPath:arPath),locale:en?'en_US':'ar_EG'},twitter:{card:'summary_large_image',title,description}};
+}
 
 const steps = {
   ar: [
