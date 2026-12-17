@@ -180,7 +180,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    than to the page, and the action column stays on screen while the rest slides under it. The
    page itself still never scrolls sideways. */
 @media(min-width:721px){
-  #console-members-table .table-scroll{overflow:auto;max-height:calc(100dvh - var(--admin-topbar-h) - 90px)}
+  /* The container is also held below the app bar: without that it slides under the bar when the
+     page scrolls and its pinned header ends up hidden behind the bar at y=21 (2026-12-17). */
+  #console-members-table .table-scroll{overflow:auto;position:sticky;top:var(--admin-topbar-h);max-height:calc(100dvh - var(--admin-topbar-h) - 26px)}
   #console-members-table .table-scroll thead th{top:0}
   #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:7;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
   #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:8}
