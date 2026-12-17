@@ -1,0 +1,32 @@
+/* Collections tab: the invoice detail and collection form sits beside the list on a desktop
+   (a side panel) and becomes a bottom sheet on a phone, so the form is never rendered below the
+   table and off-screen at 390x844 (defect Ahmed reproduced on 2026-12-17). */
+.duesFilters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.duesFilter{border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);color:var(--text);padding:7px 12px;font-size:12px;line-height:1.4;cursor:pointer;min-height:34px}
+.duesFilterOn{border-color:var(--pt-primary);background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--text);font-weight:600}
+.duesOverlay{position:fixed;inset:0;z-index:130;display:flex;justify-content:flex-end;align-items:stretch}
+.duesScrim{position:absolute;inset:0;border:0;padding:0;margin:0;background:#090711b8;backdrop-filter:blur(3px);cursor:pointer}
+.duesPanel{position:relative;display:flex;flex-direction:column;gap:14px;width:min(470px,100%);height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border-inline-start:1px solid var(--line);box-shadow:0 0 60px #15122340;padding:22px}
+.duesPanelHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.duesPanelHead h2{font-size:calc(20px * var(--reading-scale,1));margin:0;line-height:1.5}
+.duesPanelHead small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.duesFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.duesFacts>div{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.duesFacts dt{font-size:11px;color:var(--muted)}
+.duesFacts dd{margin:5px 0 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.duesForm{display:grid;gap:12px}
+.duesAmount{display:flex;align-items:center;gap:6px}
+.duesRemaining{font-size:13px;color:var(--muted);margin:0}
+.duesActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+@media(max-width:720px){
+  .duesOverlay{align-items:flex-end}
+  .duesPanel{width:100%;height:auto;max-height:88dvh;border-inline-start:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .duesPanelHead h2{font-size:calc(18px * var(--reading-scale,1))}
+  .duesFacts{grid-template-columns:minmax(0,1fr)}
+  .duesActions .button,.duesActions .text-button{flex:1;min-height:44px}
+}
+@media print{
+  .duesOverlay{position:static;display:block}
+  .duesScrim,.duesPanelHead,.duesFacts,.duesForm,.duesActions{display:none!important}
+  .duesPanel{position:static;height:auto;max-height:none;overflow:visible;border:0;box-shadow:none;padding:0;width:auto}
+}
