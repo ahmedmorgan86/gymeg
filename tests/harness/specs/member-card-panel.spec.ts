@@ -30,7 +30,10 @@ for (const c of CASES) {
   for (const theme of ['pushtorq-dark', 'pushtorq-light']) {
     test(`card history panel geometry and contrast (${c.lang} ${theme})`, async ({page}) => {
       await page.setViewportSize({width: 1280, height: 900});
-      await openCards(page, c, theme);
+      // Open a member who has card history, not whoever sorts first: the table sorts by the displayed
+      // name, so the first row is a different person in Arabic and in English, and in English it was a
+      // member with no cards at all ("no card history table", 2026-12-17).
+      await openCards(page, c, theme, c.lang === 'ar' ? 'دينا حسن حسين عبد الرحمن التجريبية' : 'Dina Hassan Hussein Abdelrahman AlTajribeya');
 
       const m = await page.evaluate((head: string) => {
         const table = [...document.querySelectorAll('table')].find((t) => new RegExp(head).test(t.innerText));

@@ -56,7 +56,12 @@ for (const c of CASES) {
     expect(Math.abs(second.box!.y - first.box!.y)).toBeLessThanOrEqual(6);
 
     // And it is not sitting on top of the last control in the scroll: the page reserves
-    // room for it.
+    // room for it. The float animation moves the box up to 4px, so measuring the overlap while it
+    // animates gives a few square pixels of overlap on some frames and none on others (2026-12-17:
+    // 14.59px2 in English, 0 in Arabic, same layout). Freeze the motion for the geometry, which is
+    // what is under test here, and keep the animation assertion above where it belongs.
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.waitForTimeout(250);
     const overlap = await second.button.evaluate((el) => {
       const wrap = el.parentElement as HTMLElement | null;
       if (!wrap) return -1;
