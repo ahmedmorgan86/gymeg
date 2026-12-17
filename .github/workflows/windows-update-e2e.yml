@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   update:
+    # The update proof needs the published baseline asset, so it runs on main only.
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
