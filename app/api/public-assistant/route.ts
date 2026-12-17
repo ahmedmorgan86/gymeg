@@ -7,6 +7,7 @@ import { requestClientIp } from '../../lib/request-origin';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
 import { buildPublicSystemPrompt } from '../../lib/public-assistant';
 import { publishedPlans } from '../../lib/public-plans';
+import { verifiedFigureReply } from '../../lib/public-assistant';
 import { assistantModelChain } from '../../lib/assistant-models';
 
 export const dynamic = 'force-dynamic';
@@ -103,7 +104,8 @@ export async function POST(request: Request) {
   const message = redactText(parsed.data.message);
   // The catalogue the pricing page reads, at request time. It never throws: with no
     // catalogue the prompt forbids a number instead of inventing one.
-    const systemPrompt = buildPublicSystemPrompt(lang, await publishedPlans());
+    const plans = await publishedPlans();
+    const systemPrompt = buildPublicSystemPrompt(lang, plans);
   // One overall deadline, well inside maxDuration above, and every attempt and
   // retry spends from it instead of adding to it. Three calls of 8s in series,
   // each of which could retry once internally, was up to 48s of waiting behind a
@@ -142,5 +144,13 @@ export async function POST(request: Request) {
     return response;
   }
 
-  return NextResponse.json({ reply: result.reply });
+  // A figure the catalogue does not publish is not the model's to state: the answer becomes the
+  // catalogue line instead, and a check that cannot run becomes a line that states no figure.
+  const verified = verifiedFigureReply({ reply: result.reply, lang, plans });
+  if (verified.replaced) {
+    console.warn(
+      `[public-assistant] reply carried an unpublished figure; answered from the ${verified.failed ? 'safe line' : 'catalogue'}`,
+    );
+  }
+  return NextResponse.json({ reply: verified.reply });
 }

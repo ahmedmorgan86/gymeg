@@ -6,6 +6,7 @@ import { SECTION_IDS } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
 import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 import { quotaOutcome } from '../../lib/assistant-quota';
+import { guardFigureReply } from '../../lib/assistant-numbers';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -152,6 +153,22 @@ export async function POST(request: Request) {
   // member asked for even when the model answered about something else.
   const said = matchSection(parsed.data.message, lang);
   if (said) section = said;
+
+  // A figure in the answer is the model's own arithmetic: this assistant has no data function, so the
+  // reply is replaced by the guide's answer, and by a safe line when the guide cannot answer either.
+  const guarded = guardFigureReply({
+    reply,
+    lang,
+    guideReply: () => guideAnswer(parsed.data.message, lang, parsed.data.section),
+  });
+  if (guarded.replaced) {
+    reply = guarded.reply;
+    if (guarded.section && !section) section = guarded.section;
+    source = 'guide';
+    console.warn(
+      `[assistant] reply stated a figure; answered from the ${guarded.failed ? 'safe line' : 'guide (' + (guarded.section ?? 'no section') + ')'}`,
+    );
+  }
 
   return NextResponse.json({
     reply,
