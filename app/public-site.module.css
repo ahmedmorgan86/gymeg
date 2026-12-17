@@ -186,3 +186,9 @@
 @media(max-width:520px){
  :global(html[lang=en]) .hero h1{font-size:26px;line-height:1.45;margin-block:6px}
 }
+
+/* Touch targets: 44px minimum on anything a thumb is expected to hit (audit 2026-12-17). */
+.header nav a{display:inline-flex;align-items:center;min-height:44px}
+.headerTools button,.headerTools>a{min-width:44px;height:44px}
+.dlLinks a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px}
+

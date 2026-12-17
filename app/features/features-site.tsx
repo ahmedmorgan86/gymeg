@@ -115,6 +115,10 @@ export default function FeaturesSite({en}:{en:boolean}){
   <section className={own.hero} data-trial-hero>
    <span className={styles.label}><span/>{t('كل مميزات GymEG بالتفصيل','Every GymEG feature in detail')}</span>
    <h1>{t('كل ما يفعله GymEG بالتفصيل الذي تحتاجه قبل الشراء.','Everything GymEG does, in the detail you need before you buy.')}</h1>
+   <div className={own.heroActions}>
+    <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
+    <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link>
+   </div>
    <p className={own.heroLead}>{t('هذه الصفحة ليست قائمة مزايا مختصرة: كل ما هو مكتوب هنا موجود في النظام الفعلي، ومجموعة حسب من يستخدمه — صاحب النادي، الفريق، والعضو — مع ما يحتاج إعدادًا عندك مذكورًا بصراحة.','This is not a short feature list: everything written here exists in the real system, grouped by who uses it — the owner, the staff and the member — and what needs setting up on your side is stated plainly.')}</p>
    <div className={own.stats}>
     <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
