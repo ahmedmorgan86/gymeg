@@ -46,7 +46,13 @@ for (const c of CASES) {
       await openCards(page, c, theme, c.lang === 'ar' ? 'دينا حسن حسين عبد الرحمن التجريبية' : 'Dina Hassan Hussein Abdelrahman AlTajribeya');
 
       const m = await page.evaluate((head: string) => {
-        const table = [...document.querySelectorAll('table')].find((t) => new RegExp(head).test(t.innerText));
+        // The heading cell wraps to three lines at this width ("EMPLOYEE / AND / REASON"), so the
+        // table's innerText carries newlines inside the phrase and a plain space-separated match
+        // reported "no card history table" on a panel that was showing one (2026-12-17, harness
+        // screenshot). Match on the words, not on where the line breaks fell.
+        const flat = (v: string) => v.replace(/\s+/g, ' ').trim();
+        const re = new RegExp(head.replace(/ /g, '\\s+'), 'i');
+        const table = [...document.querySelectorAll('table')].find((t) => re.test(flat(t.innerText)));
         if (!table) return {error: 'no card history table'};
         const wrap = table.closest('[role=region]') || table.parentElement;
         const th = table.querySelector('thead th');
