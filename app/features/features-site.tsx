@@ -9,6 +9,7 @@ import {usePreference} from '../use-preference';
 import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
 import PublicMobileNav from '../public-mobile-nav';
+import {keepUnits} from '../lib/number-text';
 import SiteBadge from '../site-badge';
 import own from './features.module.css';
 import PublicAssistantEmbed from '../public-assistant-embed';
@@ -98,7 +99,9 @@ const phones=[
 export default function FeaturesSite({en}:{en:boolean}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const root=useRef<HTMLElement>(null);
- const t=(ar:string,english:string)=>en?english:ar;
+ // Every string on this page goes through t, so the unit rule lives here: a figure never ends a
+ // line away from its unit (366 days, 50 thousand events, 30 days), the same rule the hero uses.
+ const t=(ar:string,english:string)=>keepUnits(en?english:ar);
  // One trial destination on this page: the hero CTA, the bar and the group lines all open it.
  const trialHref=en?'/sign-in?lang=en&register=1':'/sign-in?register=1';
  useEffect(()=>{const html=document.documentElement;const before={lang:html.lang,dir:html.dir};html.lang=en?'en':'ar';html.dir=en?'ltr':'rtl';return()=>{html.lang=before.lang;html.dir=before.dir;};},[en]);

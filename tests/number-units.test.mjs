@@ -45,3 +45,10 @@ test('the public pricing line, the plan editor and the homepage answers keep the
     assert.match(source, pattern, `${file} must join a price to its currency`);
   }
 });
+
+test('the features page keeps every figure with its unit too', () => {
+  const features = readFileSync(new URL('../app/features/features-site.tsx', import.meta.url), 'utf8');
+  assert.match(features, /const t=\(ar:string,english:string\)=>keepUnits\(en\?english:ar\)/, 'the features page t must keep its units');
+  assert.equal(keepUnits('366 يومًا و50 ألف حدث'), '366' + NBSP + 'يومًا و50 ألف حدث');
+  assert.equal(keepUnits('Try all of this for 30 days'), 'Try all of this for 30' + NBSP + 'days');
+});
