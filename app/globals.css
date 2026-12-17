@@ -168,6 +168,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(max-width:720px){:root{--admin-topbar-h:65px}}
 @media(max-width:480px){:root{--admin-topbar-h:56px}}
 @media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
+/* The members console is the one table that does not fit a 1280 laptop: seven columns plus the
+   action column, and with clip the ACTIONS column was cut off with no way to reach it, so every
+   row's primary action was a dead control (2026-12-17, harness screenshot). The console's own
+   container scrolls instead, in both directions, with the header pinned to the container rather
+   than to the page, and the action column stays on screen while the rest slides under it. The
+   page itself still never scrolls sideways. */
+@media(min-width:721px){
+  #console-members-table .table-scroll{overflow:auto;max-height:calc(100dvh - var(--admin-topbar-h) - 90px)}
+  #console-members-table .table-scroll thead th{top:0}
+  #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:7;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
+  #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:8}
+}
 .app-shell table thead th{position:sticky;top:var(--admin-topbar-h);z-index:6}
 .app-shell .table-scroll thead th,.app-shell .table-wrap thead th{background:var(--surface-soft)}
 @media print{.app-shell table thead th{position:static}}
