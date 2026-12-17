@@ -46,8 +46,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         <h1>{t('تثبيت GymEG على Windows', 'Installing GymEG on Windows')}</h1>
         <p>
           {t(
-            'التطبيق موقّع باسم GymEG، لكن Windows قد يعرض تحذيرًا في أول تثبيت لأن الملف جديد ولم ينتشر بعد. الخطوات التالية تتجاوز التحذير في ثوانٍ، ولا تحتاج تعطيل أي حماية.',
-            'The app is signed by GymEG, but Windows can warn on the first install because the file is new and not yet widely downloaded. The steps below clear the warning in seconds, and you do not need to turn off any protection.'
+            'Windows قد يعرض تحذيرًا في أول تثبيت لأن الملف جديد ولم ينتشر بعد. الخطوات التالية تتجاوز التحذير في ثوانٍ، ولا تحتاج تعطيل أي حماية.',
+            'Windows can warn on the first install because the file is new and not yet widely downloaded. The steps below clear the warning in seconds, and you do not need to turn off any protection.'
           )}
         </p>
         <a className="button primary" href="/downloads/windows" download>{t('تحميل نسخة Windows', 'Download for Windows')}</a>

@@ -85,7 +85,6 @@ const groups:Group[]=[
 ];
 
 const shots:{src:string;srcEn?:string;w:number;h:number;ar:string;en:string}[]=[
- {src:'/images/app-overview-ar.webp',srcEn:'/images/app-overview-en.webp',w:1512,h:788,ar:'لوحة النادي',en:'Club dashboard'},
  {src:'/images/app-members.webp',w:1280,h:720,ar:'الأعضاء والاشتراكات',en:'Members and memberships'},
  {src:'/images/app-reports-private.webp?v=20261029-gymeg-r2',w:1440,h:1000,ar:'التقارير والتحصيل',en:'Reports and collections'}
 ];
