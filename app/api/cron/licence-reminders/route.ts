@@ -4,7 +4,7 @@ import {sendCommunityPush} from '../../../lib/web-push';
 import {dayAt} from '../../../lib/domain';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
 import {cronAuthorized} from '../../../lib/cron-auth';
-import {endedAlertDetail,reminderStep,reminderText} from '../../../lib/licence-reminders';
+import {ENDED_ALERT_EVENT,endedAlertDetail,reminderStep,reminderText} from '../../../lib/licence-reminders';
 import {notifyOwnerTelegram} from '../../../lib/owner-telegram';
 
 export const maxDuration=60;
@@ -136,7 +136,7 @@ async function alertEndedSubscriptions(){
  try{
   for(const row of rows){
    if(Date.now()-startedAt>20000){skipped++;continue;}
-   const ok=await notifyOwnerTelegram('club subscription ended',endedAlertDetail(row.name,row.mode,row.ends_at));
+   const ok=await notifyOwnerTelegram(ENDED_ALERT_EVENT,endedAlertDetail(row.name,row.mode,row.ends_at));
    if(!ok){failed++;console.warn(`[licence-reminders] ended alert for ${row.tenant_id} not accepted by Telegram, left unclaimed`);continue;}
    await client.query(
     'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1,$2) ON CONFLICT DO NOTHING',
