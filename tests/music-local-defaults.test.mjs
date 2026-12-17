@@ -104,3 +104,50 @@ test('a file name that is not a track name is refused before any read', async ()
 });
 
 test.after(() => rmSync(dir, {recursive: true, force: true}));
+
+// The storage API answers a missing object with HTTP 400 carrying `statusCode: 404` in the body. The
+// route used to read the status line only, so a track that does not exist came back as a 503 and
+// every client retried it forever. A missing track is a 404; anything else that fails stays a 503.
+const missing = 'gymeg-training-99-0000000000.mp3';
+
+test('a track the bucket answers 400 + statusCode 404 for is a 404, not a 503', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({statusCode: '404', error: 'not_found', message: 'Object not found'}), {
+    status: 400,
+    headers: {'content-type': 'application/json'},
+  });
+  try {
+    const response = await route.GET(new Request(`https://gymeg.com/music/defaults/${missing}`), params(missing));
+    assert.equal(response.status, 404, 'a missing track stops the client retrying');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('a track the bucket refuses is still a 503, so a broken bucket never looks like a deleted track', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({statusCode: '403', error: 'unauthorized'}), {
+    status: 400,
+    headers: {'content-type': 'application/json'},
+  });
+  try {
+    const response = await route.GET(new Request(`https://gymeg.com/music/defaults/${missing}`), params(missing));
+    assert.equal(response.status, 503);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('HEAD on a missing track is a 404 too, by reading the body a HEAD cannot carry', async () => {
+  const seen = [];
+  globalThis.fetch = async (_url, init = {}) => {
+    seen.push(init.method ?? 'GET');
+    if ((init.method ?? 'GET') === 'HEAD') return new Response(null, {status: 400});
+    return new Response(JSON.stringify({statusCode: 404, error: 'not_found'}), {status: 400, headers: {'content-type': 'application/json'}});
+  };
+  try {
+    const response = await route.HEAD(new Request(`https://gymeg.com/music/defaults/${missing}`, {method: 'HEAD'}), params(missing));
+    assert.equal(response.status, 404);
+    assert.deepEqual(seen, ['HEAD', 'GET'], 'the ranged GET is what reads the reason');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

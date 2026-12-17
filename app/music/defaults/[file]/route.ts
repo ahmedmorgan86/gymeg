@@ -142,6 +142,32 @@ async function upstreamFetch(file: string, range: string | null): Promise<Respon
   });
 }
 
+/** The storage API answers a missing object with HTTP 400 carrying `statusCode: 404` in the body, so
+ *  the status line alone cannot tell "this track does not exist" from "the bucket is unhappy". A
+ *  missing track is a 404 the player stops retrying; a forbidden or failing bucket stays a 503. */
+async function upstreamMissing(response: Response): Promise<boolean> {
+  if (response.status === 404) return true;
+  if (response.status !== 400) return false;
+  try {
+    const body = await response.json() as {statusCode?: number | string; error?: string} | null;
+    return String(body?.statusCode ?? '') === '404' || body?.error === 'not_found';
+  } catch {
+    return false;
+  }
+}
+
+/** HEAD carries no body, so a 400 there is ambiguous: one ranged GET reads the body that decides it. */
+async function headUpstreamMissing(file: string): Promise<boolean> {
+  try {
+    const probe = await fetch(`${UPSTREAM}/${file}`, {headers: {range: 'bytes=0-0'}, cache: 'no-store'});
+    const missing = await upstreamMissing(probe);
+    if (!probe.bodyUsed) await probe.body?.cancel().catch(() => {});
+    return missing;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(request: Request, ctx: {params: Promise<{file: string}>}) {
   const {file} = await ctx.params;
   if (!FILE.test(file)) return new Response(null, {status: 404});
@@ -163,7 +189,8 @@ export async function GET(request: Request, ctx: {params: Promise<{file: string}
     return new Response(null, {status: 503, headers: {'Cache-Control': 'no-store'}});
   }
   if (!upstream.ok && upstream.status !== 206) {
-    return new Response(null, {status: upstream.status === 404 ? 404 : 503, headers: {'Cache-Control': 'no-store'}});
+    const missing = await upstreamMissing(upstream);
+    return new Response(null, {status: missing ? 404 : 503, headers: {'Cache-Control': 'no-store'}});
   }
 
   const base: Record<string, string> = {
@@ -248,7 +275,8 @@ export async function HEAD(_request: Request, ctx: {params: Promise<{file: strin
     return new Response(null, {status: 503, headers: {'Cache-Control': 'no-store'}});
   }
   if (!upstream.ok) {
-    return new Response(null, {status: upstream.status === 404 ? 404 : 503, headers: {'Cache-Control': 'no-store'}});
+    const missing = await upstreamMissing(upstream) || (upstream.status === 400 && await headUpstreamMissing(file));
+    return new Response(null, {status: missing ? 404 : 503, headers: {'Cache-Control': 'no-store'}});
   }
   const headers: Record<string, string> = {
     'Content-Type': 'audio/mpeg',
