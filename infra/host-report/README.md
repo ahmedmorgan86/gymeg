@@ -44,8 +44,9 @@ it clears. The thresholds and the grace live in the worker, not here.
 The worker answers `{"stored": false, ...}` when it could not write the report to KV. That
 matters: KV allows 1,000 writes a day on the free plan, and on 17 Dec 2026 the old code spent
 them all by 09:11Z. Every report after that was refused, the stored state could never be set
-back to healthy, and the worker announced a recovery on every single post - 37 messages to
-the owner's phone in one day.
+back to healthy, and the worker announced a recovery on every single post: 37 messages to
+the owner's phone between 09:15 and 14:42 that day - 35 on the five-minute cadence plus
+two test posts - against 31 posts refused.
 
 Two rules came out of that and both are enforced in the worker now:
 
