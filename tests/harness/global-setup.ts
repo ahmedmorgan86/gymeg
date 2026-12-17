@@ -40,17 +40,30 @@ async function assertWorkspaceBoots(url: string, lang: string) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    const crashes: string[] = [];
+    const notServedAsScript: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (e) => crashes.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('response', (r) => {
+      if (r.request().resourceType() !== 'script') return;
+      const type = (r.headers()['content-type'] || '').toLowerCase();
+      if (!/javascript|ecmascript/.test(type)) notServedAsScript.push(`${r.url()} answered ${type || 'no content type'}`);
+    });
+    await page.goto(url, {waitUntil: 'load'});
     await page.waitForTimeout(1500);
-    const rendered = (await page.evaluate(() => document.body.innerText.trim().length)) > 0;
-    if (errors.length) {
-      throw new Error(`the ${lang} workspace bundle threw on load, so no section can be tested: ${errors[0]}`);
+    // A crash in the bundle and a bundle that was never served as a script are different
+    // problems with different fixes, so they never share one sentence.
+    if (crashes.length) {
+      throw new Error(`the ${lang} workspace bundle threw on load, so no section can be tested: ${crashes[0]}`);
     }
+    if (notServedAsScript.length) {
+      throw new Error(`the ${lang} page asked for a script and did not get javascript back, so the bundle never ran: ${notServedAsScript[0]}`);
+    }
+    const rendered = (await page.evaluate(() => document.body.innerText.trim().length)) > 0;
     if (!rendered) {
-      throw new Error(`the ${lang} workspace bundle rendered an empty page, so no section can be tested`);
+      const first = consoleErrors[0] ? ` The first console error was: ${consoleErrors[0]}` : '';
+      throw new Error(`the ${lang} workspace bundle rendered an empty page, so no section can be tested.${first}`);
     }
   } finally {
     await browser.close();
