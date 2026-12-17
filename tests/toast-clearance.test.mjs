@@ -19,5 +19,6 @@ test('the shell and the member app reserve more than the fallback, and the page 
 
 test('the open assistant sheet marks itself, so a toast can move above it', () => {
   assert.match(panel, /data-assistant="open"/);
-  assert.match(css, /body:has\(\[data-assistant="open"\]\) \.toast\{bottom:calc\(82dvh \+ 12px\)\}/);
+  assert.match(css, /body:has\(\[data-assistant="open"\]\) \.toast\{bottom:calc\(var\(--assistant-sheet,60dvh\) \+ 12px\)\}/);
+  assert.match(panel, /setProperty\(.--assistant-sheet./, 'the panel must report its real height');
 });

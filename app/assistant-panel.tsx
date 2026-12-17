@@ -73,6 +73,7 @@ export default function AssistantPanel({
   const [note, setNote] = useState<Note | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const autoOpen = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
 
@@ -161,6 +162,27 @@ export default function AssistantPanel({
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
+  }, [open]);
+
+  // On a phone this panel covers the bottom of the screen and its height depends on the conversation, so a
+  // toast cannot guess where to sit. The measured height goes to the document as --assistant-sheet and the
+  // toast reads it (2026-12-17).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!open) {
+      root.style.removeProperty('--assistant-sheet');
+      return;
+    }
+    const measure = () => {
+      const height = panelRef.current?.offsetHeight ?? 0;
+      if (height > 0) root.style.setProperty('--assistant-sheet', height + 'px');
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--assistant-sheet');
+    };
   }, [open]);
 
   useEffect(
@@ -268,7 +290,7 @@ export default function AssistantPanel({
   const openers = suggestionsFor(section, ar, { canManage, isAdmin }).filter((suggestion) => !asked.has(suggestion));
 
   return (
-    <section className={styles.panel} data-assistant="open" aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
+    <section ref={panelRef} className={styles.panel} data-assistant="open" aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
       <header className={styles.head}>
         <span className={styles.orb} aria-hidden="true" />
         <div className={styles.headText}>

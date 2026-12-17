@@ -924,5 +924,5 @@ table td,table th{font-variant-numeric:tabular-nums}
    sheet and, being above it in the stack, paint on top of it. While the sheet is open the toast moves above
    it instead (2026-12-17). The panel carries data-assistant="open" only while it is rendered. */
 @media(max-width:640px){
-  body:has([data-assistant="open"]) .toast{bottom:calc(82dvh + 12px)}
+  body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh) + 12px)}
 }
