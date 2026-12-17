@@ -17,8 +17,15 @@ export async function POST(request:Request){
  if(!await cronAuthorized(request))return reply({error:'forbidden'},403);
  let body:Record<string,unknown>;
  try{body=await request.json() as Record<string,unknown>;}catch{return reply({error:'invalid'},400);}
- const slow=body.state==='slow';
- const test=body.state==='test';
+ // Only the three states the monitor actually sends are accepted. Anything else used to
+ // fall through to the "not responding" branch, so a caller that posted {} or lost its
+ // state field paged the owner with a false outage on 17 Dec 2026.
+ const state=body.state;
+ if(state!=='down'&&state!=='slow'&&state!=='test'){
+  return reply({error:'invalid',expected:'state must be one of down, slow, test'},400);
+ }
+ const slow=state==='slow';
+ const test=state==='test';
  const seconds=Number(body.seconds);
  const detail=Number.isFinite(seconds)&&seconds>0?`${seconds.toFixed(1)}s`:'-';
  const text=test
