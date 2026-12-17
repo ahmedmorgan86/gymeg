@@ -1,7 +1,7 @@
 "use client";
 import PublicFx from '../public-fx';
 import Image from 'next/image';
-import WhatsAppContact, {WHATSAPP_NUMBER} from '../whatsapp-contact';
+import {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
 import {keepUnits} from '../lib/number-text';
 import {limitCount} from '../lib/plan-labels';
@@ -32,7 +32,6 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing')}))}).replaceAll('<','\\u003c')}}/>
-  <WhatsAppContact en={en} page="pricing"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
