@@ -27,7 +27,7 @@
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .card{display:flex;flex-direction:column;padding:24px 22px;border:1px solid var(--border);border-radius:18px;background:var(--surface);transition:transform .25s,border-color .25s,box-shadow .25s}
 .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--landing-accent) 45%,transparent);box-shadow:0 16px 34px #2a1a4d14}
-.icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;color:var(--landing-accent);background:color-mix(in srgb,var(--landing-accent) 12%,transparent)}
+.icon{display:grid;place-items:center;width:44px;height:48px;border-radius:13px;color:var(--landing-accent);background:color-mix(in srgb,var(--landing-accent) 12%,transparent)}
 .card h3{font-size:16px;font-weight:900;margin:16px 0 9px;line-height:1.6}
 .card>p{font-size:13px;line-height:1.95;color:var(--landing-sub);margin:0}
 .bullets{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
@@ -70,11 +70,11 @@
 @media(prefers-reduced-motion:reduce){.site *,.site *:before,.site *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:700px){
  .tocInner{padding:10px 18px 12px;gap:7px}
- .tocInner a{padding:7px 12px;min-height:44px;display:inline-flex;align-items:center}
+ .tocInner a{padding:7px 12px;min-height:48px;display:inline-flex;align-items:center}
 }
 
 @media(max-width:700px){
- .tocInner a{min-height:44px;display:inline-flex;align-items:center}
+ .tocInner a{min-height:48px;display:inline-flex;align-items:center}
 }
 
 /* The trial bar. Hidden by default so a page without JS looks exactly as it does today and the
@@ -98,8 +98,8 @@
 @media(max-width:640px){.tryLine{margin-top:14px;padding:12px 14px}}
 
 /* Touch targets: 44px minimum on anything a thumb is expected to hit (audit 2026-12-17). */
-.header nav a{display:inline-flex;align-items:center;min-height:44px}
-.tryLineButton{min-height:44px}
-.tryLineLink{display:inline-flex;align-items:center;min-height:44px}
+.header nav a{display:inline-flex;align-items:center;min-height:48px}
+.tryLineButton{min-height:48px}
+.tryLineLink{display:inline-flex;align-items:center;min-height:48px}
 .heroActions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 2px}
 
