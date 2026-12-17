@@ -3,6 +3,7 @@ import {getPool} from '../../../lib/database';
 import {reply} from '../../../lib/server-workspace';
 import {wakeWppWorker} from '../../../lib/wppconnect';
 import {cronAuthorized} from '../../../lib/cron-auth';
+import {alertStateOf,alertText} from '../../../lib/uptime-alert-state';
 
 export const dynamic='force-dynamic';
 export const maxDuration=30;
@@ -15,17 +16,14 @@ const THROTTLE_MINUTES=30;
 
 export async function POST(request:Request){
  if(!await cronAuthorized(request))return reply({error:'forbidden'},403);
- let body:Record<string,unknown>;
- try{body=await request.json() as Record<string,unknown>;}catch{return reply({error:'invalid'},400);}
- const slow=body.state==='slow';
- const test=body.state==='test';
- const seconds=Number(body.seconds);
- const detail=Number.isFinite(seconds)&&seconds>0?`${seconds.toFixed(1)}s`:'-';
- const text=test
-  ?'اختبار تنبيه GymEG: هذه رسالة تجربة وليست عطلًا. / GymEG alert test: this is a test message, not an outage.'
-  :slow
-  ?`تنبيه: موقع GymEG بطيء الآن (${detail}). / GymEG is slow right now (${detail}).`
-  :'تنبيه: موقع GymEG لا يستجيب الآن. / GymEG is not responding right now.';
+ let body:unknown;
+ try{body=await request.json() as unknown;}catch{return reply({error:'invalid'},400);}
+ // Nothing reaches the alert path until the state is one the caller meant: an empty body used to
+ // be read as "down" and message the owner that the site was gone while it was answering 200.
+ const verdict=alertStateOf(body);
+ if('error' in verdict)return reply({error:'invalid',detail:verdict.error},400);
+ const test=verdict.state==='test';
+ const text=alertText(verdict.state,(body as {seconds?:unknown}).seconds);
  // One alert per window: the occurrence bucket collides in the outbox unique key,
  // so repeated checks during the same outage cannot queue a second message.
  const bucket=test?`test-${Math.floor(Date.now()/(5*60000))}`:String(Math.floor(Date.now()/(THROTTLE_MINUTES*60000)));
