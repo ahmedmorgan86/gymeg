@@ -3,6 +3,10 @@
 import {useEffect} from 'react';
 import Link from 'next/link';
 import {RotateCcw, Home} from 'lucide-react';
+import {shouldReload} from './lib/chunk-reload';
+
+/** Remembers the last automatic reload, so a broken deploy cannot loop. */
+export const RELOAD_KEY = 'gymos.chunk-reload-at';
 
 export default function ErrorBoundary({
   error,
@@ -14,6 +18,17 @@ export default function ErrorBoundary({
   useEffect(() => {
     // Log the error digest to the console for diagnosis
     console.error('GymEG runtime error boundary caught:', error);
+    // A deploy under an open tab fails a chunk request and lands here. Reload once instead of asking the
+    // owner to understand it (2026-12-17).
+    try {
+      const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? '') || null;
+      if (shouldReload({error, lastAttemptMs: last, now: Date.now()})) {
+        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        location.reload();
+      }
+    } catch {
+      /* storage or reload unavailable: the card below is the honest fallback */
+    }
   }, [error]);
 
   return (

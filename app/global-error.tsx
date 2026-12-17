@@ -1,11 +1,29 @@
 'use client';
 
+import {useEffect} from 'react';
+import {shouldReload} from './lib/chunk-reload';
+
+const RELOAD_KEY = 'gymos.chunk-reload-at';
+
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & {digest?: string};
   reset: () => void;
 }) {
+  // Same recovery as the route boundary: a stale chunk reloads itself once, then the card is honest.
+  useEffect(() => {
+    try {
+      const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? '') || null;
+      if (shouldReload({error, lastAttemptMs: last, now: Date.now()})) {
+        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        location.reload();
+      }
+    } catch {
+      /* storage or reload unavailable */
+    }
+  }, [error]);
   return (
     <html lang="ar" dir="rtl">
       <body
