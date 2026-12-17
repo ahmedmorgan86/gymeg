@@ -10,8 +10,8 @@ import {test, expect, type Page} from '@playwright/test';
 const servers: {rtl: string; ltr: string} = JSON.parse(readFileSync('test-results/servers.json', 'utf8'));
 
 const CASES = [
-  {lang: 'ar' as const, url: servers.rtl, tab: /إدارة الأعضاء/, details: /عرض التفاصيل/, cards: /الكروت والباركود/, head: /الموظف والسبب/},
-  {lang: 'en' as const, url: servers.ltr, tab: /Member management/, details: /View details/, cards: /Cards & Barcode/, head: /Employee and reason/},
+  {lang: 'ar' as const, url: servers.rtl, tab: /إدارة الأعضاء/, details: /عرض التفاصيل/, cards: /الكروت والباركود/, head: /الموظف والسبب/, search: /الاسم أو الهاتف/},
+  {lang: 'en' as const, url: servers.ltr, tab: /Member management/, details: /View details/, cards: /Cards & Barcode/, head: /Employee and reason/, search: /Name or phone/},
 ];
 
 async function openCards(page: Page, c: (typeof CASES)[number], theme: string, name?: string) {
@@ -24,7 +24,9 @@ async function openCards(page: Page, c: (typeof CASES)[number], theme: string, n
   // to the member we mean instead of trusting the sort order (2026-12-17: in English the first row was a
   // member with no card history at all).
   if (name) {
-    const search = page.locator('#console-members-table input').first();
+    // The console's search field, by its placeholder: the input is not inside the table container, which is
+    // what a selector inside it timed out on (2026-12-17).
+    const search = page.getByPlaceholder(c.search);
     await search.fill(name);
     await page.waitForTimeout(600);
   }

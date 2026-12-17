@@ -370,3 +370,5 @@
    floating assistant's corner clear: at 320 the launcher sat over the code (30x52 px of it,
    measured on the served build). The assistant stays where it is, and stays reachable. */
 main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
+/* The assistant launcher must clear the bottom navigation bar, which is 59px tall and sits 18px up. */
+.member-mobile-app{--assistant-lift:86px}

@@ -381,7 +381,9 @@
 @media (max-width: 640px) {
   .launcherWrap {
     position: fixed;
-    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
+    /* The member app pins a bottom navigation bar to the same corner. Its screens set --assistant-lift so the
+       launcher sits above that bar instead of on top of its buttons (2026-12-17). */
+    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px) + var(--assistant-lift, 0px));
     inset-inline-end: 10px;
     z-index: 70;
     margin: 0;
