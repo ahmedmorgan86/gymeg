@@ -2,6 +2,8 @@ import type {NextConfig} from 'next';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {resolveBuildCommit} from './scripts/build-commit.mjs';
 // The report preview renders /api/reports/export in an iframe on our own origin, so that one path
 // is the single exception to the app-wide refusal to be framed, and it is framed by ourselves only.
 // The global rule below excludes it by name: two matching rules would send two X-Frame-Options
@@ -35,7 +37,14 @@ function staleDownloads(){
 // The build id is inlined into the client bundle so a static file under /embed/ can be
 // requested at a URL that changes with every build. Without it a phone keeps the old file for
 // the whole browser cache window and a fix looks deployed while nobody receives it.
-const buildId=process.env.VERCEL_GIT_COMMIT_SHA||process.env.VERCEL_DEPLOYMENT_ID||process.env.NEXT_DEPLOYMENT_ID||'local';
+// The commit comes from the checkout being built, not from an environment variable the host
+// carries: a container recreated with an older env file used to report a build it was not
+// running (17 Dec). resolveBuildCommit keeps the fallback for hosts with no git in the build.
+const buildId=(()=>{
+ let gitSha='';
+ try{gitSha=execFileSync('git',['rev-parse','HEAD'],{cwd:process.cwd(),encoding:'utf8'});}catch{}
+ return resolveBuildCommit({gitSha,env:process.env});
+})();
 
 // The embed URL is versioned by the embed file's own bytes, not by the build id. The standby VM
 // builds inside a container that is handed build.env only, so the build id there is the literal
@@ -49,7 +58,7 @@ const embedVersion=(()=>{
  }
 })();
 
-const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,NEXT_PUBLIC_EMBED_VERSION:embedVersion},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},
+const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,GYMOS_BUILD_SHA:buildId,NEXT_PUBLIC_EMBED_VERSION:embedVersion},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},
  // /compare and /guides only ever had child pages, so a guessed address used to 404.
  // Temporary redirects: a real index may exist later.
  {source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},
