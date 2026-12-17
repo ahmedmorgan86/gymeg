@@ -26,10 +26,10 @@ async function freshDb() {
     CREATE TABLE gymos.tenants(id text PRIMARY KEY, storage_key text NOT NULL, name text NOT NULL);
     CREATE TABLE gymos.tenant_licenses(tenant_id text NOT NULL, plan_id text, status text NOT NULL, mode text NOT NULL, ends_at date);
     CREATE TABLE gymos.licence_reminders(
-      tenant_id uuid NOT NULL, days integer NOT NULL, sent_on date NOT NULL,
+      tenant_id text NOT NULL, days integer NOT NULL, sent_on date NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, days, sent_on));
     CREATE TABLE gymos.subscription_end_alerts(
-      tenant_id uuid NOT NULL, ends_at timestamptz NOT NULL,
+      tenant_id text NOT NULL, ends_at timestamptz NOT NULL,
       alerted_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, ends_at));
     CREATE TABLE gymos.commercial_plans(id text PRIMARY KEY, name text NOT NULL);
     CREATE TABLE gymos.platform_settings(payload jsonb NOT NULL);
@@ -150,7 +150,7 @@ test('a club whose read throws stays unclaimed and is retried', async () => {
 test('a step already claimed today is never sent twice', async () => {
   const db = await freshDb();
   const ids = await addClubs(db, 1);
-  await db.query("INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1::uuid,7,$2::date)", [ids[0], TODAY]);
+  await db.query("INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1,7,$2::date)", [ids[0], TODAY]);
   wire(db);
 
   const result = await (await GET(new Request('https://gym.example/api/cron/licence-reminders'))).json();
