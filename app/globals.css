@@ -177,6 +177,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
   .app-shell .workspace{margin-inline-start:78px}
   .app-shell .mobile-menu{display:none}
   .app-shell .mobile-overlay{display:none}
+  .app-shell .sidebar-close{display:none}
 }
 @media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
 /* The console's tab strip ("All members / Present now") is sticky at the same offset and paints at
