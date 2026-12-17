@@ -25,8 +25,12 @@ test('a collapsed rail keeps a visible name for every icon', () => {
 });
 
 test('the rail class never shrinks the phone drawer', () => {
-  assert.match(workspace, /ASSISTANT_ON&&rail&&!narrow\?" rail":""/, 'rail class is gated on a wide viewport');
-  assert.match(workspace, /matchMedia\("\(max-width:1000px\)"\)/, 'viewport listener present');
+  // The rail is a wide-viewport arrangement: a tablet has room for it (641 to 1000), a phone does
+  // not, so the class is gated on not being a phone (2026-12-17: a tablet was falling back to the
+  // hamburger at 834 while there was room for the rail).
+  assert.match(workspace, /ASSISTANT_ON&&\(rail\|\|tabletRail\)&&!narrow\?" rail":""/, 'rail class is gated on a wide viewport');
+  assert.match(workspace, /matchMedia\("\(max-width:640px\)"\)/, 'the phone breakpoint is the drawer breakpoint');
+  assert.match(workspace, /matchMedia\("\(min-width:641px\) and \(max-width:1000px\)"\)/, 'the tablet range is watched too');
 });
 
 test('the phone drawer closes with Escape and with its own button', () => {
