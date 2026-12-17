@@ -10,6 +10,7 @@ import {usePreference} from '../use-preference';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
 import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
+import PublicMobileNav from '../public-mobile-nav';
 import SiteBadge from '../site-badge';
 import PublicAssistantEmbed from '../public-assistant-embed';
 
@@ -35,6 +36,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
+   <PublicMobileNav label={t('القائمة','Menu')} items={[{href: en?'/en/features':'/features', label: t('المميزات','Features')}, {href: en?'/en/pricing':'/pricing', label: t('الباقات','Pricing'), current: true}, {href: en?'/en/downloads':'/#downloads', label: t('التحميل','Downloads')}, {href: en?'/en/about#activation':'/#activation', label: t('الشراء والدعم','Purchase & support')}, {href: en?'/sign-in?lang=en':'/sign-in', label: t('تسجيل الدخول','Sign in')}, {href: en?'/clubs?lang=en':'/clubs', label: t('أنديتي','My clubs')}]}/>
    <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
   </header>
 
