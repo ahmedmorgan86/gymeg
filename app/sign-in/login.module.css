@@ -134,3 +134,22 @@
   .card[data-signup=true] .brand{margin-block:0 2px}
   .card[data-signup=true] .wordmark{font-size:15px!important}
 }
+
+/* Split sign-in card: the form keeps the card, and on a wide screen a dark panel beside it carries the real
+   product captures. A phone drops the panel, so the form fills the screen as before. */
+.formCol{display:contents}
+.panel{display:none}
+.memberStrip{margin:12px auto 0;text-align:center;font-size:13px;color:var(--pt-muted)}
+.memberStrip a{color:var(--pt-primary);font-weight:600;text-decoration:underline}
+@media(min-width:900px){
+  .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,0.8fr);padding:0;overflow:hidden;width:100%;max-width:940px}
+  .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px}
+  .panel{display:flex;flex-direction:column;gap:10px;min-width:0;padding:24px 22px;background:#171126;color:#efe7fb;border-inline-start:1px solid #a855f72e}
+  .panelKicker{margin:0;font-size:11px;letter-spacing:2px;color:#a78bfa}
+  .panelTitle{margin:0;font-size:21px;line-height:1.5;color:#f6f1ff}
+  .panelCopy{margin:0;font-size:12px;line-height:1.85;color:#c9bce2}
+  .panelShots{display:flex;align-items:flex-end;gap:10px;margin-top:auto}
+  .panelShots img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 12px 40px #00000066}
+  .panelShots img.panelPhone{width:84px;border-radius:12px}
+  .panelNote{margin:0;font-size:10px;line-height:1.7;color:#a99cbf}
+}
