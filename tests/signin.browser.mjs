@@ -3,7 +3,8 @@
 // Run: node --experimental-strip-types tests/signin.browser.mjs
 // It asserts what the split card promises (panel only on the wide screen, the card inside one viewport, the new
 // title and the member strip) and writes a screenshot per combination to /tmp/signin-shots for a human look.
-import {createRequire} from 'node:module';import http from 'node:http';import {mkdirSync,readFileSync} from 'node:fs';import {join} from 'node:path';
+import {createRequire} from 'node:module';import http from 'node:http';import {mkdirSync,readFileSync} from 'node:fs';import {resolve,sep} from 'node:path';import {fileURLToPath} from 'node:url';
+const PUBLIC=resolve(fileURLToPath(new URL('../public/',import.meta.url)));
 const req=createRequire('/tmp/harness/');const esbuild=req('esbuild'),puppeteer=req('puppeteer-core');
 mkdirSync('/tmp/signin-shots',{recursive:true});
 const out=await esbuild.build({stdin:{contents:`import './app/globals.css';import './app/gymeg-design.css';import {createRoot} from 'react-dom/client';import React from 'react';import Login from './app/sign-in/login.tsx';
@@ -12,7 +13,13 @@ const pick=ext=>out.filter(f=>f.path.endsWith(ext)).map(f=>f.text).join('\n');
 const code=pick('.js'),css=pick('.css');
 const server=http.createServer((rq,rs)=>{
  if(rq.url==='/app.js'){rs.writeHead(200,{'content-type':'text/javascript'});return rs.end(code);}
- if(/^\/(images|icons|fonts)\//.test(rq.url)){try{const buf=readFileSync(join('/workspace/gymeg/public',rq.url.split('?')[0]));const path=rq.url.split('?')[0],type=path.endsWith('.svg')?'image/svg+xml':path.endsWith('.webp')?'image/webp':path.endsWith('.woff2')?'font/woff2':'image/png';rs.writeHead(200,{'content-type':type});return rs.end(buf);}catch{rs.writeHead(404);return rs.end();}}
+ if(/^\/(images|icons|fonts)\//.test(rq.url)){
+  // Only files that really live under public/: the request path is resolved first and the result must
+  // stay inside the directory, so a crafted ../ cannot walk out of it.
+  const target=resolve(PUBLIC,decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/, ''));
+  if(!target.startsWith(PUBLIC+sep)){rs.writeHead(403);return rs.end();}
+  try{const buf=readFileSync(target);const ext=target.slice(target.lastIndexOf('.'));const type=ext==='.svg'?'image/svg+xml':ext==='.webp'?'image/webp':ext==='.woff2'?'font/woff2':'image/png';rs.writeHead(200,{'content-type':type});return rs.end(buf);}catch{rs.writeHead(404);return rs.end();}
+ }
  rs.writeHead(200,{'content-type':'text/html'});rs.end(`<!doctype html><meta charset=utf-8><style>html,body{margin:0}${css}</style><script>window.process={env:{}}</script><div id=r></div><script src="/app.js"></script>`);
 });
 await new Promise(r=>server.listen(0,r));const port=server.address().port;
