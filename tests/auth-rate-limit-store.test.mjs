@@ -114,6 +114,11 @@ test('consumePostgres runs against a real database: first window, rollover, and 
 
 test('consumeAuthRateLimit aggregation preserves outage for route 503 mapping', async () => {
   process.env.GYMEG_FIREBASE_SERVICE_ACCOUNT = '{}';
+  // This case is about the Firestore rate-limit store's outage. The suite now runs with
+  // GYMOS_DATA_BACKEND=postgres declared, so it unsets it for the length of this case instead of
+  // relying on it being absent.
+  const ambientBackend = process.env.GYMOS_DATA_BACKEND;
+  delete process.env.GYMOS_DATA_BACKEND;
   try {
     const { consumeAuthRateLimit } = await import('../app/lib/auth-rate-limit.ts');
     // Firestore store selected but no Firebase app exists in this process, so
@@ -126,6 +131,8 @@ test('consumeAuthRateLimit aggregation preserves outage for route 503 mapping', 
     assert.ok(decision.retryAfter >= 1);
   } finally {
     delete process.env.GYMEG_FIREBASE_SERVICE_ACCOUNT;
+    if (ambientBackend === undefined) delete process.env.GYMOS_DATA_BACKEND;
+    else process.env.GYMOS_DATA_BACKEND = ambientBackend;
   }
 });
 
