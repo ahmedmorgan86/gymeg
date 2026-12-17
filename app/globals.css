@@ -881,3 +881,11 @@ html{scrollbar-gutter:stable}
 .header-menu-item-text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .header-menu-item:hover{background:var(--purple-soft);color:var(--purple)}
 .header-menu-item.selected{background:var(--purple-soft);color:var(--purple)}
+
+/* Motion rules (2026-12-17 audit): press feedback scales to 0.96, and every animation and transition
+   collapses when the person asks for reduced motion. Files that never declared their own
+   prefers-reduced-motion block are covered here. */
+.button:active:not(:disabled),.text-button:active,.icon-button:active:not(:disabled),.pill:active{transform:scale(.96)!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}

@@ -192,3 +192,10 @@
 .headerTools button,.headerTools>a{min-width:44px;height:44px}
 .dlLinks a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px}
 
+/* Motion rules (2026-12-17 audit). The hero copy used to fade in over .8s with `both`, which held the
+   LCP element invisible until the animation ended: the home page's LCP was 6.5s against a 2.2s FCP.
+   The entrance now moves without touching opacity, so the heading paints with the first frame, and
+   it runs in 280ms with ease-out. Press feedback is 0.96 per the rule. */
+@keyframes heroIn{from{transform:translateY(10px)}}
+.heroCopy{animation:heroIn .28s ease-out both}
+a[class*="primary"]:active,a[class*="secondary"]:active,a[class*="signout"]:active,a[class*="chip"]:active,nav a[class]:active{transform:scale(.96)}
