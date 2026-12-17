@@ -100,3 +100,15 @@
    table. The dot inherits the text colour, so each status keeps its own tone. */
 .active,.expired,.neutral,.warning{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700;line-height:1.5}
 .active::before,.expired::before,.neutral::before,.warning::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+
+/* Row actions (2026-12-17): the primary action stays visible and everything else moves behind one ⋯
+   menu, so a row no longer reads as three competing buttons. The menu closes on choice, and both the
+   summary and the visible button reach 48px on a touch screen. */
+.rowMenu{position:relative;display:inline-block}
+.rowMenu>summary{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer;list-style:none;font-size:18px;line-height:1}
+.rowMenu>summary::-webkit-details-marker{display:none}
+.rowMenu[open]>summary{background:var(--surface-soft)}
+.rowMenuList{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);min-width:180px}
+.rowMenuList button{min-height:44px;width:100%;text-align:start}
+@media(max-width:900px){.rowActions button,.rowMenu>summary{min-height:48px!important}.rowMenu>summary{min-width:48px}}
+.moreActions>div{box-shadow:0 8px 24px rgba(15,23,42,.12)}
