@@ -15,6 +15,15 @@ export const dynamic = 'force-dynamic';
 const ownerAlertsConfigured = () =>
   Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 
+// The data backend this host was told to use, published as a name and nothing
+// else. Until the variable is required, a host that lost it still serves (the
+// old code defaulted to Postgres), so the only way to see that drift before it
+// bites is to say which name each running container was given.
+const declaredDataBackend = () => {
+  const value = process.env.GYMOS_DATA_BACKEND;
+  return value === undefined || value === '' ? null : value;
+};
+
 // The WhatsApp automation, published so a watchdog can see it stop. Read-only and
 // aggregate only: no owner id, phone number or message body, because this route is
 // public. Never fatal: an unreadable summary must not turn health red, the same way
@@ -43,7 +52,7 @@ async function health() {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
       if (!ready) throw Error('Firestore not ready');
-      return Response.json({ status: 'ready', provider: 'firebase', ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
     if (!r.rows[0]?.ready) throw Error();
@@ -62,10 +71,10 @@ async function health() {
     } catch (e) {
       console.error('whatsapp_health', e);
     }
-    return Response.json({ status: 'ready', provider: 'postgres', ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
-    return Response.json({ status: 'unavailable', ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'unavailable', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }
 
