@@ -261,6 +261,13 @@
 .heroBand .trustLine a{color:#d9c8ff}
 .heroBand .productVisual{padding:6px 0 clamp(52px,7vw,78px)}
 .laptop{position:relative;filter:drop-shadow(0 34px 58px #06031a99)}
+/* At 1440 the laptop is about 700px wide and the whole 1485x774 capture was fitted into a
+   screen of about 542x317 - 36% scale, so every label inside it was mush. The screen now shows
+   a readable part of the same capture instead: zoomed to where the title band and the two KPI
+   rows sit, anchored so the numbers read, cropped by the screen's own overflow. Same asset,
+   nothing redrawn. */
+.laptopScreen img{transform:scale(1.9);transform-origin:54% 46%}
+.site[lang=en] .laptopScreen img{transform-origin:44% 46%}
 .laptopScreen{border:11px solid #241c3b;border-bottom-width:13px;border-radius:16px 16px 6px 6px;background:#08050f;overflow:hidden;box-shadow:inset 0 0 0 1px #453663}
 .laptopScreen img{display:block;width:100%;height:auto}
 .laptopBase{display:block;height:12px;margin-inline:-5%;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#3b3159,#1c1630)}
