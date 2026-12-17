@@ -31,3 +31,10 @@ export function subscriptionLockCopy(code:ClosedCode,ar:boolean,date:string):Loc
   cta:ar?'التجديد والتفعيل':'Renew & activate',
  };
 }
+
+/** Shown only when the lock arrived while the person was working: their edit is gone. */
+export function unsavedWorkNote(ar:boolean){
+ return ar
+  ? 'أي تعديل كنت بتكتبه وقت القفل لم يُحفظ. ارجع بعد التفعيل وأدخله تاني.'
+  : 'Any edit you were making when the lock arrived was not saved. Enter it again after activation.';
+}
