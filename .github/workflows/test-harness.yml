@@ -3,6 +3,12 @@ name: Test harness
 # Browser tests that catch defects the unit runner cannot see: a shell state that only
 # breaks in one combination of width, language and active item. The app's own checks stay
 # in quality.yml; this workflow owns only what tests/harness/ contains.
+# Required check, on purpose: "harness / browser" is the job that catches a shell state only one
+# width, language and active item combination breaks, and on 2026-12-17 it was red for an hour and a
+# half while builds kept deploying because nothing consumed it. Add it to the branch protection
+# required checks (a repository setting, not code) so a pull request cannot land on a red harness.
+# While work is pushed straight to main this workflow still reports on every push; the deploy gate
+# reads the head commit's status before it switches, and the box agent owns that switch.
 on:
   pull_request:
   push:
