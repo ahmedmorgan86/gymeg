@@ -326,3 +326,31 @@
    four figures stacked into four full rows before any content. */
 @media(max-width:850px){.heroBand .visualTag{display:none}}
 @media(max-width:560px){.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li{border-top:0}.statStrip li:nth-child(2n){border-inline-start:1px solid var(--band-line)}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}.statStrip b{font-size:20px}.statStrip span{font-size:14px}}
+
+/* Short viewports: the hero copy is the tallest column, so its own height decides where
+   its last line lands, and at 700-768px that line was landing in the fixed float band.
+   Measured on the served build at 1280x700 the copy ran 144-660 while the WhatsApp button
+   occupies 638-682, and in Arabic the trial button ended at 676 under a pill at 667. The
+   copy is shortened by about 45px on short screens only, so its last line clears the band;
+   at 900 and above nothing changes, and nothing is hidden or moved. */
+@media (max-height:820px){
+  .site .heroBand .hero{padding-block:40px 34px}
+  .site .heroBand .hero h1{line-height:1.2;margin-block:12px 14px}
+  .site .heroBand .heroCopy>p{line-height:1.6}
+  .site .heroBand .heroChecks{margin-block:12px 0;gap:6px}
+  .site .heroBand .actions{margin-block:12px 8px}
+  .site .heroBand .heroCopy>small{line-height:1.6}
+}
+
+/* A narrow desktop (1024) wraps the same copy into more lines, so the short-screen rules
+   above are not enough there: measured at 1024x768 the sign-in line still ended at 740 in
+   English and 693 in Arabic, under a float band that starts at 706 and 667. The copy gets a
+   second, tighter step at that width and height only. */
+@media (max-height:820px) and (max-width:1100px){
+  .site .heroBand .hero{padding-block:34px 30px}
+  .site .heroBand .hero h1{line-height:1.12;margin-block:10px 12px}
+  .site .heroBand .heroCopy>p{line-height:1.48}
+  .site .heroBand .heroChecks{margin-block:10px 0;gap:4px}
+  .site .heroBand .actions{margin-block:10px 6px}
+  .site .heroBand .heroCopy>small{line-height:1.5}
+}
