@@ -18,8 +18,21 @@ export function receiptFromAck(ack: unknown): DeliveryReceipt | null {
 
 /** The message id on an ack payload, from either name a WPPConnect build uses. */
 export function ackMessageId(payload: Record<string, unknown>): string | null {
-  const id = typeof payload.id === 'string' ? payload.id : typeof payload.messageId === 'string' ? payload.messageId : null;
-  return id && id.trim() ? id : null;
+  for (const candidate of [payload.id, payload.messageId]) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate;
+    // A WPPConnect ack carries the message model, not a flat id: its `id` is a message-key
+    // object ({fromMe, remote, id, _serialized}) rather than a string. Reading the
+    // serialized form is what makes a receipt land at all; the plain string stays first so
+    // a build that sends one still works.
+    if (candidate && typeof candidate === 'object') {
+      const key = candidate as Record<string, unknown>;
+      for (const name of ['_serialized', 'id', 'serialized']) {
+        const value = key[name];
+        if (typeof value === 'string' && value.trim()) return value;
+      }
+    }
+  }
+  return null;
 }
 
 /** The same decision in SQL, for the outbox row that matches the provider message id. */

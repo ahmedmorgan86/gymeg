@@ -453,13 +453,17 @@ export async function POST(request: Request) {
             );
           }
         }
-      } else if (event === 'onack' && ackMessageId(payload)) {
+      } else if (event === 'onack') {
         // The id arrives as `id` from the socket event; some builds name it `messageId`. Reading
         // both means a shape change upstream cannot silently drop every receipt, which is how
         // this went unnoticed for a day: no ack ever reached the outbox and nothing said so.
-        const ackId = ackMessageId(payload)!;
+        const ackId = ackMessageId(payload);
         const ackStatus = receiptFromAck(payload.ack);
-        if (ackStatus) {
+        if (!ackId) {
+          // The ack arrived and its id was in a shape we do not read. Say so, keys only:
+          // an unreadable ack and an ack that never came must not look the same.
+          console.warn(`[whatsapp-receipt] ack without a readable id ack=${String(payload.ack).slice(0, 12)} idType=${typeof payload.id} keys=${Object.keys(payload).slice(0, 10).join(',')}`);
+        } else if (ackStatus) {
           const messages = await client.query(
             'UPDATE gymos.whatsapp_messages SET status = $3 WHERE owner_id = $1 AND provider_message_id = $2',
             [conn.owner_id, ackId, ackStatus]
