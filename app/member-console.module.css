@@ -95,3 +95,8 @@
 }
 /* The member table header pins under the tab strip, which is itself pinned under the top bar. */
 .console table thead th{top:calc(var(--admin-topbar-h,82px) + var(--console-tabs-h,52px))}
+
+/* Status pills (2026-12-17): a colour, a dot and one word, so state reads at a glance in the members
+   table. The dot inherits the text colour, so each status keeps its own tone. */
+.active,.expired,.neutral,.warning{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700;line-height:1.5}
+.active::before,.expired::before,.neutral::before,.warning::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
