@@ -268,7 +268,7 @@ export default function AssistantPanel({
   const openers = suggestionsFor(section, ar, { canManage, isAdmin }).filter((suggestion) => !asked.has(suggestion));
 
   return (
-    <section className={styles.panel} aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
+    <section className={styles.panel} data-assistant="open" aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
       <header className={styles.head}>
         <span className={styles.orb} aria-hidden="true" />
         <div className={styles.headText}>

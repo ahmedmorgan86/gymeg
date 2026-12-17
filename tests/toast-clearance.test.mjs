@@ -1,0 +1,23 @@
+// Toasts must never sit under the assistant launcher, and never paint on top of the open assistant sheet
+// (2026-12-17). The clearance lives in one variable; the sheet case moves the toast above the sheet.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+const panel = readFileSync(new URL('../app/assistant-panel.tsx', import.meta.url), 'utf8');
+
+test('a toast is placed above the launcher by the clearance variable', () => {
+  assert.match(css, /\.toast\{[^}]*bottom:calc\(25px \+ var\(--assistant-clearance,84px\)\)/);
+});
+
+test('the shell and the member app reserve more than the fallback, and the page reserves it too', () => {
+  assert.match(css, /\.app-shell\{[^}]*--assistant-clearance:120px/);
+  assert.match(css, /\.member-mobile-app\{[^}]*--assistant-clearance:170px/);
+  assert.match(css, /@media ?\(max-width: ?640px\)\{[^}]*\.app-shell,\.member-mobile-app\{padding-block-end:var\(--assistant-clearance\)\}/);
+});
+
+test('the open assistant sheet marks itself, so a toast can move above it', () => {
+  assert.match(panel, /data-assistant="open"/);
+  assert.match(css, /body:has\(\[data-assistant="open"\]\) \.toast\{bottom:calc\(82dvh \+ 12px\)\}/);
+});

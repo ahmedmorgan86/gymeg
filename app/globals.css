@@ -919,3 +919,10 @@ table td,table th{font-variant-numeric:tabular-nums}
 /* At 640 and below the assistant launcher is pinned to the bottom corner, so page content has to end above
    it instead of under it. */
 @media(max-width:640px){.workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+
+/* On a phone the assistant opens as a sheet over the bottom of the screen. A toast would land inside that
+   sheet and, being above it in the stack, paint on top of it. While the sheet is open the toast moves above
+   it instead (2026-12-17). The panel carries data-assistant="open" only while it is rendered. */
+@media(max-width:640px){
+  body:has([data-assistant="open"]) .toast{bottom:calc(82dvh + 12px)}
+}
