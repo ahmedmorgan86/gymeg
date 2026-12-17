@@ -188,7 +188,13 @@ export default function AssistantPanel({
     };
     measure();
     window.addEventListener('resize', measure);
+    // The panel changes height as the conversation grows and as the language changes, and the toast reads
+    // this value to stay above it: a height measured only on open left the toast on top of the panel
+    // (2026-12-17, English at 390 after switching language).
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (observer && panelRef.current) observer.observe(panelRef.current);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', measure);
       root.style.removeProperty('--assistant-sheet');
     };

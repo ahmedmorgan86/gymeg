@@ -1041,9 +1041,11 @@ table td,table th{font-variant-numeric:tabular-nums}
    at 1280x900 the last row action button sat under the launcher and could not be clicked (2026-12-17). */
 .workspace{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 
-/* On a phone the assistant opens as a sheet over the bottom of the screen. A toast would land inside that
-   sheet and, being above it in the stack, paint on top of it. While the sheet is open the toast moves above
-   it instead (2026-12-17). The panel carries data-assistant="open" only while it is rendered. */
-@media(max-width:640px){
-  body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh) + 12px)}
-}
+/* The assistant covers the bottom corner at every width: a sheet over the bottom of a phone, a floating
+   panel in the corner of a desktop. A toast would land inside it and, being above it in the stack, paint on
+   top of it - measured at 1280 with the panel open, the panel sat 583-882 and the toast 737-791, over the
+   suggestion chips (2026-12-17). The panel writes its own measured height to --assistant-sheet, so one rule
+   lifts the toast above it at every width. The 30px is the panel's own 18px offset from the bottom edge
+   plus a 12px gap (with +12 the toast still overlapped the panel by 6px at 1280). The panel carries
+   data-assistant="open" only while it is rendered. */
+body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh) + 30px)}
