@@ -203,6 +203,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      column with a smaller number (2026-12-17). Shrink-to-fit plus no wrapping sizes the column to
      "View details" and the menu together, in either direction. */
   #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{width:1%;white-space:nowrap}
+  /* The table was 41px wider than its container at 1280, so the menu button at the end of the row
+     sat past the edge even though "View details" was inside (2026-12-17: cell right edge 1271,
+     container 1233). A sticky cell cannot fix that on its own: it pins to its row, and the row is
+     as wide as the table. Tightening the cell padding pays the 41px back without touching the
+     member column, so no name wraps and the row keeps both controls inside the box. */
+  #console-members-table .table-scroll th,#console-members-table .table-scroll td{padding-inline:7px}
   #console-members-table .table-scroll td:last-child>div{flex-wrap:nowrap}
 }
 .app-shell table thead th{position:sticky;top:var(--admin-topbar-h);z-index:6}
