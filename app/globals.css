@@ -1049,3 +1049,9 @@ table td,table th{font-variant-numeric:tabular-nums}
    plus a 12px gap (with +12 the toast still overlapped the panel by 6px at 1280). The panel carries
    data-assistant="open" only while it is rendered. */
 body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh) + 30px)}
+
+/* The subscription notice: quiet while there is time, a warning inside seven days, and the
+   same shape in both languages because it is one line under the header. */
+.operation-notice.subscription-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.operation-notice.subscription-notice.is-warning{border-color:#b4442f;background:rgba(180,68,47,.06)}
+.theme-dark .operation-notice.subscription-notice.is-warning{background:rgba(214,110,90,.14)}

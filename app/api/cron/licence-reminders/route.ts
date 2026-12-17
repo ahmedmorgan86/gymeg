@@ -4,7 +4,8 @@ import {sendCommunityPush} from '../../../lib/web-push';
 import {dayAt} from '../../../lib/domain';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
 import {cronAuthorized} from '../../../lib/cron-auth';
-import {reminderStep,reminderText} from '../../../lib/licence-reminders';
+import {endedAlertDetail,reminderStep,reminderText} from '../../../lib/licence-reminders';
+import {notifyOwnerTelegram} from '../../../lib/owner-telegram';
 
 export const maxDuration=60;
 const CRON_NAME='licence-reminders';
@@ -28,8 +29,10 @@ export async function GET(request:Request){
  await cronRunStart(CRON_NAME,cronSource(request));
  try{
   const result=await runDue();
-  await cronRunFinish(CRON_NAME,'ok',result);
-  return reply(result);
+  const ended=await alertEndedSubscriptions();
+  const payload={...result,ended};
+  await cronRunFinish(CRON_NAME,'ok',payload);
+  return reply(payload);
  }catch(error){
   await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
   throw error;
@@ -51,7 +54,7 @@ async function runDue(){
   const rows=(await client.query(
    `SELECT t.id AS tenant_id,t.storage_key AS owner,t.name,l.ends_at::text AS ends_at
       FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id
-     WHERE l.status='active' AND l.mode IN ('monthly','annual')
+     WHERE l.status='active' AND l.mode IN ('monthly','annual','trial')
        AND l.ends_at IS NOT NULL AND t.name NOT LIKE '[deleted]%'
      ORDER BY t.id`
   )).rows as {tenant_id:string;owner:string;name:string;ends_at:string}[];
@@ -111,4 +114,53 @@ async function runDue(){
   }
  }finally{claimClient.release();}
  return {today,checked,due:due.length,already,sent,claimed,undelivered,failed,skipped};
+}
+
+/**
+ * When a subscription has actually ended, the platform owner is told once - not once a
+ * day. The claim is keyed by the club and the exact end date, so reactivating a club and
+ * letting it run out again alerts again, while a second run on the same expiry stays quiet.
+ *
+ * The alert is only claimed after the message was accepted by Telegram: a run that could
+ * not reach him leaves the row unclaimed for the next run, which is the same rule the
+ * reminders use. Nothing here touches club data; it reads a licence row and writes one
+ * operational row.
+ */
+type Ended={tenant_id:string;name:string;mode:string;ends_at:string};
+
+async function alertEndedSubscriptions(){
+ const rows=await endedSubscriptions();
+ const startedAt=Date.now();
+ let sent=0,failed=0,skipped=0;
+ const client=await getPool().connect();
+ try{
+  for(const row of rows){
+   if(Date.now()-startedAt>20000){skipped++;continue;}
+   const ok=await notifyOwnerTelegram('club subscription ended',endedAlertDetail(row.name,row.mode,row.ends_at));
+   if(!ok){failed++;console.warn(`[licence-reminders] ended alert for ${row.tenant_id} not accepted by Telegram, left unclaimed`);continue;}
+   await client.query(
+    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1,$2) ON CONFLICT DO NOTHING',
+    [row.tenant_id,row.ends_at]
+   );
+   sent++;
+  }
+ }finally{client.release();}
+ return {due:rows.length,sent,failed,skipped};
+}
+
+async function endedSubscriptions(){
+ const client=await getPool().connect();
+ try{
+  await client.query("SELECT set_config('app.platform','1',true)");
+  return (await client.query(
+   `SELECT t.id AS tenant_id,t.name,l.mode,l.ends_at::text AS ends_at
+      FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id
+     WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
+       AND l.ends_at IS NOT NULL AND l.ends_at <= now()
+       AND t.name NOT LIKE '[deleted]%'
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at)
+     ORDER BY l.ends_at
+     LIMIT 15`
+  )).rows as Ended[];
+ }finally{client.release();}
 }

@@ -1,0 +1,93 @@
+// The subscription contract Ahmed set on 17 December 2026, as executable rules.
+//
+// The lock has three failure modes that are worth a test each: a paid licence that keeps
+// working after its end date (the bug this change exists to fix), a suspended club told it
+// expired (wrong words for a different state), and the lock leaking into a surface it must
+// never reach - his own platform panel, or a gym's door.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {closedCode,subscriptionClosed,daysLeft,licenseState} from '../app/lib/licensing.ts';
+import {endedAlertDetail,reminderStep} from '../app/lib/licence-reminders.ts';
+import {subscriptionLockCopy} from '../app/lib/subscription-copy.ts';
+
+const license=(over={})=>({tenant_id:'t',plan_id:'custom',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-01T00:00:00.000Z',maintenance_until:null,limits:{branches:1,members:10,staff:1},revision:1,...over});
+const at='2026-02-02T00:00:00.000Z';
+
+test('A paid licence that has run out is closed, not read-only',()=>{
+ const expired=license();
+ assert.equal(licenseState(expired,Date.parse(at)).writable,false);
+ assert.equal(closedCode(expired,Date.parse(at)),'subscriptionEnded');
+ assert.equal(subscriptionClosed(expired,Date.parse(at)),true);
+ assert.equal(closedCode({...expired,mode:'annual'},Date.parse(at)),'subscriptionEnded');
+});
+
+test('A trial that has run out keeps its own code',()=>{
+ assert.equal(closedCode(license({mode:'trial'}),Date.parse(at)),'trialExpired');
+});
+
+test('A suspended club is a separate state with its own words, and locks whatever the mode',()=>{
+ const suspended=license({status:'suspended'});
+ assert.equal(closedCode(suspended,Date.parse('2026-01-15T00:00:00.000Z')),'subscriptionSuspended');
+ const ended=subscriptionLockCopy('subscriptionEnded',true,'01/02/2026');
+ const stopped=subscriptionLockCopy('subscriptionSuspended',true,'');
+ assert.notEqual(ended.title,stopped.title);
+ assert.notEqual(ended.body,stopped.body);
+ assert.match(stopped.body,/موقوف|أوقف/);
+ assert.match(ended.body,/انتهى/);
+});
+
+test('The lock screen names the end date and says the data is kept',()=>{
+ const copy=subscriptionLockCopy('subscriptionEnded',true,'01/02/2026');
+ assert.match(copy.body,/01\/02\/2026/);
+ assert.match(copy.body,/محفوظة/);
+ const en=subscriptionLockCopy('trialExpired',false,'01/02/2026');
+ assert.match(en.body,/01\/02\/2026/);
+ assert.match(en.body,/retained/);
+});
+
+test('Perpetual never locks, and a licence that has not started stays read-only',()=>{
+ assert.equal(closedCode(license({mode:'perpetual',ends_at:null}),Date.parse(at)),null);
+ assert.equal(closedCode(license({mode:'perpetual',ends_at:'2020-01-01T00:00:00.000Z'}),Date.parse(at)),null);
+ assert.equal(closedCode(license({status:'pending',starts_at:null,ends_at:null}),Date.parse(at)),null);
+ assert.equal(closedCode(license({starts_at:'2026-03-01T00:00:00.000Z',ends_at:'2026-04-01T00:00:00.000Z'}),Date.parse(at)),null);
+ assert.equal(closedCode(null,Date.parse(at)),null);
+});
+
+test('Days left counts up to the last day and stops at zero',()=>{
+ const now=Date.parse('2026-01-25T00:00:00.000Z');
+ assert.equal(daysLeft(license({ends_at:'2026-02-06T00:00:00.000Z'}),now),12);
+ assert.equal(daysLeft(license({ends_at:'2026-02-01T00:00:00.000Z'}),now),7);
+ assert.equal(daysLeft(license({ends_at:'2026-01-26T00:00:00.000Z'}),now),1);
+ assert.equal(daysLeft(license({ends_at:'2026-01-20T00:00:00.000Z'}),now),0);
+ assert.equal(daysLeft(license({mode:'perpetual',ends_at:null}),now),null);
+ assert.equal(daysLeft(license({ends_at:null}),now),null);
+});
+
+test('A trial is warned at seven, three and one days like any other subscription',()=>{
+ const trialEnd='2026-01-20';
+ assert.equal(reminderStep(trialEnd,'2026-01-13'),7);
+ assert.equal(reminderStep(trialEnd,'2026-01-17'),3);
+ assert.equal(reminderStep(trialEnd,'2026-01-19'),1);
+ assert.equal(reminderStep(trialEnd,'2026-01-15'),null);
+});
+
+test('The expiry alert names the club, what ran out and the date he will read on his phone',()=>{
+ const trial=endedAlertDetail('Morgan Club','trial','2026-02-01T21:00:00.000Z');
+ assert.equal(trial.club,'Morgan Club');
+ assert.equal(trial.what,'free trial');
+ assert.equal(trial.ended,'2026-02-01');
+ const paid=endedAlertDetail('Nadi Club','monthly','2026-02-01T00:00:00.000Z');
+ assert.equal(paid.what,'subscription');
+});
+
+test('The lock is enforced on the server context and never reaches his panel or a gym door',()=>{
+ const context=readFileSync(new URL('../app/lib/server-workspace.ts',import.meta.url),'utf8');
+ assert.match(context,/closedCode\(club\.license\)/);
+ const commercial=readFileSync(new URL('../app/api/commercial/route.ts',import.meta.url),'utf8');
+ assert.ok(!/\bcontext\(/.test(commercial),'the platform panel must not pass through the club lock');
+ for(const file of ['app/api/adms/[token]/iclock/cdata/route.ts','app/api/adms/[token]/iclock/devicecmd/route.ts']){
+  const source=readFileSync(new URL(`../${file}`,import.meta.url),'utf8');
+  assert.ok(!/closedCode|context\(/.test(source),`the door gateway must stay outside the lock: ${file}`);
+ }
+});

@@ -2,7 +2,7 @@ import {exactPrivateCredit} from './member-private-credit';
 import {readDeadlineScope} from './read-transaction';
 import {readOwnerVersion} from './member-summary-store';
 import {commercialEnabled,commercialContext} from './commercial';
-import {trialClosed,CommercialError,type License} from './licensing';
+import {closedCode,CommercialError,type License} from './licensing';
 import {readEntitySpace,readEntitySpaceForWrite,readEntityCoreOrSpace} from './entity-store';
 import {db,withScope} from './database';
 import {readMemberPortalSlice} from './member-portal-slice';
@@ -16,7 +16,11 @@ import {staffMembership} from './firestore-team';
 import {sliceBackend} from './workspace-reads';
 import {packetQueries,type PacketOmit} from './workspace-packet';
 import {readSlice,readMemberSlice,type Collection,type SliceQuery} from './workspace-slice';
-export async function context(allowClosedTrial=false){const user=await getChatGPTUser();if(!user)return null;const gym=(await cookies()).get('gymos-space')?.value;if(commercialEnabled()){const club=await commercialContext(user,gym,(await cookies()).get('gymos-support')?.value);if(!club.support&&!club.platformOwnerAccess&&!allowClosedTrial&&trialClosed(club.license))throw new CommercialError('trialExpired',403);return{user,owner:club.storage_key,tenantId:club.id,name:club.name,license:club.license,role:club.role,branches:club.branches,support:club.support,platformOwnerAccess:club.platformOwnerAccess};}if(!gym||gym===user.userId)return{user,owner:user.userId,tenantId:user.userId,license:null as License|null,role:'owner' as Role,branches:null as string[]|null,support:undefined};const membership=isFirestorePersistence()?await staffMembership(gym,user.userId):await db.prepare('SELECT role,branches FROM gym_access WHERE owner_id=? AND user_id=? AND revoked=0').bind(gym,user.userId).first<{role:Role;branches:string}>(gym);if(!membership)throw new Error('forbidden');return{user,owner:gym,tenantId:gym,license:null as License|null,role:membership.role as Role,branches:legacyBranchScope(membership.branches,membership.role as Role),support:undefined};}
+export async function context(allowClosedTrial=false){const user=await getChatGPTUser();if(!user)return null;const gym=(await cookies()).get('gymos-space')?.value;if(commercialEnabled()){const club=await commercialContext(user,gym,(await cookies()).get('gymos-support')?.value);// Every authenticated route comes through here, so an expired or suspended subscription ends the
+ // session on the next request - including one from a tab that was already open. A closed trial and
+ // a closed paid subscription keep distinct codes because the screen says different things.
+ const closed=allowClosedTrial?null:closedCode(club.license);
+ if(!club.support&&!club.platformOwnerAccess&&closed)throw new CommercialError(closed,403);return{user,owner:club.storage_key,tenantId:club.id,name:club.name,license:club.license,role:club.role,branches:club.branches,support:club.support,platformOwnerAccess:club.platformOwnerAccess};}if(!gym||gym===user.userId)return{user,owner:user.userId,tenantId:user.userId,license:null as License|null,role:'owner' as Role,branches:null as string[]|null,support:undefined};const membership=isFirestorePersistence()?await staffMembership(gym,user.userId):await db.prepare('SELECT role,branches FROM gym_access WHERE owner_id=? AND user_id=? AND revoked=0').bind(gym,user.userId).first<{role:Role;branches:string}>(gym);if(!membership)throw new Error('forbidden');return{user,owner:gym,tenantId:gym,license:null as License|null,role:membership.role as Role,branches:legacyBranchScope(membership.branches,membership.role as Role),support:undefined};}
 export async function administrator(ctx:NonNullable<Awaited<ReturnType<typeof context>>>){const space=await readSpaceMeta(ctx.owner);return fullAdministration(ctx.role,ctx.branches,space.state.branches.map(b=>b.id));}
 /** Revision only (one row/document). Falls back to the full read for a club without entity storage. */
 export async function readRevision(owner:string){const r=await sliceBackend().revision(owner);if(r!==null)return r;return (await readSpace(owner)).revision;}
