@@ -167,6 +167,17 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(max-width:1000px){:root{--admin-topbar-h:70px}}
 @media(max-width:720px){:root{--admin-topbar-h:65px}}
 @media(max-width:480px){:root{--admin-topbar-h:56px}}
+/* Between 641 and 1000 the shell is a tablet: the collapsed rail is there, so the drawer rules from
+   the max-width:1000 block must not apply. Below 641 the drawer stays, above 1000 the full sidebar
+   comes back. (2026-12-17: at 834 the sidebar was off-canvas and navigation was a hamburger.) */
+@media(min-width:641px) and (max-width:1000px){
+  :root{--sidebar:78px}
+  .app-shell .sidebar{transform:none;box-shadow:none;transition:none}
+  .app-shell[dir=ltr] .sidebar{transform:none}
+  .app-shell .workspace{margin-inline-start:78px}
+  .app-shell .mobile-menu{display:none}
+  .app-shell .mobile-overlay{display:none}
+}
 @media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
 /* The console's tab strip ("All members / Present now") is sticky at the same offset and paints at
    z-index 8, so the table below it has to start under it rather than at the same line: at the same
