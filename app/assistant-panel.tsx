@@ -164,6 +164,15 @@ export default function AssistantPanel({
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // On a screen wide enough to have the app bar, the assistant is a button in that bar
+  // instead of a floating launcher. The bar belongs to the workspace component, so it asks
+  // for the panel through a window event rather than the two sharing state.
+  useEffect(() => {
+    function onOpen() { setOpen(true); }
+    window.addEventListener('gymos:assistant-open', onOpen);
+    return () => window.removeEventListener('gymos:assistant-open', onOpen);
+  }, []);
+
   // On a phone this panel covers the bottom of the screen and its height depends on the conversation, so a
   // toast cannot guess where to sit. The measured height goes to the document as --assistant-sheet and the
   // toast reads it (2026-12-17).

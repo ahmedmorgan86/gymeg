@@ -373,6 +373,14 @@
   }
 }
 
+/* 641 and up the workspace has its app bar, and the assistant lives in it as a button: a
+   launcher floating over a data table covers the column the user is reading, and a corner
+   swap only moves that collision onto a different column (2026-12-17). The floating entry
+   point stays on phones, where it is measured clear of the page. */
+@media (min-width: 641px) {
+  .launcherWrap { display: none; }
+}
+
 .launcherLabel { display: none; }
 
 /* At 640 and below the launcher is a small circle stuck to the side of the screen, with a

@@ -62,13 +62,15 @@ for (const c of CASES) {
     // what is under test here, and keep the animation assertion above where it belongs.
     await page.emulateMedia({reducedMotion: 'reduce'});
     await page.waitForTimeout(250);
+    // Measure the launcher button's own box, not its wrapper's. On the wide layout the
+    // wrapper is a static, empty layout box: measuring it measured a rectangle that is not
+    // on screen, which is how this check reported a collision at 1280 that no eye could see
+    // (2026-12-17). The button is the thing a thumb lands on.
     const overlap = await second.button.evaluate((el) => {
-      const wrap = el.parentElement as HTMLElement | null;
-      if (!wrap) return -1;
-      const box = wrap.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
       const buttons = Array.from(document.querySelectorAll('button')).filter((b) => {
         const r = b.getBoundingClientRect();
-        return r.width > 40 && r.height > 20 && b !== wrap.querySelector('button');
+        return r.width > 40 && r.height > 20 && b !== el;
       });
       let worst = 0;
       for (const b of buttons) {
