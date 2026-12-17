@@ -28,7 +28,8 @@
       "codex/*": false,
       "test/*": false,
       "dependabot/*": false,
-      "hotfix/*": false
+      "hotfix/*": false,
+      "main": false
     }
   }
 }
