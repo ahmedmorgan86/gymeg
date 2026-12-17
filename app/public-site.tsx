@@ -14,7 +14,7 @@ import type {PlanFeature,PublicPlan} from './lib/public-plans';
 import styles from './public-site.module.css';
 import DownloadsSection from './downloads-section';
 import SiteBadge from './site-badge';
-import {branchLabel} from './lib/plan-labels';
+import {branchLabel,limitCount} from './lib/plan-labels';
 const modules=[
  {icon:Users,ar:'إدارة الأعضاء',en:'Member management',arabic:'ملف لكل عضو يشمل صورته، بياناته، قياساته، اشتراكه وكارت الحضور.',english:'A member profile with photo, contact details, measurements, membership and entry pass.'},
  {icon:CalendarDays,ar:'الاشتراكات والتجديد',en:'Memberships & renewals',arabic:'حدد الباقات والأسعار والفترات وحدود الزيارات، وتابع التجديد والتجميد والسجل السابق.',english:'Set packages, prices, periods and visit limits. Track renewals, freezes and previous terms.'},
@@ -85,7 +85,7 @@ export default function PublicSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
      {plan.id==='standard'?<span className={styles.planBadge}>{t('الأكثر اختيارًا','Most chosen')}</span>:null}
      <h3>{plan.name}</h3>
      <p className={styles.planPrice}><strong>{money(yearly?plan.annualMinor:plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
-     <ul className={styles.planLimits}><li>{t(branchLabel(plan.limits.branches),'Branches: ')+plan.limits.branches}</li><li>{t('الأعضاء: ','Members: ')+plan.limits.members.toLocaleString('en-US')}</li><li>{t('الموظفون: ','Staff: ')+plan.limits.staff}</li></ul>
+     <ul className={styles.planLimits}><li>{t(branchLabel(plan.limits.branches),'Branches: ')+limitCount(plan.limits.branches)}</li><li>{t('الأعضاء: ','Members: ')+limitCount(plan.limits.members)}</li><li>{t('الموظفون: ','Staff: ')+limitCount(plan.limits.staff)}</li></ul>
      <ul className={styles.planFeatures}>{(['sms','pulse','whatsappAutomation','gates'] as PlanFeature[]).map(feature=><li key={feature} data-on={plan.features[feature]}>{plan.features[feature]?<Check size={15}/>:<X size={15}/>}{en?featureName[feature].en:featureName[feature].ar}</li>)}</ul>
      <Link className={styles.planCta} href={en?'/sign-in?register=1&lang=en':'/sign-in?register=1'}>{t('ابدأ التجربة','Start the trial')}</Link>
     </article>;})}</div>

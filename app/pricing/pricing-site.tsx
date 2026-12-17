@@ -4,6 +4,7 @@ import Image from 'next/image';
 import WhatsAppContact, {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
 import {keepUnits} from '../lib/number-text';
+import {limitCount} from '../lib/plan-labels';
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
 import {usePreference} from '../use-preference';
@@ -60,9 +61,9 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
     <ul className={styles.limits}>
-     <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{plan.limits.branches.toLocaleString('en-US')}</b></li>
-     <li><Users size={16}/>{t('الأعضاء','Members')}<b>{plan.limits.members.toLocaleString('en-US')}</b></li>
-     <li><UserCog size={16}/>{t('الموظفون','Staff')}<b>{plan.limits.staff.toLocaleString('en-US')}</b></li>
+     <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{limitCount(plan.limits.branches)}</b></li>
+     <li><Users size={16}/>{t('الأعضاء','Members')}<b>{limitCount(plan.limits.members)}</b></li>
+     <li><UserCog size={16}/>{t('الموظفون','Staff')}<b>{limitCount(plan.limits.staff)}</b></li>
     </ul>
     <ul className={styles.features}>
      {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
