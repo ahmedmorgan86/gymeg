@@ -20,11 +20,17 @@ export default function ActionHandler(){
  // action:'update' against that session. Firebase links always carry oobCode.
  const sessionReset=isReset&&!oobCode;
  useEffect(()=>{
+  // The link check is a fetch that can outlive a quick back-navigation; without the abort and the
+  // cancelled flag the response lands on a screen the person already left and writes state into it
+  // (async-after-unmount sweep, 2026-12-17).
+  const controller=new AbortController();
+  let cancelled=false;
   const run=async()=>{
    if(sessionReset){setState('ready');return;}
    if(!oobCode||(!isReset&&!isVerify)){setState('error');setMessage('');return;}
    try{
-    const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(isVerify?{action:'verify-email',oobCode}:{action:'reset-info',oobCode})});
+    const r=await fetch('/api/password',{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(isVerify?{action:'verify-email',oobCode}:{action:'reset-info',oobCode})});
+    if(cancelled)return;
     if(r.ok){
      if(isVerify){setState('done');setMessage(t('تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول الآن.','Your email is confirmed. You can sign in now.'));}
      else{const d=await r.json() as {email?:string};setEmail(d.email??'');setState('ready');}
@@ -32,6 +38,7 @@ export default function ActionHandler(){
    }catch{setState('error');}
   };
   void run();
+  return ()=>{cancelled=true;controller.abort();};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[mode,oobCode,sessionReset]);
  const invalidLink=t('الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.','This link is invalid or expired. Request a fresh one.');
