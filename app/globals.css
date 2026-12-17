@@ -910,3 +910,9 @@ table thead th{border:0;background:transparent;color:var(--muted);font-size:14px
 table tbody td{border:0;border-top:1px solid var(--line);padding:12px 14px}
 table tbody tr:first-child td{border-top:0}
 table td,table th{font-variant-numeric:tabular-nums}
+
+/* The shortcut chip sat in the UI font, which has no glyph for the Mac command key, so the character
+   painted as nothing and only the K was left (2026-12-17). The chip now names a key that exists on every
+   machine, in a font that has it. No hook, no platform sniffing: this page has crashed once tonight and a
+   hint is not worth that. */
+.global-search kbd{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
