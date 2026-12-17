@@ -918,7 +918,9 @@ table td,table th{font-variant-numeric:tabular-nums}
 .global-search kbd{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 /* At 640 and below the assistant launcher is pinned to the bottom corner, so page content has to end above
    it instead of under it. */
-@media(max-width:640px){.workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+/* The assistant launcher is fixed to the bottom corner at every width, so the page always ends above it:
+   at 1280x900 the last row action button sat under the launcher and could not be clicked (2026-12-17). */
+.workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 
 /* On a phone the assistant opens as a sheet over the bottom of the screen. A toast would land inside that
    sheet and, being above it in the stack, paint on top of it. While the sheet is open the toast moves above
