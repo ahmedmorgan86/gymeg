@@ -5,11 +5,11 @@ import {downloadBackupText,restoreBackup,downloadBackupV3,restoreBackupV3} from 
 import {actionReason,failureCode} from './lib/action-reasons';
 type AlertDialogModule=typeof import('../components/ui/alert-dialog');
 export default function BackupPanel({owner,revision,ar,reload,clubBusy}:{owner:string;revision:number;ar:boolean;reload:()=>Promise<void>;clubBusy?:boolean}){
- // clubBusy is the workspace's own in-flight write: the panel can know before the click that the club is
+ const[backup,setBackup]=useState<{name:string;data:unknown;file:File|null;members:number;v:number}|null>(null),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[message,setMessage]=useState(''),[progress,setProgress]=useState(''),[restoreOpen,setRestoreOpen]=useState(false),[restoreCode,setRestoreCode]=useState(''),[alerts,setAlerts]=useState<AlertDialogModule|null>(null);
+  // clubBusy is the workspace's own in-flight write: the panel can know before the click that the club is
  // being written to, so the button says why instead of letting the owner press it into a 409 (2026-12-17).
  const blocked=busy||Boolean(clubBusy);
- const[backup,setBackup]=useState<{name:string;data:unknown;file:File|null;members:number;v:number}|null>(null),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[message,setMessage]=useState(''),[progress,setProgress]=useState(''),[restoreOpen,setRestoreOpen]=useState(false),[restoreCode,setRestoreCode]=useState(''),[alerts,setAlerts]=useState<AlertDialogModule|null>(null);
- const t=(a:string,e:string)=>ar?a:e;
+const t=(a:string,e:string)=>ar?a:e;
  // A blocked or hung download used to leave the panel disabled for good: the flag
  // only cleared when the request settled. Every long operation is bounded now, and
  // the restore no longer depends on the download succeeding - the server saves the
