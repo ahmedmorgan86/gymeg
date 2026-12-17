@@ -33,3 +33,15 @@ test('the homepage hero price line goes through it', () => {
   const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
   assert.match(site, /keepUnits\(t\('تجربة 30 يوم كاملة بلا كارت/, 'the hero price line must keep its units');
 });
+
+test('the public pricing line, the plan editor and the homepage answers keep their units too', () => {
+  const files = {
+    'app/pricing/pricing-site.tsx': /keepUnits\(yearly\?t\(/,
+    'app/plan-editor.tsx': /const priceText=keepUnits\(/,
+    'app/public-site.tsx': /keepUnits\(t\('⁦Basic⁩/,
+  };
+  for (const [file, pattern] of Object.entries(files)) {
+    const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    assert.match(source, pattern, `${file} must join a price to its currency`);
+  }
+});
