@@ -91,8 +91,12 @@
 }
 
 /* Keep all controls and links reachable on short viewports. Stack only the
-   decorative bits differently; never mask overflow or scale the whole form. */
-@media (max-height:690px){
+   decorative bits differently; never mask overflow or scale the whole form.
+   The band used to start at 690, which left the common laptop case out: measured on the
+   served build, the sign-up card is 707 tall, so at 1280x768 the page scrolled 18px, at
+   1280x720 66px and at 1280x700 86px - the heights a 1280x800 screen actually gives a page
+   once the browser has taken its chrome. The band now covers that case too. */
+@media (max-height:800px){
   .shell{padding-block:6px}
   .card{padding-block:8px}
   .brand{flex-direction:row;justify-content:center;gap:6px;margin:2px 0 4px}
@@ -111,6 +115,13 @@
 @media (max-height:850px){
   .card[data-signup=true] .brand{flex-direction:row;justify-content:center;gap:6px}
   .card[data-signup=true] .brand>img{width:26px;height:26px}
+}
+/* The last few pixels at 700: the card ends at 639 but the shell's footer pushed the document
+   4px past the fold. Nothing is hidden; the footer simply gives those pixels back. */
+@media (max-height:720px){
+  .shell{padding-block:4px}
+  .card{padding-block:6px}
+  .shell>footer{padding-top:2px;margin-top:2px}
 }
 @media (max-height:690px) and (min-width:561px){
   .card[data-signup=true] form{grid-template-columns:1fr 1fr}
