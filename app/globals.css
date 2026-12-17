@@ -168,6 +168,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(max-width:720px){:root{--admin-topbar-h:65px}}
 @media(max-width:480px){:root{--admin-topbar-h:56px}}
 @media(min-width:721px){.app-shell .table-scroll,.app-shell .table-wrap{overflow-x:clip;overflow-y:visible}}
+/* The console's tab strip ("All members / Present now") is sticky at the same offset and paints at
+   z-index 8, so the table below it has to start under it rather than at the same line: at the same
+   line the strip covered the pinned header and the first row, and elementFromPoint at a row cell
+   returned the tab button (2026-12-17). 61px is that strip: 10px padding, a 40px button, 10px
+   padding, 1px rule. */
+:root{--console-tabs-h:61px}
 /* Phones keep the floating launcher and do not get the app-bar button: two controls with the
    same name on one screen is a duplicate for a thumb and for a check that picks the first one
    (2026-12-17). Wide screens are the other way round. */
@@ -182,7 +188,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 @media(min-width:721px){
   /* The container is also held below the app bar: without that it slides under the bar when the
      page scrolls and its pinned header ends up hidden behind the bar at y=21 (2026-12-17). */
-  #console-members-table .table-scroll{overflow:auto;position:sticky;top:var(--admin-topbar-h);max-height:calc(100dvh - var(--admin-topbar-h) - 26px)}
+  #console-members-table .table-scroll{overflow:auto;position:sticky;top:calc(var(--admin-topbar-h) + var(--console-tabs-h));max-height:calc(100dvh - var(--admin-topbar-h) - var(--console-tabs-h) - 26px)}
   #console-members-table .table-scroll thead th{top:0}
   /* Below the header's own z-index:6 on purpose. A pinned cell that paints over the pinned
      header puts a row's button on top of the header and of the row underneath it (2026-12-17:
