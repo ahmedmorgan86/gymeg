@@ -74,3 +74,11 @@ test('a pulse announcement is only remembered once the write landed', () => {
   assert.match(ws, /if\(ok\)\{try\{localStorage\.setItem\(storeKey/, 'the announced list is written after a successful pulse.evaluate');
   assert.match(ws, /else autoPulseKey\.current=''/, 'a refused write can be tried again');
 });
+test('the members console answers a missing permission instead of going dead', () => {
+  const cons = read('../app/member-console.tsx');
+  assert.match(cons, /function refusalFor\(ar:boolean\)\{return actionReason\('forbidden',ar\)\.text;\}/, 'one sentence for a refused action');
+  assert.match(cons, /disabled=\{p\.busy\|\|!code\} type="submit"/, 'check-in stays live: only an empty field or a write in flight stops it');
+  assert.match(cons, /if\(!permission\(p,'visit\.scan'\)\)\{setNoticeOk\(false\);setNotice\(refusalFor\(ar\)\);return;\}/, 'and says why when the role cannot check in');
+  assert.match(cons, /disabled=\{p\.busy\} onClick=\{\(\)=>\{if\(!permission\(p,'member\.register'\)\)/, 'add-member is live too, and answers on click');
+});
+
