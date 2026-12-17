@@ -295,9 +295,12 @@
 @media (max-width: 720px) {
   .panel {
     inset-inline: 0;
-    inset-block-end: 0;
+    /* A phone keyboard does not always shrink the layout viewport (iOS leaves it alone and overlays the
+       page), so the sheet is lifted by whatever the keyboard covers, measured from visualViewport. Without
+       it the composer, the field the owner is typing into, sat under the keyboard (2026-12-17). */
+    inset-block-end: var(--assistant-keyboard, 0px);
     width: 100%;
-    max-height: 82dvh;
+    max-height: calc(82dvh - var(--assistant-keyboard, 0px));
     border-radius: 18px 18px 0 0;
     border-block-end: 0;
   }

@@ -176,6 +176,30 @@ export default function AssistantPanel({
   // On a phone this panel covers the bottom of the screen and its height depends on the conversation, so a
   // toast cannot guess where to sit. The measured height goes to the document as --assistant-sheet and the
   // toast reads it (2026-12-17).
+  // The composer has to stay above the phone keyboard. iOS keeps the layout viewport at full height and
+  // draws the keyboard over it, so the sheet is lifted by the height the keyboard covers, read from the
+  // visual viewport (2026-12-17).
+  useEffect(() => {
+    const vv = typeof window === 'undefined' ? null : window.visualViewport;
+    const root = document.documentElement;
+    if (!vv || !open) {
+      root.style.removeProperty('--assistant-keyboard');
+      return;
+    }
+    const apply = () => {
+      const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      root.style.setProperty('--assistant-keyboard', Math.round(covered) + 'px');
+    };
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    return () => {
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      root.style.removeProperty('--assistant-keyboard');
+    };
+  }, [open]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (!open) {
