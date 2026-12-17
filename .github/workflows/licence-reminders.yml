@@ -17,6 +17,19 @@ jobs:
           CRON_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
         run: |
           set -euo pipefail
-          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.vercel.app/api/cron/licence-reminders)
-          echo "status $code"; cat /tmp/out.json
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/licence-reminders)
+          echo "status $code"; cat /tmp/out.json; echo
           [ "$code" = 200 ]
+          # A 200 is not success by itself. The old host answered 200 with its maintenance page for
+          # weeks and this job stayed green while no reminder was ever sent, so the check is the
+          # route's own summary: a JSON body with the counts it returns. Anything else - a page, an
+          # empty body, a different shape - fails here instead of passing quietly.
+          node -e '
+            const raw = require("fs").readFileSync("/tmp/out.json", "utf8");
+            let body;
+            try { body = JSON.parse(raw); } catch { console.error("the answer is not JSON, so the route did not run:", raw.slice(0, 200)); process.exit(1); }
+            const counts = body && typeof body.checked === "number" && typeof body.due === "number" && typeof body.sent === "number";
+            const ended = body && body.ended && typeof body.ended.due === "number";
+            if (!counts || !ended) { console.error("the answer is JSON but not the route summary:", JSON.stringify(body).slice(0, 200)); process.exit(1); }
+            console.log(`checked ${body.checked}, due ${body.due}, sent ${body.sent}, ended due ${body.ended.due}, ended sent ${body.ended.sent}`);
+          '
