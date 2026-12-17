@@ -285,10 +285,14 @@ export default function Workspace(){
     return [m.name,m.phone,m.extraPhone,m.id,m.card,m.membershipNumber,st,stText,...codes].some(v=>typeof v==='string'&&normAr(v).includes(searchQ))||
       (searchQ==='نشط'&&st==='active')||(searchQ==='منتهي'&&st==='expired')||(searchQ==='مجمد'&&st==='frozen')||(searchQ==='مؤرشف'&&m.archived)||(searchQ==='تجريبي'&&m.demo);
   }).slice(0,7):[];
+  // The shortcut hint must name the key that exists on the machine in front of the person: a lone "K"
+  // beside a blank glyph read as a rendering bug (2026-12-17). Read after mount so the first paint matches.
+  const [isMac,setIsMac]=useState(false);
+  useEffect(()=>{setIsMac(/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent));},[]);
   return <><button type="button" className="icon-button mobile-search-toggle" aria-label={t("بحث شامل","Global search")} aria-expanded={mobileSearch} onMouseDown={e=>e.stopPropagation()} onClick={()=>{setMobileSearch(v=>{const next=!v;if(next){setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),40);}else setSearchOpen(false);return next;});}}><Search size={18}/></button><div className={"global-search"+(mobileSearch?" mobile-open":"")} ref={searchContainerRef}>
     <Search size={16}/>
     <input ref={searchRef} placeholder={t("بحث شامل: عضو، هاتف، كارنيه","Search: member, phone, card")} value={globalSearch} onFocus={()=>setSearchOpen(true)} onChange={e=>{setGlobalSearch(e.target.value);setSearch(e.target.value);setSearchOpen(true);}} onKeyDown={e=>{if(e.key==='Enter'){setSearch(globalSearch);setPage("memberConsole");setTablePage(1);setSearchOpen(false);setMobileSearch(false);}if(e.key==='Escape'){setSearchOpen(false);setMobileSearch(false);}}} aria-label={t("بحث شامل في التطبيق والأعضاء","Global search in app and members")}/>
-    <kbd>⌘ K</kbd>
+    <kbd title={t("اختصار البحث","Search shortcut")}>{isMac?"⌘ K":"Ctrl K"}</kbd>
     {mobileSearch&&<button type="button" className="icon-button mobile-search-close" aria-label={t("إغلاق البحث","Close search")} onClick={()=>{setMobileSearch(false);setSearchOpen(false);}}><X size={16}/></button>}
     {searchOpen&&searchQ&&(
       <div className="card" style={{position:'absolute',top:'calc(100% + 8px)',insetInlineStart:0,width:'max(380px, 100%)',maxHeight:'420px',overflowY:'auto',zIndex:120,background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'14px',boxShadow:'0 18px 45px rgba(0,0,0,0.3)',padding:'10px'}}>

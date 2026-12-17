@@ -910,3 +910,10 @@ table thead th{border:0;background:transparent;color:var(--muted);font-size:14px
 table tbody td{border:0;border-top:1px solid var(--line);padding:12px 14px}
 table tbody tr:first-child td{border-top:0}
 table td,table th{font-variant-numeric:tabular-nums}
+
+/* The shortcut chip sits in a monospace-free UI font that has no ⌘ glyph, so the character painted as
+   nothing and only the K was left (2026-12-17). System UI fonts carry it. */
+.global-search kbd{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+/* At 640 and below the assistant launcher is pinned to the bottom corner, so the last card in a list
+   has to end above it instead of under it. */
+@media(max-width:640px){.workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
