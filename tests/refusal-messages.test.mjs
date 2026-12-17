@@ -50,13 +50,17 @@ test('the handlers that lied about the network read the refusal first', () => {
   const handlers = {
     'app/club-settings.tsx': /refusalFrom\(response\)/,
     'app/team-page.tsx': /refusalFrom\(r\)/,
-    'app/operations.tsx': /refusalCode\(e instanceof Error\?e\.message:''\)/,
+    // operations.tsx asks action-reasons for the sentence, which reads the licence refusal from this helper
+    // first; the import lives there now, so the screen still names a refusal instead of a connection.
+    'app/operations.tsx': /setNotice\(actionReason\(e,ar\)\.text\)/,
     'app/face-attendance.tsx': /refusalCode\(e instanceof Error\?e\.message:''\)/,
     'app/member/member-pin-form.tsx': /refusalFrom\(r\)/,
   };
   for (const [path, pattern] of Object.entries(handlers)) {
     const source = read('../' + path);
-    assert.match(source, /from '\.\.?\/(lib\/)?refusal'|from '\.\.\/lib\/refusal'|from '\.\/lib\/refusal'/, `${path} imports the refusal helper`);
+    const importsRefusal = /from '\.\.?\/(lib\/)?refusal'|from '\.\.\/lib\/refusal'|from '\.\/lib\/refusal'/.test(source);
+    const importsReasons = /from '\.\.?\/(lib\/)?action-reasons'/.test(source);
+    assert.ok(importsRefusal || importsReasons, `${path} reads the refusal, directly or through action-reasons`);
     assert.match(source, pattern, `${path} checks the refusal`);
   }
   // The two screens that map error codes keep the licence among them, with the way forward.
