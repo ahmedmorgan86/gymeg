@@ -889,3 +889,7 @@ html{scrollbar-gutter:stable}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+
+/* Form rules (2026-12-17): the focus state is a 2px ring plus a soft halo. The sign-in module set a
+   3px halo and removed the outline, so the ring was missing; this adds the ring for every field. */
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pt-primary,#7955f6);outline-offset:2px;box-shadow:0 0 0 6px rgba(124,58,237,.14)}
