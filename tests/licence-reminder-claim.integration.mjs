@@ -24,7 +24,7 @@ async function freshDb() {
   await db.exec(`
     CREATE SCHEMA gymos;
     CREATE TABLE gymos.tenants(id text PRIMARY KEY, storage_key text NOT NULL, name text NOT NULL);
-    CREATE TABLE gymos.tenant_licenses(tenant_id text NOT NULL, status text NOT NULL, mode text NOT NULL, ends_at date);
+    CREATE TABLE gymos.tenant_licenses(tenant_id text NOT NULL, plan_id text, status text NOT NULL, mode text NOT NULL, ends_at date);
     CREATE TABLE gymos.licence_reminders(
       tenant_id uuid NOT NULL, days integer NOT NULL, sent_on date NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, days, sent_on));
