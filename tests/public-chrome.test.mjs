@@ -100,7 +100,7 @@ test('phone tap targets reach 48px and the footers clear the floating buttons', 
     assert.match(css, /min-height:48px/, `${path} raises the tap targets`);
     assert.match(css, /padding-bottom:104px/, `${path} leaves room for the floating buttons`);
   }
-  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:44px/, 'the section pills reach 44px');
+  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:48px/, 'the section pills reach 48px like every other target');
 });
 
 test('the yearly prices keep their digit order inside an Arabic sentence', () => {

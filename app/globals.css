@@ -893,3 +893,12 @@ html{scrollbar-gutter:stable}
 /* Form rules (2026-12-17): the focus state is a 2px ring plus a soft halo. The sign-in module set a
    3px halo and removed the outline, so the ring was missing; this adds the ring for every field. */
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pt-primary,#7955f6);outline-offset:2px;box-shadow:0 0 0 6px rgba(124,58,237,.14)}
+
+/* Typography (2026-12-17). The scale is four text sizes (14/16/20/28) plus the display pair below,
+   which headings use and nothing else does: 32px on a phone, 42px and 46px for the largest headings.
+   tests/type-scale.test.mjs holds both lists.
+   Line height: 1.2 on English headings because that is what the rule asks for. Arabic headings keep
+   1.5-1.6: at 32-46px the descenders and dots clip at 1.2, so the taller leading is deliberate and
+   must not be "fixed" back. */
+:root{--display-1:32px;--display-2:42px;--display-3:46px}
+html[lang=en] h1,html[lang=en] h2,html[lang=en] h3{line-height:1.2}
