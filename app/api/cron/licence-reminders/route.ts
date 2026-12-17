@@ -157,7 +157,7 @@ async function alertEndedSubscriptions(){
     console.warn(`[licence-reminders] club message for ${row.tenant_id} not sent: ${error instanceof Error?error.message:'unknown'}`);
    }
    await client.query(
-    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1::uuid,$2) ON CONFLICT DO NOTHING',
+    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1,$2) ON CONFLICT DO NOTHING',
     [row.tenant_id,row.ends_at]
    );
    console.log(`[licence-reminders] ended alert sent for ${row.tenant_id} (${row.ends_at.slice(0,10)}), club push reached ${clubReached} device(s)`);
@@ -183,7 +183,7 @@ async function endedSubscriptions(){
      WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
        AND l.ends_at IS NOT NULL AND l.ends_at <= now()
        AND t.name NOT LIKE '[deleted]%'
-       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id::uuid AND a.ends_at=l.ends_at)
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at)
      ORDER BY l.ends_at
      LIMIT 15`
   )).rows as Ended[];
