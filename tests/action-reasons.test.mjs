@@ -68,3 +68,9 @@ test('a download start waits out the club-being-written window, bounded', () => 
   assert.match(client, /request\(owner,\{action:'downloadStart',format:3,recovery\},true\)/, 'the v3 download start retries');
   assert.match(client, /request\(owner,\{action:'uploadCommit',id:m\.id,revision,confirm:'RESTORE'\}\)/, 'nothing that writes is retried');
 });
+
+test('a pulse announcement is only remembered once the write landed', () => {
+  const ws = read('../app/workspace.tsx');
+  assert.match(ws, /if\(ok\)\{try\{localStorage\.setItem\(storeKey/, 'the announced list is written after a successful pulse.evaluate');
+  assert.match(ws, /else autoPulseKey\.current=''/, 'a refused write can be tried again');
+});
