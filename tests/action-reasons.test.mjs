@@ -47,3 +47,15 @@ test('a refused download keeps the server code instead of a flat backup error', 
   assert.match(client, /const errorCode=async\(r:Response\)/, 'the client reads the code off the response');
   assert.doesNotMatch(client, /if\(!r\.ok\)throw Error\('backup'\)/, 'no refusal is flattened to "backup"');
 });
+
+test('a licence refusal keeps its own sentence, not a connection message', () => {
+  assert.match(actionReason('licenseReadOnly', true).text, /ترخيص|يُفعّل/);
+  assert.equal(actionReason('licenseReadOnly', true).retry, false);
+});
+
+test('the console submit carries the reason instead of one vague line', () => {
+  const ops = read('../app/operations.tsx');
+  assert.doesNotMatch(ops, /تعذر تنفيذ العملية\. راجع بيانات الاشتراك والاتصال/, 'a cancelled confirmation is not an operation failure');
+  assert.doesNotMatch(ops, /تعذر تنفيذ العملية\. راجع الاتصال والحقول/, 'the catch no longer collapses every code into one line');
+  assert.match(ops, /setNotice\(actionReason\(e,ar\)\.text\)/, 'the thrown code decides the sentence');
+});

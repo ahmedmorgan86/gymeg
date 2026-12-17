@@ -8,6 +8,8 @@
  * Codes are the ones our own API answers with (`{error:'clubChanged'}`, `{error:'busy'}`, ...). Anything
  * unrecognised falls back to a sentence that still says what to do, never to a silent dead button.
  */
+import {refusalCode,refusalText} from './refusal.ts';
+
 export type ActionReason = {text: string; retry: boolean};
 
 const REASONS: Record<string, {ar: string; en: string; retry: boolean}> = {
@@ -39,6 +41,10 @@ export function failureCode(error: unknown): string {
 /** The sentence to show, and whether offering a retry makes sense for it. */
 export function actionReason(error: unknown, ar: boolean): ActionReason {
   const code = failureCode(error);
+  // A licence or support refusal already has its own sentence, and it is the one the workspace shows.
+  // Reading it here means a screen never answers a licence refusal with "check your connection".
+  const refusal = refusalCode(code);
+  if (refusal) return {text: refusalText(refusal, ar), retry: false};
   const known = REASONS[code];
   if (known) return {text: ar ? known.ar : known.en, retry: known.retry};
   if (/Failed to fetch|NetworkError|Load failed/i.test(code)) {
