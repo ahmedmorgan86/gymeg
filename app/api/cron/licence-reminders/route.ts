@@ -154,8 +154,13 @@ async function alertEndedSubscriptions(){
 async function endedSubscriptions(){
  const client=await getPool().connect();
  try{
+  // The setting below is transaction-local (third argument true), so it dies with the statement
+  // that sets it. Without a transaction around it the licences query runs as the app role with no
+  // app.platform, the row-level policy hides every row, and this returns nothing while the route
+  // still answers 200. runDue() already wraps its own call the same way.
+  await client.query('BEGIN');
   await client.query("SELECT set_config('app.platform','1',true)");
-  return (await client.query(
+  const rows=(await client.query(
    `SELECT t.id AS tenant_id,t.name,l.mode,l.ends_at::text AS ends_at
       FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id
      WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
@@ -165,5 +170,10 @@ async function endedSubscriptions(){
      ORDER BY l.ends_at
      LIMIT 15`
   )).rows as Ended[];
+  await client.query('COMMIT');
+  return rows;
+ }catch(error){
+  await client.query('ROLLBACK');
+  throw error;
  }finally{client.release();}
 }
