@@ -129,3 +129,9 @@
 .renewPreview{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-soft);display:grid;gap:6px}
 .renewPreview p{margin:0;font-size:13px;line-height:1.8}
 .renewPreview p:first-child{font-size:14px}
+
+/* The one control on a visit row that changes the record. Quiet by default so it is not pressed by
+   accident, and clearly a destructive action on hover. */
+.deleteVisit{margin-inline-start:10px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:calc(11px * var(--reading-scale,1));cursor:pointer}
+.deleteVisit:hover{color:#f4f4f6;border-color:#e5484d;background:rgba(229,72,77,.16)}
+.deleteVisit:focus-visible{outline:2px solid #e5484d;outline-offset:2px}

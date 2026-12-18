@@ -112,7 +112,24 @@ const actual=Number(op.actual);if(actual!==expected&&!op.note.trim())throw new R
   if(!existing.leftAt)throw new RuleError("duplicateVisit");existing.sessions??=[];if(existing.sessions.length>=20)throw new RuleError("limit");existing.sessions.push({at:existing.activeAt??existing.at,leftAt:existing.leftAt,exitType:existing.exitType});existing.activeAt=now;delete existing.leftAt;delete existing.exitType;subject=m.id;break;}s.visits.push({id:newId(),member:m.id,day:visitDay,periodId:membershipPeriod(m,visitDay)?.id,at:op.type==="visit.offline"?String(op.at):now,branch:op.branch});const added=s.visits.at(-1)!;if(op.type==='visit.offline'&&Date.parse(added.at)+receptionPolicy(s).autoExitMinutes*60000<=Date.parse(now)){added.leftAt=new Date(Date.parse(added.at)+receptionPolicy(s).autoExitMinutes*60000).toISOString();added.exitType='automatic';}subject=m.id;break;}
   // A discarded kept scan leaves a club event, not only device history: the day is short by one scan
  // that was never recorded, and the reason has to be visible on the club's own record.
- case"visit.discard":{const discardMember=typeof op.member==="string"?op.member:"";const dm=discardMember?s.members.find(x=>x.id===discardMember&&x.branch===op.branch):undefined;if(!dm)throw new RuleError("notFound");const discardAt=typeof op.at==="string"?op.at:"";if(discardAt&&!Number.isFinite(Date.parse(discardAt)))throw new RuleError("invalid");subject=dm.id;break;} // the club event carries the actor, the branch and the member; the scan time and the reason travel in op.reason, which the event records as its detail
+ case"visit.delete":{
+  // Reception records a check-in at the wrong member or the wrong day, and until now there was no
+  // way back: the visit stayed on the record and the club's numbers were wrong for good. The owner
+  // alone may remove one, and removing it is itself a club event — who, when, which visit, and the
+  // reason if one was given — so the correction is as visible as the mistake was.
+  const deleteVisit=typeof op.visit==="string"?op.visit:"";
+  const index=s.visits.findIndex(v=>v.id===deleteVisit&&v.branch===op.branch);
+  if(index<0)throw new RuleError("notFound");
+  const removed=s.visits[index];
+  s.visits.splice(index,1);
+  const owner=s.members.find(x=>x.id===removed.member&&x.branch===removed.branch);
+  subject=removed.member;
+  // The generic event carries the type; the detail is what a person reading the log needs.
+  eventKind="visit.deleted";
+  eventDetail=[owner?owner.name:"",removed.day,typeof op.reason==="string"?op.reason:""].filter(Boolean).join(" · ");
+  break;
+}
+case"visit.discard":{const discardMember=typeof op.member==="string"?op.member:"";const dm=discardMember?s.members.find(x=>x.id===discardMember&&x.branch===op.branch):undefined;if(!dm)throw new RuleError("notFound");const discardAt=typeof op.at==="string"?op.at:"";if(discardAt&&!Number.isFinite(Date.parse(discardAt)))throw new RuleError("invalid");subject=dm.id;break;} // the club event carries the actor, the branch and the member; the scan time and the reason travel in op.reason, which the event records as its detail
  // A kept scan still unrecorded a day after it was made is a club event and one owner alert: the
  // day is short by one visit, and nothing else on the club's record would say so. The member is
  // resolved from the id or the card when the club still has them, so a member who has since been
