@@ -47,10 +47,10 @@ async function openHeaderMenu(page: Page) {
 
 test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  const link = page.getByRole('link', {name: 'ابدأ مجانًا', exact: true}).first();
-  await expect(link, 'the home page has no link labelled "ابدأ مجانًا"').toHaveCount(1);
+  const link = page.getByRole('link', {name: 'ابدأ التجربة المجانية', exact: true}).first();
+  await expect(link, 'the home page has no link labelled "ابدأ التجربة المجانية"').toHaveCount(1);
   const href = await link.getAttribute('href');
-  expect(TRIAL_TARGETS, `"ابدأ مجانًا" on / opens ${href}`).toContain(path(href!, baseURL!));
+  expect(TRIAL_TARGETS, `"ابدأ التجربة المجانية" on / opens ${href}`).toContain(path(href!, baseURL!));
 });
 
 for (const item of CASES) {
