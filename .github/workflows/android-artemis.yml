@@ -170,5 +170,6 @@ jobs:
             artemis-traces
             logcat.txt
             screen-final.png
+            scenario-*.png
             ui-signin.xml
             artemis-*.log

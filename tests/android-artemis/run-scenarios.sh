@@ -227,6 +227,7 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
     echo "::notice::$name: the model provider failed (free tier); it does not affect the verdict"
   fi
   if assert_screen "$name"; then
+    adb exec-out screencap -p > "$REPO_ROOT/scenario-$name.png" 2>/dev/null || true
     echo "PASS $name (device check)"
   else
     echo "::error::FAIL $name (the device did not show the expected screen; artemis exit $rc)"
