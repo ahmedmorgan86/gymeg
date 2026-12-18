@@ -20,6 +20,11 @@ on:
         type: choice
         options: [flash, pro]
         default: flash
+      run_model:
+        description: Also let Artemis drive each scenario (optional, never decides the verdict)
+        type: choice
+        options: ['0', '1']
+        default: '0'
   push:
     branches:
       - 'test/artemis-android-*'
@@ -142,6 +147,8 @@ jobs:
           ARTEMIS_TRACES_DIR: ${{ github.workspace }}/artemis-traces
           ARTEMIS_PROFILE: ${{ inputs.profile || 'flash' }}
           SCENARIOS: ${{ inputs.scenario || 'login' }}
+          # The model layer is optional: the deterministic device checks decide.
+          RUN_MODEL: ${{ inputs.run_model || '0' }}
         with:
           api-level: 34
           target: google_apis
