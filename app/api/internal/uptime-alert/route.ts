@@ -18,21 +18,29 @@ export async function POST(request:Request){
  if(!await cronAuthorized(request))return reply({error:'forbidden'},403);
  let body:Record<string,unknown>;
  try{body=await request.json() as Record<string,unknown>;}catch{return reply({error:'invalid'},400);}
- // Only the three states the monitor actually sends are accepted. Anything else used to
+ // Only the states the monitor actually sends are accepted. Anything else used to
  // fall through to the "not responding" branch, so a caller that posted {} or lost its
- // state field paged the owner with a false outage on 17 Dec 2026.
+ // state field paged the owner with a false outage on 17 Dec 2026. `mirror` is its own
+ // state because a stalled standby mirror is not the site being down, and telling the
+ // owner "the site is not responding" while it is answering would be a lie.
  const state=body.state;
- if(state!=='down'&&state!=='slow'&&state!=='test'){
-  return reply({error:'invalid',expected:'state must be one of down, slow, test'},400);
+ if(state!=='down'&&state!=='slow'&&state!=='test'&&state!=='mirror'){
+  return reply({error:'invalid',expected:'state must be one of down, slow, test, mirror'},400);
  }
  const slow=state==='slow';
  const test=state==='test';
+ const mirror=state==='mirror';
  const seconds=Number(body.seconds);
  const detail=Number.isFinite(seconds)&&seconds>0?`${seconds.toFixed(1)}s`:'-';
- // The public status page reads these incidents; a test alert is not one.
- if(!test)await recordHealth(slow?'slow':'down',detail);
+ const minutes=Number(body.minutes);
+ const mirrorAge=Number.isFinite(minutes)&&minutes>=0?`${Math.round(minutes)}`:'-';
+ // The public status page reads these incidents; a test alert is not one, and a stalled
+ // mirror is not the site being down, so neither of those touches the status page.
+ if(!test&&!mirror)await recordHealth(slow?'slow':'down',detail);
  const text=test
   ?'اختبار تنبيه GymEG: هذه رسالة تجربة وليست عطلًا. / GymEG alert test: this is a test message, not an outage.'
+  :mirror
+  ?`تنبيه: نسخة الاحتياط للمرآة لم تُحدَّث منذ ${mirrorAge} دقيقة. الموقع يعمل. / GymEG standby mirror has not been pushed for ${mirrorAge} minutes. The site itself is up.`
   :slow
   ?`تنبيه: موقع GymEG بطيء الآن (${detail}). / GymEG is slow right now (${detail}).`
   :'تنبيه: موقع GymEG لا يستجيب الآن. / GymEG is not responding right now.';
