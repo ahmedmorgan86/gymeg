@@ -171,5 +171,6 @@ jobs:
             logcat.txt
             screen-final.png
             scenario-*.png
+            fail-*.png
             ui-signin.xml
             artemis-*.log

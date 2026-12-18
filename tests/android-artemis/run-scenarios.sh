@@ -208,6 +208,7 @@ adb_add_member() {
   local name="$1" phone="$2"
   tap_marker "دخول لوحة النادي" || tap_marker "أنديتي" || { echo "::warning::add-member: club card not found"; dump_texts; shot club; return 1; }
   # The workspace is a heavy page on an emulator; give it up to 90s to paint.
+  sleep 10; dump_texts
   wait_for_text "الأعضاء" 30 || { echo "::warning::add-member: workspace never painted"; dump_texts; shot workspace; return 1; }
   tap_marker "الأعضاء" || { echo "::warning::add-member: members tab not found"; dump_texts; shot members; return 1; }
   wait_for_text "إضافة عضو جديد" 20 || true
