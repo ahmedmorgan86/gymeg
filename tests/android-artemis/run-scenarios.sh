@@ -121,6 +121,27 @@ for tag in re.findall(r"<node[^>]*>", data):
   adb shell input tap $coords
   sleep 1
 }
+# The sign-in form exposes two EditText nodes in document order: email, then
+# password. Their placeholder text is not in the tree, so order is the anchor.
+tap_edittext() {
+  local index="$1" xml coords
+  xml="$(screen_text)" || return 1
+  coords="$(printf '%s' "$xml" | INDEX="$index" python3 -c '
+import os,re,sys
+data=sys.stdin.read(); want=int(os.environ["INDEX"])
+found=[]
+for tag in re.findall(r"<node[^>]*>", data):
+    if "android.widget.EditText" in tag:
+        b=re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+        if b:
+            found.append(((int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2))
+if len(found)>want: print(found[want][0],found[want][1])
+')"
+  [ -n "$coords" ] || return 1
+  # shellcheck disable=SC2086
+  adb shell input tap $coords
+  sleep 1
+}
 type_text() {
   local value="${1// /%s}"
   adb shell "input text '$(printf '%s' "$value" | sed "s/'/'\\''/g")'"
@@ -132,9 +153,9 @@ adb_sign_in_manager() {
   adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
   sleep 6
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
-  tap_marker "name@example.com" || { echo "::warning::sign-in: email field not found"; return 1; }
+  tap_edittext 0 || { echo "::warning::sign-in: email field not found"; return 1; }
   type_text "$GYMEG_TEST_EMAIL" || return 1
-  tap_marker "••••" || tap_marker "كلمة المرور" || { echo "::warning::sign-in: password field not found"; return 1; }
+  tap_edittext 1 || { echo "::warning::sign-in: password field not found"; return 1; }
   type_text "$GYMEG_TEST_PASSWORD" || return 1
   adb shell input keyevent 111 > /dev/null 2>&1 || true   # ESC: close the soft keyboard
   tap_marker "تسجيل الدخول" || { echo "::warning::sign-in: button not found"; return 1; }
