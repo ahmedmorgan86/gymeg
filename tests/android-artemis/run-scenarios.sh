@@ -99,8 +99,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
     *) pkg="$MANAGER_PKG" ;;
   esac
   # The agent needs the literal account; the values are GitHub secrets, masked in the log.
-  goal="${goal/GYMEG_TEST_EMAIL/${GYMEG_TEST_EMAIL:-}}"
-  goal="${goal/GYMEG_TEST_PASSWORD/${GYMEG_TEST_PASSWORD:-}}"
+  # Plain str.replace, not shell parameter expansion: a password containing
+  # shell-special characters must land in the goal byte-for-byte.
+  goal="$(GOAL="$goal" EMAIL="${GYMEG_TEST_EMAIL:-}" PASS="${GYMEG_TEST_PASSWORD:-}" python3 -c 'import os;g=os.environ["GOAL"];print(g.replace("GYMEG_TEST_EMAIL",os.environ["EMAIL"]).replace("GYMEG_TEST_PASSWORD",os.environ["PASS"]),end="")')"
   # GitHub masks the secret values in this echo, so the log proves the
   # placeholders were replaced without printing the credentials.
   echo "goal: $goal"
