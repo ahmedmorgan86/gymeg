@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import MemberConsole from '../member-console';
 import { addDays, dayAt, type GymState } from '../lib/domain';
 
@@ -43,11 +43,15 @@ const state: GymState = {
   payments: [], classes: [], pulse: [], events: [], receipts: [],
 };
 
+// The console reads the clock, so it is drawn in the browser and not in the server's HTML: the
+// server snapshot is `false` and the client's is `true`, which is the one hydration-safe way to
+// ask "am I mounted" without a setState inside an effect.
+const subscribe = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
 export default function ConsoleFixture({ ar = true }: { ar?: boolean }) {
-  // Mounted before the console is drawn: the console reads the clock, and rendering it on the
-  // server would make the server's second and the browser's disagree in the same HTML.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribe, onClient, onServer);
   return (
     <main dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} style={{ padding: 16, maxWidth: 1280, margin: '0 auto' }}>
       {mounted && (
@@ -58,7 +62,6 @@ export default function ConsoleFixture({ ar = true }: { ar?: boolean }) {
           actor="fixture-owner"
           role="owner"
           busy={false}
-          serverNow={Date.now()}
           ar={ar}
           mutate={async () => true}
           reload={async () => {}}
