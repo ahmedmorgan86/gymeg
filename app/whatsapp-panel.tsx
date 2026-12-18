@@ -949,7 +949,10 @@ export function AutomaticWhatsAppPanel({
 }
 
 export default function WhatsAppPanel(props: Parameters<typeof AutomaticWhatsAppPanel>[0]) {
-  const [advanced, setAdvanced] = useState(false);
+  // The tabs, and with them member consent, used to sit inside a collapsed disclosure labelled
+  // "advanced integration", so a manager never saw them. Consent is not an advanced integration:
+  // the panel opens with them visible, and the summary still lets someone fold them away.
+  const [advanced, setAdvanced] = useState(true);
   if (!['owner', 'manager'].includes(props.role)) return <p>{props.ar ? 'للمالك والمدير فقط' : 'Owners and managers only'}</p>;
   return (
     <>
