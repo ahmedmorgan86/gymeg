@@ -273,7 +273,7 @@ export default function CommunityPage({
                     )}
                   </div>
                   <div style={{textAlign:ar?'left':'right',flexShrink:0}}>
-                    {stat?.lastMessage&&<small style={{fontSize:'0.75rem',opacity:.65}}>
+                    {stat?.lastMessage&&<small style={{fontSize:'0.75rem',opacity:.65,whiteSpace:'nowrap'}}>
                       {dayAt(stat.lastMessage.at,state.settings.timezone)===today?displayTime(stat.lastMessage.at,ar,state.settings.timezone):displayDate(stat.lastMessage.at)}
                     </small>}
                   </div>
@@ -304,11 +304,11 @@ export default function CommunityPage({
                     border:'1px solid var(--line)'
                   }}
                 >
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',marginBottom:'4px'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',marginBottom:'4px',flexWrap:'wrap'}}>
                     <b style={{fontSize:'0.85rem',color:x.side==='member'?'var(--text)':'var(--purple,#7c3aed)'}}>
                       {x.side==='member'?selectedMember.name.split(' / ')[0]:(x.actor||t('إدارة النادي','Club team'))}
                     </b>
-                    <small style={{fontSize:'0.7rem',opacity:.65}}>{displayDateTime(x.at,ar)}</small>
+                    <small style={{fontSize:'0.7rem',opacity:.65,whiteSpace:'nowrap'}}>{displayDateTime(x.at,ar)}</small>
                   </div>
                   <p style={{margin:0,whiteSpace:'pre-wrap'}}>{x.text}</p>
                 </article>)}
@@ -344,7 +344,7 @@ export default function CommunityPage({
             {c.posts.filter(x=>x.branch===branch).slice(-50).reverse().map(x=><article key={x.id}>
               <h3>{x.title}</h3>
               <p style={{whiteSpace:'pre-wrap'}}>{x.body}</p>
-              <small>{displayDateTime(x.publishAt,ar)}</small>
+              <small style={{whiteSpace:'nowrap'}}>{displayDateTime(x.publishAt,ar)}</small>
               <button className="button secondary" onClick={()=>void mutate({type:'community.post',...x,enabled:!x.enabled})}>
                 {x.enabled?t('إيقاف العرض','Hide'):t('إعادة التفعيل','Enable')}
               </button>
