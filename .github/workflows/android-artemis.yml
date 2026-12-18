@@ -58,6 +58,26 @@ jobs:
           GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
         run: node tests/android-artemis/http-smoke.mjs
 
+  # The emulator signs in on the device and cannot sign out through the API, so
+  # this runs after every scenario job and ends the session globally, which
+  # invalidates the emulator's session too. No session is left on the live account.
+  sign-out:
+    name: Close the sessions the run opened
+    needs: scenarios
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Sign in and sign out globally
+        env:
+          GYMEG_TEST_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: node tests/android-artemis/http-smoke.mjs
+
   # One job per scenario, in parallel and from scratch: each starts a fresh
   # emulator, walks its own path, and ends on one checkpoint. A red job names
   # the scenario that broke instead of one long log to read backwards.
