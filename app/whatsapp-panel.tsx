@@ -93,7 +93,7 @@ type Data = {
   auditNext?: string | null;
 };
 
-type Tab = 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
+type Tab = 'optin' | 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
 
 export function AutomaticWhatsAppPanel({
   state,
@@ -375,6 +375,10 @@ export function AutomaticWhatsAppPanel({
   // Automated WhatsApp (templates + auto-replies) is a plan feature. Every tab stays
   // visible; the automation tabs explain the upgrade instead of running.
   const tabs: [Tab, string][] = [
+    // Member consent is not a paid feature and not a messaging feature: it is the legal precondition
+    // for any WhatsApp message, so it sits on its own tab and is visible to every club whatever its
+    // plan. The automation around it stays behind the plan flag.
+    ['optin', t('موافقات الأعضاء', 'Member opt-in')],
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
     ['notifications', t('الإشعارات', 'Notifications')],
@@ -402,6 +406,92 @@ export function AutomaticWhatsAppPanel({
         ))}
       </nav>
 
+      {tab === 'optin' && (
+        <>
+          <section className="card">
+            <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
+            {(() => {
+              const groups = optInGroups(state, branch);
+              const { agreed, staffYes, staffNo, refused, never: neverAsked, live } = groups;
+              const shown = optInShown(groups, optInFilter as OptInFilter);
+              return (
+                <>
+                  <p role="status" className="preference-note">
+                    {t(
+                      `من ${live.length} عضو: ${agreed.length} وافق العضو نفسه · ${staffYes.length} موافقة سجّلها النادي · ${staffNo.length} رفض سجّله النادي · ${refused.length} رفض العضو نفسه · ${neverAsked.length} لم يُسأل بعد. الرسائل التلقائية لا تذهب إلا لمن قال نعم؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
+                      `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
+                    )}
+                  </p>
+                  <label>{t('اعرض', 'Show')}
+                    <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
+                      <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
+                      <option value="agreed">{t(`وافق العضو (${agreed.length})`, `Agreed by the member (${agreed.length})`)}</option>
+                      <option value="staffYes">{t(`موافقة سجّلها النادي (${staffYes.length})`, `Yes recorded by staff (${staffYes.length})`)}</option>
+                      <option value="staffNo">{t(`رفض سجّله النادي (${staffNo.length})`, `No recorded by staff (${staffNo.length})`)}</option>
+                      <option value="refused">{t(`رفض العضو (${refused.length})`, `Refused by the member (${refused.length})`)}</option>
+                      <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
+                    </select>
+                  </label>
+                  {shown.map((m) => (
+                    <div className="optin-entry" key={m.id}>
+                    <label className="preference-row optin-row">
+                <span>{m.name} · <bdi>{m.phone}</bdi></span>
+                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
+                  <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
+                  <option value="ar">العربية</option>
+                  <option value="en">English</option>
+                </select>
+                <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
+                {m.whatsapp?.at && (
+                  <small className="member-whatsapp-audit">
+                    {optInStateOf(m) === 'agreed'
+                      ? t('قال نعم', 'said yes')
+                      : optInStateOf(m) === 'refused'
+                        ? t('قال لا', 'said no')
+                        : optInStateOf(m) === 'staffYes'
+                          ? t('نعم سجّلها النادي', 'yes recorded by staff')
+                          : t('لا سجّلها النادي', 'no recorded by staff')}
+                    {' · '}
+                    <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi>
+                  </small>
+                )}
+                {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
+              </label>
+              <button type="button" className="secondary optin-link-button" disabled={linkBusy} onClick={() => void openConsentLink(m)}>
+                {t('لينك موافقة', 'Consent link')}
+              </button>
+                    </div>
+                  ))}
+                  {consentLink && (
+                    <div className="consent-link-card">
+                      <h3>{t(`لينك موافقة ${consentLink.name}`, `${consentLink.name}: consent link`)}</h3>
+                      <p role="note" className="preference-note">
+                        {t(
+                          'افتح اللينك على جهاز العضو، أو خليه يمسح الكود. الضغطة بتتسجل باسم العضو نفسه، وأي لينك قديم بيبطّل لما تعمل واحد جديد.',
+                          "Open the link on the member's own device, or let them scan the code. The tap is recorded as the member's own answer, and an older link stops working when you issue a new one."
+                        )}
+                      </p>
+                      <p className="consent-link-url"><bdi dir="ltr">{consentLink.url}</bdi></p>
+                      {consentLink.qr && <img src={consentLink.qr} alt={t('كود QR للينك الموافقة', 'QR code for the consent link')} width={168} height={168} />}
+                      <div className="consent-link-actions">
+                        <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(consentLink.url)}>
+                          {t('انسخ اللينك', 'Copy the link')}
+                        </button>
+                        <button type="button" className="secondary danger" disabled={linkBusy} onClick={() => void revokeConsentLink()}>
+                          {t('إلغاء اللينك', 'Revoke the link')}
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setConsentLink(null)}>
+                          {t('إغلاق', 'Close')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </section>
+        </>
+      )}
       {tab === 'connection' && (
         <>
           {activeProvider === 'wppconnect' && (
@@ -693,88 +783,6 @@ export function AutomaticWhatsAppPanel({
                 <button className="text-button" onClick={() => setEdit(r)}>{t('تعديل', 'Edit')}</button>
               </div>
             ))}
-          </section>
-          <section className="card">
-            <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
-            {(() => {
-              const groups = optInGroups(state, branch);
-              const { agreed, staffYes, staffNo, refused, never: neverAsked, live } = groups;
-              const shown = optInShown(groups, optInFilter as OptInFilter);
-              return (
-                <>
-                  <p role="status" className="preference-note">
-                    {t(
-                      `من ${live.length} عضو: ${agreed.length} وافق العضو نفسه · ${staffYes.length} موافقة سجّلها النادي · ${staffNo.length} رفض سجّله النادي · ${refused.length} رفض العضو نفسه · ${neverAsked.length} لم يُسأل بعد. الرسائل التلقائية لا تذهب إلا لمن قال نعم؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
-                      `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
-                    )}
-                  </p>
-                  <label>{t('اعرض', 'Show')}
-                    <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
-                      <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
-                      <option value="agreed">{t(`وافق العضو (${agreed.length})`, `Agreed by the member (${agreed.length})`)}</option>
-                      <option value="staffYes">{t(`موافقة سجّلها النادي (${staffYes.length})`, `Yes recorded by staff (${staffYes.length})`)}</option>
-                      <option value="staffNo">{t(`رفض سجّله النادي (${staffNo.length})`, `No recorded by staff (${staffNo.length})`)}</option>
-                      <option value="refused">{t(`رفض العضو (${refused.length})`, `Refused by the member (${refused.length})`)}</option>
-                      <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
-                    </select>
-                  </label>
-                  {shown.map((m) => (
-                    <div className="optin-entry" key={m.id}>
-                    <label className="preference-row optin-row">
-                <span>{m.name} · <bdi>{m.phone}</bdi></span>
-                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
-                  <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
-                  <option value="ar">العربية</option>
-                  <option value="en">English</option>
-                </select>
-                <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
-                {m.whatsapp?.at && (
-                  <small className="member-whatsapp-audit">
-                    {optInStateOf(m) === 'agreed'
-                      ? t('قال نعم', 'said yes')
-                      : optInStateOf(m) === 'refused'
-                        ? t('قال لا', 'said no')
-                        : optInStateOf(m) === 'staffYes'
-                          ? t('نعم سجّلها النادي', 'yes recorded by staff')
-                          : t('لا سجّلها النادي', 'no recorded by staff')}
-                    {' · '}
-                    <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi>
-                  </small>
-                )}
-                {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
-              </label>
-              <button type="button" className="secondary optin-link-button" disabled={linkBusy} onClick={() => void openConsentLink(m)}>
-                {t('لينك موافقة', 'Consent link')}
-              </button>
-                    </div>
-                  ))}
-                  {consentLink && (
-                    <div className="consent-link-card">
-                      <h3>{t(`لينك موافقة ${consentLink.name}`, `${consentLink.name}: consent link`)}</h3>
-                      <p role="note" className="preference-note">
-                        {t(
-                          'افتح اللينك على جهاز العضو، أو خليه يمسح الكود. الضغطة بتتسجل باسم العضو نفسه، وأي لينك قديم بيبطّل لما تعمل واحد جديد.',
-                          "Open the link on the member's own device, or let them scan the code. The tap is recorded as the member's own answer, and an older link stops working when you issue a new one."
-                        )}
-                      </p>
-                      <p className="consent-link-url"><bdi dir="ltr">{consentLink.url}</bdi></p>
-                      {consentLink.qr && <img src={consentLink.qr} alt={t('كود QR للينك الموافقة', 'QR code for the consent link')} width={168} height={168} />}
-                      <div className="consent-link-actions">
-                        <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(consentLink.url)}>
-                          {t('انسخ اللينك', 'Copy the link')}
-                        </button>
-                        <button type="button" className="secondary danger" disabled={linkBusy} onClick={() => void revokeConsentLink()}>
-                          {t('إلغاء اللينك', 'Revoke the link')}
-                        </button>
-                        <button type="button" className="secondary" onClick={() => setConsentLink(null)}>
-                          {t('إغلاق', 'Close')}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
           </section>
           <section className="card">
             <h2>{t('الردود التلقائية على الوارد', 'Automatic replies to incoming messages')}</h2>
