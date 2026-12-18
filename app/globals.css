@@ -1069,3 +1069,34 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 /* The card title is clamped, so the name inside it stays inline: an inline-block child is
    one box the clamp cannot count lines inside. Isolating direction works inline all the same. */
 .club-title{unicode-bidi:isolate}
+
+/* The system tour: three real screenshots behind one button, shown before anyone signs up.
+   It is a picture viewer, not a sandbox — nothing here creates a club, a member or a session. */
+.system-tour{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px}
+.system-tour-scrim{position:absolute;inset:0;background:#0b0a14cc;backdrop-filter:blur(3px)}
+.system-tour-panel{position:relative;width:min(980px,100%);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#14121f);border:1px solid var(--line,#d8d4e4);border-radius:18px;padding:18px 18px 14px;display:grid;gap:12px}
+.system-tour-panel header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.system-tour-panel h2{margin:0;font-size:20px}
+.system-tour-panel header small{display:block;margin-top:6px;font-size:13px;opacity:.75}
+.system-tour-close{width:36px;height:36px;border-radius:10px;border:1px solid var(--line,#d8d4e4);background:transparent;font-size:16px;cursor:pointer}
+.system-tour-panel figure{margin:0;display:grid;gap:10px}
+.system-tour-panel figure img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line,#d8d4e4);display:block}
+.system-tour-panel figcaption{font-size:14px;line-height:1.9}
+.system-tour-panel footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.system-tour-panel footer button{min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid var(--line,#d8d4e4);background:transparent;font:inherit;cursor:pointer}
+@media(max-width:520px){.system-tour{padding:0}.system-tour-panel{width:100%;max-height:100vh;height:100%;border-radius:0;border:0}}
+
+/* On a phone the system itself comes before the sales copy's buttons: title, one line, the
+   picture, then the buttons. display:contents lets the copy's children be ordered against the
+   visual without moving anything in the markup or changing the two-column desktop hero. */
+@media(max-width:850px){
+  .hero{display:flex;flex-direction:column}
+  .heroCopy{display:contents}
+  .hero h1{order:1}
+  .heroCopy>.priceLine{order:2}
+  .heroCopy>p:not(.priceLine){order:3}
+  .productVisual{order:4}
+  .heroChecks{order:5}
+  .actions{order:6}
+  .heroCopy>small{order:7}
+}
