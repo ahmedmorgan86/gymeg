@@ -1,4 +1,5 @@
 import {platformOwnerClub} from './platform-owner-access';
+import {readClubPage,readOrderPage,readCommercialAuditPage} from './commercial-lists.ts';
 import {appendPlatformClubs} from './platform-directory';
 import {resolveSupport} from './platform-support';
 import {ownerComplimentary,OWNER_FREE_LIMITS,OWNER_FREE_PLAN} from './platform-owner-license';
@@ -47,19 +48,20 @@ async function platformStats(client:PoolClient){
   (SELECT count(*) FROM gymos.tenants WHERE name NOT LIKE '[deleted]%' AND created_at>now()-interval '7 days')::int AS new7`)).rows[0];
  return{dbBytes:Number(r.db_bytes),dbLimitBytes:DB_LIMIT_BYTES,clubs:r.clubs,owners:r.owners,trials:r.trials,trialsTotal:r.trials_total,paid:r.paid,openOrders:r.open_orders,newClubs7d:r.new7};
 }
-export async function commercialDirectory(user:ChatGPTUser,platformView=false){if(isFirestorePersistence())return firebaseDirectory(user,platformView);return commercialTransaction(user,async(client,platform)=>{
+export async function commercialDirectory(user:ChatGPTUser,platformView=false,cursors?:{clubs?:string|null;orders?:string|null;audit?:string|null}){if(isFirestorePersistence())return firebaseDirectory(user,platformView);return commercialTransaction(user,async(client,platform)=>{
  if(platformView&&!platform)throw new CommercialError('forbidden',403);
  let clubs:CommercialClub[]=[];
- if(platformView)clubs=(await client.query('SELECT t.id,t.name,t.created_at,l.* FROM gymos.tenants t JOIN gymos.tenant_licenses l ON l.tenant_id=t.id ORDER BY t.created_at DESC LIMIT 500')).rows;
+ let clubsMore=false,clubsNext:string|null=null,ordersMore=false,ordersNext:string|null=null,eventsMore=false,eventsNext:string|null=null;
+ if(platformView){const clubPage=await readClubPage(client,{before:cursors?.clubs??null,size:500});clubs=clubPage.rows as unknown as CommercialClub[];clubsMore=clubPage.more;clubsNext=clubPage.next;}
  else{const memberships=(await client.query('SELECT tenant_id FROM gymos.tenant_memberships WHERE user_id=$1 AND NOT revoked ORDER BY tenant_id',[user.userId])).rows;for(const m of memberships){const club=await selectClub(client,user.userId,m.tenant_id);if(club){const license=(await client.query('SELECT * FROM gymos.tenant_licenses WHERE tenant_id=$1',[club.id])).rows[0];const requests=club.role==='owner'?(await client.query('SELECT *,transfer_day::text AS transfer_day FROM gymos.activation_requests WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 30',[club.id])).rows:[];const members=club.role==='owner'?(await client.query('SELECT user_id,name,role FROM gymos.tenant_memberships WHERE tenant_id=$1 AND NOT revoked ORDER BY role,name',[club.id])).rows:[];clubs.push({id:club.id,name:club.name,role:club.role,license,requests,members});}}}
  if(!platformView)clubs=await appendPlatformClubs(client,platform,clubs,ownerComplimentary(platform,user.userId));
  const plans=platformView?(await client.query('SELECT * FROM gymos.commercial_plans ORDER BY id')).rows:[];
  const settingsRow=(await client.query('SELECT payload,revision FROM gymos.platform_settings WHERE id=1')).rows[0];
  const settings=settingsRow||{payload:{company:'',support:'',instapayAddress:'',walletNumber:'',paymentInstructions:'',terms:'',privacy:''},revision:0};
- const orders=platformView?(await client.query('SELECT r.*,r.transfer_day::text AS transfer_day,t.name AS club_name FROM gymos.activation_requests r JOIN gymos.tenants t ON t.id=r.tenant_id ORDER BY r.created_at DESC LIMIT 200')).rows:[];
- const events=platformView?(await client.query('SELECT * FROM gymos.commercial_audit ORDER BY at DESC LIMIT 100')).rows:[];
+ const orderPage=platformView?await readOrderPage(client,{before:cursors?.orders??null,size:200}):null;const orders=orderPage?.rows??[];ordersMore=orderPage?.more??false;ordersNext=orderPage?.next??null;
+ const auditPage=platformView?await readCommercialAuditPage(client,{before:cursors?.audit??null,size:100}):null;const events=auditPage?.rows??[];eventsMore=auditPage?.more??false;eventsNext=auditPage?.next??null;
  const stats=platformView?await platformStats(client):undefined;
- const trialUsed=(await client.query('SELECT owner_id FROM gymos.trial_claims WHERE owner_id=$1',[user.userId])).rowCount!==0;return{account:{name:user.displayName,email:user.email,avatarUrl:user.avatarUrl,uploadedAvatar:user.uploadedAvatar},platform,ownerComplimentary:ownerComplimentary(platform,user.userId),clubs,plans,settings,orders,events,trialUsed,stats};
+ const trialUsed=(await client.query('SELECT owner_id FROM gymos.trial_claims WHERE owner_id=$1',[user.userId])).rowCount!==0;return{account:{name:user.displayName,email:user.email,avatarUrl:user.avatarUrl,uploadedAvatar:user.uploadedAvatar},platform,ownerComplimentary:ownerComplimentary(platform,user.userId),clubs,clubsMore,clubsNext,plans,settings,orders,ordersMore,ordersNext,events,eventsMore,eventsNext,trialUsed,stats};
  });}
 export async function commercialAction(user:ChatGPTUser,body:Record<string,unknown>){if(isFirestorePersistence())return firebaseAction(user,body);return commercialTransaction(user,(client,platform)=>commercialWork(client,platform,user,body));}
 export async function commercialWork(client:PoolClient,platform:boolean,user:ChatGPTUser,body:Record<string,unknown>){
