@@ -2,10 +2,10 @@
 -- The existing whatsapp_messages_inbox_idx stops at created_at, so the id tiebreak would be a
 -- filter on every page instead of part of the seek.
 --
--- Created CONCURRENTLY: the incremental runner applies each migration file outside a wrapping
--- transaction (scripts/migrate.mjs), which is what CONCURRENTLY requires, and a plain build on the
--- live table would hold a write lock for the whole index build.
-CREATE INDEX CONCURRENTLY IF NOT EXISTS whatsapp_messages_inbox_keyset_idx
+-- Built plainly here so a fresh database and the PGlite test harness can apply this file in one
+-- statement; on production it is built CONCURRENTLY by scripts/prod-indexes-apply.local.mjs, which
+-- rewrites CREATE INDEX to CREATE INDEX CONCURRENTLY and runs each statement on its own.
+CREATE INDEX IF NOT EXISTS whatsapp_messages_inbox_keyset_idx
   ON gymos.whatsapp_messages (owner_id, inbox_id, created_at DESC, id DESC);
 
 -- A CONCURRENTLY build that is interrupted or fails leaves an INVALID index behind, and an
