@@ -134,7 +134,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
           dir="ltr"
           required
           maxLength={6}
-          placeholder="••••••"
+          placeholder="123456"
         />
       </label>
       {notice && <p role="status" className={styles.confirmation}>{notice}</p>}
