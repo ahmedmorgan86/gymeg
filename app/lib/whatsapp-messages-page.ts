@@ -5,6 +5,7 @@
 // and never the last thing the member said. This reads the newest page and hands back a
 // cursor for the messages above it, so opening a conversation always shows what was said
 // last, and everything older is one click away instead of out of reach.
+import { formatKeysetCursor, parseKeysetCursor, type KeysetCursor } from './keyset-cursor.ts';
 
 export const MESSAGES_PAGE = 100;
 
@@ -17,25 +18,16 @@ export type MessageRow = {
   created_at: string | Date;
 };
 
-export type MessageCursor = { at: Date; id: string };
+export type MessageCursor = KeysetCursor;
 
 export type MessagePage = { messages: MessageRow[]; more: boolean; before: string | null };
 
 /** `<created_at ISO>|<id>`: the oldest message on screen. The next page reads above it. */
-export function parseMessageCursor(value: unknown): MessageCursor | null {
-  if (typeof value !== 'string' || !value || value.length > 200) return null;
-  const bar = value.lastIndexOf('|');
-  if (bar <= 0) return null;
-  const at = new Date(value.slice(0, bar));
-  const id = value.slice(bar + 1);
-  if (!Number.isFinite(at.getTime()) || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null;
-  return { at, id };
-}
+export const parseMessageCursor = parseKeysetCursor;
 
 /** The cursor for a row: its own timestamp and id, which together are unique. */
 export function messageCursor(row: { created_at: string | Date; id: string }): string {
-  const at = row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
-  return `${at.toISOString()}|${row.id}`;
+  return formatKeysetCursor({ at: row.created_at, id: row.id });
 }
 
 type Queryable = { query: (sql: string, values?: unknown[]) => Promise<{ rows: unknown[] }> };

@@ -82,6 +82,15 @@ type Data = {
   outbox: { id: string; member_id: string; status: string; error: string; updated_at: string }[];
   inbox?: InboxItem[];
   autoReplies?: AutoReplyRow[];
+  auditLogs?: { id: string; actor: string; action: string; detail: string; created_at: string }[];
+  // The cursor for the next page of each list, and whether there is one. A club with more
+  // conversations, sends or audit rows than one page can reach the rest.
+  inboxMore?: boolean;
+  inboxNext?: string | null;
+  outboxMore?: boolean;
+  outboxNext?: string | null;
+  auditMore?: boolean;
+  auditNext?: string | null;
 };
 
 type Tab = 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
@@ -151,6 +160,7 @@ export function AutomaticWhatsAppPanel({
   const [inboxSearch, setInboxSearch] = useState('');
   const [selectedInbox, setSelectedInbox] = useState<InboxItem | null>(null);
   const [messages, setMessages] = useState<InboxMsg[]>([]);
+  const [morePages, setMorePages] = useState<{ inbox: string | null; outbox: string | null; audit: string | null }>({ inbox: null, outbox: null, audit: null });
   // The newest page is what opens; this is the cursor for the messages above it, so a long
   // conversation is read from its last message backwards instead of showing its first hundred.
   const [olderMessages, setOlderMessages] = useState<{ more: boolean; before: string | null }>({ more: false, before: null });
@@ -175,6 +185,27 @@ export function AutomaticWhatsAppPanel({
     const active = ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(next.wppConnection?.status ?? '');
     setHandshakeSince(previous => active ? (previous || Date.now()) : 0);
     setData(next);
+    setMorePages({ inbox: next.inboxNext ?? null, outbox: next.outboxNext ?? null, audit: next.auditNext ?? null });
+  }
+
+  async function loadMore(kind: 'inbox' | 'outbox' | 'audit') {
+    const cursor = morePages[kind];
+    if (!cursor || busy) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`${url}&${kind}Before=${encodeURIComponent(cursor)}`, { headers, cache: 'no-store' });
+      if (!r.ok) return;
+      const page = (await r.json()) as Data;
+      setData(previous => {
+        if (!previous) return previous;
+        if (kind === 'inbox') return { ...previous, inbox: [...(previous.inbox ?? []), ...(page.inbox ?? [])] };
+        if (kind === 'outbox') return { ...previous, outbox: [...previous.outbox, ...page.outbox] };
+        return { ...previous, auditLogs: [...(previous.auditLogs ?? []), ...(page.auditLogs ?? [])] };
+      });
+      setMorePages(previous => ({ ...previous, [kind]: (kind === 'inbox' ? page.inboxNext : kind === 'outbox' ? page.outboxNext : page.auditNext) ?? null }));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const refresh = useEffectEvent(() => {
@@ -558,6 +589,11 @@ export function AutomaticWhatsAppPanel({
                   {c.unread_count > 0 && <small>({c.unread_count})</small>}
                 </button>
               ))}
+              {morePages.inbox && (
+                <button type="button" className="text-button" disabled={busy} onClick={() => void loadMore('inbox')}>
+                  {t('محادثات أقدم', 'Older conversations')}
+                </button>
+              )}
             </div>
             <div>
               {selectedInbox ? (
@@ -858,6 +894,11 @@ export function AutomaticWhatsAppPanel({
           {data?.outbox.map((j) => (
             <p key={j.id}>{state.members.find((m) => m.id === j.member_id)?.name ?? j.member_id} · {statusLabel(j.status,ar)} · {j.error ?? ''}</p>
           ))}
+          {morePages.outbox && (
+            <button type="button" className="text-button" disabled={busy} onClick={() => void loadMore('outbox')}>
+              {t('رسائل أقدم في السجل', 'Older messages in the log')}
+            </button>
+          )}
         </section>
       )}
 
