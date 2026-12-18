@@ -74,6 +74,8 @@ action it took. `logcat.txt` is the device log from the same run.
 
 ## Boundaries
 
+- The account used for sign-in comes from repository secrets and is redacted in the
+  harness's own log line before it is printed; GitHub's masking is a second net, not the only one.
 - Test data only: the scenarios create nothing except the test member above.
 - No payments, no WhatsApp sends, no club-settings changes.
 - The apps are WebView shells around gymeg.com, so a scenario exercises the
