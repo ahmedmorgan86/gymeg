@@ -280,6 +280,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 .commercial-mode-pill{display:inline-block;font-size:12px;font-weight:750;padding:4px 10px;border-radius:8px;background:var(--surface-soft,#151820);border:1px solid var(--line,color-mix(in srgb, var(--paper) 12.5%, transparent));color:var(--muted,#9da3af)}
 .commercial-note{font-size:13px;color:var(--muted,#9da3af);margin:6px 0}
 .commercial-btn-block{width:100%;margin-top:10px}
+/* The activation button carries the club it will activate, so the two lines are laid out here
+   rather than left to wrap: a long club name wraps inside the button, is clamped to two lines,
+   and never pushes the label out of the box. Fixed line-height and a minimum height keep the
+   button the same height whether the name is "Pro" or thirty characters (18 December 2026). */
+.commercial-grant-btn{display:flex;flex-direction:column;align-items:center;gap:2px;white-space:normal;height:auto;min-height:48px;padding-block:8px;line-height:1.3;text-align:center;max-width:100%;overflow:hidden}
+.commercial-grant-btn .commercial-grant-title{display:block;font-weight:700}
+.commercial-grant-btn .commercial-grant-club{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font-size:.85em;font-weight:600;opacity:.92}
 .commercial-support-form,.commercial-suspend-form{margin:14px 0 0!important}
 .commercial-apps-section{margin-top:32px;border-radius:24px;background:linear-gradient(180deg,var(--surface,#1a1d25) 0%,var(--surface-soft,#151820) 100%);border:1px solid color-mix(in srgb,var(--purple,#7653d6) 28%,var(--line,color-mix(in srgb, var(--paper) 9.4%, transparent)));box-shadow:0 12px 40px rgba(0,0,0,0.25);padding:32px}
 .commercial-apps-header{text-align:center;max-width:680px;margin:0 auto 28px}
