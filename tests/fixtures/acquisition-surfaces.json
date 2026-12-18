@@ -15,6 +15,7 @@
   "app/api/member-session/route.ts",
   "app/api/payments/webhook/route.ts",
   "app/api/platform-checkout/route.ts",
+  "app/api/register/route.ts",
   "app/api/sales/session/route.ts",
   "app/api/staff-device/enroll/route.ts",
   "app/api/staff-device/revoke/route.ts",
