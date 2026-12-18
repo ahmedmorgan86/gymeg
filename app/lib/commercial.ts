@@ -183,13 +183,21 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
  }
  if(action==='order'){
   const mode=body.mode;if(!['monthly','annual','perpetual','maintenance'].includes(String(mode)))throw new CommercialError('invalid');
-  const currentAgreement=(await client.query('SELECT * FROM gymos.tenant_licenses WHERE tenant_id=$1',[club.id])).rows[0] as License;const agreementId=currentAgreement.status==='pending'?'custom':currentAgreement.plan_id;const plan=(await client.query('SELECT * FROM gymos.commercial_plans WHERE id=$1',[agreementId])).rows[0];if(!plan)throw new CommercialError('invalid');
+  const currentAgreement=(await client.query('SELECT * FROM gymos.tenant_licenses WHERE tenant_id=$1',[club.id])).rows[0] as License;const agreementId=currentAgreement.status==='pending'?'custom':currentAgreement.plan_id;
+  // A club may buy a plan from the published catalogue: when the request names one, that
+  // plan's price and branch count are the ones quoted, so the total the owner read before
+  // sending is the total recorded here. A named plan that is not published is refused
+  // rather than silently quoted as the old agreement.
+  const requestedPlan=mode==='maintenance'?'':text(body.planId);
+  const chosenPlan=requestedPlan?(await client.query('SELECT * FROM gymos.commercial_plans WHERE id=$1 AND published',[requestedPlan])).rows[0]:undefined;
+  if(requestedPlan&&!chosenPlan)throw new CommercialError('invalid');
+  const plan=chosenPlan??(await client.query('SELECT * FROM gymos.commercial_plans WHERE id=$1',[agreementId])).rows[0];if(!plan)throw new CommercialError('invalid');
   if(mode==='maintenance'){const current=(await client.query('SELECT * FROM gymos.tenant_licenses WHERE tenant_id=$1',[club.id])).rows[0] as License;if(current.mode!=='perpetual'||current.plan_id!==plan.id)throw new CommercialError('maintenanceRequiresPerpetual');}
   // Branches past the plan's count are bought, not assumed: the request carries how many
   // and what they cost, so the quotation starts from the same arithmetic the pricing page
   // shows instead of from a number typed by hand.
   const extraBranches=Math.min(50,Math.max(0,Math.floor(Number(body.extraBranches??0)||0)));
-  const agreementLimits=limits(currentAgreement.status==='pending'?plan.limits:currentAgreement.limits);
+  const agreementLimits=limits(chosenPlan?plan.limits:(currentAgreement.status==='pending'?plan.limits:currentAgreement.limits));
   const quote=quoteSubscription({monthlyMinor:Number(plan.monthly_minor??0),annualMinor:Number(plan.annual_minor??0),extraBranchMinor:Number(plan.extra_branch_minor??0),includedBranches:Number(agreementLimits.branches??0)},mode==='annual'?'annual':'monthly',Number(agreementLimits.branches??0)+extraBranches);
   const amount=null,id=randomUUID();await client.query('INSERT INTO gymos.activation_requests(id,tenant_id,user_id,plan_id,mode,status,expected_minor,currency,entitlements) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[id,club.id,user.userId,plan.id,mode,amount===null?'quote_requested':'awaiting_payment',amount,plan.currency,JSON.stringify({...agreementLimits,extraBranches,extraBranchMinor:Number(plan.extra_branch_minor??0),quoteMinor:quote.totalMinor,quoteExtrasMinor:quote.extrasMinor})]);await audit(client,user,club.id,'order.created',{id,extraBranches});return{ok:true,extraBranches,quoteMinor:quote.totalMinor};
  }
