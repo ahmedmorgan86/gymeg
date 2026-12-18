@@ -1055,3 +1055,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .operation-notice.subscription-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .operation-notice.subscription-notice.is-warning{border-color:#b4442f;background:rgba(180,68,47,.06)}
 .theme-dark .operation-notice.subscription-notice.is-warning{background:rgba(214,110,90,.14)}
+
+/* A name someone typed is its own island: the sentence around it keeps its own direction,
+   and the name wraps as one unit instead of splitting across a direction change and
+   stranding a fragment like «me)» on a line of its own. */
+.user-name{unicode-bidi:isolate;display:inline-block;max-width:100%;overflow-wrap:break-word;vertical-align:bottom}
