@@ -451,7 +451,7 @@ a.button:active,a[class*="primary"]:active,a[class*="secondary"]:active,a[class*
 .branch-figures dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .branch-total{background:rgba(255,255,255,.04)}
 .segment-filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.segment-filters button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.segment-filters button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;min-height:44px;font-size:12px;cursor:pointer}
 .segment-filters button[aria-pressed="true"]{background:rgba(124,58,237,.22);border-color:#7c3aed}
 .segment-send{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface-soft)}
 .segment-send p{margin:0 0 10px}
