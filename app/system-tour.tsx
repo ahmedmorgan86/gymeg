@@ -71,7 +71,7 @@ export default function SystemTour({open,en,onClose}:{open:boolean;en:boolean;on
       </figure>
       <footer>
         <button type="button" onClick={()=>setIndex(i=>(i-1+SCREENS.length)%SCREENS.length)}>{t('السابق','Previous')}</button>
-        <span aria-live="polite">{index+1} / {SCREENS.length}</span>
+        <span aria-live="polite" dir="ltr">{index+1} / {SCREENS.length}</span>
         <button type="button" onClick={()=>setIndex(i=>(i+1)%SCREENS.length)}>{t('التالي','Next')}</button>
       </footer>
     </div>
