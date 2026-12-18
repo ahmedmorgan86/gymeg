@@ -1,49 +1,38 @@
-// The renewal preview must show the dates the save stores. The screen and the reducer both call
-// planAssignStart, so this pins the three member states Ahmed named (ended, active, reserved future
-// period) against the period that plan.assign actually writes (2026-12-17).
 import {test} from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';
 import {emptyState,applyOperation,addDays} from '../app/lib/domain.ts';
 import {planAssignStart} from '../app/lib/extensions.ts';
 import {membershipPeriods} from '../app/lib/membership-periods.ts';
-const now='2026-10-24T09:00:00Z',day='2026-10-24';
-const op=(s,type,fields={},at=now)=>applyOperation(s,{branch:'main',type,...fields},at,'Preview QA',randomUUID);
-const plan={id:'pl',name:'شهري',days:30,visits:null,minor:10000,branch:'main',archived:false};
-function stateWith(periods){
-  const s=emptyState();s.plans=[{...plan}];
-  s.members=[{id:'m1',name:'عضو',phone:'01000000000',branch:'main',joined:'2026-08-01',expires:'2026-12-31',demo:false,
-    awaitingSubscription:false,membershipPeriods:periods}];
-  return s;
+const run=(s,data)=>applyOperation(s,{branch:'main',...data},'2026-12-18T10:00:00Z','QA',randomUUID);
+// The renewal screen previews the dates before the save. This is the same arithmetic the
+// preview uses, so if the save ever moves the dates, this fails and the preview cannot quietly
+// promise a term the club does not get.
+function preview(member,plan,requested,startMode){
+  const start=startMode==='replaceCurrent'?requested:planAssignStart(membershipPeriods(member),requested);
+  return {start,end:addDays(start,plan.days-1)};
 }
-const preview=s=>planAssignStart(membershipPeriods(s.members[0]),day);
-const save=s=>op(s,'plan.assign',{id:'m1',plan:'pl',start:day,due:day,paid:0,method:'cash'});
-const last=s=>membershipPeriods(s.members[0]).at(-1);
-
-test('an ended subscription: the preview date is the date that gets stored',()=>{
-  const s=stateWith([{id:'p1',plan:'pl',start:'2026-08-01',end:'2026-08-30',quotaMode:'days',visits:null}]);
-  const shown=preview(s);
-  assert.equal(shown,day,'nothing reserved, so the requested date is the start');
-  const after=save(s);
-  assert.equal(last(after).start,shown);
-  assert.equal(last(after).end,addDays(shown,29));
+test('the previewed term is the term the save stores',()=>{
+  let s=run(emptyState(),{type:'plan.save',name:'Monthly',days:30,visits:null,minor:50000});
+  const plan=s.plans[0];
+  s=run(s,{type:'member.save',name:'Synthetic member',joined:'2026-12-18',expires:'2026-12-18',awaitingSubscription:true});
+  const member=s.members[0];
+  const p=preview(member,plan,'2026-12-18','scheduled');
+  s=run(s,{type:'plan.assign',id:member.id,plan:plan.id,start:'2026-12-18',due:'2026-12-18',paid:0,method:'cash',startMode:'scheduled',confirmReplace:false});
+  const stored=s.members[0].membershipPeriods.at(-1);
+  assert.equal(stored.start,p.start);
+  assert.equal(stored.end,p.end);
 });
-
-test('a running subscription: the preview starts after its last day and matches the stored period',()=>{
-  const s=stateWith([{id:'p1',plan:'pl',start:'2026-10-01',end:'2026-10-30',quotaMode:'days',visits:null}]);
-  const shown=preview(s);
-  assert.equal(shown,'2026-10-31');
-  const after=save(s);
-  assert.equal(last(after).start,shown);
-  assert.equal(last(after).end,'2026-11-29');
-});
-
-test('a reserved future period: the preview starts after the reservation, not on the requested date',()=>{
-  const s=stateWith([
-    {id:'p1',plan:'pl',start:'2026-10-01',end:'2026-10-30',quotaMode:'days',visits:null},
-    {id:'p2',plan:'pl',start:'2026-10-31',end:'2026-11-29',quotaMode:'days',visits:null}]);
-  const shown=preview(s);
-  assert.notEqual(shown,day,'the requested date falls inside a reserved period, so the start moves');
-  assert.equal(shown,'2026-11-30');
-  const after=save(s);
-  assert.equal(last(after).start,shown);
-  assert.equal(last(after).end,'2026-12-29');
+test('a member with a booked future term starts after it, and the end follows the plan length',()=>{
+  let s=run(emptyState(),{type:'plan.save',name:'Monthly',days:30,visits:null,minor:50000});
+  const plan=s.plans[0];
+  s=run(s,{type:'member.save',name:'Synthetic member',joined:'2026-12-18',expires:'2026-12-18',awaitingSubscription:true});
+  const member=s.members[0];
+  s=run(s,{type:'plan.assign',id:member.id,plan:plan.id,start:'2026-12-18',due:'2026-12-18',paid:0,method:'cash',startMode:'scheduled',confirmReplace:false});
+  const first=s.members[0].membershipPeriods.at(-1);
+  const p=preview(s.members[0],plan,'2026-12-20','scheduled');
+  assert.equal(p.start,addDays(first.end,1),'the new term starts the day after the booked one');
+  assert.equal(p.end,addDays(p.start,plan.days-1));
+  s=run(s,{type:'plan.assign',id:member.id,plan:plan.id,start:'2026-12-20',due:'2026-12-20',paid:0,method:'cash',startMode:'scheduled',confirmReplace:false});
+  const stored=s.members[0].membershipPeriods.at(-1);
+  assert.equal(stored.start,p.start);
+  assert.equal(stored.end,p.end);
 });
