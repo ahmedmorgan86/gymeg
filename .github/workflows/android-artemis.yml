@@ -41,6 +41,25 @@ env:
   UV_NO_PROGRESS: '1'
 
 jobs:
+  # The write path, at the same level as the sign-in check: register a member
+  # through the route the manager app calls, then read it back. Refuses to
+  # write unless the club name looks like a test club, and names every record
+  # TEST-E2E-<timestamp> so it is obvious and easy to remove.
+  api-member:
+    name: Register a member over HTTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Register a TEST-E2E member and read it back
+        env:
+          GYMEG_TEST_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: node tests/android-artemis/http-member-smoke.mjs
+
   # The primary gate: the same sign-in the apps perform, over HTTP, with no
   # emulator and no model. Seconds, not minutes, and it fails for one reason.
   api-smoke:
