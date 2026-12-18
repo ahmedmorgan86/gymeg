@@ -5,6 +5,7 @@ import { dbSize } from '../../lib/db-size.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
 import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
 import { recordHealth } from '../../lib/service-incidents.ts';
+import { deployHealthTick } from '../../lib/deploy-health.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,9 @@ async function whatsappBlock() {
 }
 
 async function health() {
+  // Fire and forget: the site that would be stale is the site that reports it. Throttled to one
+  // check every ten minutes, and it never turns a healthy site red.
+  void deployHealthTick();
   try {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
