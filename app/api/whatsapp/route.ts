@@ -9,6 +9,7 @@ import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone, wakeWpp
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
 import { clubDay } from '../../lib/club-day';
+import { readMessagePage } from '../../lib/whatsapp-messages-page';
 
 async function access(request: Request) {
   const ctx = await context();
@@ -294,11 +295,11 @@ export async function POST(request: Request) {
     if (body.action === 'inbox.messages') {
       const inboxId = String(body.inboxId ?? '');
       if (!inboxId) return reply({ error: 'invalid' }, 400);
-      const messages = await withScope(ctx.owner, async (c) => {
+      const page = await withScope(ctx.owner, async (c) => {
         await c.query('UPDATE gymos.whatsapp_inbox SET unread_count = 0 WHERE owner_id = $1 AND id = $2 AND branch = $3', [ctx.owner, inboxId, branch]);
-        return (await c.query('SELECT id, direction, provider, body, status, created_at FROM gymos.whatsapp_messages WHERE owner_id = $1 AND inbox_id = $2 AND branch = $3 ORDER BY created_at ASC LIMIT 100', [ctx.owner, inboxId, branch])).rows;
+        return readMessagePage({ query: (sql, values) => c.query(sql, values) }, { owner: ctx.owner, inboxId, branch, before: body.before });
       });
-      return reply({ ok: true, messages });
+      return reply({ ok: true, ...page });
     }
 
     if (body.action === 'inbox.reply') {

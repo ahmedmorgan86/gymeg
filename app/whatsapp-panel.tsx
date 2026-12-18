@@ -151,6 +151,9 @@ export function AutomaticWhatsAppPanel({
   const [inboxSearch, setInboxSearch] = useState('');
   const [selectedInbox, setSelectedInbox] = useState<InboxItem | null>(null);
   const [messages, setMessages] = useState<InboxMsg[]>([]);
+  // The newest page is what opens; this is the cursor for the messages above it, so a long
+  // conversation is read from its last message backwards instead of showing its first hundred.
+  const [olderMessages, setOlderMessages] = useState<{ more: boolean; before: string | null }>({ more: false, before: null });
   const [replyText, setReplyText] = useState('');
   const t = (a: string, e: string) => (ar ? a : e);
   const { confirm, dialog } = useConfirmDialog();
@@ -308,8 +311,23 @@ export function AutomaticWhatsAppPanel({
     setData(previous => previous ? {...previous, inbox: clearInboxUnread(previous.inbox ?? [], conv.id)} : previous);
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ action: 'inbox.messages', inboxId: conv.id }) });
     if (res.ok) {
-      const d = (await res.json()) as { messages?: InboxMsg[] };
+      const d = (await res.json()) as { messages?: InboxMsg[]; more?: boolean; before?: string | null };
       setMessages(d.messages ?? []);
+      setOlderMessages({ more: d.more ?? false, before: d.before ?? null });
+    }
+  }
+
+  async function loadOlderMessages() {
+    if (!selectedInbox || !olderMessages.before || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ action: 'inbox.messages', inboxId: selectedInbox.id, before: olderMessages.before }) });
+      if (!res.ok) return;
+      const d = (await res.json()) as { messages?: InboxMsg[]; more?: boolean; before?: string | null };
+      setMessages(previous => [...(d.messages ?? []), ...previous]);
+      setOlderMessages({ more: d.more ?? false, before: d.before ?? null });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -549,6 +567,11 @@ export function AutomaticWhatsAppPanel({
                     {selectedInbox.member_id && <small>{t('مربوط بملف عضو', 'Linked member')}</small>}
                   </div>
                   <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 10, padding: 10, marginBottom: 8 }}>
+                    {olderMessages.more && (
+                      <button type="button" className="text-button" disabled={busy} onClick={() => void loadOlderMessages()}>
+                        {t('رسائل أقدم', 'Older messages')}
+                      </button>
+                    )}
                     {messages.map((m) => (
                       <p key={m.id} style={{ textAlign: m.direction === 'outbound' ? 'end' : 'start', margin: '6px 0' }}>
                         <span>{m.body}</span>
