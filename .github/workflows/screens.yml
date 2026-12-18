@@ -23,9 +23,31 @@ jobs:
     name: gate / screens
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # A console screen sits behind the sign-in, and the sign-in needs a database. This job serves
+    # the pull request's own build, so it brings its own Postgres and applies the real schema to it:
+    # a capture of the deployed site would photograph an older build and prove nothing about this
+    # pull request.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gymos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       SCREENS_OUT: tests/e2e/screens
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/gymos
+      # The build under test is started the way production starts it, and production refuses a
+      # loopback database unless it is told this is deliberate. Nothing here leaves the runner.
+      GYMOS_ALLOW_LOCAL_DB: '1'
+      BETTER_AUTH_SECRET: ci-screens-only-not-a-real-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +58,18 @@ jobs:
       - name: Install the browser suite
         run: npm ci --prefix tests/e2e
       - uses: ./.github/actions/playwright-browser
+      - name: Apply the schema to the job's own database
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          for f in supabase/migrations/*.sql; do
+            echo "applying $f"
+            if ! psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/migration.log 2>&1; then
+              echo "::error::schema migration failed: $f"
+              tail -30 /tmp/migration.log
+              exit 1
+            fi
+          done
+          echo 'schema applied'
       - name: Build the app the way production does
         run: npm run build
       - name: Serve the build
