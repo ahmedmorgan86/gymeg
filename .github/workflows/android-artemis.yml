@@ -170,3 +170,5 @@ jobs:
             artemis-traces
             logcat.txt
             screen-final.png
+            ui-signin.xml
+            artemis-*.log
