@@ -252,6 +252,7 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   fi
   if [ "$app" = "members" ]; then apk_abs="$REPO_ROOT/$members_apk"; else apk_abs="$REPO_ROOT/$manager_apk"; fi
   artemis_log="$REPO_ROOT/artemis-$name.log"
+  rc=0
   : > "$artemis_log"
   if [ "$RUN_MODEL" = "1" ]; then
   ( cd "$ARTEMIS_DIR" && timeout "$MODEL_TIMEOUT" uv run artemis run "$goal" \
@@ -276,7 +277,7 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
     adb exec-out screencap -p > "$REPO_ROOT/scenario-$name.png" 2>/dev/null || true
     echo "PASS $name (device check)"
   else
-    echo "::error::FAIL $name (the device did not show the expected screen; artemis exit $rc)"
+    echo "::error::FAIL $name (the device did not show the expected screen; artemis exit ${rc:-0})"
     failed="$failed $name"
   fi
   adb shell am force-stop "$pkg" || true
