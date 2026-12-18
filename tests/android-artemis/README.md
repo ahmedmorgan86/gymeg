@@ -82,3 +82,17 @@ action it took. `logcat.txt` is the device log from the same run.
   live site inside the real Android container (WebView, permissions, back
   handling) — it is not a replacement for the browser-level harness in
   `tests/harness`.
+
+## What the emulator can and cannot see
+
+`uiautomator dump` reads the sign-in screen and the club list, so the login scenario can be
+asserted from the device. It comes back **empty on the workspace screen** (measured on a CI
+emulator: empty dump, then `workspace never painted`, then `could not dump the screen`, with a
+zero-byte screenshot in the same second). The workspace is a heavy WebView page and the
+accessibility tree never settles there.
+
+That is why the write paths are proven over HTTP instead:
+`tests/android-artemis/http-member-smoke.mjs` signs in, reads `/api/workspace` for the owner and
+revision, posts the same `member.save` operation the manager app posts, and reads the member
+back. It refuses to write unless the club name looks like a test club, and names every record
+`TEST-E2E Artemis <timestamp>`.
