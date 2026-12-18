@@ -40,8 +40,16 @@ export async function GET(request: Request) {
     if (!(await persistSpace(ctx.owner, current, next))) return reply({error: 'conflict'}, 409);
     const token = signConsentLink({owner: ctx.owner, branch, member: memberId, nonce});
     return reply(await link(url.origin, token));
-  } catch {
-    return reply({error: 'unavailable'}, 503);
+  } catch (error) {
+    // The first version swallowed the cause and answered "unavailable", which told nobody
+    // anything: the link simply never appeared and the club could not collect a consent. The
+    // cause goes to the server log with the top of its stack, and the caller gets a plain 500.
+    console.error('member_consent_link_failed', {
+      method: 'GET',
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? (error.stack ?? '').split('\n').slice(0, 5).join('\n') : '',
+    });
+    return reply({error: 'internal'}, 500);
   }
 }
 
@@ -64,7 +72,12 @@ export async function POST(request: Request) {
     return reply({ok: true});
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) return reply({error: 'invalid'}, 400);
-    return reply({error: 'unavailable'}, 503);
+    console.error('member_consent_link_failed', {
+      method: 'POST',
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? (error.stack ?? '').split('\n').slice(0, 5).join('\n') : '',
+    });
+    return reply({error: 'internal'}, 500);
   }
 }
 
