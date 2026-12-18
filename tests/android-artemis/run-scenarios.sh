@@ -101,6 +101,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   # The agent needs the literal account; the values are GitHub secrets, masked in the log.
   goal="${goal/GYMEG_TEST_EMAIL/${GYMEG_TEST_EMAIL:-}}"
   goal="${goal/GYMEG_TEST_PASSWORD/${GYMEG_TEST_PASSWORD:-}}"
+  # GitHub masks the secret values in this echo, so the log proves the
+  # placeholders were replaced without printing the credentials.
+  echo "goal: $goal"
 
   echo "== scenario: $name ($pkg) =="
   adb shell am force-stop "$pkg" || true
