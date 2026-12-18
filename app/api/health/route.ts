@@ -67,17 +67,32 @@ async function health() {
     } catch (e) {
       console.error('database_size', e);
     }
-    // How far behind the standby mirror is, so the outside monitor can alert on a
-    // stalled sync without a second channel. Read from the one row the host push
-    // writes; missing table, missing row or a bad value all mean "unknown", never
-    // fatal, the same way the size signal is not fatal.
-    let mirrorLag: number | null = null;
+    // Two different questions, published separately because they answer different
+    // things and only one of them is an alarm:
+    //   mirror_push_age_minutes        - how long since the last successful push. This
+    //                                    is the sync itself; it stays small while the
+    //                                    timer runs and grows only when the push stops,
+    //                                    so this is the one the monitor alerts on.
+    //   mirror_newest_row_age_minutes  - how old the newest row in the mirror is. On a
+    //                                    quiet night with nothing written this climbs on
+    //                                    its own even though the mirror is exact, so it
+    //                                    is published for information and must never
+    //                                    raise an alert.
+    // Missing table, missing row or a bad value all mean "unknown", never fatal, the
+    // same way the size signal is not fatal.
+    let mirrorPushAge: number | null = null;
+    let mirrorNewestAge: number | null = null;
     try {
       const m = await getPool().query(
-        'SELECT floor(extract(epoch FROM (now() - newest_row_at)) / 60)::int AS lag FROM gymos.mirror_push_status WHERE id = 1'
+        `SELECT floor(extract(epoch FROM (now() - pushed_at)) / 60)::int AS push_age,
+                CASE WHEN newest_row_at IS NULL THEN NULL
+                     ELSE floor(extract(epoch FROM (now() - newest_row_at)) / 60)::int END AS newest_age
+           FROM gymos.mirror_push_status WHERE id = 1`
       );
-      const lag = m.rows[0]?.lag;
-      if (typeof lag === 'number' && Number.isFinite(lag)) mirrorLag = lag;
+      const pushAge = m.rows[0]?.push_age;
+      const newestAge = m.rows[0]?.newest_age;
+      if (typeof pushAge === 'number' && Number.isFinite(pushAge)) mirrorPushAge = pushAge;
+      if (typeof newestAge === 'number' && Number.isFinite(newestAge)) mirrorNewestAge = newestAge;
     } catch (e) {
       console.error('mirror_lag', e);
     }
@@ -90,7 +105,7 @@ async function health() {
     // The first healthy answer closes whatever the uptime checks opened, so an
     // incident's end is the moment the site came back.
     await recordHealth('ok');
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorLag === null ? {} : { mirror_lag_minutes: mirrorLag }) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
