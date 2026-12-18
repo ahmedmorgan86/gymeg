@@ -47,6 +47,9 @@ jobs:
   # second visit row, and a renewal that does not move the expiry is refused.
   api-flows:
     name: Renewal, invoice, attendance and regressions over HTTP
+    # Writes are optimistic: two jobs writing the same club at the same second
+    # answer 409 conflict, which says nothing about the app. Run them in order.
+    needs: api-member
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
