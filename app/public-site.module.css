@@ -346,6 +346,19 @@
    above are not enough there: measured at 1024x768 the sign-in line still ended at 740 in
    English and 693 in Arabic, under a float band that starts at 706 and 667. The copy gets a
    second, tighter step at that width and height only. */
+
+/* The 56px assistant circle is anchored 16px from the bottom edge, so at short heights it
+   sits about 29px lower than the captioned pill it replaces. Measured at 1280x720 the circle
+   occupied y648-704 while the Arabic sign-in line ended at 694 in the same x band, so the
+   circle covered it. The copy gets one more step up at those heights; English, which is
+   already clear, is unaffected in practice because its copy is shorter. */
+@media (max-height:820px){
+  .site .heroBand .hero h1{line-height:1.14;margin-block:10px 12px}
+  .site .heroBand .heroCopy>p{line-height:1.5}
+  .site .heroBand .heroChecks{margin-block:10px 0;gap:4px}
+  .site .heroBand .actions{margin-block:10px 6px}
+  .site .heroBand .heroCopy>small{line-height:1.5}
+}
 @media (max-height:820px) and (max-width:1100px){
   .site .heroBand .hero{padding-block:34px 30px}
   .site .heroBand .hero h1{line-height:1.12;margin-block:10px 12px}
