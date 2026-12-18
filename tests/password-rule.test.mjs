@@ -93,5 +93,8 @@ test('the form and the sign-up card check the rule before they submit, and answe
   assert.match(handler, /passwordRuleProblem\(f\.get\('password'\)\)/, 'the reset form checks the rule itself');
   assert.match(handler, /passwordSubmitMessage\(r\.status,body\?\.error,ar\)/, 'a failed reset submit is answered by the shared sentence');
   assert.doesNotMatch(handler, /:invalidLink\}/, 'the link sentence is no longer the answer to every failed submit');
-  assert.match(login, /passwordRuleProblem\(data\.get\('password'\)\)/, 'the sign-up card checks the rule itself');
+  // The card reads its fields through refs, so the value reaches the rule as passValue. What the
+  // test guards is that the rule is checked in the card before submit and answered with the
+  // shared sentence — not the variable the password happens to travel in.
+  assert.match(login, /passwordRuleProblem\((data\.get\('password'\)|passValue)\)/, 'the sign-up card checks the rule itself');
 });

@@ -20,7 +20,11 @@ export default function StaffBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:boo
   // Only the native shells answer the bridge. In a browser the probe is a 404 on
   // every visit, which shows up as a console error on the sign-in screen; the
   // shell announces itself in the user agent, so ask only when it is there.
-  if (!/GymOSManagerAndroid|GymOSSupportAndroid/i.test(navigator.userAgent)) return;
+  // Both markers are accepted: the shells shipped since the GymEG rename send
+  // GymEGManagerAndroid / GymEGSupportAndroid, and the earlier ones sent the
+  // GymOS names. Matching only the old marker is why "sign in with fingerprint"
+  // stopped appearing on the published manager and support apps.
+  if (!/GymOSManagerAndroid|GymOSSupportAndroid|GymEGManagerAndroid|GymEGSupportAndroid/i.test(navigator.userAgent)) return;
   void fetch('/__gymeg/biometric/signin/state',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:BridgeState|null)=>{if(live&&data&&typeof data.available==='boolean')setState(data);}).catch(()=>{});
   return()=>{live=false;};
  },[]);
