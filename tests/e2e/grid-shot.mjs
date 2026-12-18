@@ -29,7 +29,11 @@ if(await tb.count()){await tb.click();await t.waitForTimeout(2500);}
 const m=await t.evaluate(()=>{
   const g=document.querySelector('.member-consistency-grid');if(!g)return{grid:false};
   const cells=[...g.querySelectorAll('span')];const f=cells[0].getBoundingClientRect();const l=cells[cells.length-1].getBoundingClientRect();
-  return {grid:true,cells:cells.length,first:{w:Math.round(f.width),h:Math.round(f.height)},last:{w:Math.round(l.width),h:Math.round(l.height),x:Math.round(l.x),y:Math.round(l.y)},filled:cells.filter(c=>c.getAttribute('data-filled')==='1').length};
+  const rects=cells.map(c=>c.getBoundingClientRect());
+  const ys=[...new Set(rects.map(r=>Math.round(r.y)))].sort((a,b)=>a-b);
+  const xs=[...new Set(rects.map(r=>Math.round(r.x)))].sort((a,b)=>a-b);
+  const sizes=new Set(rects.map(r=>Math.round(r.width)+'x'+Math.round(r.height)));
+  return {grid:true,cells:cells.length,rows:ys.length,cols:xs.length,rowYs:ys,cellSizes:[...sizes],first:{w:Math.round(f.width),h:Math.round(f.height)},last:{w:Math.round(l.width),h:Math.round(l.height),x:Math.round(l.x),y:Math.round(l.y)},filled:cells.filter(c=>c.getAttribute('data-filled')==='1').length};
 });
 console.log('GRID390', JSON.stringify(m));
 const box=await t.evaluate(()=>{const s=document.querySelector('.member-consistency');if(!s)return null;const r=s.getBoundingClientRect();return {x:0,y:Math.max(0,Math.round(r.top-20)),w:390,h:Math.min(844,Math.round(r.height+60))};});
