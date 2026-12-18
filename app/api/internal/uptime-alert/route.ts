@@ -24,21 +24,24 @@ export async function POST(request:Request){
  // state because a stalled standby mirror is not the site being down, and telling the
  // owner "the site is not responding" while it is answering would be a lie.
  const state=body.state;
- if(state!=='down'&&state!=='slow'&&state!=='test'&&state!=='mirror'){
-  return reply({error:'invalid',expected:'state must be one of down, slow, test, mirror'},400);
+ if(state!=='down'&&state!=='slow'&&state!=='test'&&state!=='mirror'&&state!=='deploy'){
+  return reply({error:'invalid',expected:'state must be one of down, slow, test, mirror, deploy'},400);
  }
  const slow=state==='slow';
  const test=state==='test';
  const mirror=state==='mirror';
+ const deploy=state==='deploy';
  const seconds=Number(body.seconds);
  const detail=Number.isFinite(seconds)&&seconds>0?`${seconds.toFixed(1)}s`:'-';
  const minutes=Number(body.minutes);
  const mirrorAge=Number.isFinite(minutes)&&minutes>=0?`${Math.round(minutes)}`:'-';
  // The public status page reads these incidents; a test alert is not one, and a stalled
  // mirror is not the site being down, so neither of those touches the status page.
- if(!test&&!mirror)await recordHealth(slow?'slow':'down',detail);
+ if(!test&&!mirror&&!deploy)await recordHealth(slow?'slow':'down',detail);
  const text=test
   ?'اختبار تنبيه GymEG: هذه رسالة تجربة وليست عطلًا. / GymEG alert test: this is a test message, not an outage.'
+  :deploy
+  ?`تنبيه: الموقع بيخدم نسخة قديمة (${String(body.build??'').slice(0,12)||'-'}) ورأس main بقى (${String(body.main??'').slice(0,12)||'-'}) من ${mirrorAge} دقيقة — الـpull أو البناء واقف. / GymEG is serving ${String(body.build??'').slice(0,12)||'-'} while main is at ${String(body.main??'').slice(0,12)||'-'}, ${mirrorAge} minutes behind: the pull or the build has stopped.`
   :mirror
   ?`تنبيه: نسخة الاحتياط للمرآة لم تُحدَّث منذ ${mirrorAge} دقيقة. الموقع يعمل. / GymEG standby mirror has not been pushed for ${mirrorAge} minutes. The site itself is up.`
   :slow
