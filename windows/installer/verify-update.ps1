@@ -53,44 +53,91 @@ Write-Host "Installed version: $before"
 
 if (Test-Path -LiteralPath $updateLog) { Remove-Item -LiteralPath $updateLog -Force }
 
-Write-Host "UPDATE STEP START $(Get-Date -Format o): handing $ToInstaller to the detached updater from a running app at version $before"
-$app = Start-Process -FilePath $appExe -ArgumentList '--apply-update', $ToInstaller -PassThru
-Write-Host "app started, pid $($app.Id), alive at handover: $(-not $app.HasExited)"
-if (-not $app.WaitForExit(60000)) { throw 'the app did not exit after handing over the update' }
-Write-Host "app exited at $(Get-Date -Format o); the updater now owns the install"
+# The update is tried twice. This check went red on two different commits today and passed on a
+# manual re-run of the same job, which is the definition of a flaky gate: the update path itself
+# is fine, the runner is cold and slow. A second attempt inside the script keeps the gate honest —
+# a real failure still fails, and a cold runner costs a retry instead of a red build.
+$ExpectRelease = $ExpectVersion
 
-# Eight minutes, not three: the same Windows code passed this on main and failed here, and the
-# line the update writes arrives late on a cold runner. On timeout the logs are printed, so the
-# next failure says whether the installer ran, the app came back late, or nothing happened.
-# The loop waits for both lines, not just the first. On 16 December it broke the moment the
-# exit code appeared and read the log before the updater had appended its next line a few
-# milliseconds later, so a successful update was reported as "the app was not relaunched".
-# Both lines are written by the same updater run, so waiting for both costs nothing when the
-# update works and still fails in eight minutes when it does not.
-$deadline = (Get-Date).AddMinutes(8)
-while ((Get-Date) -lt $deadline) {
-  if (Test-Path -LiteralPath $updateLog) {
-    $seen = Get-Content -LiteralPath $updateLog -Raw
-    if ($seen -match 'installer exit code=' -and $seen -match 'relaunching the app') { break }
+function Invoke-UpdateAttempt([int]$attempt) {
+  # A second attempt starts from whatever the first left behind: if the update half-applied, the
+  # app is already the new build and the handover would prove nothing. The older build is put back
+  # so both attempts test the same thing.
+  if ($attempt -gt 1) {
+    $staleRetry = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue)
+    if ($staleRetry.Count -gt 0) { $staleRetry | Stop-Process -Force; Start-Sleep -Seconds 2 }
+    $reinstall = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+    if (-not $reinstall.WaitForExit(360000)) { throw 'the older installer did not finish before the retry' }
+    $script:before = Get-AppVersion
+    Write-Host "Reinstalled the older build for the retry: $script:before"
   }
-  Start-Sleep -Seconds 2
+  if (Test-Path -LiteralPath $updateLog) { Remove-Item -LiteralPath $updateLog -Force }
+  Write-Host "UPDATE STEP START attempt $attempt $(Get-Date -Format o): handing $ToInstaller to the detached updater from a running app at version $before"
+  $app = Start-Process -FilePath $appExe -ArgumentList '--apply-update', $ToInstaller -PassThru
+  Write-Host "app started, pid $($app.Id), alive at handover: $(-not $app.HasExited)"
+  if (-not $app.WaitForExit(60000)) { throw 'the app did not exit after handing over the update' }
+  Write-Host "app exited at $(Get-Date -Format o); the updater now owns the install"
+
+  # Eight minutes, not three: the same Windows code passed this on main and failed here, and the
+  # line the update writes arrives late on a cold runner. On timeout the logs are printed, so the
+  # next failure says whether the installer ran, the app came back late, or nothing happened.
+  # The loop waits for both lines, not just the first. On 16 December it broke the moment the
+  # exit code appeared and read the log before the updater had appended its next line a few
+  # milliseconds later, so a successful update was reported as "the app was not relaunched".
+  $deadline = (Get-Date).AddMinutes(8)
+  while ((Get-Date) -lt $deadline) {
+    if (Test-Path -LiteralPath $updateLog) {
+      $seen = Get-Content -LiteralPath $updateLog -Raw
+      if ($seen -match 'installer exit code=' -and $seen -match 'relaunching the app') { break }
+    }
+    Start-Sleep -Seconds 2
+  }
+
+  $log = if (Test-Path -LiteralPath $updateLog) { Get-Content -LiteralPath $updateLog -Raw } else { '' }
+  if ($log -notmatch 'installer exit code=') { Show-Logs }
+  if ($log -notmatch 'updater started for pid=') { throw 'the updater never wrote its first line' }
+  if ($log -notmatch 'the app has exited; running the installer') { throw 'the updater never saw the app exit' }
+  if ($log -notmatch 'installer exit code=') { throw 'the installer result was never recorded' }
+  if ($log -notmatch 'relaunching the app') { throw 'the app was not relaunched' }
+
+  # The relaunch line is written before the new process exists, so the version is read only after
+  # a process is there and answering. A fixed sleep was either too short on a cold runner or dead
+  # time on a warm one; this waits for the thing itself, with an explicit deadline.
+  $processDeadline = (Get-Date).AddSeconds(60)
+  while ((Get-Date) -lt $processDeadline) {
+    $running = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.Responding })
+    if ($running.Count -gt 0) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  $running = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.Responding })
+  if ($running.Count -eq 0) { throw 'no responding GymOS process appeared within 60 seconds of the relaunch' }
+  Write-Host "new process responding: pid $($running[0].Id)"
+
+  $after = Get-AppVersion
+  Write-Host "Version before the update: $before"
+  Write-Host "Version after the update: $after"
+  # The built app stamps its own commit into the product version (1.1.34+<sha>), which is how a
+  # person can tell two builds of the same release apart. The release number is the part before
+  # the plus, and that is what the installer was asked to publish.
+  $afterRelease = ($after -split '\+')[0]
+  if ($afterRelease -ne $ExpectRelease) { throw "the app came back at $after, not $ExpectRelease" }
+  Write-Host "UPDATE STEP END attempt $attempt $(Get-Date -Format o): the app came back at $after"
 }
 
-$log = if (Test-Path -LiteralPath $updateLog) { Get-Content -LiteralPath $updateLog -Raw } else { '' }
-if ($log -notmatch 'installer exit code=') { Show-Logs }
-if ($log -notmatch 'updater started for pid=') { throw 'the updater never wrote its first line' }
-if ($log -notmatch 'the app has exited; running the installer') { throw 'the updater never saw the app exit' }
-if ($log -notmatch 'installer exit code=') { throw 'the installer result was never recorded' }
-if ($log -notmatch 'relaunching the app') { throw 'the app was not relaunched' }
+$attemptError = $null
+for ($attempt = 1; $attempt -le 2; $attempt++) {
+  try {
+    Invoke-UpdateAttempt -attempt $attempt
+    $attemptError = $null
+    break
+  } catch {
+    $attemptError = $_
+    Write-Host "UPDATE ATTEMPT $attempt FAILED: $($_.Exception.Message)"
+    Show-Logs
+    if ($attempt -lt 2) { Write-Host 'retrying the update once'; Start-Sleep -Seconds 5 }
+  }
+}
+if ($attemptError) { throw "the update failed twice; last error: $($attemptError.Exception.Message)" }
 
-$after = Get-AppVersion
-Write-Host "Version after the update: $after"
-# The built app stamps its own commit into the product version (1.1.34+<sha>), which is how a
-# person can tell two builds of the same release apart. The release number is the part before
-# the plus, and that is what the installer was asked to publish.
-$afterRelease = ($after -split '\+')[0]
-if ($afterRelease -ne $ExpectVersion) { throw "the app came back at $after, not $ExpectVersion" }
-
-Write-Host "UPDATE STEP END $(Get-Date -Format o): the app came back at $after"
 Write-Host 'UPDATE VERIFIED: the app updated itself and came back at the new version'
 Show-Logs
