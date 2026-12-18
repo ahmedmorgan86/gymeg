@@ -1107,9 +1107,11 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .member-consistency{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:14px}
 .member-consistency h3{margin:0;font-size:calc(16px * var(--reading-scale,1))}
 .member-consistency header p{margin:4px 0 0;color:var(--muted);font-size:calc(12px * var(--reading-scale,1))}
-.member-consistency-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
-.member-consistency-week{display:grid;grid-template-rows:repeat(7,minmax(10px,1fr));gap:4px}
-.member-consistency-week span{display:block;min-height:10px;border-radius:3px;background:rgba(147,147,165,.22);border:1px solid rgba(147,147,165,.35)}
+/* A day is a square, not a stripe: stretching the twelve columns across the card made every day
+   62px wide and 10px tall. Fixed 14px days read as a calendar, the way a contribution grid does. */
+.member-consistency-grid{display:grid;grid-template-columns:repeat(12,14px);grid-auto-rows:14px;gap:4px;justify-content:start;overflow-x:auto;max-width:100%}
+.member-consistency-week{display:grid;grid-template-rows:repeat(7,14px);gap:4px}
+.member-consistency-week span{display:block;width:14px;height:14px;border-radius:3px;background:rgba(147,147,165,.22);border:1px solid rgba(147,147,165,.35)}
 .member-consistency-week span[data-filled="1"]{background:var(--purple);border-color:var(--purple)}
 .member-consistency-numbers{display:flex;flex-wrap:wrap;gap:18px;margin:0}
 .member-consistency-numbers dt{color:var(--muted);font-size:calc(11px * var(--reading-scale,1))}
