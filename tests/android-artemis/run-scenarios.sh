@@ -89,6 +89,49 @@ echo "members: ${members_apk:-MISSING}"
 adb install -r -g "$manager_apk"
 adb install -r -g "$members_apk"
 
+
+# Deterministic sign-in: the critical path must not depend on the model's aim.
+# Taps the field whose node carries the given marker, types the value, then taps
+# the button whose label carries the second marker.
+tap_marker() {
+  local marker="$1" xml coords
+  xml="$(screen_text)" || return 1
+  coords="$(printf '%s' "$xml" | MARKER="$marker" python3 -c '
+import os,re,sys
+data=sys.stdin.read(); target=os.environ["MARKER"]
+for tag in re.findall(r"<node[^>]*>", data):
+    if target in tag:
+        b=re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+        if b:
+            x=(int(b.group(1))+int(b.group(3)))//2; y=(int(b.group(2))+int(b.group(4)))//2
+            print(x,y); break
+')"
+  [ -n "$coords" ] || return 1
+  # shellcheck disable=SC2086
+  adb shell input tap $coords
+  sleep 1
+}
+type_text() {
+  local value="${1// /%s}"
+  adb shell "input text '$(printf '%s' "$value" | sed "s/'/'\\''/g")'"
+  sleep 1
+}
+adb_sign_in_manager() {
+  local pkg="$1"
+  [ -n "${GYMEG_TEST_EMAIL:-}" ] && [ -n "${GYMEG_TEST_PASSWORD:-}" ] || return 1
+  adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
+  sleep 6
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  tap_marker "name@example.com" || { echo "::warning::sign-in: email field not found"; return 1; }
+  type_text "$GYMEG_TEST_EMAIL" || return 1
+  tap_marker "••••" || tap_marker "كلمة المرور" || { echo "::warning::sign-in: password field not found"; return 1; }
+  type_text "$GYMEG_TEST_PASSWORD" || return 1
+  adb shell input keyevent 111 > /dev/null 2>&1 || true   # ESC: close the soft keyboard
+  tap_marker "تسجيل الدخول" || { echo "::warning::sign-in: button not found"; return 1; }
+  sleep 8
+  return 0
+}
+
 failed=""
 for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   app=$(jq -r --arg n "$name" '.[$n].app // empty' tests/android-artemis/scenarios.json)
@@ -109,6 +152,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   echo "== scenario: $name ($pkg) =="
   adb shell am force-stop "$pkg" || true
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  if [ "$app" != "members" ]; then
+    adb_sign_in_manager "$pkg" && echo "sign-in: typed the account on the device" || echo "sign-in: device sign-in skipped"
+  fi
   if [ "$app" = "members" ]; then apk_abs="$REPO_ROOT/$members_apk"; else apk_abs="$REPO_ROOT/$manager_apk"; fi
   ( cd "$ARTEMIS_DIR" && timeout "$SCENARIO_TIMEOUT" uv run artemis run "$goal" \
       --profile "$ARTEMIS_PROFILE" \
