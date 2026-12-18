@@ -121,21 +121,26 @@ for tag in re.findall(r"<node[^>]*>", data):
   adb shell input tap $coords
   sleep 1
 }
-# The sign-in form exposes two EditText nodes in document order: email, then
-# password. Their placeholder text is not in the tree, so order is the anchor.
-tap_edittext() {
-  local index="$1" xml coords
+# The sign-in form's inputs are painted inside the WebView and are not exposed
+# as EditText nodes, but their labels are. The field sits right under its label,
+# so tap a little below the label's box (the widest node with that exact text).
+tap_below_label() {
+  local label="$1" xml coords
   xml="$(screen_text)" || return 1
-  coords="$(printf '%s' "$xml" | INDEX="$index" python3 -c '
+  coords="$(printf '%s' "$xml" | LABEL="$label" python3 -c '
 import os,re,sys
-data=sys.stdin.read(); want=int(os.environ["INDEX"])
-found=[]
+data=sys.stdin.read(); target=os.environ["LABEL"]
+best=None
 for tag in re.findall(r"<node[^>]*>", data):
-    if "android.widget.EditText" in tag:
-        b=re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
-        if b:
-            found.append(((int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2))
-if len(found)>want: print(found[want][0],found[want][1])
+    t=re.search(r"text=\"([^\"]*)\"", tag)
+    if not t or t.group(1).strip()!=target: continue
+    b=re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+    if not b: continue
+    x1,y1,x2,y2=(int(b.group(i)) for i in range(1,5))
+    if best is None or (x2-x1)>(best[2]-best[0]): best=(x1,y1,x2,y2)
+if best:
+    x1,y1,x2,y2=best
+    print((x1+x2)//2, y2+90)
 ')"
   [ -n "$coords" ] || return 1
   # shellcheck disable=SC2086
@@ -153,9 +158,17 @@ adb_sign_in_manager() {
   adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
   sleep 6
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
-  tap_edittext 0 || { echo "::warning::sign-in: email field not found"; return 1; }
+  if ! tap_below_label "البريد الإلكتروني"; then
+    echo "::warning::sign-in: email field not found"
+    adb pull /sdcard/ui.xml "$REPO_ROOT/ui-signin.xml" > /dev/null 2>&1 || true
+    return 1
+  fi
   type_text "$GYMEG_TEST_EMAIL" || return 1
-  tap_edittext 1 || { echo "::warning::sign-in: password field not found"; return 1; }
+  if ! tap_below_label "كلمة المرور"; then
+    echo "::warning::sign-in: password field not found"
+    adb pull /sdcard/ui.xml "$REPO_ROOT/ui-signin.xml" > /dev/null 2>&1 || true
+    return 1
+  fi
   type_text "$GYMEG_TEST_PASSWORD" || return 1
   adb shell input keyevent 111 > /dev/null 2>&1 || true   # ESC: close the soft keyboard
   tap_marker "تسجيل الدخول" || { echo "::warning::sign-in: button not found"; return 1; }
