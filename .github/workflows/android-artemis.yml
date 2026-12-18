@@ -68,6 +68,13 @@ jobs:
           "$SDKMGR" --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'emulator' > /dev/null
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
+      - name: Probe emulator acceleration
+        run: |
+          ls -l /dev/kvm || true
+          id
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          "$ANDROID_HOME/emulator/emulator" -version | head -2
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -109,6 +116,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
           script: bash tests/android-artemis/run-scenarios.sh
 
