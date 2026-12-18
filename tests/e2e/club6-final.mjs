@@ -1,0 +1,42 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(5000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/^الاشتراكات والمستحقات$/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(4000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/إعداد الباقات/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(2500);
+const arch=await p.evaluate(()=>{const row=[...document.querySelectorAll('tr,li,article,div')].find(e=>/API Write Check/.test(e.innerText||'')&&(e.innerText||'').length<200);const btn=row?[...row.querySelectorAll('button')].find(x=>/أرشفة/.test((x.textContent||'').trim())):null;if(btn){btn.click();return true;}return false;});
+console.log('ARCHIVED_CLICK', arch);
+await p.waitForTimeout(3500);
+// member form
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/^إدارة الأعضاء والحضور$/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(4000);
+await p.getByRole('button',{name:/إضافة عضو جديد/}).first().click();
+await p.waitForTimeout(3500);
+const state=await p.evaluate(()=>{const el=[...document.querySelectorAll('*')].find(e=>/اسم أول باقة/.test(e.textContent||'')&&(e.textContent||'').length<2000);return {firstPkg:!!el, noPlans:/مفيش باقات بعد/.test(document.body.innerText), planSelect:!!document.querySelector('select[name=plan]')};});
+console.log('FORM_STATE', JSON.stringify(state));
+if(state.firstPkg){
+  await p.locator('label').filter({hasText:'الاسم الكامل'}).locator('input').first().fill('عضو إثبات الباقة');
+  await p.locator('label').filter({hasText:'الهاتف الأساسي'}).locator('input').first().fill('01000000003');
+  await p.locator('input[name=newPlanName]').first().fill('باقة الإثبات الأولى');
+  const price=p.locator('input[name=newPlanPrice]');
+  if(await price.count()) await price.first().fill('250');
+  await p.waitForTimeout(500);
+  await p.screenshot({path:'/downloads/club6-first-package-form.png'});
+  await p.getByRole('button',{name:/حفظ بيانات العضو والاشتراك/}).first().click();
+  await p.waitForTimeout(7000);
+  const after=await p.evaluate(()=>document.body.innerText);
+  console.log('SAVED', /باقة الإثبات الأولى/.test(after), /عضو إثبات الباقة/.test(after));
+  await p.screenshot({path:'/downloads/club6-first-package-saved.png'});
+}
+await b.close();

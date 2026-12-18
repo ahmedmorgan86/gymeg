@@ -1,0 +1,22 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:365,height:750},deviceScaleFactor:2});
+await p.goto('https://gymeg.com/',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+const summary=p.locator('details[class*=mobileNav] > summary').first();
+console.log('SUMMARY', await summary.count());
+await summary.click();
+await p.waitForTimeout(900);
+const m=await p.evaluate(()=>{
+  const panel=document.querySelector('[class*=mobileNavPanel]');
+  const d=document.querySelector('details[class*=mobileNav]');
+  if(!panel)return {panel:false};
+  const pr=panel.getBoundingClientRect();
+  const pt={x:Math.round(pr.left+pr.width/2),y:Math.round(pr.top+40)};
+  const at=document.elementFromPoint(pt.x,pt.y);
+  const hero=document.querySelector('[class*=heroBand]');
+  return {open:d.open,panelRect:{t:Math.round(pr.top),l:Math.round(pr.left),w:Math.round(pr.width),h:Math.round(pr.height)},point:pt,atPoint:{tag:at.tagName,cls:(at.className||'').toString().slice(0,34)},inPanel:panel.contains(at),headerZ:getComputedStyle(document.querySelector('header')).zIndex,panelStyle:{vis:getComputedStyle(panel).visibility,op:getComputedStyle(panel).opacity,pe:getComputedStyle(panel).pointerEvents,z:getComputedStyle(panel).zIndex},heroZ:{z:getComputedStyle(document.querySelector('[class*=hero__]')||document.querySelector('section')).zIndex,pos:getComputedStyle(document.querySelector('[class*=hero__]')||document.querySelector('section')).position},headerParent:(document.querySelector('header').parentElement.className||'').toString().slice(0,40)};
+});
+console.log('MENU3', JSON.stringify(m).slice(0,500));
+await p.screenshot({path:'/downloads/after-menu-open-365.png'});
+await b.close();

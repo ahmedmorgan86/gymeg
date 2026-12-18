@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import {administrator, context, readSpace, reply, sameOrigin} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
 import {consentLinkPath, newConsentNonce, signConsentLink} from '../../lib/consent-link';
-import {siteOrigin} from '../../lib/seo';
+import {publicOrigin} from '../../lib/public-origin';
 
 /**
  * The manager's control for a member's one-tap consent link: show it, and revoke it.
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     if (!member) return reply({error: 'notFound'}, 404);
     if (member.consentNonce) {
       const token = signConsentLink({owner: ctx.owner, branch, member: memberId, nonce: member.consentNonce});
-      return reply(await link(siteOrigin(), token));
+      return reply(await link(publicOrigin(request), token));
     }
     const nonce = newConsentNonce();
     const next = structuredClone(current.state);
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     m.consentNonce = nonce;
     if (!(await persistSpace(ctx.owner, current, next))) return reply({error: 'conflict'}, 409);
     const token = signConsentLink({owner: ctx.owner, branch, member: memberId, nonce});
-    return reply(await link(siteOrigin(), token));
+    return reply(await link(publicOrigin(request), token));
   } catch (error) {
     // The first version swallowed the cause and answered "unavailable", which told nobody
     // anything: the link simply never appeared and the club could not collect a consent. The
