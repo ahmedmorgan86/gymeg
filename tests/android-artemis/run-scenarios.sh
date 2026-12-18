@@ -56,9 +56,10 @@ adb devices -l
 screen_text() {
   # uiautomator refuses to dump while the UI is still animating, which a
   # WebView does for a few seconds after every navigation: retry once quietly.
-  if ! adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; then
+  # A dump can hang for a long time on a busy screen; never let it run away.
+  if ! timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; then
     sleep 2
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || return 1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || return 1
   fi
   adb shell cat /sdcard/ui.xml 2>/dev/null
 }
@@ -67,7 +68,7 @@ assert_screen() {
   local name="$1" dump any none hit attempt
   # The WebView paints a moment after the tap and the first dump can catch a
   # blank frame, so look again for up to ~30s before calling it a failure.
-  for attempt in 1 2 3 4 5 6; do
+  for attempt in 1 2 3; do
     dump="$(screen_text)" && [ -n "$dump" ] && break
     sleep 5
   done
@@ -192,11 +193,11 @@ adb_sign_in_manager() {
 # required fields -> save. Everything is anchored to text the screen itself
 # shows, so a renamed button fails loudly instead of tapping the wrong thing.
 wait_for_text() {
-  local marker="$1" tries="${2:-12}"
+  local marker="$1" tries="${2:-8}"
   local i
   for i in $(seq 1 "$tries"); do
     screen_text | grep -qF -- "$marker" && return 0
-    sleep 3
+    sleep 5
   done
   return 1
 }
@@ -209,11 +210,11 @@ adb_add_member() {
   tap_marker "دخول لوحة النادي" || tap_marker "أنديتي" || { echo "::warning::add-member: club card not found"; dump_texts; shot club; return 1; }
   # The workspace is a heavy page on an emulator; give it up to 90s to paint.
   sleep 10; dump_texts
-  wait_for_text "الأعضاء" 30 || { echo "::warning::add-member: workspace never painted"; dump_texts; shot workspace; return 1; }
+  wait_for_text "الأعضاء" 10 || { echo "::warning::add-member: workspace never painted"; dump_texts; shot workspace; return 1; }
   tap_marker "الأعضاء" || { echo "::warning::add-member: members tab not found"; dump_texts; shot members; return 1; }
-  wait_for_text "إضافة عضو جديد" 20 || true
+  wait_for_text "إضافة عضو جديد" 8 || true
   tap_marker "إضافة عضو جديد" || { echo "::warning::add-member: add-member button not found"; dump_texts; return 1; }
-  wait_for_text "الاسم الكامل" 10 || true
+  wait_for_text "الاسم الكامل" 6 || true
   tap_below_label "الاسم الكامل" || { echo "::warning::add-member: name field not found"; dump_texts; return 1; }
   type_text "$name" || return 1
   tap_below_label "الهاتف الأساسي" || { echo "::warning::add-member: phone field not found"; dump_texts; return 1; }
