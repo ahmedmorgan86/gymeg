@@ -15,9 +15,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A branch's harness run may be replaced by its next push. A commit on main may not: this workflow
+# also runs on every push to main, and cancelling the previous run left the head commit reporting
+# "harness / browser cancelled" — a check that never finishes is a deploy that never moves. On main
+# the run always completes; pull requests keep saving minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
