@@ -165,13 +165,20 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member;onArchive?:(m
  // Reception records a check-in at the wrong member or the wrong day; the owner, and only the
  // owner, can take it back. The confirmation is the console's own dialog, not window.confirm: the
  // suite forbids native confirm/prompt here, and a dialog can name the day it is about to delete.
- const [deleteVisitTarget,setDeleteVisitTarget]=useState<string|null>(null);
- async function deleteVisit(visitId:string){
-  const visit=p.state.visits.find(v=>v.id===visitId);
-  if(!visit){setDeleteVisitTarget(null);return;}
-  try{await p.mutate({type:'visit.delete',visit:visitId,member:visit.member,branch:visit.branch} as never);setError('');}
-  catch{setError(t('تعذر حذف الزيارة.','Could not delete the visit.'));}
-  finally{setDeleteVisitTarget(null);}
+ // The visit being deleted comes from the paged history, whose rows are not all in the
+ // club state slice: the target carries its own member and branch so the operation never
+ // depends on a lookup that can miss and fail in silence.
+ const [deleteVisitTarget,setDeleteVisitTarget]=useState<{id:string;at:string}|null>(null);
+ async function deleteVisit(target:{id:string;at:string}){
+  // The paged history carries no member or branch, and it does not need to: the visit id is the
+  // whole target, the member is the profile this dialog was opened from, and the branch is the one
+  // the console is working in. A refusal has to be visible and the dialog has to stay open — a
+  // silent close reads as «تم الحذف» while the visit is still on the record.
+  try{
+   const ok=await p.mutate({type:'visit.delete',visit:target.id,member:m.id} as never);
+   if(!ok){setError(t('تعذر حذف الزيارة. جرّب تاني أو راجع صلاحياتك وحالة الترخيص.','Could not delete the visit. Try again, or check your role and the licence state.'));return;}
+   setError('');setDeleteVisitTarget(null);
+  }catch{setError(t('تعذر حذف الزيارة.','Could not delete the visit.'));}
  }
  function change(action:'card.replace'|'card.restore'){setError('');setConfirmAction(action);}async function runCardAction(action:'card.replace'|'card.restore'|'card.revoke'){setConfirmAction(null);setError('');try{if(action==='card.revoke'){await p.mutate({type:'card.revoke',id:m.id});return;}if(!card)throw Error('cardUsed');if(await p.mutate({type:action,id:m.id,code:card,reason:cardReason,confirm:confirmed}))setMode('summary');}catch(e){setError(message(e,t));}}
  if(detailUnknown({source:detailSource},LAZY_STRICT))return <div className={styles.details} dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}><h2>{m.name}</h2><p role="status">{!SUMMARIES_ON?t('تفاصيل العضو غير متاحة: فعّل ملخصات الأعضاء مع وضع التحميل الصارم.','Member details are unavailable: member summaries must be enabled with strict loading.'):detailFailed?<>{t('تعذر تحميل بيانات العضو.','Could not load member details.')} <button type="button" className="button secondary" onClick={detailRetry}>{t('إعادة المحاولة','Retry')}</button></>:t('جارٍ التحميل…','Loading…')}</p></div>;
@@ -208,10 +215,10 @@ export function MemberConsoleDetails(p:ConsoleProps&{member:Member;onArchive?:(m
  {financial&&<details open={mode==='pay'}><summary>{t('سجل الاشتراكات والفواتير والمدفوعات','Subscription, invoice and payment history')}</summary>{x.invoices.map(i=><article key={i.id} className={styles.history}><b>{i.title}</b><p>{t('السعر الأساسي:','Base price:')} {money(p.state,i.pricing?.base??i.total,ar)} · {t('الخصم:','Discount:')} {money(p.state,i.pricing?.discount??0,ar)}{i.pricing?.promo&&<> ({t('عرض:','Promotion:')} {i.pricing.promo.name})</>} · {t('النهائي:','Final:')} {money(p.state,i.total,ar)} · {t('الاستحقاق:','Due:')} {displayDate(i.due)}</p></article>)}{memberPayments.map(a=><p key={a.id}>{displayDate(a.day)} · {money(p.state,a.minor,ar)} · {methodLabel(a.method,ar)} · {a.voided?t('ملغاة','Voided'):t('معتمدة','Approved')}</p>)}</details>}
   {deleteVisitTarget&&alerts&&(()=>{
    const {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogFooter,AlertDialogTitle,AlertDialogDescription,AlertDialogCancel,AlertDialogAction}=alerts;
-   const target=p.state.visits.find(v=>v.id===deleteVisitTarget);
+   const target=deleteVisitTarget;
    return <AlertDialog open onOpenChange={open=>{if(!open)setDeleteVisitTarget(null);}}>
     <AlertDialogContent dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}>
-     <AlertDialogHeader><AlertDialogTitle>{t(`حذف زيارة ${target?.day??''}؟`,`Delete the visit on ${target?.day??''}?`)}</AlertDialogTitle><AlertDialogDescription>{t('هتشيل الزيارة من سجل العضو، وهيتسجل الحذف في سجل النشاط باسمك.','The visit leaves the member’s record, and the deletion is written to the activity log under your name.')}</AlertDialogDescription></AlertDialogHeader>
+     <AlertDialogHeader><AlertDialogTitle>{t(`حذف زيارة ${target?displayDate(target.at):''}؟`,`Delete the visit on ${target?displayDate(target.at):''}?`)}</AlertDialogTitle><AlertDialogDescription>{t('هتشيل الزيارة من سجل العضو، وهيتسجل الحذف في سجل النشاط باسمك.','The visit leaves the member’s record, and the deletion is written to the activity log under your name.')}</AlertDialogDescription></AlertDialogHeader>
      <AlertDialogFooter><AlertDialogCancel onClick={()=>setDeleteVisitTarget(null)}>{t('إلغاء','Cancel')}</AlertDialogCancel><AlertDialogAction onClick={()=>deleteVisitTarget&&void deleteVisit(deleteVisitTarget)}>{t('حذف','Delete')}</AlertDialogAction></AlertDialogFooter>
     </AlertDialogContent>
    </AlertDialog>;

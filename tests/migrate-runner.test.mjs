@@ -38,10 +38,10 @@ test('The migration runner applies every repository migration, including the pub
     assert.equal(basic.monthly_minor,50000);
     assert.equal(basic.annual_minor,500000);
     assert.deepEqual(basic.limits,{branches:1,members:150,staff:5});
-    assert.deepEqual(basic.features,{pulse:false,whatsappAutomation:false,gates:false,sms:true});
+    assert.deepEqual(basic.features,{pulse:false,whatsappAutomation:false,gates:false,sms:true,allBranchReports:false,activityExport:false,prioritySupport:false}); // the three Pro-only flags, off on Basic
     const standard=plans.find(plan=>plan.id==='standard');
     assert.deepEqual(standard.limits,{branches:2,members:500,staff:20});
-    assert.deepEqual(standard.features,{pulse:true,whatsappAutomation:true,gates:true,sms:true});
+    assert.deepEqual(standard.features,{pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:false,activityExport:false,prioritySupport:false}); // Pro-only, so off on Standard too
   }finally{await db.close();}
 });
 
