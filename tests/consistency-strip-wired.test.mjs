@@ -1,0 +1,40 @@
+// A component that is written, tested in isolation and never imported is not a feature.
+// The visit-consistency strip sat in the repository for weeks in exactly that state: no
+// screen rendered it and no stylesheet styled it. These tests hold the wiring, so the
+// next reader can tell "built" from "on the screen". Written 2026-12-19.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {consistencyStrip} from '../app/lib/visit-consistency.ts';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+
+test('the console imports the strip and renders it in both places', () => {
+  const src = read('app/member-console.tsx');
+  assert.match(src, /import ConsistencyStrip from '\.\/consistency-strip'/, 'the console imports it');
+  const renders = src.match(/<ConsistencyStrip[\s\S]*?\/>/g) ?? [];
+  assert.ok(renders.length >= 2, 'it is rendered in the list and in the member file');
+  assert.ok(renders.some((tag) => /compact/.test(tag)), 'the list gets the compact form');
+  assert.ok(renders.some((tag) => !/compact/.test(tag)), 'the member file gets the full form');
+});
+
+test('the strip is drawn from visits the console already holds', () => {
+  const src = read('app/member-console.tsx');
+  assert.match(src, /p\.state\.visits\.filter\(v=>v\.member===id\)/, 'no extra read is introduced');
+});
+
+test('a member with no visits reads as empty, not as a number or an error', () => {
+  const strip = consistencyStrip([], '2026-12-19', 8);
+  assert.equal(strip.state, 'none');
+  assert.equal(strip.gapDays, null);
+  assert.equal(strip.recent, 0);
+  assert.equal(strip.weeks.length, 8);
+  assert.ok(strip.weeks.every((filled) => filled === false), 'every bar is empty');
+});
+
+test('the strip has styles, so it renders as bars and not as a line of text', () => {
+  const css = read('app/globals.css');
+  assert.match(css, /\.consistency-strip-bars i\{[^}]*width:/, 'a bar has a width');
+  assert.match(css, /\.consistency-strip-bars i\[data-filled="1"\]\{[^}]*background:/, 'a filled bar has a colour');
+  assert.match(css, /\.consistency-strip\[data-compact="1"\]/, 'the compact form is styled too');
+});

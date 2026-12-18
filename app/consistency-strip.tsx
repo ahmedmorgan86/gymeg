@@ -11,10 +11,13 @@ export default function ConsistencyStrip({
   days,
   today,
   ar,
+  compact = false,
 }: {
   days: string[];
   today: string;
   ar: boolean;
+  /** In a member list the bars are all that fits; the words live in the member's file. */
+  compact?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const strip = consistencyStrip(days, today, 8);
@@ -31,18 +34,20 @@ export default function ConsistencyStrip({
         ? t('حضر اليوم', 'Visited today')
         : t(`آخر زيارة قبل ${strip.gapDays} يومًا`, `Last visit ${strip.gapDays} days ago`);
   return (
-    <div className="consistency-strip" data-state={strip.state} role="group" aria-label={t('انتظام الحضور', 'Visit consistency')}>
+    <div className="consistency-strip" data-state={strip.state} data-compact={compact ? '1' : undefined} role="group" aria-label={compact ? `${t('انتظام الحضور', 'Visit consistency')}: ${label} — ${detail}` : t('انتظام الحضور', 'Visit consistency')}>
       <span className="consistency-strip-bars" aria-hidden="true">
         {strip.weeks.map((filled, index) => (
           <i key={index} data-filled={filled ? '1' : '0'} />
         ))}
       </span>
-      <span className="consistency-strip-text">
-        <b>{label}</b>
-        <small>
-          {detail} · {ar ? `${strip.recent} زيارة في 4 أسابيع` : `${strip.recent} visits in 4 weeks`}
-        </small>
-      </span>
+      {!compact && (
+        <span className="consistency-strip-text">
+          <b>{label}</b>
+          <small>
+            {detail} · {ar ? `${strip.recent} زيارة في 4 أسابيع` : `${strip.recent} visits in 4 weeks`}
+          </small>
+        </span>
+      )}
     </div>
   );
 }
