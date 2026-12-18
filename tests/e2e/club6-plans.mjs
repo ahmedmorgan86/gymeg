@@ -1,0 +1,25 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(5000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/^إدارة الأعضاء والحضور$/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(4000);
+const found=await p.evaluate(()=>{const el=[...document.querySelectorAll('button,a,summary')].find(e=>/إعداد الباقات/.test((e.textContent||'').trim()));if(el){el.click();return (el.textContent||'').trim().slice(0,40);}return null;});
+console.log('PLANS_LINK', found);
+await p.waitForTimeout(2500);
+const dump=await p.evaluate(()=>{
+  const rows=[...document.querySelectorAll('tr,li,article')].filter(e=>/API Write Check|باقة/.test(e.innerText||'')).slice(0,4).map(e=>({t:(e.innerText||'').replace(/\n+/g,' | ').slice(0,120),btns:[...e.querySelectorAll('button')].map(x=>(x.textContent||'').trim()).slice(0,5)}));
+  return {rows, allBtns:[...document.querySelectorAll('button')].map(x=>(x.textContent||'').trim()).filter(t=>/حذف|أرشفة|إيقاف/.test(t)).slice(0,6)};
+});
+console.log('PLANS', JSON.stringify(dump).slice(0,800));
+await p.screenshot({path:'/downloads/club6-plans.png'});
+await b.close();

@@ -30,6 +30,7 @@ registerHooks({
       export const newConsentNonce=()=>'nonce-1';
       export const signConsentLink=()=>'token-1';
     `};
+    if (url.endsWith('/app/lib/public-origin.ts')) return {format: 'module', shortCircuit: true, source: 'export const publicOrigin=()=>"https://gymeg.com";'};
     if (url.endsWith('qrcode') || url.includes('/qrcode/')) return {format: 'module', shortCircuit: true, source: `
       export default { toDataURL: async () => { if (globalThis.__cl.failQr) throw new Error('qr encoder missing'); return 'data:image/png;base64,AAA'; } };
     `};
@@ -49,7 +50,7 @@ test('the link is minted when everything works', async () => {
   const response = await get();
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.match(body.url, /\/consent\/token-1$/);
+  assert.equal(body.url, 'https://gymeg.com/consent/token-1', 'the link is built on the public origin, not the internal address the request arrived on');
   assert.equal(body.qr, 'data:image/png;base64,AAA');
 });
 

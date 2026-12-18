@@ -1,0 +1,40 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2500);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForFunction(()=>/TEST CLUB/.test((document.querySelector('.workspace-switch')?.textContent)||''),{timeout:30000}).catch(()=>{});
+await p.waitForTimeout(1500);
+// switch to TEST CLUB 6 if a switcher is present
+const sw=await p.evaluate(()=>{const e=document.querySelector('.workspace-switch');return e?(e.textContent||'').trim():'';});
+console.log('WORKSPACE', JSON.stringify(sw));
+await p.evaluate(()=>document.querySelectorAll('details.nav-group').forEach(d=>d.open=true));
+const labels=await p.evaluate(()=>[...document.querySelectorAll('details.nav-group button[aria-label]')].map(b=>b.getAttribute('aria-label')));
+console.log('NAV', JSON.stringify(labels));
+const wa=p.locator('button[aria-label="رسائل النادي"]').first();
+console.log('WA_BTN', await wa.count());
+console.log('WA_COUNT', await wa.count());
+if(await wa.count()){await wa.click();await p.waitForTimeout(4000);}
+const info=await p.evaluate(()=>{
+  const status=[...document.querySelectorAll('[role=status]')].map(e=>(e.textContent||'').trim()).find(t=>/عضو:/.test(t))||'NONE';
+  const sel=[...document.querySelectorAll('select')].find(s=>/تصفية الأعضاء/.test(s.getAttribute('aria-label')||''));
+  const opts=sel?[...sel.options].map(o=>o.textContent.trim()):[];
+  const link=[...document.querySelectorAll('button,a')].some(e=>/لينك موافقة/.test((e.textContent||'').trim()));
+  const approveAll=[...document.querySelectorAll('button')].some(e=>/موافق على الكل|الموافقة للكل/.test((e.textContent||'').trim()));
+  return {status,opts,link,approveAll};
+});
+console.log('PANEL', JSON.stringify(info));
+await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+await p.waitForTimeout(1500);
+const full=await p.evaluate(()=>document.body.innerText.length);
+const head=await p.evaluate(()=>({len:document.body.innerText.length,heads:[...document.querySelectorAll('h1,h2,h3')].map(e=>(e.textContent||'').trim()).slice(0,6),hasWa:/رسائل النادي/.test(document.body.innerText),hasOptIn:/موافقات الأعضاء/.test(document.body.innerText),hasNever:/لم يُسأل/.test(document.body.innerText),url:location.href}));
+console.log('HEADS', JSON.stringify(head));
+await p.screenshot({path:'/downloads/wa-consent-panel-1280.png'});
+await b.close();
