@@ -249,7 +249,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
     adb_sign_in_manager "$pkg" && echo "sign-in: typed the account on the device" || echo "sign-in: device sign-in skipped"
   fi
   if [ "$name" = "add-member" ]; then
-    adb_add_member "اختبار Artemis" "01000000099" && echo "add-member: filled the form on the device" || echo "add-member: the walk did not finish"
+    # Never let one walk eat the job: the whole sequence is capped at 7 minutes.
+    ( set +u; export -f adb_add_member tap_marker tap_below_label type_text wait_for_text dump_texts screen_text shot; timeout 420 bash -c 'adb_add_member "اختبار Artemis" "01000000099"' ) \
+      && echo "add-member: filled the form on the device" || echo "add-member: the walk did not finish"
   fi
   if [ "$app" = "members" ]; then apk_abs="$REPO_ROOT/$members_apk"; else apk_abs="$REPO_ROOT/$manager_apk"; fi
   artemis_log="$REPO_ROOT/artemis-$name.log"
