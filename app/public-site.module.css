@@ -389,3 +389,16 @@
    as a white bar across a dark theme, and a rounded corner sitting on the header's edge read as a
    stray line; squaring the top edge removes both. */
 @media(max-width:520px){.heroBand{border-start-start-radius:0;border-start-end-radius:0}}
+
+/* Ahmed's rule from 11 December: on a phone the header is one short row, 48px, with the mark, the
+   language and theme toggles and the menu control all on it. It had grown to 156px at 365 because
+   the menu control wrapped onto a third row and the mark kept its desktop height. */
+@media(max-width:520px){
+  .header{flex-wrap:nowrap;gap:8px;padding:6px 14px;min-height:48px;align-items:center}
+  .header .brand{font-size:16px;gap:6px;flex:0 1 auto;min-width:0}
+  .header .brand img{width:28px;height:28px}
+  .headerTools{gap:4px;flex:0 0 auto}
+  .headerTools button,.headerTools>a{min-width:30px;height:30px;padding:0}
+  .mobileNav{flex:0 0 auto}
+  .mobileNav>summary{width:34px;height:34px;display:grid;place-items:center;padding:0}
+}
