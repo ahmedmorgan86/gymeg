@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const release = info ? {
     version: info.version,
     megabytes: Math.round(info.size / 1048576),
-    dateAr: new Intl.DateTimeFormat('ar-EG', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
+    dateAr: new Intl.DateTimeFormat('ar-EG-u-nu-latn', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
     dateEn: new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
   } : null;
   const { lang } = await searchParams;
