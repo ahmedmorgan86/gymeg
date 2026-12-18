@@ -112,12 +112,18 @@ console.log(`regression: replayed renewal kept ${invoicesAfterReplay} invoice(s)
 // 2. A second check-in for the same member on the same day must not add a
 //    second visit row - the count the two screens read would drift apart.
 const visitsBefore = (await read()).state.visits.filter((v) => v.member === member.id && v.day === day(0)).length;
-await write(owner, { type: 'visit.add', branch, id: member.id });
+let secondCheckIn;
+try {
+  await write(owner, { type: 'visit.add', branch, id: member.id });
+  secondCheckIn = 'accepted';
+} catch (error) {
+  secondCheckIn = String(error.message);
+}
 const visitsAfter = (await read()).state.visits.filter((v) => v.member === member.id && v.day === day(0)).length;
 if (visitsAfter !== visitsBefore) {
   throw new Error(`regression: a second check-in added a visit row (${visitsBefore} -> ${visitsAfter})`);
 }
-console.log(`regression: second check-in kept ${visitsAfter} visit row(s) for today`);
+console.log(`regression: second check-in ${secondCheckIn}, visit rows stayed ${visitsAfter}`);
 
 // 3. A renewal that does not move the expiry date must be refused, not written.
 const stale = await fetch(base + '/api/workspace', {
