@@ -29,11 +29,10 @@ const THEMES = ['light', 'dark'];
 const MIN_BYTES = 8_000;
 const EMAIL = process.env.E2E_DEMO_EMAIL ?? '';
 const PASSWORD = process.env.E2E_DEMO_PASSWORD ?? '';
-// A console screen needs a database behind it to sign in to, and the build this job serves has
-// none: it is the pull request's own tree, started with `npm start` and nothing else. So a `club:`
-// route is captured on the deployed site instead, where the rehearsal club exists, and the file
-// name says `live-` so nobody mistakes it for the pull request's own build.
-const LIVE = process.env.SCREENS_LIVE_BASE ?? 'https://gymeg.com';
+// A console screen needs a database behind it to sign in to, and this job serves the pull
+// request's own build, so the job brings a Postgres service of its own, applies the schema to it
+// and seeds one club. A `club:` route therefore photographs the build under review, never the
+// deployed site: a screenshot of yesterday's build is not evidence about this pull request.
 
 // The console names each section in the reader's language; both are matched so the capture works
 // in the Arabic and the English pass.
@@ -79,7 +78,7 @@ async function openTab(page, label) {
 
 async function signIn(page) {
   if (!EMAIL || !PASSWORD) throw new Error('club: route asked for but E2E_DEMO_EMAIL / E2E_DEMO_PASSWORD are not set');
-  await page.goto(LIVE + '/sign-in', {waitUntil: 'domcontentloaded', timeout: 60_000});
+  await page.goto(BASE + '/sign-in', {waitUntil: 'domcontentloaded', timeout: 60_000});
   const email = page.locator('input[name=email]').first();
   await email.waitFor({timeout: 30_000});
   await email.fill(EMAIL);
@@ -130,7 +129,7 @@ for (const route of ROUTES) {
         });
         page.on('response', r => { if (r.status() >= 500) resourceErrors.push(`HTTP ${r.status()} ${r.url()}`); });
         const slug = isClub
-          ? 'live-' + (route === 'club' ? 'console' : route.slice(5).replace(/\//g, '-'))
+          ? 'club-' + (route === 'club' ? 'console' : route.slice(5).replace(/\//g, '-'))
           : (route.replace(/^\/$/, 'home').replace(/^\//, '').replace(/\//g, '-') || 'home');
         const name = `${slug}-${viewport.name}-${lang}-${theme}`;
         try {
