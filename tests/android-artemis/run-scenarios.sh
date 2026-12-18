@@ -194,9 +194,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   # Plain str.replace, not shell parameter expansion: a password containing
   # shell-special characters must land in the goal byte-for-byte.
   goal="$(GOAL="$goal" EMAIL="${GYMEG_TEST_EMAIL:-}" PASS="${GYMEG_TEST_PASSWORD:-}" python3 -c 'import os;g=os.environ["GOAL"];print(g.replace("GYMEG_TEST_EMAIL",os.environ["EMAIL"]).replace("GYMEG_TEST_PASSWORD",os.environ["PASS"]),end="")')"
-  # GitHub masks the secret values in this echo, so the log proves the
-  # placeholders were replaced without printing the credentials.
-  echo "goal: $goal"
+  # Print the resolved goal with the credentials redacted here, not only by
+  # GitHub's masking, so no secret ever reaches the log text.
+  echo "goal: $(PASS="${GYMEG_TEST_PASSWORD:-}" EMAIL="${GYMEG_TEST_EMAIL:-}" python3 -c 'import os,sys;g=sys.stdin.read();g=g.replace(os.environ["PASS"],"<password>").replace(os.environ["EMAIL"],"<email>");print(g)' <<< "$goal")"
 
   echo "== scenario: $name ($pkg) =="
   adb shell am force-stop "$pkg" || true
