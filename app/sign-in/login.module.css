@@ -175,3 +175,14 @@
   .panelShots img.panelPhone{position:static;inset:auto;width:auto;height:100%;max-height:none;margin-block-end:0;border:2px solid #171126;border-radius:12px;box-shadow:0 10px 26px #000000aa}
   .panelNote{margin:18px 0 0;font-size:10px;line-height:1.7;color:#a99cbf}
 }
+
+/* 24px between fields on a phone, not the 38-45 the label margin plus the grid gap produced, and
+   never a control below the 48px touch target. */
+@media(max-width:520px){
+  .formCol form{gap:24px}
+  .formCol form label{margin-bottom:0}
+  .formCol form input,.formCol form select{min-height:48px}
+}
+/* In Arabic the new-account tab reads first: it is the reason a visitor is on this page. The DOM
+   order stays, so the keyboard and screen-reader order do not change. */
+[dir="rtl"] .entryTabs [data-tab="new"]{order:-1}
