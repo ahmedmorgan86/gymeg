@@ -5,9 +5,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A pull request's checks may be replaced by the next push to it. A commit on main may not: every
+# landing used to cancel the checks of the one before it, so a quick run of merges left the last
+# commits unjudged and the deploy waiting. Main runs to the end; branches keep saving minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
