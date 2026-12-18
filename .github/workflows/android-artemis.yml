@@ -119,6 +119,11 @@ jobs:
           sed -i 's/timeout_seconds=10, hard_timeout=180/timeout_seconds=10, hard_timeout=600/' artemis/artemis/agents/flash/runner.py
           sed -i 's/default_hard_timeout=180/default_hard_timeout=600/' artemis/artemis/services/llm.py
           grep -n 'hard_timeout=600' artemis/artemis/agents/flash/runner.py artemis/artemis/services/llm.py
+          # The free tier allows 20 requests a day on gemini-3.8-flash but 500 on the
+          # flash-lite models, so a scenario is only runnable on lite. Thinking is
+          # turned down too: it is the slowest part of each turn on a shared runner.
+          sed -i 's/"gemini-3\.8-flash"/"gemini-3.1-flash-lite"/g; s/"gemini-3\.7-flash"/"gemini-3.5-flash-lite"/g; s/"thinking_level": "medium"/"thinking_level": "low"/g' artemis/config/artemis.jsonc
+          grep -n 'model' artemis/config/artemis.jsonc | head -6
 
       - name: Install Artemis
         working-directory: artemis
