@@ -384,3 +384,7 @@
   .site p{font-size:16px;line-height:1.75}
   .site p+p{margin-top:16px}
 }
+
+/* A phone: 12px between the header and the hero band, so the band's rounded corner does not sit
+   on the header's edge and read as a stray line. */
+@media(max-width:520px){.heroBand{margin-top:12px}}

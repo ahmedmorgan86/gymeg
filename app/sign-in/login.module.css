@@ -186,3 +186,9 @@
 /* In Arabic the new-account tab reads first: it is the reason a visitor is on this page. The DOM
    order stays, so the keyboard and screen-reader order do not change. */
 [dir="rtl"] .entryTabs [data-tab="new"]{order:-1}
+
+/* The support sign-in's page header: the mark, then the language and theme toggles beside each
+   other in the order the public header puts them, and no section menu. */
+.siteHeader{width:100%;max-width:1120px;margin:0 auto;padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.siteBrand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--pt-text)}
+.siteTools{display:flex;align-items:center;gap:8px}
