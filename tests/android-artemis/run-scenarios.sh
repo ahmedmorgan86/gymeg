@@ -185,20 +185,33 @@ adb_sign_in_manager() {
 # Deterministic add-member walk: club card -> sidebar -> new member -> the two
 # required fields -> save. Everything is anchored to text the screen itself
 # shows, so a renamed button fails loudly instead of tapping the wrong thing.
+wait_for_text() {
+  local marker="$1" tries="${2:-12}"
+  local i
+  for i in $(seq 1 "$tries"); do
+    screen_text | grep -qF -- "$marker" && return 0
+    sleep 3
+  done
+  return 1
+}
+dump_texts() {
+  echo "--- texts on screen ---"
+  screen_text | tr '<' '\n' | grep -o 'text="[^"]*"' | head -40
+}
 adb_add_member() {
   local name="$1" phone="$2"
-  tap_marker "دخول لوحة النادي" || tap_marker "أنديتي" || { echo "::warning::add-member: club card not found"; return 1; }
-  sleep 4
-  tap_marker "الأعضاء" || { echo "::warning::add-member: members tab not found"; return 1; }
-  sleep 4
-  tap_marker "إضافة عضو جديد" || { echo "::warning::add-member: add-member button not found"; return 1; }
-  sleep 3
-  tap_below_label "الاسم الكامل" || { echo "::warning::add-member: name field not found"; return 1; }
+  tap_marker "دخول لوحة النادي" || tap_marker "أنديتي" || { echo "::warning::add-member: club card not found"; dump_texts; return 1; }
+  wait_for_text "الأعضاء" 15 || true
+  tap_marker "الأعضاء" || { echo "::warning::add-member: members tab not found"; dump_texts; return 1; }
+  wait_for_text "إضافة عضو جديد" 15 || true
+  tap_marker "إضافة عضو جديد" || { echo "::warning::add-member: add-member button not found"; dump_texts; return 1; }
+  wait_for_text "الاسم الكامل" 10 || true
+  tap_below_label "الاسم الكامل" || { echo "::warning::add-member: name field not found"; dump_texts; return 1; }
   type_text "$name" || return 1
-  tap_below_label "الهاتف الأساسي" || { echo "::warning::add-member: phone field not found"; return 1; }
+  tap_below_label "الهاتف الأساسي" || { echo "::warning::add-member: phone field not found"; dump_texts; return 1; }
   type_text "$phone" || return 1
   adb shell input keyevent 111 > /dev/null 2>&1 || true
-  tap_marker "حفظ بيانات العضو" || { echo "::warning::add-member: save button not found"; return 1; }
+  tap_marker "حفظ بيانات العضو" || { echo "::warning::add-member: save button not found"; dump_texts; return 1; }
   sleep 6
   return 0
 }
