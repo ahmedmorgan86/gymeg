@@ -41,6 +41,25 @@ env:
   UV_NO_PROGRESS: '1'
 
 jobs:
+  # Renewal, invoice, payment and attendance over the same HTTP route the apps
+  # call, plus regression checks for bugs that were fixed before: a replayed
+  # renewal must not add a second invoice, a second check-in must not add a
+  # second visit row, and a renewal that does not move the expiry is refused.
+  api-flows:
+    name: Renewal, invoice, attendance and regressions over HTTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Renew, invoice, pay, check in, then replay and retry
+        env:
+          GYMEG_TEST_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: node tests/android-artemis/http-flows-smoke.mjs
+
   # The write path, at the same level as the sign-in check: register a member
   # through the route the manager app calls, then read it back. Refuses to
   # write unless the club name looks like a test club, and names every record
