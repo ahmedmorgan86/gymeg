@@ -283,6 +283,16 @@ export function supabaseServerAuth(store: CookieStore) {
           if (result.code === 'weak_password') return { data: { session: null }, error: { code: 'weak_password', message: 'Password too weak', status: 400 } };
           return { data: { session: null }, error: { message: 'Registration failed', status: 400 } };
         }
+        // GoTrue answers an address that already has an account with 200 and a
+        // user whose identities array is empty, so that a stranger cannot probe
+        // which addresses are registered. Treated as success, the screen said
+        // "confirmation sent" to an owner who then waited for a mail that never
+        // comes and never learned to sign in instead. Reported as the existing
+        // account it is, with the sign-in and reset paths named.
+        const identities = (result.json as { user?: { identities?: unknown[] } } | null)?.user?.identities;
+        if (Array.isArray(identities) && identities.length === 0) {
+          return { data: { session: null }, error: { code: 'email_exists', message: 'Email already registered', status: 400 } };
+        }
         // Only a successful send earns the verifier: a failed request must
         // not overwrite the cookie of an earlier in-flight link.
         store.set('gymos_pkce_verifier', verifier, pkceVerifierCookieOptions);

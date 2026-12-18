@@ -30,7 +30,14 @@ export async function POST(request: Request) {
     const outcome = await singleFlight('register|' + fingerprint, 15_000, async () => {
       const auth = await serverAuth();
       const result = await auth.auth.signUp({ ...credentials, name: name.trim(), redirectTo: new URL('/auth/callback', publicOrigin(request)).href });
-      if (result.error) return { status: result.error.status === 503 ? 503 : 400, body: { error: result.error.status === 503 ? 'connection' : 'auth_failed' } };
+      if (result.error) {
+        // An address that already has an account is an answer, not a failure:
+        // the screen names it and points at sign-in and password reset, and no
+        // "new account signup" alert goes out because nothing was created.
+        const existing = (result.error as { code?: string }).code === 'email_exists';
+        if (existing) return { status: 409, body: { error: 'email_exists' } };
+        return { status: result.error.status === 503 ? 503 : 400, body: { error: result.error.status === 503 ? 'connection' : 'auth_failed' } };
+      }
       await notifyOwnerTelegram('new account signup', { name: name.trim() });
       return { status: 200, body: { ok: true } };
     }, (value) => value.status === 200);

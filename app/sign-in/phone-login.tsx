@@ -45,6 +45,12 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   async function send(event?: FormEvent) {
     event?.preventDefault();
     if (busy || seconds > 0) return;
+    // noValidate: the browser bubble speaks the device language and covers the
+    // next label, so this form answers in the app's own language.
+    if (!phone.trim()) {
+      setError(t('اكتب رقم الموبايل. أرقام فقط مثل 01012345678.', 'Enter the mobile number, digits only, such as 01012345678.'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -70,6 +76,10 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   async function verify(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    if (code.length < 6) {
+      setError(t('الكود 6 أرقام. اكتبه كامل.', 'The code is 6 digits. Enter all of them.'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -88,7 +98,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
 
   if (stage === 'phone') {
     return (
-      <form onSubmit={send}>
+      <form onSubmit={send} noValidate>
         <label>
           {t('رقم الموبايل', 'Mobile number')}
           <input
@@ -113,7 +123,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   }
 
   return (
-    <form onSubmit={verify}>
+    <form onSubmit={verify} noValidate>
       <label>
         {t('الكود', 'Code')}
         <input
