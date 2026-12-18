@@ -67,6 +67,8 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      # Two emulators at once: three on one account made each one slower.
+      max-parallel: 2
       matrix:
         scenario: [login, add-member, subscription]
     steps:
