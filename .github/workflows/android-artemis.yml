@@ -110,6 +110,15 @@ jobs:
       - name: Fetch Artemis
         run: git clone --depth 1 https://github.com/google/artemis.git artemis
 
+      # Free-tier Gemini answers slowly on the first screenshot-heavy turn and
+      # Artemis hard-codes a 180s cap per model call; raise it so a slow answer
+      # is not reported as a failed scenario.
+      - name: Raise Artemis's per-call LLM timeout
+        run: |
+          sed -i 's/timeout_seconds=10, hard_timeout=180/timeout_seconds=10, hard_timeout=600/' artemis/agents/flash/runner.py
+          sed -i 's/default_hard_timeout=180/default_hard_timeout=600/' artemis/services/llm.py
+          grep -n 'hard_timeout' artemis/agents/flash/runner.py artemis/services/llm.py | head -5
+
       - name: Install Artemis
         working-directory: artemis
         run: uv sync --locked
