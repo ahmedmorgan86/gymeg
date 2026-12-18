@@ -100,3 +100,8 @@
 .header nav a{display:inline-flex;align-items:center;min-height:48px}
 .headerTools button,.headerTools>a{min-width:48px;height:48px}
 
+
+/* The extra-branch price sits under the yearly line so a visitor sees what a branch
+   past the plan's count costs without opening the comparison table. */
+.extraBranch{margin-top:6px;color:var(--text);font-size:12.5px;font-weight:700}
+.extraNote{max-width:1080px;margin:14px auto 0;padding:0 clamp(16px,4vw,56px);color:var(--muted);font-size:12.5px;font-weight:600;text-align:center}
