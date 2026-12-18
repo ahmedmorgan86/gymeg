@@ -41,7 +41,7 @@
  .responsiveTable td:first-child,.responsiveTable td:last-child,.responsiveTable td[colspan]{grid-column:1/-1}
  .responsiveTable td:first-child::before,.responsiveTable td:last-child::before{display:none}
  .responsiveTable .memberCell{min-width:0;font-weight:800;font-size:15px;padding-bottom:8px;border-bottom:1px solid var(--line)}
- .responsiveTable .memberCell span:last-child{max-width:none}
+ .responsiveTable .memberCell>span[title]{max-width:none}
  .responsiveTable .rowActions{padding-top:8px}
  .responsiveTable .rowActions button{flex:1;min-height:44px;font-size:13px!important;white-space:normal}
  .tabs{flex-wrap:wrap;padding:8px;gap:4px}.tabs button{flex:1;min-width:0;font-size:13px;white-space:normal}
@@ -122,7 +122,7 @@
 /* Stacked cards undo the wide-table name cap: on a phone, and in this console from 701px to 1034px,
    the member name wraps in its own card instead of being cut with an ellipsis. */
 @media(max-width:1034px){
- .responsiveTable .memberCell span:last-child{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
+ .responsiveTable .memberCell>span[title]{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
 }
 
 /* Renewal preview beside «اعتماد التجديد والتحصيل»: the dates the save will store, not a tentative guess. */
