@@ -400,7 +400,7 @@ export function AutomaticWhatsAppPanel({
 
       <nav className="tabs standalone" aria-label={t('أقسام واتساب', 'WhatsApp sections')}>
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
+          <button key={id} type="button" data-testid={'tab-' + id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
