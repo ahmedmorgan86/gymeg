@@ -47,10 +47,12 @@ async function openHeaderMenu(page: Page) {
 
 test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  const link = page.getByRole('link', {name: 'ابدأ التجربة المجانية', exact: true}).first();
-  await expect(link, 'the home page has no link labelled "ابدأ التجربة المجانية"').toHaveCount(1);
+  // Found by its hook, not by its words: the button's label changes with the copy, the promise
+  // that it opens a trial page does not.
+  const link = page.getByTestId('trial-cta').first();
+  await expect(link, 'the home page has no trial CTA').toHaveCount(1);
   const href = await link.getAttribute('href');
-  expect(TRIAL_TARGETS, `"ابدأ التجربة المجانية" on / opens ${href}`).toContain(path(href!, baseURL!));
+  expect(TRIAL_TARGETS, `the trial CTA on / opens ${href}`).toContain(path(href!, baseURL!));
 });
 
 for (const item of CASES) {

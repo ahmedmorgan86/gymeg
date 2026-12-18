@@ -31,7 +31,10 @@ test('text with no unit is left exactly as it was', () => {
 
 test('the homepage hero price line goes through it', () => {
   const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
-  assert.match(site, /keepUnits\(t\('30 يومًا كاملة بلا كارت/, 'the hero price line must keep its units');
+  // The sentence lives in heroPriceLine; this guards the rule (the line goes through keepUnits),
+  // so a change of wording cannot break it and a change of rule cannot pass.
+  assert.match(site, /const heroPriceLine=t\(/, 'the hero price line is written once, as heroPriceLine');
+  assert.match(site, /keepUnits\(heroPriceLine\)/, 'the hero price line must keep its units');
 });
 
 test('the public pricing line, the plan editor and the homepage answers keep their units too', () => {
