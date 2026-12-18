@@ -68,12 +68,16 @@ jobs:
           "$SDKMGR" --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'emulator' > /dev/null
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Probe emulator acceleration
+      # The runner ships /dev/kvm but the build user is not in the kvm group, so
+      # the emulator refuses to start ("x86_64 emulation currently requires
+      # hardware acceleration"). Opening the device is enough for this job.
+      - name: Grant KVM access to the emulator
         run: |
-          ls -l /dev/kvm || true
-          id
+          ls -l /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sudo gpasswd -a "$USER" kvm || true
+          sudo apt-get install -y libpulse0 > /dev/null
           "$ANDROID_HOME/emulator/emulator" -accel-check || true
-          "$ANDROID_HOME/emulator/emulator" -version | head -2
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
