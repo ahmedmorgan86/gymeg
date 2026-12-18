@@ -84,9 +84,18 @@ jobs:
         with:
           gradle-version: '8.13'
 
+      # Maven Central answers 429 under load now and then; one retry cycle is
+      # cheaper than a red run that has nothing to do with the app.
       - name: Build the debug APKs the repo builds (production flavor)
         working-directory: mobile-android
-        run: gradle --no-daemon :manager:assembleProductionDebug :members:assembleProductionDebug
+        run: |
+          ok=""
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :manager:assembleProductionDebug :members:assembleProductionDebug; then ok=1; break; fi
+            echo "gradle attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          test -n "$ok"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
