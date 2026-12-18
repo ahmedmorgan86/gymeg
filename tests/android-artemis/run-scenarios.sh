@@ -36,7 +36,48 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb shell input keyevent 82 || true
+# A cold CI emulator throws "Pixel Launcher isn't responding" and other system
+# dialogs over the app. Hide error dialogs and close whatever is open, so a
+# scenario starts on a clean screen instead of dismissing chrome.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
 adb devices -l
+
+# Deterministic, on-device assertions: the flow may be driven by the model, but
+# "did we get there" is read from the accessibility tree, not from the model's
+# opinion. Returns 0 when the screen shows one of the expected markers.
+screen_text() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || return 1
+  adb shell cat /sdcard/ui.xml 2>/dev/null
+}
+assert_screen() {
+  local name="$1" dump any none hit
+  dump="$(screen_text)" || { echo "::warning::$name: could not dump the screen"; return 1; }
+  any="$(jq -r --arg n "$name" '.[$n].assert_any // [] | .[]' tests/android-artemis/scenarios.json)"
+  none="$(jq -r --arg n "$name" '.[$n].assert_none // [] | .[]' tests/android-artemis/scenarios.json)"
+  hit=""
+  while IFS= read -r marker; do
+    [ -z "$marker" ] && continue
+    if printf '%s' "$dump" | grep -qF -- "$marker"; then hit="$marker"; break; fi
+  done <<< "$any"
+  if [ -z "$hit" ]; then
+    echo "::error::$name: none of the expected on-device markers appeared"
+    printf '%s' "$dump" | tr '<' '\n' | grep -o 'text="[^"]*"' | head -25
+    return 1
+  fi
+  echo "assert: found '$hit' on screen"
+  while IFS= read -r marker; do
+    [ -z "$marker" ] && continue
+    if printf '%s' "$dump" | grep -qF -- "$marker"; then
+      echo "::error::$name: the screen still shows '$marker' (the flow did not leave it)"
+      return 1
+    fi
+  done <<< "$none"
+  return 0
+}
 
 echo "== installing the APKs the repo builds =="
 manager_apk=$(find mobile-android -name '*production-debug.apk' -path '*management*' | head -1)
@@ -62,6 +103,8 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   goal="${goal/GYMEG_TEST_PASSWORD/${GYMEG_TEST_PASSWORD:-}}"
 
   echo "== scenario: $name ($pkg) =="
+  adb shell am force-stop "$pkg" || true
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
   if [ "$app" = "members" ]; then apk_abs="$REPO_ROOT/$members_apk"; else apk_abs="$REPO_ROOT/$manager_apk"; fi
   ( cd "$ARTEMIS_DIR" && timeout "$SCENARIO_TIMEOUT" uv run artemis run "$goal" \
       --profile "$ARTEMIS_PROFILE" \
@@ -71,11 +114,13 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
       --locked-app "$pkg" \
       --test-name "$name" \
       --traces-path "$ARTEMIS_TRACES_DIR" ) && rc=0 || rc=$?
-  if [ "$rc" -eq 0 ]; then
-    echo "PASS $name"
-  else
-    echo "::error::FAIL $name (exit $rc)"
+  if [ "$rc" -ne 0 ]; then
+    echo "::error::FAIL $name (artemis exit $rc)"
     failed="$failed $name"
+  elif ! assert_screen "$name"; then
+    failed="$failed $name"
+  else
+    echo "PASS $name"
   fi
   adb shell am force-stop "$pkg" || true
 done

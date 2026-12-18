@@ -64,8 +64,11 @@ uses.
 
 ## Reading a failure
 
-`artemis run` exits non-zero when the goal is not reached, so a red run means
-the app did not get there — not that the harness broke. The artifact carries the
+Two things decide a scenario: `artemis run` exits non-zero when the goal is not
+reached, and then a **deterministic on-device check** reads the accessibility
+tree (`uiautomator dump`) for the markers in `scenarios.json`
+(`assert_any` / `assert_none`). The model drives the app; the verdict comes from
+the device, so a scenario cannot pass on the model's opinion alone. The artifact carries the
 step-by-step trace: every screen Artemis saw, the element it picked and the
 action it took. `logcat.txt` is the device log from the same run.
 
