@@ -385,6 +385,7 @@
   .site p+p{margin-top:16px}
 }
 
-/* A phone: 12px between the header and the hero band, so the band's rounded corner does not sit
-   on the header's edge and read as a stray line. */
-@media(max-width:520px){.heroBand{margin-top:12px}}
+/* A phone: the hero band meets the header square. A gap here showed the page's light background
+   as a white bar across a dark theme, and a rounded corner sitting on the header's edge read as a
+   stray line; squaring the top edge removes both. */
+@media(max-width:520px){.heroBand{border-start-start-radius:0;border-start-end-radius:0}}
