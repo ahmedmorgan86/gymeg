@@ -30,7 +30,6 @@ export default function SystemTour({open,en,onClose}:{open:boolean;en:boolean;on
 
   useEffect(()=>{
     if(!open)return;
-    setIndex(0);
     const previous=document.activeElement as HTMLElement|null;
     closeButton.current?.focus();
     const onKey=(e:KeyboardEvent)=>{
