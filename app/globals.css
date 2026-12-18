@@ -1139,3 +1139,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .member-consistency-numbers dt{color:var(--muted);font-size:calc(11px * var(--reading-scale,1))}
 .member-consistency-numbers dd{margin:2px 0 0;font-weight:700}
 .member-consistency-nudge{margin:0;color:var(--muted);font-size:calc(12px * var(--reading-scale,1))}
+/* The settings page draws one tab row; its first tab stacks the club details, the appearance
+   gallery, the device preferences and the sample data in that order. Before this they were a
+   second tab row nested inside the first, so two rows claimed an active tab at once and the
+   appearance tab opened below a section that stayed on screen (19 December 2026). */
+.settings-sections{display:grid;gap:16px;min-width:0}
