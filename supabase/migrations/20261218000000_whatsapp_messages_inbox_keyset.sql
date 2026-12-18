@@ -7,3 +7,17 @@
 -- live table would hold a write lock for the whole index build.
 CREATE INDEX CONCURRENTLY IF NOT EXISTS whatsapp_messages_inbox_keyset_idx
   ON gymos.whatsapp_messages (owner_id, inbox_id, created_at DESC, id DESC);
+
+-- A CONCURRENTLY build that is interrupted or fails leaves an INVALID index behind, and an
+-- invalid index is still a row in pg_index: the migration would be recorded as applied while
+-- every query kept doing the filter it was meant to remove. Fail loudly here instead, so the
+-- next run sees the error rather than a silent slow path.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+    WHERE c.relname = 'whatsapp_messages_inbox_keyset_idx' AND NOT i.indisvalid
+  ) THEN
+    RAISE EXCEPTION 'whatsapp_messages_inbox_keyset_idx exists but is invalid: a CONCURRENTLY build was interrupted. Run REINDEX INDEX CONCURRENTLY whatsapp_messages_inbox_keyset_idx and re-run this migration.';
+  END IF;
+END $$;
