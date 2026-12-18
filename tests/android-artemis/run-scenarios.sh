@@ -181,6 +181,28 @@ adb_sign_in_manager() {
   return 0
 }
 
+
+# Deterministic add-member walk: club card -> sidebar -> new member -> the two
+# required fields -> save. Everything is anchored to text the screen itself
+# shows, so a renamed button fails loudly instead of tapping the wrong thing.
+adb_add_member() {
+  local name="$1" phone="$2"
+  tap_marker "دخول لوحة النادي" || tap_marker "أنديتي" || { echo "::warning::add-member: club card not found"; return 1; }
+  sleep 4
+  tap_marker "الأعضاء" || { echo "::warning::add-member: members tab not found"; return 1; }
+  sleep 4
+  tap_marker "إضافة عضو جديد" || { echo "::warning::add-member: add-member button not found"; return 1; }
+  sleep 3
+  tap_below_label "الاسم الكامل" || { echo "::warning::add-member: name field not found"; return 1; }
+  type_text "$name" || return 1
+  tap_below_label "الهاتف الأساسي" || { echo "::warning::add-member: phone field not found"; return 1; }
+  type_text "$phone" || return 1
+  adb shell input keyevent 111 > /dev/null 2>&1 || true
+  tap_marker "حفظ بيانات العضو" || { echo "::warning::add-member: save button not found"; return 1; }
+  sleep 6
+  return 0
+}
+
 failed=""
 for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   app=$(jq -r --arg n "$name" '.[$n].app // empty' tests/android-artemis/scenarios.json)
@@ -203,6 +225,9 @@ for name in $(echo "$SCENARIOS" | tr ',' ' '); do
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
   if [ "$app" != "members" ]; then
     adb_sign_in_manager "$pkg" && echo "sign-in: typed the account on the device" || echo "sign-in: device sign-in skipped"
+  fi
+  if [ "$name" = "add-member" ]; then
+    adb_add_member "اختبار Artemis" "01000000099" && echo "add-member: filled the form on the device" || echo "add-member: the walk did not finish"
   fi
   if [ "$app" = "members" ]; then apk_abs="$REPO_ROOT/$members_apk"; else apk_abs="$REPO_ROOT/$manager_apk"; fi
   artemis_log="$REPO_ROOT/artemis-$name.log"
