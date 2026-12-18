@@ -1,6 +1,6 @@
 'use client';
 import TaskPanels from './task-panels';
-import {useEffect,useEffectEvent,useState,type FormEvent} from 'react';
+import {useEffect,useEffectEvent,useRef,useState,type FormEvent} from 'react';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import {emptyCommunity} from './lib/community';
 import {displayDate,displayDateTime,displayTime} from './lib/display-date'
@@ -35,6 +35,8 @@ export default function CommunityPage({
   const [selected,setSelected]=useState(initialMember??'');
   const [section,setSection]=useState<ConversationSection>('unanswered');
   const [notice,setNotice]=useState('');
+  const threadEnd=useRef<HTMLDivElement|null>(null);
+  const threadAtEnd=useRef(true);
 
   const t=(a:string,b:string)=>ar?a:b;
   const c=state.community??emptyCommunity();
@@ -149,6 +151,21 @@ export default function CommunityPage({
 
   const selectedMember=members.find(m=>m.id===selected);
   const selectedMessages=selected?(c.messages.filter(x=>x.branch===branch&&x.member===selected)):[];
+  // A conversation opens on its newest message. Staff reading a member's thread should
+  // never have to scroll past old messages to reach the one that just arrived.
+  useEffect(()=>{
+    const list=threadEnd.current;
+    if(!list)return;
+    threadAtEnd.current=true;
+    list.scrollTop=list.scrollHeight;
+  },[selected]);
+  // A message landing in the open thread follows the reader only when they were already at
+  // the newest message; someone reading further up keeps their place.
+  useEffect(()=>{
+    const list=threadEnd.current;
+    if(!list||!threadAtEnd.current)return;
+    list.scrollTop=list.scrollHeight;
+  },[selectedMessages.length]);
 
   return <section className="connect-workspace">
     <h1>{t('رسائل الأعضاء وإعلانات النادي','Member conversations & club posts')}</h1>
@@ -274,7 +291,7 @@ export default function CommunityPage({
                 <button className="button secondary" type="button" onClick={()=>setSelected('')}>{t('إغلاق المحادثة','Close chat')}</button>
               </div>
 
-              <div style={{maxHeight:360,overflowY:'auto',display:'flex',flexDirection:'column',gap:'10px',padding:'6px',marginBottom:'14px'}}>
+              <div ref={threadEnd} onScroll={e=>{const el=e.currentTarget;threadAtEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}} style={{maxHeight:360,overflowY:'auto',display:'flex',flexDirection:'column',gap:'10px',padding:'6px 6px 18px',marginBottom:'14px'}}>
                 {!selectedMessages.length&&<p style={{textAlign:'center',opacity:.7}}>{t('لا توجد رسائل سابقة. ابدأ المحادثة بكتابة رسالة للعضو.','No previous messages. Start conversation by writing to the member.')}</p>}
                 {selectedMessages.map(x=><article
                   key={x.id}
