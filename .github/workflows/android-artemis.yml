@@ -123,6 +123,10 @@ jobs:
           # flash-lite models, so a scenario is only runnable on lite. Thinking is
           # turned down too: it is the slowest part of each turn on a shared runner.
           sed -i 's/"gemini-3\.8-flash"/"gemini-3.1-flash-lite"/g; s/"gemini-3\.7-flash"/"gemini-3.5-flash-lite"/g; s/"thinking_level": "medium"/"thinking_level": "low"/g' artemis/config/artemis.jsonc
+          # Bound the reactive loop: unlimited turns on a small model can wander
+          # until the job times out, and a red run should say why in minutes.
+          sed -i 's/"max_turns": 0,/"max_turns": 30,/' artemis/config/artemis.jsonc
+          grep -n '"max_turns"' artemis/config/artemis.jsonc | head -2
           grep -n 'model' artemis/config/artemis.jsonc | head -6
 
       - name: Install Artemis
