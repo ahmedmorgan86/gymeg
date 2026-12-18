@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {readSpace, reply, sameOrigin} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
-import {verifyConsentLink} from '../../lib/consent-link';
+import {newConsentNonce, verifyConsentLink} from '../../lib/consent-link';
 
 /**
  * The member's own answer, from the one-tap page at reception.
@@ -52,6 +52,10 @@ export async function POST(request: Request) {
     const m = next.members.find((x) => x.id === member.id)!;
     const now = new Date().toISOString();
     m.whatsapp = {enabled: body.enabled, at: now, actor: 'member'};
+    // One tap, one answer: the page promises the link stops working once it is used, so the nonce
+    // that signed it is replaced here. A second visit lands on the dead-link page, and the club
+    // issues a fresh link when a member wants to change the answer.
+    m.consentNonce = newConsentNonce();
     next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id});
     if (!(await persistSpace(payload.owner, current, next))) return reply({error: 'unavailable'}, 409);
     return reply({ok: true, enabled: body.enabled, at: now});

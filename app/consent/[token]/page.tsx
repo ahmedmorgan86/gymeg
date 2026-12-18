@@ -36,8 +36,8 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
         </p>
         <p className={styles.small}>
           {member.waLang === 'en'
-            ? 'You can change this answer at any time, and this link stops working once it is used or the club replaces it.'
-            : 'تقدر تغيّر إجابتك في أي وقت، واللينك ده بيبطّل بعد ما تستخدمه أو النادي يغيّره.'}
+            ? 'The link stops working once you use it. If you want to change your answer later, ask the club for a new link.'
+            : 'اللينك ده بيبطّل بعد ما تستخدمه. لو حبيت تغيّر إجابتك بعدين، اطلب من النادي لينك جديد.'}
         </p>
         <ConsentButtons token={token} current={current} lang={member.waLang === 'en' ? 'en' : 'ar'} />
       </section>
