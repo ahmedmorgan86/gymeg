@@ -39,15 +39,8 @@ if (!sessionCookie) {
   console.error('signed in but no session cookie came back');
   process.exit(1);
 }
-// Sign straight back out: a smoke run must not leave a session behind on the
-// live account. The route signs out globally, which is what the app does.
-const signOut = await fetch(base + '/api/session', {
-  method: 'DELETE',
-  headers: { origin: base, cookie: sessionCookie.split(';')[0] },
-});
-console.log(`DELETE ${base}/api/session -> ${signOut.status}`);
-if (signOut.status !== 200) {
-  console.error('signed in but the sign-out route refused; a session may be left open');
-  process.exit(1);
-}
-console.log('PASS http smoke: the test account signs in, gets a session, and signs out');
+// No sign-out here on purpose: the app's DELETE /api/session signs out
+// GLOBALLY, which would kick every other device holding this test account
+// (including a parallel job or someone looking at it). One short-lived session
+// per run expires on its own; that is cheaper than breaking other runs.
+console.log('PASS http smoke: the test account signs in and gets a session');
