@@ -156,8 +156,13 @@ adb_sign_in_manager() {
   local pkg="$1"
   [ -n "${GYMEG_TEST_EMAIL:-}" ] && [ -n "${GYMEG_TEST_PASSWORD:-}" ] || return 1
   adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
-  sleep 6
+  sleep 8
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  # The WebView needs a moment to paint the form; poll for the label first.
+  for _ in $(seq 1 12); do
+    screen_text | grep -qF -- "البريد الإلكتروني" && break
+    sleep 3
+  done
   if ! tap_below_label "البريد الإلكتروني"; then
     echo "::warning::sign-in: email field not found"
     adb pull /sdcard/ui.xml "$REPO_ROOT/ui-signin.xml" > /dev/null 2>&1 || true
