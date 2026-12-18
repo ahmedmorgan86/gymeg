@@ -1060,3 +1060,12 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
    and the name wraps as one unit instead of splitting across a direction change and
    stranding a fragment like «me)» on a line of its own. */
 .user-name{unicode-bidi:isolate;display:inline-block;max-width:100%;overflow-wrap:break-word;vertical-align:bottom}
+
+/* A club name is data someone typed, and its length is not ours to choose: two lines with
+   an ellipsis on a phone and one on a wide screen, so every card in the list is the same
+   height and the row stays readable. The full name is on the card's title attribute. */
+.commercial-card h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2lh}
+@media (min-width:900px){.commercial-card h2{-webkit-line-clamp:1;min-height:0}}
+/* The card title is clamped, so the name inside it stays inline: an inline-block child is
+   one box the clamp cannot count lines inside. Isolating direction works inline all the same. */
+.club-title{unicode-bidi:isolate}

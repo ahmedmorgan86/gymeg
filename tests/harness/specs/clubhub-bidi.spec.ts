@@ -53,7 +53,7 @@ test('the club card name is isolated the same way', async ({page}) => {
   await page.goto(`${servers.clubhubAr}?lang=ar`);
   const card = page.locator('.commercial-card h2').first();
   await card.waitFor();
-  const name = card.locator('.user-name').first();
+  const name = card.locator('.club-title').first();
   await expect(name).toHaveCount(1);
   const bidi = await name.evaluate((el) => getComputedStyle(el).unicodeBidi);
   expect(bidi).toBe('isolate');
@@ -72,4 +72,34 @@ test('the English hub keeps the same shape', async ({page}) => {
   expect(dir).toBe('ltr');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+// A club name is user data, and its length is not something the design can choose. A card
+// whose title is 80 characters must not become three times as tall as one with 10: the list
+// is read by scanning, so the cards keep one height and the full name stays reachable.
+const LONG_CLUB = 'Club with an extremely long name that somebody typed in full / نادي اختبار باسم طويل جدًا';
+const SHORT_CLUB = 'TEST CLUB 2';
+
+test('an 80 character club name keeps the card the same height at 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  const height = async (club: string) => {
+    await page.goto(`${servers.clubhubAr}?lang=ar&club=${encodeURIComponent(club)}`);
+    const card = page.locator('.commercial-card').first();
+    await card.waitFor();
+    const box = await card.boundingBox();
+    const h2 = page.locator('.commercial-card h2').first();
+    return {
+      card: Math.round(box?.height ?? 0),
+      title: await h2.getAttribute('title'),
+      h2: Math.round((await h2.boundingBox())?.height ?? 0),
+      overflow: await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    };
+  };
+  const long = await height(LONG_CLUB);
+  const short = await height(SHORT_CLUB);
+  expect(Math.abs(long.card - short.card)).toBeLessThanOrEqual(2);
+  expect(long.overflow).toBeLessThanOrEqual(1);
+  expect(long.title).toBe(LONG_CLUB);
+  // Two clamped lines at 390, never three.
+  expect(long.h2).toBeLessThanOrEqual(short.h2 + 40);
 });
