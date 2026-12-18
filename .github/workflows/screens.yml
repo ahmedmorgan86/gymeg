@@ -5,8 +5,9 @@ name: Screens
 # artifact for any hour of the day and without a preview deployment.
 #
 # The pull request says which routes to look at with a line in its body:
-#   screens: /sign-in,/member,/pricing
-# Without that line the public routes are captured.
+#   screens: /sign-in,/member,/pricing,club:finance,club:dues
+# Without that line the public routes are captured. A token that starts with `club:` is a console
+# screen: the run signs in first with the rehearsal club account from the repository secrets.
 on:
   pull_request:
 
@@ -49,6 +50,12 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           SCREENS_BASE: http://127.0.0.1:3000
+          # The console sits behind the sign-in. A `club:` route signs in with the rehearsal club
+          # account, kept in the repository secrets and never in the tree. The script checks the
+          # sign-in took before it captures, and a capture that lands back on the sign-in form
+          # fails the run, so a broken login cannot pass as a screenshot of the dashboard.
+          E2E_DEMO_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          E2E_DEMO_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
         run: |
           ROUTES=$(printf '%s' "$PR_BODY" | sed -n 's/^[[:space:]]*screens:[[:space:]]*//p' | head -1)
           if [ -z "$ROUTES" ]; then ROUTES='/pricing,/sign-in,/member'; fi
