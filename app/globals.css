@@ -164,9 +164,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    create its own scroll container or sticky would pin to the wrapper instead of the page, and a second
    scrollbar would appear. Above the card breakpoint the wrapper therefore clips horizontally only. */
 :root{--admin-topbar-h:82px}
-@media(max-width:1000px){:root{--admin-topbar-h:70px}}
-@media(max-width:720px){:root{--admin-topbar-h:65px}}
-@media(max-width:480px){:root{--admin-topbar-h:56px}}
+@media(max-width:1000px){:root{--admin-topbar-h:48px}}
+@media(max-width:720px){:root{--admin-topbar-h:48px}}
+@media(max-width:480px){:root{--admin-topbar-h:48px}}
 /* Between 641 and 1250 the shell keeps the collapsed rail, so the drawer rules from the
    max-width:1000 block must not apply there. Below 641 the drawer stays; above 1250 the full
    sidebar comes back. The rail runs that far because the members table needs 891px of container to
@@ -1139,3 +1139,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .member-consistency-numbers dt{color:var(--muted);font-size:calc(11px * var(--reading-scale,1))}
 .member-consistency-numbers dd{margin:2px 0 0;font-weight:700}
 .member-consistency-nudge{margin:0;color:var(--muted);font-size:calc(12px * var(--reading-scale,1))}
+/* The settings page draws one tab row; its first tab stacks the club details, the appearance
+   gallery, the device preferences and the sample data in that order. Before this they were a
+   second tab row nested inside the first, so two rows claimed an active tab at once and the
+   appearance tab opened below a section that stayed on screen (19 December 2026). */
+.settings-sections{display:grid;gap:16px;min-width:0}
