@@ -61,6 +61,14 @@ jobs:
       - name: Apply the schema to the job's own database
         run: |
           command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          # The migrations are additive: they create objects inside the gymos schema, which the
+          # managed database creates for the app before any of them run. A bare Postgres needs the
+          # same starting point, and the extensions the schema relies on.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS gymos;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          CREATE EXTENSION IF NOT EXISTS pg_trgm;
+          SQL
           for f in supabase/migrations/*.sql; do
             echo "applying $f"
             if ! psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/migration.log 2>&1; then
