@@ -31,7 +31,7 @@ test('text with no unit is left exactly as it was', () => {
 
 test('the homepage hero price line goes through it', () => {
   const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
-  assert.match(site, /keepUnits\(t\('تجربة 30 يوم كاملة بلا كارت/, 'the hero price line must keep its units');
+  assert.match(site, /keepUnits\(t\('30 يومًا كاملة بلا كارت/, 'the hero price line must keep its units');
 });
 
 test('the public pricing line, the plan editor and the homepage answers keep their units too', () => {
