@@ -402,3 +402,10 @@
   .mobileNav{flex:0 0 auto}
   .mobileNav>summary{width:34px;height:34px;display:grid;place-items:center;padding:0}
 }
+
+/* The mark's tagline is what kept the phone header at 66px after the row was fixed: two lines of
+   type beside a 28px mark. On a phone the mark and the wordmark stay, the tagline goes. */
+@media(max-width:520px){
+  .header .brand span small{display:none}
+  .header .brand span{line-height:1}
+}
