@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import '../member-install/install.css';
 import {indexingAllowed, siteOrigin} from '../lib/seo';
+import {windowsReleaseInfo} from '../lib/windows-release';
 
 // The install page is real help content: it answers the first-run SmartScreen warning every
 // Windows user meets, with the steps and the labels on the dialog. It is one page in two
@@ -31,6 +32,15 @@ const steps = {
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+  // The version, size and date come from the published release record, never from a number typed
+  // here: a page that names a build the download does not hand out is the failure this prevents.
+  const info = await windowsReleaseInfo();
+  const release = info ? {
+    version: info.version,
+    megabytes: Math.round(info.size / 1048576),
+    dateAr: new Intl.DateTimeFormat('ar-EG', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
+    dateEn: new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
+  } : null;
   const { lang } = await searchParams;
   const en = lang === 'en';
   const t = (ar: string, english: string) => (en ? english : ar);
@@ -51,6 +61,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
           )}
         </p>
         <a className="button primary" href="/downloads/windows" download>{t('تحميل نسخة Windows', 'Download for Windows')}</a>
+        {release&&<small className="install-release">
+          {t(`الإصدار ${release.version} · ${release.megabytes} ميجا · آخر تحديث ${release.dateAr}`,
+             `Version ${release.version} · ${release.megabytes} MB · last updated ${release.dateEn}`)}
+        </small>}
       </section>
       <div className="install-platforms">
         <section className="card">

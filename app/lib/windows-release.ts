@@ -18,7 +18,7 @@ export const windowsInstallerUrl=`https://gymeg.com/downloads/windows/${windowsI
  *  pointing it at the old one made the link 404. Keep windowsPreviousVersion published here. */
 export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
-export type WindowsRelease={version:string;url:string;sha256:string;size:number};
+export type WindowsRelease={version:string;url:string;sha256:string;size:number;publishedAt:string};
 
 const releaseApi=`https://api.github.com/repos/${releaseRepository}/releases/tags/windows-${windowsSourceVersion}`;
 const releaseHeaders={Accept:'application/vnd.github+json','User-Agent':'GymEG-download-service'};
@@ -34,9 +34,11 @@ export async function windowsReleaseInfo(fetcher:typeof fetch=fetch):Promise<Win
   const assets:Array<{name?:unknown;state?:unknown;size?:unknown;digest?:unknown;browser_download_url?:unknown}>=Array.isArray(release.assets)?release.assets:[];
   const asset=assets.find(item=>item.name===windowsInstallerName(windowsSourceVersion)&&item.state==='uploaded'&&typeof item.size==='number'&&item.size>0&&item.browser_download_url===windowsCurrent);
   if(!asset)return null;
+  const publishedAt=typeof release.published_at==='string'?release.published_at:'';
+  if(!publishedAt)return null;
   const digest=String(asset.digest??'').replace(/^sha256:/,'').toLowerCase();
   if(!/^[a-f0-9]{64}$/.test(digest))return null;
-  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size)};
+  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size),publishedAt};
  }catch{return null;}
 }
 

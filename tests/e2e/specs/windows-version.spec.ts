@@ -7,8 +7,8 @@ import {test, expect} from '@playwright/test';
 // 1.1.32 onwards live in the gymeg repository instead, so the old repository is the wrong
 // place to look, not a stale publish. The contract is between the page and the file the
 // download actually hands out, so this spec reads the newest windows-* release from the
-// repository that carries it, then checks the filename and the declared size of the download
-// itself. The install page names no version, so the file is the only truth worth asserting.
+// repository that carries it, then checks that the install page names the same version and size, and
+// that the download itself hands out that file name and byte size.
 
 const REPO = 'ahmedmorgan86/gymeg';
 const headers: Record<string, string> = {Accept: 'application/vnd.github+json'};
@@ -30,6 +30,13 @@ test('the download hands out the Windows build the page names', async ({request}
   // pulls 50 MB. The filename it proposes and the total size it declares are the user's copy.
   const dl = await request.get('/downloads/windows', {headers: {Range: 'bytes=0-0'}, maxRedirects: 0});
   expect(dl.status(), 'the download endpoint answers').toBeLessThan(400);
+  // The page names the build it offers, and the numbers are the release's own.
+  const page = await request.get('/windows-install');
+  expect(page.ok()).toBeTruthy();
+  const text = await page.text();
+  expect(text, 'the page names the published version').toContain(version);
+  expect(text, 'the page states the published size').toContain(`${Math.round(asset!.size / 1048576)}`);
+
   const disposition = dl.headers()['content-disposition'] ?? '';
   expect(disposition, 'the download names the published installer').toContain(asset!.name);
   const total = Number((dl.headers()['content-range'] ?? '').split('/')[1] ?? dl.headers()['content-length'] ?? 0);
