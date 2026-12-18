@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from 'react';
+import {isGymegShell} from '../lib/biometric-ua';
 
 type BridgeState={available?:boolean;strong?:boolean;label?:string};
 
@@ -24,7 +25,7 @@ export default function MemberBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:bo
   // GymEGMembersAndroid, and the earlier ones sent GymOSMemberAndroid. Matching
   // only the old marker is why "sign in with fingerprint" stopped appearing on
   // the published app even though the bridge behind it still answered.
-  if (!/GymOSMemberAndroid|GymEGMembersAndroid/i.test(navigator.userAgent)) return;
+  if (!isGymegShell(navigator.userAgent)) return;
   void fetch('/__gymeg/biometric/signin/state',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:BridgeState|null)=>{if(live&&data&&typeof data.available==='boolean')setState(data);}).catch(()=>{});
   return()=>{live=false;};
  },[]);
