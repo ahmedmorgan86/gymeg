@@ -25,6 +25,9 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       SCREENS_OUT: tests/e2e/screens
+      # The sign-in screen renders its phone tab only when this is 1 at build time, and a
+      # capture of the screen without that tab cannot show a change to it (19 December 2026).
+      NEXT_PUBLIC_GYMOS_PHONE_OTP: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +41,10 @@ jobs:
       - name: Build the app the way production does
         run: npm run build
       - name: Serve the build
+        env:
+          # The panel fixture renders made-up members and writes nothing; without it the
+          # console screens named in a pull request body answer 404.
+          GYMOS_PANEL_FIXTURE: '1'
         run: |
           nohup npm start > /tmp/app.log 2>&1 &
           for i in $(seq 1 60); do
