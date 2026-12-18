@@ -54,3 +54,29 @@ test('Legacy expense with a divergent stored day is read by its timestamp day',(
  assert.equal(expenseRows(report).length,1);
  assert.equal(expenseRows(report)[0][2],day);
 });
+
+test('A cash closure counts the shift opening float, so an honest drawer count is not a surplus',()=>{
+ let s=state(),day=dayAt(now,s.settings.timezone);
+ // The drawer is opened with 20,000 and a member pays 500 in cash during the day.
+ s=op(s,'book.shift.open',{opening:2000000});
+ s=op(s,'member.save',{name:'Payer',phone:'',joined:'2026-10-01',expires:'2026-12-01'});
+ const member=s.members.at(-1).id;
+ s=op(s,'payment.add',{id:member,minor:50000,method:'cash'});
+ const shift=s.financeBook.shifts[0];
+ assert.equal(shift.opening,2000000);
+ assert.equal(dayAt(shift.openedAt,s.settings.timezone),day);
+ // Counting the real drawer, 2,050,000, is a match, not a 2,000,000 difference.
+ s=op(s,'finance.close',{day,actual:2050000,note:''});
+ const closure=s.cashClosures.at(-1);
+ assert.equal(closure.expected,2050000);
+ assert.equal(closure.difference,0);
+});
+
+test('A cash closure with no shift opened that day keeps its old expected total',()=>{
+ let s=state(),day=dayAt(now,s.settings.timezone);
+ s=op(s,'member.save',{name:'Payer',phone:'',joined:'2026-10-01',expires:'2026-12-01'});
+ const member=s.members.at(-1).id;
+ s=op(s,'payment.add',{id:member,minor:50000,method:'cash'});
+ s=op(s,'finance.close',{day,actual:50000,note:''});
+ assert.equal(s.cashClosures.at(-1).expected,50000);
+});
