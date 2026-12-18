@@ -77,11 +77,19 @@ jobs:
           echo "Waiting for the Test harness result for $SHA"
           deadline=$(( $(date +%s) + 1500 ))
           while :; do
-            latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
-              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"')
+            # A transient API error must never become a permanent red on this commit. The deploy
+            # gate reads this check, and a stored failure makes the mirror refuse that commit on
+            # every pull for ever: on 18 December a single non-zero exit here held 6f2506b6 out of
+            # production for two hours, while the harness itself had passed. So a failed call is a
+            # reason to wait, not a reason to fail, and it is logged so the cause is not silent.
+            if ! latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"' 2>/tmp/harness-gate.err); then
+              echo "gh api call failed, waiting and retrying: $(head -c 200 /tmp/harness-gate.err 2>/dev/null)"
+              latest=""
+            fi
             status=${latest%% *}
             conclusion=${latest##* }
-            echo "status=$status conclusion=$conclusion"
+            echo "status=${status:-unknown} conclusion=${conclusion:-unknown}"
             if [ "$status" = "completed" ]; then
               if [ "$conclusion" = "success" ]; then
                 echo "The browser suite passed on $SHA."
