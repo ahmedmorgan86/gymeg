@@ -41,10 +41,17 @@ env:
   UV_NO_PROGRESS: '1'
 
 jobs:
+  # One job per scenario, in parallel and from scratch: each starts a fresh
+  # emulator, walks its own path, and ends on one checkpoint. A red job names
+  # the scenario that broke instead of one long log to read backwards.
   scenarios:
-    name: Emulator + Artemis
+    name: Emulator + Artemis (${{ matrix.scenario }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [login, add-member, renewal]
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
@@ -146,7 +153,7 @@ jobs:
           GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
           ARTEMIS_TRACES_DIR: ${{ github.workspace }}/artemis-traces
           ARTEMIS_PROFILE: ${{ inputs.profile || 'flash' }}
-          SCENARIOS: ${{ inputs.scenario || 'login' }}
+          SCENARIOS: ${{ matrix.scenario }}
           # The model layer is optional: the deterministic device checks decide.
           RUN_MODEL: ${{ inputs.run_model || '0' }}
         with:
