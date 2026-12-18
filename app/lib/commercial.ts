@@ -4,7 +4,7 @@ import {appendPlatformClubs} from './platform-directory';
 import {resolveSupport} from './platform-support';
 import {ownerComplimentary,OWNER_FREE_LIMITS,OWNER_FREE_PLAN} from './platform-owner-license';
 import 'server-only';
-import type {CommercialClub} from './commercial-types';
+import type {CommercialClub,CommercialDirectory,Order} from './commercial-types';
 import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import {getPool} from './database';
@@ -58,8 +58,8 @@ export async function commercialDirectory(user:ChatGPTUser,platformView=false,cu
  const plans=platformView?(await client.query('SELECT * FROM gymos.commercial_plans ORDER BY id')).rows:[];
  const settingsRow=(await client.query('SELECT payload,revision FROM gymos.platform_settings WHERE id=1')).rows[0];
  const settings=settingsRow||{payload:{company:'',support:'',instapayAddress:'',walletNumber:'',paymentInstructions:'',terms:'',privacy:''},revision:0};
- const orderPage=platformView?await readOrderPage(client,{before:cursors?.orders??null,size:200}):null;const orders=orderPage?.rows??[];ordersMore=orderPage?.more??false;ordersNext=orderPage?.next??null;
- const auditPage=platformView?await readCommercialAuditPage(client,{before:cursors?.audit??null,size:100}):null;const events=auditPage?.rows??[];eventsMore=auditPage?.more??false;eventsNext=auditPage?.next??null;
+ const orderPage=platformView?await readOrderPage(client,{before:cursors?.orders??null,size:200}):null;const orders=(orderPage?.rows??[]) as unknown as Order[];ordersMore=orderPage?.more??false;ordersNext=orderPage?.next??null;
+ const auditPage=platformView?await readCommercialAuditPage(client,{before:cursors?.audit??null,size:100}):null;const events=(auditPage?.rows??[]) as unknown as CommercialDirectory['events'];eventsMore=auditPage?.more??false;eventsNext=auditPage?.next??null;
  const stats=platformView?await platformStats(client):undefined;
  const trialUsed=(await client.query('SELECT owner_id FROM gymos.trial_claims WHERE owner_id=$1',[user.userId])).rowCount!==0;return{account:{name:user.displayName,email:user.email,avatarUrl:user.avatarUrl,uploadedAvatar:user.uploadedAvatar},platform,ownerComplimentary:ownerComplimentary(platform,user.userId),clubs,clubsMore,clubsNext,plans,settings,orders,ordersMore,ordersNext,events,eventsMore,eventsNext,trialUsed,stats};
  });}
