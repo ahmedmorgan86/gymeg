@@ -3,7 +3,7 @@ import {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan,type PlanFeature
 export {PLAN_FEATURES,planFeatureSet,planAllows,featuresForPlan};
 export type {PlanFeature,PlanFeatureSet};
 
-const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
+const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,prioritySupport:true};
 
 // Reads the club's plan once per call. Commercial mode off, an unreadable row or a
 // missing plan all fall back to "everything on", so an entitlement lookup can never

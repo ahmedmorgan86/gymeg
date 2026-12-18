@@ -6,15 +6,15 @@ import {PLAN_FEATURES, planFeatureSet, planAllows} from '../app/lib/plan-flags.t
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('a plan that says nothing keeps every feature, and an explicit false takes one away', () => {
-  assert.deepEqual(planFeatureSet(undefined), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
-  assert.deepEqual(planFeatureSet(null), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
-  assert.deepEqual(planFeatureSet([]), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
-  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false});
-  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false});
+  assert.deepEqual(planFeatureSet(undefined), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
+  assert.deepEqual(planFeatureSet(null), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
+  assert.deepEqual(planFeatureSet([]), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
+  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: true, activityExport: true, prioritySupport: true});
+  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: true, activityExport: true, prioritySupport: true});
   assert.equal(planAllows(basic, 'sms'), true);
   assert.equal(planAllows(basic, 'pulse'), false);
-  assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), {pulse: true, whatsappAutomation: true, gates: true, sms: true});
-  assert.deepEqual([...PLAN_FEATURES].sort(), ['gates', 'pulse', 'sms', 'whatsappAutomation']);
+  assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
+  assert.deepEqual([...PLAN_FEATURES].sort(), ['activityExport', 'allBranchReports', 'gates', 'prioritySupport', 'pulse', 'sms', 'whatsappAutomation']);
 });
 
 test('every gated server route refuses a feature the plan does not include', () => {

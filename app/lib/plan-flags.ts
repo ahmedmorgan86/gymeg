@@ -1,10 +1,10 @@
 // Pure plan feature flags. No database import, so client components can read a
 // club's plan without pulling the server pool into the browser bundle.
-export type PlanFeature='pulse'|'whatsappAutomation'|'gates'|'sms';
-export const PLAN_FEATURES:PlanFeature[]=['pulse','whatsappAutomation','gates','sms'];
+export type PlanFeature='pulse'|'whatsappAutomation'|'gates'|'sms'|'allBranchReports'|'activityExport'|'prioritySupport';
+export const PLAN_FEATURES:PlanFeature[]=['pulse','whatsappAutomation','gates','sms','allBranchReports','activityExport','prioritySupport'];
 export type PlanFeatureSet=Record<PlanFeature,boolean>;
 
-const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
+const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,prioritySupport:true};
 
 // A plan that declares no features block restricts nothing: every existing licence
 // keeps everything it has today. Only an explicit false on a plan takes a feature
