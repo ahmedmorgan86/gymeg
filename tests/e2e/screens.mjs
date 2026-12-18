@@ -47,8 +47,13 @@ for (const route of ROUTES) {
         page.on('response', r => { if (r.status() >= 500) resourceErrors.push(`HTTP ${r.status()} ${r.url()}`); });
         const name = `${route === '/' ? 'home' : route.replace(/^\//, '').replace(/\//g, '-')}-${viewport.name}-${lang}-${theme}`;
         try {
-          const response = await page.goto(BASE + route, {waitUntil: 'networkidle', timeout: 60_000});
+          // `networkidle` never settles on a screen that polls (the member console and the member
+          // app both keep a request in flight), so the capture waited 60s and failed on every
+          // viewport (18 December 2026). Load, then a short settle, is what a person sees.
+          const response = await page.goto(BASE + route, {waitUntil: 'domcontentloaded', timeout: 60_000});
           if (response && response.status() >= 400) throw new Error(`HTTP ${response.status()}`);
+          await page.waitForLoadState('load', {timeout: 30_000}).catch(() => {});
+          await page.waitForTimeout(1500);
           const file = `${OUT}/${name}.png`;
           const buffer = await page.screenshot({path: file, fullPage: true});
           count += 1;
