@@ -280,6 +280,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 .commercial-mode-pill{display:inline-block;font-size:12px;font-weight:750;padding:4px 10px;border-radius:8px;background:var(--surface-soft,#151820);border:1px solid var(--line,color-mix(in srgb, var(--paper) 12.5%, transparent));color:var(--muted,#9da3af)}
 .commercial-note{font-size:13px;color:var(--muted,#9da3af);margin:6px 0}
 .commercial-btn-block{width:100%;margin-top:10px}
+/* The visit-consistency strip: eight weeks as bars, filled or empty, with one word when a
+   member is drifting. It was written and never rendered, and it had no styles at all, so it
+   is styled here: compact beside a name in the member list, full in the member's own file. */
+.consistency-strip{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%}
+.consistency-strip-bars{display:inline-flex;align-items:flex-end;gap:3px;height:16px;flex:0 0 auto}
+.consistency-strip-bars i{display:block;width:6px;height:16px;border-radius:2px;background:var(--surface-soft);border:1px solid var(--line)}
+.consistency-strip-bars i[data-filled="1"]{background:var(--purple);border-color:transparent}
+.consistency-strip[data-state="drifting"] .consistency-strip-bars i[data-filled="1"]{background:var(--pt-warning,#F97316);border-color:transparent}
+.consistency-strip-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.consistency-strip-text b{font-size:12.5px}
+.consistency-strip-text small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.consistency-strip[data-compact="1"]{gap:0;margin-top:2px}
+.consistency-strip[data-compact="1"] .consistency-strip-bars{height:12px;gap:2px}
+.consistency-strip[data-compact="1"] .consistency-strip-bars i{width:4px;height:12px;border-radius:1px}
+
 /* The activation button carries the club it will activate, so the two lines are laid out here
    rather than left to wrap: a long club name wraps inside the button, is clamped to two lines,
    and never pushes the label out of the box. Fixed line-height and a minimum height keep the

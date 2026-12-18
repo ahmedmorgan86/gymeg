@@ -38,6 +38,10 @@ jobs:
       - name: Build the app the way production does
         run: npm run build
       - name: Serve the build
+        env:
+          # The panel fixture renders made-up members and writes nothing; without it the
+          # console screens named in a pull request body answer 404.
+          GYMOS_PANEL_FIXTURE: '1'
         run: |
           nohup npm start > /tmp/app.log 2>&1 &
           for i in $(seq 1 60); do
