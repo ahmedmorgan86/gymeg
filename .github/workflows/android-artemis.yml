@@ -115,9 +115,10 @@ jobs:
       # is not reported as a failed scenario.
       - name: Raise Artemis's per-call LLM timeout
         run: |
-          sed -i 's/timeout_seconds=10, hard_timeout=180/timeout_seconds=10, hard_timeout=600/' artemis/agents/flash/runner.py
-          sed -i 's/default_hard_timeout=180/default_hard_timeout=600/' artemis/services/llm.py
-          grep -n 'hard_timeout' artemis/agents/flash/runner.py artemis/services/llm.py | head -5
+          set -e
+          sed -i 's/timeout_seconds=10, hard_timeout=180/timeout_seconds=10, hard_timeout=600/' artemis/artemis/agents/flash/runner.py
+          sed -i 's/default_hard_timeout=180/default_hard_timeout=600/' artemis/artemis/services/llm.py
+          grep -n 'hard_timeout=600' artemis/artemis/agents/flash/runner.py artemis/artemis/services/llm.py
 
       - name: Install Artemis
         working-directory: artemis
