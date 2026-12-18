@@ -37,3 +37,21 @@ test('the migration defines the function without needing an auth schema at creat
   assert.match(sql, /language plpgsql/, 'a sql body is parsed at creation and fails where auth.users is absent');
   assert.match(sql, /grant execute on function gymos\.auth_email_exists\(text\) to gymos_app/);
 });
+
+test('a 200 from the provider is not an account: the row is checked before success', () => {
+  const src = read('app/api/register/route.ts');
+  const after = src.indexOf('const created = await emailAlreadyRegistered(credentials.email)');
+  const ok = src.lastIndexOf("return { status: 200, body: { ok: true } }");
+  assert.ok(after > 0, 'the account is looked up after the provider answers');
+  assert.ok(ok > after, 'the success answer comes after that lookup');
+  const guard = src.indexOf("created !== 'exists'");
+  assert.ok(guard > after, 'the row check decides the answer');
+  assert.ok(src.indexOf("signup_failed", guard) > guard, 'no row means no success');
+});
+
+test('a provider refusal keeps its own meaning', () => {
+  const src = read('app/api/register/route.ts');
+  assert.match(src, /rateLimited[^\n]*429/, 'a rate limit is a 429, not a success');
+  assert.match(src, /signup_failed/, 'anything else is a 502 with a code');
+  assert.doesNotMatch(src, /error: 'auth_failed'/, 'the flat auth_failed code is gone');
+});
