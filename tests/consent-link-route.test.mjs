@@ -30,7 +30,7 @@ registerHooks({
       export const newConsentNonce=()=>'nonce-1';
       export const signConsentLink=()=>'token-1';
     `};
-    if (url.endsWith('/app/lib/seo.ts')) return {format: 'module', shortCircuit: true, source: 'export const siteOrigin=()=>"https://gymeg.com";'};
+    if (url.endsWith('/app/lib/public-origin.ts')) return {format: 'module', shortCircuit: true, source: 'export const publicOrigin=()=>"https://gymeg.com";'};
     if (url.endsWith('qrcode') || url.includes('/qrcode/')) return {format: 'module', shortCircuit: true, source: `
       export default { toDataURL: async () => { if (globalThis.__cl.failQr) throw new Error('qr encoder missing'); return 'data:image/png;base64,AAA'; } };
     `};

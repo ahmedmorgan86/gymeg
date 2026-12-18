@@ -1,0 +1,22 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+await p.goto('https://gymeg.com/',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+const order=await p.evaluate(()=>{const pick=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {y:Math.round(r.top+window.scrollY),h:Math.round(r.height)};};return {h1:pick('h1'),img:pick('img[alt*="لوحة"]'),actions:pick('.actions')};});
+console.log('ORDER', JSON.stringify(order));
+await p.screenshot({path:'/downloads/tour-hero-390.png',fullPage:false});
+const btn=p.getByRole('button',{name:/شوف النظام قبل التسجيل/}).first();
+const found=await btn.count();
+console.log('BUTTON', found);
+if(found){await btn.scrollIntoViewIfNeeded();await btn.click();await p.waitForTimeout(1200);await p.screenshot({path:'/downloads/tour-modal-390.png'});
+const title=await p.evaluate(()=>{const d=document.querySelector('[role=dialog]');return d?(d.querySelector('h2')?.textContent||'')+' | '+(d.querySelector('figcaption')?.textContent||''):'NONE';});
+console.log('MODAL', JSON.stringify(title));
+await p.getByRole('button',{name:/التالي/}).first().click();await p.waitForTimeout(600);
+const second=await p.evaluate(()=>document.querySelector('[role=dialog] figcaption')?.textContent||'');
+console.log('NEXT', JSON.stringify(second));
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+const closed=await p.evaluate(()=>!document.querySelector('[role=dialog]'));
+console.log('ESC_CLOSED', closed);
+}
+await b.close();

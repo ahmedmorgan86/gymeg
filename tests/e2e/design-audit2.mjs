@@ -1,0 +1,31 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:365,height:750},deviceScaleFactor:2});
+const R=e=>{const x=e.getBoundingClientRect();return {t:Math.round(x.top),b:Math.round(x.bottom),l:Math.round(x.left),r:Math.round(x.right),w:Math.round(x.width),h:Math.round(x.height)};};
+await p.goto('https://gymeg.com/',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(2500);
+const home=await p.evaluate(()=>{
+  const rr=e=>{const x=e.getBoundingClientRect();return {t:Math.round(x.top),b:Math.round(x.bottom),l:Math.round(x.left),r:Math.round(x.right),w:Math.round(x.width),h:Math.round(x.height)};};
+  const all=[...document.querySelectorAll('*')];
+  const fixed=all.filter(e=>getComputedStyle(e).position==='fixed'&&e.getBoundingClientRect().width>30&&e.getBoundingClientRect().width<120).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,50),aria:e.getAttribute('aria-label'),r:rr(e),z:getComputedStyle(e).zIndex}));
+  const trust=[...document.querySelectorAll('p,small,span')].filter(e=>/كلّم صاحب المنصة/.test(e.textContent||'')).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,40),r:rr(e)})).sort((a,b)=>a.r.h-b.r.h)[0];
+  const header=document.querySelector('header');
+  const hr=header?rr(header):null;
+  const h1=document.querySelector('h1');const h1r=h1?rr(h1):null;
+  const under=all.filter(e=>{const r=e.getBoundingClientRect();return hr&&r.top<hr.bottom&&r.bottom>hr.bottom+2&&r.bottom<h1r.top&&r.width>80&&r.height>10;}).slice(0,4).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,40),r:rr(e),z:getComputedStyle(e).zIndex,pos:getComputedStyle(e).position}));
+  const hdrBtns=[...header.querySelectorAll('button,a')].map(e=>({t:(e.textContent||'').trim().slice(0,10),aria:e.getAttribute('aria-label')||'',r:rr(e)})).filter(x=>x.r.w>20);
+  return {fixed,trust,header:hr,h1:h1r,under,hdrBtns};
+});
+console.log('HOME', JSON.stringify(home).slice(0,1200));
+await p.screenshot({path:'/downloads/audit2-home-365.png'});
+await p.goto('https://gymeg.com/support-login',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+const sup=await p.evaluate(()=>{
+  const rr=e=>{const x=e.getBoundingClientRect();return {t:Math.round(x.top),b:Math.round(x.bottom),l:Math.round(x.left),r:Math.round(x.right),w:Math.round(x.width),h:Math.round(x.height)};};
+  const main=document.querySelector('main');
+  const card=[...document.querySelectorAll('section,div,form')].map(e=>({e,r:rr(e)})).filter(x=>x.r.h>200&&x.r.w>250).sort((a,b)=>a.r.t-b.r.t)[0];
+  const btns=[...document.querySelectorAll('button,a')].map(e=>({t:(e.textContent||'').trim().slice(0,10),r:rr(e)})).filter(x=>x.r.w>20&&x.r.t<200);
+  return {vh:window.innerHeight,mainTop:main?rr(main).t:null,card:card?{tag:card.e.tagName,cls:(card.e.className||'').toString().slice(0,40),r:card.r}:null,btns};
+});
+console.log('SUP', JSON.stringify(sup).slice(0,600));
+await b.close();

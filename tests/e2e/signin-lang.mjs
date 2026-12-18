@@ -1,0 +1,14 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const ctx=await b.newContext({viewport:{width:1280,height:900}});
+const p=await ctx.newPage();
+await p.goto('https://gymeg.com/',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+const link=p.getByRole('link',{name:'تسجيل الدخول'}).first();
+console.log('href', await link.getAttribute('href'));
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}), link.click()]);
+await p.waitForTimeout(2500);
+console.log('url', p.url());
+const h=await p.evaluate(()=>({dir:document.documentElement.dir||document.body.dir, h1:document.querySelector('h1')?.textContent, tabs:[...document.querySelectorAll('nav button')].map(b=>b.textContent?.trim()).slice(0,4)}));
+console.log('page', JSON.stringify(h));
+await b.close();
