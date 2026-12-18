@@ -1,0 +1,68 @@
+// Screens for a pull request, captured inside CI so a UI change can be looked at without a
+// Vercel preview (branch previews are off) and without a local build.
+//
+//   SCREENS_BASE=http://127.0.0.1:3000 SCREENS_ROUTES=/sign-in,/member node tests/e2e/screens.mjs
+//
+// Every route is captured at 390 and 1280, Arabic and English, light and dark. A capture that is
+// blank, that threw on the page, or that came back smaller than a readable screen fails the run:
+// an empty picture is not evidence.
+import {chromium} from '@playwright/test';
+import {mkdir, writeFile} from 'node:fs/promises';
+
+const BASE = process.env.SCREENS_BASE ?? 'http://127.0.0.1:3000';
+const OUT = process.env.SCREENS_OUT ?? 'tests/e2e/screens';
+const ROUTES = (process.env.SCREENS_ROUTES ?? '/,/pricing,/sign-in,/member')
+  .split(',').map(r => r.trim()).filter(Boolean);
+const VIEWPORTS = [{width: 390, height: 844, name: '390'}, {width: 1280, height: 900, name: '1280'}];
+const LANGS = ['ar', 'en'];
+const THEMES = ['light', 'dark'];
+const MIN_BYTES = 8_000;
+
+await mkdir(OUT, {recursive: true});
+const browser = await chromium.launch({channel: 'chrome'});
+const failures = [];
+let count = 0;
+
+for (const route of ROUTES) {
+  for (const viewport of VIEWPORTS) {
+    for (const lang of LANGS) {
+      for (const theme of THEMES) {
+        const context = await browser.newContext({viewport: {width: viewport.width, height: viewport.height}});
+        await context.addInitScript(([l, t]) => {
+          localStorage.setItem('gymos.language', l);
+          localStorage.setItem('gymos.public-theme', t);
+        }, [lang, theme]);
+        const page = await context.newPage();
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+        const name = `${route === '/' ? 'home' : route.replace(/^\//, '').replace(/\//g, '-')}-${viewport.name}-${lang}-${theme}`;
+        try {
+          const response = await page.goto(BASE + route, {waitUntil: 'networkidle', timeout: 60_000});
+          if (response && response.status() >= 400) throw new Error(`HTTP ${response.status()}`);
+          const file = `${OUT}/${name}.png`;
+          const buffer = await page.screenshot({path: file, fullPage: true});
+          count += 1;
+          if (buffer.length < MIN_BYTES) throw new Error(`blank capture (${buffer.length} bytes)`);
+          const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();
+          if (text.length < 20) throw new Error('the page rendered no text');
+          if (errors.length) throw new Error(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+          console.log(`ok ${name}`);
+        } catch (error) {
+          failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+          console.log(`FAIL ${name}`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  }
+}
+
+await writeFile(`${OUT}/report.txt`, failures.length ? failures.join('\n') : `all ${count} captures ok\n`);
+await browser.close();
+if (failures.length) {
+  console.error(`\n${failures.length} capture(s) failed:\n${failures.join('\n')}`);
+  process.exit(1);
+}
+console.log(`\n${count} captures written to ${OUT}`);
