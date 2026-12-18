@@ -192,3 +192,16 @@
 .siteHeader{width:100%;max-width:1120px;margin:0 auto;padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .siteBrand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--pt-text)}
 .siteTools{display:flex;align-items:center;gap:8px}
+
+/* One rhythm on every authentication form: the label sits 8px above its own field, a field is 32px
+   above the next label, and helper text hangs 8px under the field it explains. Before this the
+   gaps ran 22, 33, 74 and 65px, so a label read as belonging to the field above it. If the rhythm
+   makes the page taller than the screen, the page scrolls — the spacing is not squeezed to fit. */
+.formCol form{gap:32px}
+.formCol form label{gap:8px}
+.formCol form label>small,.formCol form .field-hint{margin-top:8px;color:var(--pt-muted);font-weight:500}
+.formCol form>button[type="submit"],.formCol form>button:last-child{margin-top:0}
+@media(max-width:520px){
+  .formCol{padding:24px}
+  .formCol form{gap:32px}
+}
