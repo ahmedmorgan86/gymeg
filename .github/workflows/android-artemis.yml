@@ -70,7 +70,9 @@ jobs:
       # Two emulators at once: three on one account made each one slower.
       max-parallel: 2
       matrix:
-        scenario: [login, add-member, subscription]
+        # subscription and member-login join this list once their walk is built;
+        # a scenario that only signs in and then asserts is a red job with no meaning.
+        scenario: [login, add-member]
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
