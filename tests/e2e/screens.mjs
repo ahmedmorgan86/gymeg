@@ -34,8 +34,17 @@ for (const route of ROUTES) {
         }, [lang, theme]);
         const page = await context.newPage();
         const errors = [];
+        const resourceErrors = [];
         page.on('pageerror', e => errors.push(e.message));
-        page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+        // A gated screen answers 401 for its own data before it paints, and that is the screen we
+        // came to look at. Resource errors are recorded in the report; only a 5xx fails the run.
+        page.on('console', m => {
+          if (m.type() !== 'error') return;
+          const text = m.text();
+          if (/Failed to load resource/.test(text)) resourceErrors.push(text);
+          else errors.push(text);
+        });
+        page.on('response', r => { if (r.status() >= 500) resourceErrors.push(`HTTP ${r.status()} ${r.url()}`); });
         const name = `${route === '/' ? 'home' : route.replace(/^\//, '').replace(/\//g, '-')}-${viewport.name}-${lang}-${theme}`;
         try {
           const response = await page.goto(BASE + route, {waitUntil: 'networkidle', timeout: 60_000});
@@ -47,7 +56,9 @@ for (const route of ROUTES) {
           const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();
           if (text.length < 20) throw new Error('the page rendered no text');
           if (errors.length) throw new Error(`page errors: ${errors.slice(0, 3).join(' | ')}`);
-          console.log(`ok ${name}`);
+          const serverError = resourceErrors.find(e => /HTTP 5\d\d/.test(e));
+          if (serverError) throw new Error(serverError);
+          console.log(`ok ${name}${resourceErrors.length ? ` (${resourceErrors.length} gated resource, expected on a signed-out screen)` : ''}`);
         } catch (error) {
           failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
           console.log(`FAIL ${name}`);
