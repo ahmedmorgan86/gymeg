@@ -1,5 +1,6 @@
 import { redirect, notFound } from 'next/navigation';
-import { getChatGPTUser } from '../../chatgpt-auth';
+import { authState } from '../../chatgpt-auth';
+import ServiceDown from '../../service-down';
 import { commercialEnabled } from '../../lib/commercial';
 import { platformAuthority } from '../../lib/platform-authority';
 import { readAppErrors } from '../../lib/app-errors';
@@ -21,7 +22,8 @@ const stamp = (iso: string, ar: boolean) =>
  * instead of arriving as a screenshot on WhatsApp. Platform admins only.
  */
 export default async function ErrorsPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
-  const user = await getChatGPTUser();
+  const { user, outage } = await authState();
+  if (outage) return <ServiceDown />;
   if (!user) redirect('/support-login');
   if (!commercialEnabled() || !(await platformAuthority(user))) notFound();
   const ar = (await searchParams)?.lang !== 'en';

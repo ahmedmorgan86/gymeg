@@ -1,5 +1,6 @@
 import { redirect, notFound } from 'next/navigation';
-import { getChatGPTUser } from '../../chatgpt-auth';
+import { authState } from '../../chatgpt-auth';
+import ServiceDown from '../../service-down';
 import { commercialEnabled } from '../../lib/commercial';
 import { platformAuthority } from '../../lib/platform-authority';
 import { readClubHealth } from '../../lib/club-health';
@@ -27,7 +28,8 @@ const stamp = (iso: string | null, ar: boolean) =>
  * page load to record one is not worth the egress).
  */
 export default async function HealthPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
-  const user = await getChatGPTUser();
+  const { user, outage } = await authState();
+  if (outage) return <ServiceDown />;
   if (!user) redirect('/support-login');
   if (!commercialEnabled() || !(await platformAuthority(user))) notFound();
   const ar = (await searchParams)?.lang !== 'en';
