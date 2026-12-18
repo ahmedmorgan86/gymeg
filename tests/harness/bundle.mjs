@@ -27,7 +27,12 @@ export async function bundle(entry, {define = {}, lang = 'ar', globalCss = false
     loader: {'.tsx': 'tsx', '.ts': 'ts', '.css': globalCss ? 'css' : 'local-css', ...(globalCss ? {'.module.css': 'local-css'} : {}), '.svg': 'dataurl', '.png': 'dataurl',
       '.jpg': 'dataurl', '.jpeg': 'dataurl', '.webp': 'dataurl', '.gif': 'dataurl', '.json': 'json'},
     define: {'process.env.NODE_ENV': '"development"', ...define},
-    alias: {'next/image': path.join(root, 'tests/browser-img-stub.tsx')},
+    alias: {
+      'next/image': path.join(root, 'tests/browser-img-stub.tsx'),
+      // Components that live under the app router call useRouter, which has no router to
+      // find outside a Next app: the stub keeps them renderable in the harness.
+      'next/navigation': path.join(root, 'tests/next-nav-stub.tsx'),
+    },
     logLevel: 'error',
   });
 
