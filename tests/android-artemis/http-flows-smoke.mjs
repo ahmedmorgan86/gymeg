@@ -139,6 +139,39 @@ const staleBody = await stale.text();
 if (stale.status === 200) throw new Error('regression: a renewal with a past expiry was accepted');
 console.log(`regression: renewal with a past expiry refused (${stale.status} ${staleBody.slice(0, 60)})`);
 
+
+// 4. The membership number is the registration date then a serial, and a
+//    renewal must not renumber the member.
+if (!/^\d{8}-\d+$/.test(String(renewed.membershipNumber ?? ''))) {
+  throw new Error(`membership number ${renewed.membershipNumber} does not match YYYYMMDD-NNNN`);
+}
+if (renewed.membershipNumber !== member.membershipNumber) {
+  throw new Error(`renewal renumbered the member: ${member.membershipNumber} -> ${renewed.membershipNumber}`);
+}
+console.log(`regression: membership number ${renewed.membershipNumber} kept its pattern and value across the renewal`);
+
+// 5. The card that attendance scans is issued with the member and survives the
+//    renewal unchanged (a new card is a separate, explicit action).
+if (!card) throw new Error('the member was created without a card code');
+const cardAfterRenewal = renewed.card ?? renewed.cards?.find((c) => c.status === 'active')?.code;
+if (cardAfterRenewal !== card) {
+  throw new Error(`the card changed across the renewal: ${card} -> ${cardAfterRenewal}`);
+}
+console.log(`regression: card ${card} was issued with the member and survived the renewal`);
+
+// 6. One presence rule: the count every screen shows is the number of open
+//    visits, and checking out takes the member back out of it.
+const openVisits = (state) => (state.visits ?? []).filter((v) => !v.leftAt).length;
+const openAfterCheckIn = openVisits(state);
+if (openAfterCheckIn < 1) throw new Error('a checked-in member is not counted as inside');
+await write(owner, { type: 'visit.exit', branch, id: visit.id });
+state = (await read()).state;
+const openAfterExit = openVisits(state);
+if (openAfterExit !== openAfterCheckIn - 1) {
+  throw new Error(`checking out did not decrement the open-visit count (${openAfterCheckIn} -> ${openAfterExit})`);
+}
+console.log(`regression: open visits went ${openAfterCheckIn} -> ${openAfterExit} on check-out`);
+
 // Cleanup: archive the member this run created (reversible, and keeps the club tidy).
 await write(owner, { type: 'member.archive', branch, id: member.id });
 state = (await read()).state;
