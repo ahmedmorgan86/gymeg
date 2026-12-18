@@ -1100,3 +1100,11 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
   .actions{order:6}
   .heroCopy>small{order:7}
 }
+
+/* The header's controls and the sync strip's action were the last targets under 44px on a phone:
+   the menu, search, notifications and account icons at 32 square, the language button and the
+   branch chip 32 tall, and «تفعيل الحضور دون اتصال» at 21. A thumb does not aim that well. */
+@media(max-width:520px){
+  .icon-button,.user-avatar,.language-button,.branch-select{min-width:44px;min-height:44px}
+  .sync-status button{min-height:44px}
+}
