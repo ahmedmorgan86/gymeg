@@ -41,6 +41,23 @@ env:
   UV_NO_PROGRESS: '1'
 
 jobs:
+  # The primary gate: the same sign-in the apps perform, over HTTP, with no
+  # emulator and no model. Seconds, not minutes, and it fails for one reason.
+  api-smoke:
+    name: Sign-in over HTTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Sign in through the live route
+        env:
+          GYMEG_TEST_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          GYMEG_TEST_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: node tests/android-artemis/http-smoke.mjs
+
   scenarios:
     name: Emulator + Artemis
     runs-on: ubuntu-latest
