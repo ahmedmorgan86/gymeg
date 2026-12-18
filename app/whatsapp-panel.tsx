@@ -949,18 +949,15 @@ export function AutomaticWhatsAppPanel({
 }
 
 export default function WhatsAppPanel(props: Parameters<typeof AutomaticWhatsAppPanel>[0]) {
-  // The tabs, and with them member consent, used to sit inside a collapsed disclosure labelled
-  // "advanced integration", so a manager never saw them. Consent is not an advanced integration:
-  // the panel opens with them visible, and the summary still lets someone fold them away.
-  const [advanced, setAdvanced] = useState(true);
+  // Member consent used to sit inside a collapsed disclosure labelled "advanced integration", so a
+  // manager never reached it — and consent is the legal precondition for any message, not an
+  // advanced feature. The panel now renders its sections directly, opening on the consent tab, and
+  // the manual send panel stays above them.
   if (!['owner', 'manager'].includes(props.role)) return <p>{props.ar ? 'للمالك والمدير فقط' : 'Owners and managers only'}</p>;
   return (
     <>
       <ManualWhatsApp state={props.state} owner={props.owner} branch={props.branch} ar={props.ar} mutate={props.mutate} />
-      <details className="card" onToggle={(e) => setAdvanced(e.currentTarget.open)}>
-        <summary>{props.ar ? 'تكامل واتساب الآلي (WPPConnect / Meta) — متقدم' : 'Automated WhatsApp integration (WPPConnect / Meta)'}</summary>
-        {advanced && <AutomaticWhatsAppPanel {...props} />}
-      </details>
+      <AutomaticWhatsAppPanel {...props} initialTab="optin" />
     </>
   );
 }
