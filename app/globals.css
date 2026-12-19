@@ -284,12 +284,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    member is drifting. It was written and never rendered, and it had no styles at all, so it
    is styled here: compact beside a name in the member list, full in the member's own file. */
 .consistency-strip{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%}
-.consistency-strip-bars{display:inline-flex;align-items:flex-end;gap:3px;height:18px;flex:0 0 auto}
+.consistency-strip-bars{display:inline-flex;align-items:center;gap:3px;height:18px;flex:0 0 auto}
 /* The empty bar was --surface-soft, which in the dark theme (#1B1729) sits on a row of almost the
    same colour: the strip was in the DOM and invisible on the screen (19 December 2026). The empty
    bar now carries the text colour at 22% so it reads as an empty slot on any surface, and the
    filled bar carries the accent the rest of the shell uses. */
-.consistency-strip-bars i{display:block;width:7px;height:18px;border-radius:2px;background:color-mix(in srgb, var(--text) 22%, transparent);border:1px solid color-mix(in srgb, var(--text) 34%, transparent)}
+/* An empty week is a quiet dash, not an outlined square: on a dark row a bordered box read as a
+   missing glyph or a blank field rather than "no visit that week". */
+.consistency-strip-bars i{display:block;width:7px;height:3px;border-radius:2px;background:color-mix(in srgb, var(--text) 16%, transparent);border:0}
 .consistency-strip-bars i[data-filled="1"]{background:var(--accent, var(--purple, #7C3AED));border-color:transparent}
 .consistency-strip[data-state="drifting"] .consistency-strip-bars i[data-filled="1"]{background:var(--pt-warning,#F97316);border-color:transparent}
 .consistency-strip-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}

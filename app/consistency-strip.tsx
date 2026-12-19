@@ -34,7 +34,7 @@ export default function ConsistencyStrip({
         ? t('حضر اليوم', 'Visited today')
         : t(`آخر زيارة قبل ${strip.gapDays} يومًا`, `Last visit ${strip.gapDays} days ago`);
   return (
-    <div className="consistency-strip" data-state={strip.state} data-compact={compact ? '1' : undefined} role="group" aria-label={compact ? `${t('انتظام الحضور', 'Visit consistency')}: ${label} — ${detail}` : t('انتظام الحضور', 'Visit consistency')}>
+    <div className="consistency-strip" data-state={strip.state} data-compact={compact ? '1' : undefined} role="group" title={`${t('حضور آخر 8 أسابيع', 'Attendance over the last 8 weeks')} — ${label} · ${detail}`} aria-label={compact ? `${t('انتظام الحضور', 'Visit consistency')}: ${label} — ${detail}` : t('انتظام الحضور', 'Visit consistency')}>
       <span className="consistency-strip-bars" aria-hidden="true">
         {strip.weeks.map((filled, index) => (
           <i key={index} data-filled={filled ? '1' : '0'} />
