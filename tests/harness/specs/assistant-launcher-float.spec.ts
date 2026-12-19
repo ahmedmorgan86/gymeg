@@ -48,7 +48,23 @@ for (const c of CASES) {
     });
     expect(reachable, 'nothing covers the assistant entry').toBe(true);
 
-    await entry.click();
+    // The member pill animates continuously, so Playwright's stability wait never settles on it.
+    // What a thumb does is what matters: the element under the finger's point must be the pill
+    // itself, and activating that element must open the panel. The workspace button is a plain
+    // bar button and is clicked normally.
+    if (c.name === 'workspace') {
+      await entry.click();
+    } else {
+      const activated = await entry.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) as HTMLElement | null;
+        if (!hit || !(hit === el || el.contains(hit))) return false;
+        (hit as HTMLElement).click();
+        return true;
+      });
+      expect(activated, 'the point under the finger belongs to the assistant pill').toBe(true);
+      await page.waitForTimeout(600);
+    }
     const panel = c.name === 'workspace'
       ? page.locator('[data-assistant="open"]')
       : page.locator('.member-assistant-panel');
