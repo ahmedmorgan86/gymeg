@@ -18,9 +18,20 @@ test('the console imports the strip and renders it in both places', () => {
   assert.ok(renders.some((tag) => !/compact/.test(tag)), 'the member file gets the full form');
 });
 
-test('the strip is drawn from visits the console already holds', () => {
-  const src = read('app/member-console.tsx');
-  assert.match(src, /p\.state\.visits\.filter\(v=>v\.member===id\)/, 'no extra read is introduced');
+test('the strip is drawn from the last-visits answer the console already fetches', () => {
+  const console_ = read('app/member-console.tsx');
+  // state.visits is empty in the console slice: the row's last-visit column already comes from
+  // /api/workspace/last-visits, and that answer now carries the days too. Reading state.visits
+  // drew an empty strip for a member who had just checked in (19 December 2026).
+  assert.match(console_, /p\.visitDays\?\.get\(id\)/, 'the strip reads the visit days from the last-visits answer');
+  assert.match(console_, /p\.state\.visits\.filter\(v=>v\.member===id\)/, 'and keeps the state slice as the fallback');
+  const hook = read('app/use-last-visits.ts');
+  assert.match(hook, /chooseVisitDays/, 'the hook exposes the days');
+  const page = read('app/lib/last-visits-page.ts');
+  assert.match(page, /days:Record<string,string\[\]>/, 'the bounded read returns days');
+  assert.match(page, /LIMIT 60/, 'widened from one day per member to the strip window');
+  const route = read('app/api/workspace/last-visits/route.ts');
+  assert.match(route, /days:Object\.fromEntries/, 'a coach scope filters the days as well as the last day');
 });
 
 test('a member with no visits reads as empty, not as a number or an error', () => {
