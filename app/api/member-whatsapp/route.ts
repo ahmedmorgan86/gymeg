@@ -44,7 +44,7 @@ export async function POST(request:Request){
     const now=new Date().toISOString();
     // Same record as the reception page, marked with the door the answer came through, and the
     // sentence the member actually read.
-    const agreed=consentText(member.waLang==='en'?'en':'ar',member.name.trim().split(/\s+/)[0],state.settings?.name?.trim()||'GymEG');
+    const agreed=consentText(member.waLang==='en'?'en':'ar',member.name.trim().split(/\s+/)[0],current.state.settings?.name?.trim()||'GymEG');
     m.whatsapp={enabled:body.enabled,at:now,actor:'member',method:'app',phone:member.phone,text:agreed,textVersion:CONSENT_TEXT_VERSION,textHash:consentTextHash(agreed)};
     if(body.lang)m.waLang=body.lang;
     next.events.push({id:crypto.randomUUID(),branch:m.branch,at:now,kind:'member.whatsapp.consent',subject:m.id,actor:m.id});
