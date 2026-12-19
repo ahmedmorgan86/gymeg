@@ -1,4 +1,5 @@
 import {getPool} from './database.ts';
+import {cataloguePrices} from './plan-catalogue.ts';
 
 export type PlanFeature='sms'|'pulse'|'whatsappAutomation'|'gates';
 export type PublicPlan={id:string;name:string;currency:string;monthlyMinor:number;annualMinor:number;extraBranchMinor:number;limits:{branches:number;members:number;staff:number};features:Record<PlanFeature,boolean>};
@@ -9,9 +10,9 @@ const count=(value:unknown)=>{const number=Number(value);return Number.isFinite(
 // These are used only when the catalogue cannot be read, so a database hiccup never
 // breaks the page and never advertises a price the owner did not publish.
 export const fallbackPlans:PublicPlan[]=[
- {id:'basic',name:'Basic',currency:'EGP',monthlyMinor:50000,annualMinor:500000,extraBranchMinor:40000,limits:{branches:1,members:150,staff:5},features:{sms:true,pulse:false,whatsappAutomation:false,gates:false}},
- {id:'standard',name:'Standard',currency:'EGP',monthlyMinor:95000,annualMinor:950000,extraBranchMinor:40000,limits:{branches:2,members:500,staff:20},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
- {id:'pro',name:'Pro',currency:'EGP',monthlyMinor:190000,annualMinor:1900000,extraBranchMinor:40000,limits:{branches:100,members:10000,staff:1000},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
+ {id:'basic',name:'Basic',currency:'EGP',monthlyMinor:cataloguePrices.basic.monthlyMinor,annualMinor:cataloguePrices.basic.annualMinor,extraBranchMinor:cataloguePrices.basic.extraBranchMinor,limits:{branches:1,members:150,staff:5},features:{sms:true,pulse:false,whatsappAutomation:false,gates:false}},
+ {id:'standard',name:'Standard',currency:'EGP',monthlyMinor:cataloguePrices.standard.monthlyMinor,annualMinor:cataloguePrices.standard.annualMinor,extraBranchMinor:cataloguePrices.standard.extraBranchMinor,limits:{branches:2,members:500,staff:20},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
+ {id:'pro',name:'Pro',currency:'EGP',monthlyMinor:cataloguePrices.pro.monthlyMinor,annualMinor:cataloguePrices.pro.annualMinor,extraBranchMinor:cataloguePrices.pro.extraBranchMinor,limits:{branches:100,members:10000,staff:1000},features:{sms:true,pulse:true,whatsappAutomation:true,gates:true}},
 ];
 
 export async function publishedPlans():Promise<PublicPlan[]>{

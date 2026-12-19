@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {planPriceText} from './plan-catalogue.ts';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
 export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
@@ -15,7 +16,7 @@ export function publicMetadata(en=false,trial=false):Metadata{
 export function pricingMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/pricing':'/pricing';
  const title=en?'GymEG pricing | Three plans in EGP, 30-day free trial':'أسعار GymEG | ثلاث باقات بالجنيه المصري وتجربة 30 يومًا';
- const description=en?'GymEG plans in EGP: Basic 500, Standard 800 and Pro 1,400 per month, SMS in every plan, and a 30-day free trial before you pay.':'أسعار GymEG بالجنيه المصري: Basic بـ500 وStandard بـ800 وPro بـ1,400 شهريًا، مع SMS في كل باقة وتجربة 30 يومًا قبل أي دفع.';
+const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standard ${planPriceText.standard.m} and Pro ${planPriceText.pro.m} per month, SMS in every plan, and a 30-day free trial before you pay.`:`أسعار GymEG بالجنيه المصري: Basic بـ${planPriceText.basic.m} وStandard بـ${planPriceText.standard.m} وPro بـ${planPriceText.pro.m} شهريًا، مع SMS في كل باقة، وتجربة 30 يومًا قبل ما تدفع.`;
  const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
