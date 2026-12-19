@@ -1,6 +1,6 @@
 "use client";
 import Image from 'next/image';
-import {planPriceText as P} from './lib/plan-catalogue';
+import {planPriceText as P} from './lib/plan-catalogue.ts';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
 import PublicAssistantEmbed from './public-assistant-embed';
 import PublicFx from './public-fx';
