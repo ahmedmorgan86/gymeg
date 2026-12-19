@@ -127,6 +127,15 @@ jobs:
           E2E_REQUIRE_CLEAN_CONSOLE: '1'
         run: npm run test:public
         working-directory: tests/e2e
+      # The signed-in half of the route smoke: the unsigned script in the screens job stops at
+      # 401, and this is where a handler that falls off the end of its function actually shows.
+      - name: No API route answers 500 for a signed-in club
+        env:
+          E2E_BASE_URL: https://gymeg.com
+          E2E_DEMO_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          E2E_DEMO_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: npx playwright test -c playwright.config.ts specs/api-smoke.spec.ts
+        working-directory: tests/e2e
       - name: Walk the app screens on the live site
         env:
           E2E_BASE_URL: https://gymeg.com
