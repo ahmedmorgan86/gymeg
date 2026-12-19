@@ -22,5 +22,7 @@ test('the phone gets the assistant in the header and under the hero buttons', ()
   assert.match(site, /className=\{styles\.askAssistant\}/, 'a full-width entry exists under the hero actions');
   assert.match(site, /openAssistant\(\)/, 'both entries open the same panel');
   assert.match(css, /@media \(max-width:850px\)\{[\s\S]*\.askAssistant\{display:flex;width:100%/, 'the full-width entry only shows on a phone');
-  assert.match(css, /\.assistantTool\{display:none\}/, 'the header entry is off on desktop, where the floating button is the entry');
+  // The base rule has to beat `.headerTools button{display:grid}`, so it carries !important;
+  // the phone block below re-enables the entry with the same weight.
+  assert.match(css, /\.assistantTool\{display:none!important\}/, 'the header entry is off on desktop, where the floating button is the entry');
 });
