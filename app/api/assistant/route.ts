@@ -4,7 +4,7 @@ import { context } from '../../lib/server-workspace';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { SECTION_IDS, replaceSectionIds } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
-import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
+import { asksToAddMember, claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 import { quotaOutcome } from '../../lib/assistant-quota';
 import { guardFigureReply } from '../../lib/assistant-numbers';
 import { recordAssistantQuestion } from '../../lib/assistant-questions';
