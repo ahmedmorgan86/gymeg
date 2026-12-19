@@ -194,3 +194,41 @@
 .siteHeader{width:100%;max-width:1120px;margin:0 auto;padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .siteBrand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--pt-text)}
 .siteTools{display:flex;align-items:center;gap:8px}
+
+/* ---- The split sign-in (2026-12-19) -------------------------------------------------------
+   The form keeps every door it had; the left half is a dark panel carrying the product's own
+   logo and one line, with the club photo the owner supplied. On a phone the panel shrinks to a
+   short banner so the whole page still fits one screen, and the photo is cropped to the face
+   and chest rather than the whole body. */
+@media(min-width:900px){
+  .card{width:min(1140px,100%);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);padding:0;overflow:hidden;border-radius:26px}
+  .formCol{padding:26px 34px 22px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .hero{position:relative;order:0;min-height:100%;border-radius:0;overflow:hidden;background:#141018}
+  .formCol .brand{display:none}
+  .shell[data-color-mode=light] .card{background:var(--pt-panel)}
+}
+.hero{position:relative;order:-1;overflow:hidden;border-radius:22px 22px 0 0;background:#141018;isolation:isolate;min-height:210px;display:flex;align-items:flex-end}
+.heroShot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;z-index:-2}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(10,8,16,.94) 12%,rgba(10,8,16,.62) 46%,rgba(10,8,16,.12) 78%)}
+.heroBody{position:relative;padding:16px 20px 18px;color:#fff;min-width:0}
+.heroMark{display:inline-flex;align-items:center;gap:9px;font-family:Montserrat,sans-serif;font-weight:850;font-size:19px;letter-spacing:-.6px;line-height:1}
+.heroMark img{border-radius:11px;background:transparent}
+.heroWord{color:#fff}
+.heroKicker{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3px;color:#cdb6ff;margin:10px 0 0}
+.heroTitle{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:-1.2px;line-height:1.02;font-size:clamp(30px,8.4vw,44px);margin:6px 0 0;color:#fff}
+.heroCopy{font-size:12.5px;line-height:1.7;color:#ded6ee;margin:8px 0 0;max-width:34ch}
+.heroFoot{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3.2px;color:#b9a6e6;margin:10px 0 0}
+@media(min-width:900px){
+  .hero{min-height:100%;border-radius:0;align-items:flex-end}
+  .heroBody{padding:34px 32px 34px}
+  .heroKicker{font-size:10px;margin-top:16px}
+  .heroTitle{font-size:clamp(40px,4.4vw,60px);margin-top:10px}
+  .heroCopy{font-size:14px;margin-top:12px;max-width:30ch}
+  .heroFoot{margin-top:16px}
+}
+@media(max-width:899px){
+  .card{padding:0;overflow:hidden;border-radius:20px}
+  .formCol{padding:16px 20px 18px}
+  .shell{padding:0;justify-content:flex-start}
+  .shell>footer{padding:10px 0 14px}
+}
