@@ -97,6 +97,9 @@ export default function AssistantPanel({
     if (id === section) {
       autoOpen.current = null;
       setOpening(null);
+      // Already on the screen the answer names: no move is needed, but a form the answer asked
+      // for still has to open - the member asked to add someone, not to be shown the room again.
+      if (modal) onNavigate(id, modal);
       return;
     }
     setOpening(id);
