@@ -434,3 +434,27 @@ test('the workspace route answers an outage with 503, never 401', async () => {
   assert.match(source, /catch\(e\)\{if\(e instanceof CommercialError\)/);
   assert.match(source, /'unavailable'\},e instanceof Error&&e\.message==='forbidden'\?403:503/);
 });
+
+// A session the auth server no longer recognises is already signed out. Reporting that as a
+// failure kept the dead cookie in the browser, so the sign-out screen replayed the same
+// rejected call on every retry and the account could never be signed out (live bug, gymeg.com).
+for (const status of [401, 403]) {
+  test(`signOut clears the cookies when the auth server rejects the token (${status})`, async () => {
+    mockFetch({ 'POST /logout?scope=global': { status, json: { error_code: 'session_not_found' } } });
+    const store = fakeStore({ gymos_session: encodeSession('dead-acc', 'dead-ref'), 'sb-token': 'dead-mobile' });
+    const { auth } = supabaseServerAuth(store);
+    const { error } = await auth.signOut({ scope: 'global' });
+    assert.equal(error, null);
+    assert.equal(store.jar.has('gymos_session'), false);
+    assert.equal(store.jar.has('sb-token'), false);
+  });
+}
+
+test('signOut keeps the cookies and reports an outage', async () => {
+  mockFetch({ 'POST /logout?scope=global': { status: 503, json: {} } });
+  const store = fakeStore({ gymos_session: encodeSession('acc', 'ref') });
+  const { auth } = supabaseServerAuth(store);
+  const { error } = await auth.signOut({ scope: 'global' });
+  assert.equal(error.status, 503);
+  assert.equal(store.jar.has('gymos_session'), true);
+});
