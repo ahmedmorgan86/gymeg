@@ -289,7 +289,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    same colour: the strip was in the DOM and invisible on the screen (19 December 2026). The empty
    bar now carries the text colour at 22% so it reads as an empty slot on any surface, and the
    filled bar carries the accent the rest of the shell uses. */
-.consistency-strip-bars i{display:block;width:7px;height:18px;border-radius:2px;background:color-mix(in srgb, var(--text, #fff) 22%, transparent);border:1px solid color-mix(in srgb, var(--text, #fff) 34%, transparent)}
+.consistency-strip-bars i{display:block;width:7px;height:18px;border-radius:2px;background:color-mix(in srgb, var(--text) 22%, transparent);border:1px solid color-mix(in srgb, var(--text) 34%, transparent)}
 .consistency-strip-bars i[data-filled="1"]{background:var(--accent, var(--purple, #7C3AED));border-color:transparent}
 .consistency-strip[data-state="drifting"] .consistency-strip-bars i[data-filled="1"]{background:var(--pt-warning,#F97316);border-color:transparent}
 .consistency-strip-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}

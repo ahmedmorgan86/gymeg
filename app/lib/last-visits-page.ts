@@ -24,8 +24,12 @@ export async function readLastVisits(scope:Scope,q:{owner:string;branch:string;t
     // One probe per member of the branch (the only groups the caller reads). Member key: md5 column (index key size) AND exact equality; day: strict C-collated column, predicate repeated.
     const rows=(await c.query(`SELECT m.entity_id AS m,l.d AS d FROM gymos.gym_entities m CROSS JOIN LATERAL (SELECT v.demand_visit_day AS d FROM gymos.gym_entities v WHERE v.owner_id=m.owner_id AND v.collection='visits' AND v.branch=$2 AND v.demand_member_hash=md5(m.entity_id) AND v.payload->>'member'=m.entity_id AND v.demand_visit_day IS NOT NULL AND v.demand_visit_day <= ($3::text COLLATE "C") ORDER BY v.demand_visit_day DESC LIMIT 60) l WHERE m.owner_id=$1 AND m.collection='members' AND m.branch=$2`,[q.owner,q.branch,q.today])).rows as {m:string;d:string}[];
     if((await readOwnerVersion(c,q.owner))!==ver)return{status:'stale'} as const;
+    // Rows arrive newest first per member, so the first day is the last visit; taking the map
+    // straight from every row would leave the OLDEST day as `last` once a member has more than
+    // one row (the widened probe returns up to 60).
     const days:Record<string,string[]>={};
     for(const r of rows){(days[r.m!]??=[]).push(r.d);}
-    return{status:'ok',version:ver,last:Object.fromEntries(rows.map(r=>[r.m!,r.d])),days} as const;
+    const last=Object.fromEntries(Object.entries(days).map(([m,ds])=>[m,ds[0]]));
+    return{status:'ok',version:ver,last,days} as const;
   },o=>o.status==='ok'));
 }
