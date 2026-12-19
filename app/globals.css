@@ -1039,7 +1039,10 @@ html{scrollbar-gutter:stable}
    3px halo and removed the outline, so the ring was missing; this adds the ring for every field. */
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pt-primary,#7955f6);outline-offset:2px;box-shadow:0 0 0 6px rgba(124,58,237,.14)}
 
-/* Typography (2026-12-17). The scale is four text sizes (14/16/20/28) plus the display pair below,
+/* Typography (2026-12-17, extended 2026-12-19). The scale is the reference design's set:
+   13/14/15/16/18/20/21/24/28 plus the display pair below (32/42/46/48). It is still closed -
+   anything outside it is a stray - it now carries the sizes Ahmed's design actually uses, because
+   his design is the reference and this list is ours, not his. The original line read:
    which headings use and nothing else does: 32px on a phone, 42px and 46px for the largest headings.
    tests/type-scale.test.mjs holds both lists.
    Line height: 1.2 on English headings because that is what the rule asks for. Arabic headings keep
