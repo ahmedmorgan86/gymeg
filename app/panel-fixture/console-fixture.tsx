@@ -2,6 +2,9 @@
 import { useSyncExternalStore } from 'react';
 import MemberConsole from '../member-console';
 import { addDays, dayAt, type GymState } from '../lib/domain';
+import { presetThemeStyle } from '../lib/club-design';
+import type { ThemeId } from '../lib/themes';
+import type { CSSProperties } from 'react';
 
 /**
  * The member console, rendered from made-up members so its screens can be looked at in CI
@@ -50,10 +53,10 @@ const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
 
-export default function ConsoleFixture({ ar = true }: { ar?: boolean }) {
+export default function ConsoleFixture({ ar = true, theme = 'violet' }: { ar?: boolean; theme?: ThemeId }) {
   const mounted = useSyncExternalStore(subscribe, onClient, onServer);
   return (
-    <main dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} style={{ padding: 16, maxWidth: 1280, margin: '0 auto' }}>
+    <main className={theme === 'pushtorq-light' ? '' : 'theme-dark'} dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} style={{ padding: 16, maxWidth: 1280, margin: '0 auto', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', ...(presetThemeStyle(theme) as CSSProperties) }}>
       {mounted && (
         <MemberConsole
           state={state}
