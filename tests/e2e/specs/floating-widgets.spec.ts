@@ -41,8 +41,15 @@ for (const path of PAGES) {
       await expect(assistant, `${path} renders no assistant button`).toBeVisible();
     }
     // The embed installs itself after the page is interactive, so the geometry is read once the
-    // widget has had a moment to settle.
+    // widget has had a moment to settle. A phone draws no button at all, so there is no geometry
+    // to read there: its two entries were asserted above.
     await settle(page, 800);
+    if (narrow) {
+      const floatingWhatsAppNarrow = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('a[href^="https://wa.me/"]')].filter((node) => getComputedStyle(node).position === 'fixed').length);
+      expect(floatingWhatsAppNarrow, `${path} still has a floating WhatsApp control`).toBe(0);
+      return;
+    }
 
     const geometry = await page.evaluate(({assistantSelector, captionSelector}) => {
       const node = document.querySelector<HTMLElement>(assistantSelector);
