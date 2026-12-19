@@ -31,7 +31,9 @@ function routes(dir: string, out: string[] = []): string[] {
 
 test('no API route answers 500 for a signed-in club', async ({page}) => {
   test.skip(!process.env.E2E_DEMO_EMAIL || !process.env.E2E_DEMO_PASSWORD, 'no demo account configured');
-  test.setTimeout(20 * 60);
+  // 20 minutes, in milliseconds. This read 20 * 60, which is 1200 ms, so the whole signed-in
+  // sweep gave itself 1.2 seconds and failed on any sign-in that took longer than that.
+  test.setTimeout(20 * 60 * 1000);
 
   await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
   await page.locator('input[name=email]').first().fill(process.env.E2E_DEMO_EMAIL!);
