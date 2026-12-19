@@ -18,6 +18,20 @@ const LANGS = ['ar', 'en'];
 const THEMES = ['light', 'dark'];
 const MIN_BYTES = 8_000;
 
+// The marketing pages select language on the server, rather than reading the browser preference.
+// The panel fixtures use query parameters; the member app uses its own saved appearance.
+const localizedPaths = [['/', '/en/about'], ['/features', '/en/features'], ['/pricing', '/en/pricing'], ['/faq', '/en/faq']];
+function captureUrl(route, lang, theme) {
+  const url = new URL(BASE + route);
+  const pair = localizedPaths.find(paths => paths.includes(url.pathname));
+  if (pair) url.pathname = pair[lang === 'en' ? 1 : 0];
+  if (url.pathname === '/panel-fixture' || url.pathname === '/sign-in' || url.pathname === '/demo') {
+    url.searchParams.set('lang', lang);
+  }
+  if (url.pathname === '/panel-fixture') url.searchParams.set('theme', theme);
+  return url;
+}
+
 await mkdir(OUT, {recursive: true});
 const browser = await chromium.launch({channel: 'chrome'});
 const failures = [];
@@ -27,10 +41,11 @@ for (const route of ROUTES) {
   for (const viewport of VIEWPORTS) {
     for (const lang of LANGS) {
       for (const theme of THEMES) {
-        const context = await browser.newContext({viewport: {width: viewport.width, height: viewport.height}});
+        const context = await browser.newContext({viewport: {width: viewport.width, height: viewport.height}, colorScheme: theme});
         await context.addInitScript(([l, t]) => {
           localStorage.setItem('gymos.language', l);
           localStorage.setItem('gymos.public-theme', t);
+          localStorage.setItem('gymos.member-theme', t);
         }, [lang, theme]);
         const page = await context.newPage();
         const errors = [];
@@ -54,7 +69,8 @@ for (const route of ROUTES) {
           // `networkidle` never settles on a screen that polls (the member console and the member
           // app both keep a request in flight), so the capture waited 60s and failed on every
           // viewport (18 December 2026). Load, then a short settle, is what a person sees.
-          const response = await page.goto(BASE + route, {waitUntil: 'domcontentloaded', timeout: 60_000});
+          const target = captureUrl(route, lang, theme);
+          const response = await page.goto(target.href, {waitUntil: 'domcontentloaded', timeout: 60_000});
           if (response && response.status() >= 400) throw new Error(`HTTP ${response.status()}`);
           await page.waitForLoadState('load', {timeout: 30_000}).catch(() => {});
           await page.waitForTimeout(1500);
@@ -65,9 +81,9 @@ for (const route of ROUTES) {
           const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();
           if (text.length < 20) throw new Error('the page rendered no text');
           if (errors.length) throw new Error(`page errors: ${errors.slice(0, 3).join(' | ')}`);
-          const serverError = resourceErrors.find(e => /HTTP 5\d\d/.test(e));
+          const serverError = resourceErrors.find(e => /HTTP 5[0-9][0-9]/.test(e));
           if (serverError) throw new Error(serverError);
-          console.log(`ok ${name}${resourceErrors.length ? ` (${resourceErrors.length} gated resource, expected on a signed-out screen)` : ''}`);
+          console.log(`ok ${name} [${target.pathname}${target.search}]${resourceErrors.length ? ` (${resourceErrors.length} gated resource, expected on a signed-out screen)` : ''}`);
         } catch (error) {
           failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
           console.log(`FAIL ${name}`);
