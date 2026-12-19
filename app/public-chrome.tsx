@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import SiteBadge from './site-badge';
+import PublicThemeSync from './public-theme-sync';
 import styles from './public-chrome.module.css';
 
 // The header and footer the public pages share outside the home page. Plain markup with no state,
@@ -19,6 +20,7 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
   ];
   return (
     <header className={styles.header}>
+      <PublicThemeSync/>
       <Link className={styles.brand} href={en ? '/en/about' : '/'}>
         <span>GymEG<small>{t(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT')}</small></span>
       </Link>

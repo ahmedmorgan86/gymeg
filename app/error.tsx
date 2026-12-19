@@ -4,6 +4,7 @@ import {useEffect} from 'react';
 import Link from 'next/link';
 import {RotateCcw, Home} from 'lucide-react';
 import {shouldReload} from './lib/chunk-reload';
+import PublicThemeSync from './public-theme-sync';
 
 /** Remembers the last automatic reload, so a broken deploy cannot loop. */
 export const RELOAD_KEY = 'gymos.chunk-reload-at';
@@ -45,6 +46,7 @@ export default function ErrorBoundary({
         direction: 'rtl',
       }}
     >
+      <PublicThemeSync/>
       <div
         style={{
           maxWidth: '480px',

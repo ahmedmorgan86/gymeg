@@ -36,9 +36,13 @@ export default function AssistantPanel({
   onNavigate,
   canManage = false,
   isAdmin = false,
+  floating = true,
 }: {
   ar: boolean;
   section: string;
+  /** The workspace opens the assistant from its top bar, so it draws no floating launcher
+   *  there: a launcher over the table covered a row action (measured 19 Dec, both widths). */
+  floating?: boolean;
   onNavigate: (id: string, modal?: string) => void;
   /** Whether this role can change club data; gates the chips that need it. */
   canManage?: boolean;
@@ -311,6 +315,7 @@ export default function AssistantPanel({
   }
 
   if (!open) {
+    if (!floating) return null;
     return (
       <div className={styles.launcherWrap}>
         <span className={styles.launcherLabel} aria-hidden="true">{t('مساعد GymEG', 'GymEG assistant')}</span>
