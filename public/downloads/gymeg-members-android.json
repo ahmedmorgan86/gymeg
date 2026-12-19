@@ -48,7 +48,7 @@
     "src/freshtest/res/values/strings.xml": "3d855a79a8b9ab95621b3fd9a7d7fea3ec7a707ca0ca157736f951e78e3ed8d9",
     "src/gold/google-services.json": "8d9b54cfcf7e6e0a8d84e8c7b56e618be577a6cd62d94238222fa8177f4e7c8a"
   },
-  "sourceCommit": "5dafdf1ab71a8fbd75c1534034d86e845ec3d5fe",
+  "sourceCommit": "76a3ea6f938d63558ee74848c37bb851978eab52",
   "requiresReinstallFromPreviousVersion": true,
   "reinstallNote": "Signed with the release key made on 2026-12-19 after the original keystore file was found to be missing. Android treats a different signature as a different app, so this build installs fresh: the previous app is removed first, and nothing carries over from it."
 }
