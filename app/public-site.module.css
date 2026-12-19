@@ -594,3 +594,40 @@
   .site *,.site *:before,.site *:after{animation:none!important;transition:none!important}
   .motionReady [data-reveal]{opacity:1;transform:none}
 }
+
+/* The reference's small-screen numbers for the two blocks that carry the most text:
+   the hero headline and the facts strip. On a 390 phone the headline drops to 34px and
+   the four facts take 12/13 padding at 19px, exactly as the reference does at 520. */
+@media(max-width:850px){
+  .heroBand .hero h1{font-size:clamp(36px,7.5vw,55px);line-height:1.45}
+  .heroBand .heroCopy>p{font-size:18px}
+  .statStrip{padding:0 20px 40px}
+  .statStrip li{padding:14px 15px}
+  .statStrip b{font-size:20px}
+  .statStrip span{font-size:13px}
+}
+@media(max-width:520px){
+  .heroBand .hero h1{font-size:32px;letter-spacing:-.7px}
+  .heroBand .heroCopy>p{font-size:15px}
+  .statStrip li{padding:12px 13px}
+  .statStrip b{font-size:20px}
+}
+
+/* The phone menu was drawing on a translucent surface (rgba(252,252,254,.07)), so the hero
+   text read through it and the list was unreadable (measured 19 Dec: 214×170 overlap on 390).
+   The panel gets the opaque card colour for the theme it is in. */
+.mobileNavPanel{background:#1B1729;border:1px solid #B2A9C527;box-shadow:0 18px 44px #0007;backdrop-filter:none}
+.site[data-public-theme=light] .mobileNavPanel{background:#FCFCFE;border-color:#7C3AED23;box-shadow:0 18px 40px #21172f1f}
+.mobileNavPanel a{color:var(--g2-ink,#F5F3FF)}
+.site[data-public-theme=light] .mobileNavPanel a{color:#21172F}
+
+/* The assistant bubble stays where it is (owner's call, 19 Dec): the page makes room for it
+   instead of moving it. The bubble is 56px tall, so the end of every page keeps 72px of clear
+   space under its last row — the footer's own padding plus this — and the anchor links that
+   sit near the bottom (the WhatsApp line, "sign in") are never under it. */
+@media(min-width:851px){
+  .site .footer{padding-bottom:96px}
+}
+@media(max-width:850px){
+  .site .footer{padding-bottom:104px}
+}

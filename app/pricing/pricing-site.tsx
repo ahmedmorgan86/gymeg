@@ -1,5 +1,6 @@
 "use client";
 import PublicFx from '../public-fx';
+import {usePublicTheme} from '../use-public-theme';
 import Image from 'next/image';
 import {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
@@ -8,7 +9,6 @@ import {limitCount} from '../lib/plan-labels';
 import {quoteSubscription} from '../lib/plan-quote';
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
-import {usePreference} from '../use-preference';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
 import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
@@ -31,7 +31,7 @@ const money=(minor:number)=>Math.round(minor/100).toLocaleString('en-US');
 const featured='standard';
 
 export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
- const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
+ const [theme,setTheme]=usePublicTheme();
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const t=(ar:string,english:string)=>en?english:ar;
  // One worked example, computed from the published plan rather than written by hand,
