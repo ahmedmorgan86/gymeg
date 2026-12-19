@@ -255,12 +255,28 @@ export function guideFor(id: string): GuideSection | undefined {
   return GUIDE_SECTIONS.find((s) => s.id === id);
 }
 
+/**
+ * A reply must never carry an internal section id: the member reads the screen's own name.
+ * The ids are in the prompt only so the model can name a destination in its structured field,
+ * and it used to repeat them in the answer itself ("use the memberConsole section").
+ */
+export function replaceSectionIds(text: string, lang: 'ar' | 'en'): string {
+  let out = text;
+  for (const section of GUIDE_SECTIONS) {
+    out = out.replace(new RegExp(`\\b${section.id}\\b`, 'g'), lang === 'ar' ? section.ar : section.en);
+  }
+  return out;
+}
+
 /** The compact guide text that goes into the model prompt, in the user's language. */
 export function guideText(lang: 'ar' | 'en'): string {
-  return GUIDE_SECTIONS.map((s) => {
+  const rule = lang === 'ar'
+    ? 'اكتب اسم القسم زي ما هو في العمود التاني. المعرّف الإنجليزي الأول للتنظيم بس — متكتبهوش في ردك أبدًا.'
+    : 'Name a section exactly as the second column writes it. The English id on the left is for structure only - never repeat it in your answer.';
+  return [rule, ...GUIDE_SECTIONS.map((s) => {
     const title = lang === 'ar' ? s.ar : s.en;
     const does = lang === 'ar' ? s.doesAr : s.doesEn;
     const tasks = (lang === 'ar' ? s.tasksAr : s.tasksEn).join(lang === 'ar' ? '، ' : ', ');
     return `- ${s.id} | ${title} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}`;
-  }).join('\n');
+  })].join('\n');
 }

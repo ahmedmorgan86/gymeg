@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { context } from '../../lib/server-workspace';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
-import { SECTION_IDS } from '../../lib/assistant-guide';
+import { SECTION_IDS, replaceSectionIds } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
 import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 import { quotaOutcome } from '../../lib/assistant-quota';
@@ -28,6 +28,17 @@ const bodySchema = z
     lang: z.enum(['ar', 'en']).default('ar'),
   })
   .strict();
+
+/**
+ * The action the panel runs after the answer. A screen is the destination; when the question
+ * asked for a member to be added, the form opens on that screen too, so the member lands on the
+ * job they asked for instead of hunting for the button.
+ */
+function assistantAction(section: string | undefined, message: string) {
+  if (!section) return null;
+  const modal = section === 'memberConsole' && asksToAddMember(message) ? 'member' : undefined;
+  return modal ? { type: 'open' as const, section, modal } : { type: 'open' as const, section };
+}
 
 export async function POST(request: Request) {
   if (process.env.GYMOS_ASSISTANT !== '1') {
@@ -88,8 +99,8 @@ export async function POST(request: Request) {
     const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
     void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     const response = NextResponse.json({
-      reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      reply: replaceSectionIds(fallback.reply, lang),
+      action: assistantAction(fallback.section, parsed.data.message),
       source: 'guide',
     });
     response.headers.set('x-assistant-quota', 'outage');
@@ -125,7 +136,7 @@ export async function POST(request: Request) {
     void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     return NextResponse.json({
       reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      action: assistantAction(fallback.section, parsed.data.message),
       source: 'guide',
     });
   }
@@ -174,8 +185,10 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    reply,
-    action: section ? { type: 'open', section } : null,
+    // The id never reaches the member: the panel opens the screen itself, and the answer speaks
+    // the screen's own name.
+    reply: replaceSectionIds(reply, lang),
+    action: assistantAction(section, parsed.data.message),
     source,
   });
 }
