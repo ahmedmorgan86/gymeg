@@ -125,3 +125,17 @@
     gap: 4px;
   }
 }
+
+/* The status page follows the reader's theme like every other public page: <html data-theme>
+   is written by PublicThemeSync from the stored choice (gymos.public-theme), and the system
+   preference only decides while nothing is stored. These are the reference's light values
+   mapped onto the colours this page already used. */
+:global(html[data-theme="light"]) .page{background:radial-gradient(1200px 600px at 50% -10%, #EFEAFB 0%, #F5F3FF 60%);color:#21172F}
+:global(html[data-theme="light"]) .brand{color:#21172F}
+:global(html[data-theme="light"]) .lang{color:#6D28D9}
+:global(html[data-theme="light"]) .state{background:#FCFCFE;border-color:#7C3AED23}
+:global(html[data-theme="light"]) .state h1{color:#21172F}
+:global(html[data-theme="light"]) .state p,:global(html[data-theme="light"]) .list small,:global(html[data-theme="light"]) .h2{color:#675B77}
+:global(html[data-theme="light"]) .list li{background:#FCFCFE;border-color:#7C3AED23}
+:global(html[data-theme="light"]) .foot{color:#675B77}
+:global(html[data-theme="light"]) .none,:global(html[data-theme="light"]) .open{color:#675B77}

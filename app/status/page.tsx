@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { readStatus } from '../lib/status';
 import styles from './status.module.css';
+import PublicThemeSync from '../public-theme-sync';
 
 // The check itself is cached for a minute in app/lib/status.ts, so this page is
 // public and cheap: it reads the same readiness the health check runs and the
@@ -39,6 +40,7 @@ export default async function StatusPage({ searchParams }: { searchParams: Promi
         : t('الخدمة متوقفة', 'Service is down');
   return (
     <main dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} className={styles.page}>
+      <PublicThemeSync/>
       <div className={styles.shell}>
         <header className={styles.head}>
           <Link href="/" className={styles.brand}>

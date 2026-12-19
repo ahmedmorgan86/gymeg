@@ -1,10 +1,10 @@
 "use client";
 import Image from 'next/image';
+import {usePublicTheme} from '../use-public-theme';
 import Link from 'next/link';
 import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
 import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
-import {usePreference} from '../use-preference';
 import PublicFx from '../public-fx';
 import styles from '../public-site.module.css';
 import PublicMobileNav from '../public-mobile-nav';
@@ -100,7 +100,7 @@ const phones=[
 ];
 
 export default function FeaturesSite({en}:{en:boolean}){
- const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
+ const [theme,setTheme]=usePublicTheme();
  const root=useRef<HTMLElement>(null);
  // Every string on this page goes through t, so the unit rule lives here: a figure never ends a
  // line away from its unit (366 days, 50 thousand events, 30 days), the same rule the hero uses.
