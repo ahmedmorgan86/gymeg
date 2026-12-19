@@ -135,3 +135,10 @@
 .deleteVisit{margin-inline-start:10px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:calc(11px * var(--reading-scale,1));cursor:pointer}
 .deleteVisit:hover{color:#f4f4f6;border-color:#e5484d;background:rgba(229,72,77,.16)}
 .deleteVisit:focus-visible{outline:2px solid #e5484d;outline-offset:2px}
+
+/* Reference v2 — consistent detail and selected metric cards; row/menu geometry stays unchanged. */
+.metrics button,.form fieldset,.details fieldset,.renewPreview{border-radius:var(--club-radius,12px)}
+.metrics button[aria-pressed=true]{border-color:var(--accent,var(--purple));background:color-mix(in srgb,var(--purple) 13%,var(--surface))}
+@media(hover:hover) and (pointer:fine){.metrics button:not(:disabled):hover{border-color:var(--accent,var(--purple))}}
+@media(prefers-reduced-motion:no-preference){.metrics button{transition:border-color .14s ease-out,background-color .14s ease-out}}
+:global([data-club-motion=off]) .metrics button{transition:none}
