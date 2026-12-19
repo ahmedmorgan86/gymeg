@@ -52,6 +52,13 @@ jobs:
             sleep 2
           done
           echo '::error::the app did not answer on 127.0.0.1:3000'; tail -40 /tmp/app.log; exit 1
+      # The regression this exists for: /api/member-photo answered 500 for every id because a
+      # refactor dropped the end of its handler, and no test had ever called it. Every route is
+      # asked for an answer here, so a handler that returns undefined fails the pull request.
+      - name: Every API route answers, and none answers 500
+        env:
+          SMOKE_BASE: http://127.0.0.1:3000
+        run: node tests/api-smoke.mjs
       - name: Capture the routes this pull request names
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
