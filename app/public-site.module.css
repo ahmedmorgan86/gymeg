@@ -435,4 +435,9 @@
   .site .heroBand .hero .heroCopy>p:not(.priceLine){order:4}
   .site .heroBand .hero .heroChecks{order:5}
   .site .heroBand .hero .actions{order:6}
+  /* The trust line and the sign-in link are direct children of the copy block, so
+     display:contents makes them grid items too: without an order they default to 0 and
+     sort above the headline (measured 19 Dec: the sign-in link sat at y=92, above the H1). */
+  .site .heroBand .hero .heroCopy>p.trustLine{order:7}
+  .site .heroBand .hero .heroCopy>small{order:8}
 }
