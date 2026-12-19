@@ -38,9 +38,18 @@ test('no app source names the retired Supabase project', () => {
   assert.deepEqual(offenders, [], 'these files still name ' + STALE);
 });
 
-test('the app that allows an auth host allows the live project', () => {
-  const source = readFileSync(join(root, 'mobile-android/management/src/com/pushtorq/management/MainActivity.java'), 'utf8');
-  const match = /"([a-z0-9]+)\.supabase\.co"/.exec(source);
-  assert.ok(match, 'the management app still restricts its auth navigation to one Supabase host');
-  assert.equal(match[1], LIVE, 'the allowed host is the project the site runs on');
+test('no app allows a Supabase host through its request interceptor', () => {
+  // Sign-in moved to gymeg.com and no build loads a Supabase origin, so the allowlist that used
+  // to name one now lets nothing through: a door nothing walks through is a door with no reason
+  // to stay open, and this pins it shut.
+  for (const file of [
+    'mobile-android/management/src/com/pushtorq/management/MainActivity.java',
+    'android-support/src/com/gymos/support/MainActivity.java',
+  ]) {
+    const source = readFileSync(join(root, file), 'utf8');
+    assert.match(source, /private static boolean authResource\(Uri u\)\{return false;\}/, file + ' lets no external host through');
+    assert.ok(!/supabase\.co/.test(source), file + ' names no Supabase host');
+  }
+  // The build config that fed the old allowlist is gone with it.
+  assert.ok(!readFileSync(join(root, 'android-support/build.gradle'), 'utf8').includes('SUPABASE_HOST'), 'the support build no longer defines a Supabase host');
 });

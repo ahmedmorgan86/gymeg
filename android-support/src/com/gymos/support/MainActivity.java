@@ -31,7 +31,10 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  private WebView web; private ProgressBar progress; private LinearLayout error;
  private static boolean trusted(Uri uri){return uri!=null&&"https".equals(uri.getScheme())&&HOST.equalsIgnoreCase(uri.getHost())&&(uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null;}
  private void openExternal(Uri uri){if(uri==null||!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||(uri.getPort()!=-1&&uri.getPort()!=443))return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}catch(Exception e){android.widget.Toast.makeText(this,"تعذر فتح الرابط / Cannot open link",android.widget.Toast.LENGTH_LONG).show();}}
- private static boolean authResource(Uri u){return u!=null&&"https".equals(u.getScheme())&&BuildConfig.SUPABASE_HOST.equalsIgnoreCase(u.getHost())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/auth/v1/");}
+ // Nothing off the club's own origin is let through here any more. This allowlist used to name a
+ // Supabase auth host; sign-in moved to gymeg.com, no build loads that host, and a door nothing
+ // walks through is a door with no reason to stay open.
+ private static boolean authResource(Uri u){return false;}
  // A provider avatar (Google, GitHub, Gravatar) is a picture on another host, and the
  // shell blocks cross-origin traffic, so the account avatar arrived as a broken image
  // inside the app while the same page showed it in a browser. Pictures only: the
