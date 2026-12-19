@@ -2,6 +2,7 @@ import { getPool } from '../../lib/database.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 import { dbSize } from '../../lib/db-size.ts';
+import { readDiskSpace } from '../../lib/disk-space.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
 import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
 import { recordHealth } from '../../lib/service-incidents.ts';
@@ -100,6 +101,14 @@ async function health() {
     } catch (e) {
       console.error('mirror_lag', e);
     }
+    // What actually stops this database is the disk filling up, so the disk is the
+    // number that warns. Unreadable is "unknown", never fatal, the same way the size is.
+    let disk: Awaited<ReturnType<typeof readDiskSpace>> = null;
+    try {
+      disk = await readDiskSpace();
+    } catch (e) {
+      console.error('disk_space', e);
+    }
     let whatsapp: Awaited<ReturnType<typeof whatsappBlock>> | undefined;
     try {
       whatsapp = await whatsappBlock();
@@ -109,7 +118,7 @@ async function health() {
     // The first healthy answer closes whatever the uptime checks opened, so an
     // incident's end is the moment the site came back.
     await recordHealth('ok');
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
