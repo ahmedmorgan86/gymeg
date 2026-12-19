@@ -1307,12 +1307,12 @@ html{scroll-padding-bottom:96px}
    visible, and one tap on the avatar opens the same notifications. */
 .user-avatar-badge{display:none}
 .account-menu-item.notifications-item{display:none}
-.account-menu-count{margin-inline-start:auto;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger,#c0392b);color:#FFFFFF;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.account-menu-count{margin-inline-start:auto;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger,#c0392b);color:#FCFCFE;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:430px){
   .topbar .notification-center>.icon-button{display:none}
   .topbar-tools .user-avatar{margin-inline-start:0}
   .topbar .user-avatar{position:relative}
-  .user-avatar-badge{display:inline-flex;position:absolute;top:0;inset-inline-end:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger,#c0392b);color:#FFFFFF;font-size:10px;font-weight:800;align-items:center;justify-content:center;z-index:2}
+  .user-avatar-badge{display:inline-flex;position:absolute;top:0;inset-inline-end:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger,#c0392b);color:#FCFCFE;font-size:10px;font-weight:800;align-items:center;justify-content:center;z-index:2}
   .account-menu-item.notifications-item{display:flex}
 }
 
