@@ -30,6 +30,10 @@ concurrency:
 jobs:
   review-checklist:
     name: gate / review checklist
+    # A review list lives on a pull request. The nightly and manual runs have no PR body, so
+    # this job could only ever fail there, and a failed check on the branch head blocks the
+    # deploy gate for that commit. It is skipped instead, which the gate reads as neutral.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
