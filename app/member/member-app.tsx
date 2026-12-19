@@ -89,6 +89,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  useEffect(()=>{tabRef.current=tab;},[tab]);
  const threadSeenKey=data?'gymos.member-thread-seen.v1.'+data.member.phone:'';
  const reportedSeen=useRef('');
+ const workerWatch=useRef(false),workerReloading=useRef(false);
  // The read position belongs to the member, not to the device: it is stored on the member
  // record, so a phone that never opened the thread still shows what is waiting and every
  // device agrees. The copy here only covers a write that has not landed yet.
@@ -116,7 +117,18 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  async function phoneSignIn(phone:string,pin:string,account=''){sequence.current++;refreshing.current?.abort();refreshing.current=null;setBusy(true);setLoginMessage('');setPinError('');setMessage('');try{const r=await fetch('/api/member-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,pin,...(account?{account}:{})}),signal:AbortSignal.timeout(20000)}),d=await r.json();if(!r.ok){if(!account){setChoices([]);setSelectedBranch('');}// A 503 is the service being down, never a wrong PIN: telling someone their PIN is wrong
     // during an outage sends them to change a code that was correct.
     const rejected=r.status===429?t('محاولات كثيرة؛ انتظر 15 دقيقة.','Too many attempts; wait 15 minutes.'):r.status===503||d.error==='unavailable'?t('الدخول مش متاح دلوقتي. الرقم السري ماتغيرش ولا اترفض. جرّب تاني بعد شوية.','Sign-in is unavailable right now. Your PIN was not rejected or changed. Try again in a moment.'):t('راجع رقم الموبايل والرقم السري وحالة عضويتك.','Check your mobile number, PIN and membership status.');setLoginMessage('');setPinError(rejected);return;}if(d.chooseAccount){setChoices(d.chooseAccount);setSelectedBranch('');setPinError('');setLoginMessage(t('رقمك مسجل في أكثر من نادٍ. اختر ناديك لإكمال الدخول.','Your number is registered at more than one club. Choose your club to continue.'));return;}setChoices([]);setSelectedBranch('');await load();}catch{setLoginMessage(t('تعذر الاتصال. أعد المحاولة.','Connection failed. Please retry.'));}finally{setBusy(false);}}
- const init=useEffectEvent(async()=>{if(preview)return;if(!staffMode){if(location.hash){const value=new URLSearchParams(location.hash.slice(1)).get('phone');history.replaceState(null,'',location.pathname+location.search);if(value)setPhone(value);}void navigator.serviceWorker?.register('/member-sw.js',{scope:'/member'}).catch(()=>{});}await load();});
+ const init=useEffectEvent(async()=>{if(preview)return;if(!staffMode){if(location.hash){const value=new URLSearchParams(location.hash.slice(1)).get('phone');history.replaceState(null,'',location.pathname+location.search);if(value)setPhone(value);}void (async()=>{try{
+      const reg=await navigator.serviceWorker.register('/member-sw.js',{scope:'/member'});
+      // A deploy replaces the chunks this page was built from. The new worker takes over at
+      // once (member-sw.js calls skipWaiting on install), but the page keeps running the old
+      // ones and a member with an old session sits on the preparing skeleton for good, with
+      // no error anywhere. Reload once, and only once, when control changes hands.
+      if(!workerWatch.current){
+        workerWatch.current=true;
+        navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!workerReloading.current){workerReloading.current=true;location.reload();}});
+      }
+      reg.addEventListener('updatefound',()=>{const installing=reg.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='installed'&&navigator.serviceWorker.controller)void reg.waiting?.postMessage({type:'SKIP_WAITING'});});});
+    }catch{}})();}await load();});
 // Nothing may leave a member on the preparing skeleton for good. If the first load has produced
  // nothing by the time its own request timeout has passed twice over, say so and let them act.
  useEffect(()=>{if(!loading)return;const id=setTimeout(()=>{setLoading(false);setLoginMessage(ar?'تعذر تجهيز التطبيق في الوقت المتوقع. تحقق من الاتصال ثم اضغط دخول للمحاولة مرة أخرى.':'The app took longer than expected to prepare. Check your connection, then sign in to try again.');},22000);return()=>clearTimeout(id);},[loading,ar]);
