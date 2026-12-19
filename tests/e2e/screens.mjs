@@ -74,8 +74,48 @@ for (const route of ROUTES) {
           if (response && response.status() >= 400) throw new Error(`HTTP ${response.status()}`);
           await page.waitForLoadState('load', {timeout: 30_000}).catch(() => {});
           await page.waitForTimeout(1500);
+          // Visit each public section so lazy media and in-view reveals paint before the full-page capture.
+          if (localizedPaths.some(paths => paths.includes(target.pathname))) {
+            const height = await page.evaluate(() => document.documentElement.scrollHeight);
+            const step = Math.floor(viewport.height * .75);
+            for (let y = step; y < height; y += step) {
+              await page.evaluate(top => window.scrollTo({top, behavior: 'instant'}), y);
+              await page.waitForTimeout(100);
+            }
+            await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+            await page.waitForTimeout(900);
+            await page.evaluate(() => Promise.race([
+              Promise.all([...document.images].filter(img => img.currentSrc).map(img => img.decode().catch(() => {}))),
+              new Promise(resolve => setTimeout(resolve, 2000)),
+            ]));
+          }
           const file = `${OUT}/${name}.png`;
           const buffer = await page.screenshot({path: file, fullPage: true});
+          // Check the OS motion preference on a fresh load, without altering the captured normal view.
+          if (localizedPaths.some(paths => paths.includes(target.pathname)) && await page.locator('[data-reveal]').count()) {
+            await page.emulateMedia({reducedMotion: 'reduce'});
+            await page.reload({waitUntil: 'domcontentloaded', timeout: 60_000});
+            await page.waitForTimeout(1500);
+            const inaccessible = await page.locator('[data-reveal]').evaluateAll(nodes => nodes.filter(node => {
+              const style = getComputedStyle(node);
+              return node.getClientRects().length && (Number(style.opacity) < .99 || style.transitionDuration.split(',').some(value => parseFloat(value) !== 0));
+            }).length);
+            if (inaccessible) throw new Error(`${inaccessible} reveal elements remain hidden or animated with reduced motion`);
+            console.log(`reduced motion ok ${name}`);
+          }
+          if (['/faq', '/en/faq'].includes(target.pathname)) {
+            const disclosure = page.locator('details > summary').first();
+            if (await disclosure.count()) {
+              await page.keyboard.press('Tab');
+              await disclosure.focus();
+              const focused = await disclosure.evaluate(node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none');
+              if (!focused) throw new Error('FAQ disclosure has no visible keyboard focus');
+              const before = await disclosure.evaluate(node => node.parentElement.open);
+              await page.keyboard.press('Enter');
+              if ((await disclosure.evaluate(node => node.parentElement.open)) === before) throw new Error('FAQ disclosure cannot be toggled with Enter');
+              console.log(`FAQ keyboard ok ${name}`);
+            }
+          }
           count += 1;
           if (buffer.length < MIN_BYTES) throw new Error(`blank capture (${buffer.length} bytes)`);
           const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();
