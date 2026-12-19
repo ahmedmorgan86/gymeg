@@ -56,7 +56,9 @@ export async function POST(request: Request) {
     // that signed it is replaced here. A second visit lands on the dead-link page, and the club
     // issues a fresh link when a member wants to change the answer.
     m.consentNonce = newConsentNonce();
-    next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id});
+    next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id, detail: m.name});
+    // The actor is the member's own id, which the feed never prints as a raw id, so the line
+    // would otherwise read with no name on it at all. The detail carries the member's name.
     if (!(await persistSpace(payload.owner, current, next))) return reply({error: 'unavailable'}, 409);
     return reply({ok: true, enabled: body.enabled, at: now});
   } catch {
