@@ -21,9 +21,9 @@ const securityHeaders=[
 // that replaced it, so an old link can never hand someone an outdated installer.
 function staleDownloads(){
  const retired:{app:string;versions:string[];current:string}[]=[
-  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27','1.1.28'],current:'1.1.29'},
-  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25','1.1.26'],current:'1.1.27'},
-  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25','1.0.26'],current:'1.0.27'},
+  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27','1.1.28','1.1.29'],current:'1.1.30'},
+  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25','1.1.26','1.1.27'],current:'1.1.28'},
+  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25','1.0.26','1.0.27'],current:'1.0.28'},
  ];
  return retired.flatMap(({app,versions,current})=>versions.map(version=>({
   source:`/downloads/GymEG-${app}-Android-${version}.apk`,
