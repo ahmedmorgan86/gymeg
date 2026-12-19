@@ -29,6 +29,7 @@ test('the panel takes the member to the named screen itself, after the answer is
   assert.ok(/setTimeout\(/.test(text), 'the move must be scheduled, not fired before the answer is read');
   assert.ok(/openSection\(id, modal\)/.test(text), 'the scheduled move must go through openSection, carrying any form the answer asked for');
   assert.ok(/id === section/.test(text), 'a screen the member is already on needs no move');
+  assert.ok(/if \(modal\) onNavigate\(id, modal\)/.test(text), 'a form the answer asked for still opens on the screen the member is already on');
 });
 
 test('an answer that carries a destination schedules the move', () => {
