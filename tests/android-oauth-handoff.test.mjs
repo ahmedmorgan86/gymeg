@@ -39,7 +39,9 @@ for (const role of ['members','management']) {
     assert.ok(main.includes('installingVerifier=verifier;CookieManager.getInstance().setCookie("https://"+HOST,cookie'), 'cookie install owns the installing phase');
     assert.ok(main.includes('if(!verifier.equals(installingVerifier))return;installingVerifier=null;'), 'stale cookie completion ignored');
     const oauthFailPath = role === 'members' ? '/member?error=google_failed' : '/sign-in?error=google_failed';
-    assert.ok(main.includes('}else if(attemptCurrent(verifier)){web.loadUrl("https://"+HOST+"'+oauthFailPath+'");'), 'rejected cookie navigates only while attempt current');
+    // A rejected cookie ends the attempt, so the saved code goes with it; otherwise a resume
+    // would retry a code that has already been spent.
+    assert.ok(main.includes('}else if(attemptCurrent(verifier)){clearPendingCode();web.loadUrl("https://"+HOST+"'+oauthFailPath+'");'), 'rejected cookie navigates only while attempt current');
     assert.ok(main.indexOf('setCookie("https://"+HOST,cookie') < main.indexOf('clearPendingVerifierIfMatches(verifier)'), 'clear after bound exchange');
     assert.ok(!main.includes('takePendingVerifier'), 'no delete-on-read proof');
     // The proof file is explicitly excluded from backup and device transfer.
