@@ -1,21 +1,21 @@
 {
-  "version": "1.1.27",
-  "versionCode": 32,
-  "url": "/downloads/GymEG-Manager-Android-1.1.27.apk",
+  "version": "1.1.28",
+  "versionCode": 33,
+  "url": "/downloads/GymEG-Manager-Android-1.1.28.apk",
   "package": "com.pushtorq.management",
   "origin": "https://gymeg.com",
   "home": "/clubs",
   "minAndroid": "8.0",
-  "sha256": "db9cf8f7cee1751c842527f42cbc7d5dc3520e848c63d21891b303e72be69335",
+  "sha256": "028bd3fbadf5b256398f94c1689abf5935fada9695980878e47c611099cfbd4e",
   "bytes": 3213044,
   "certificateSha256": "8830a586344ced910935be58d5036787705e520d314a94cfd25f4a0f67b23d45",
-  "builtAt": "2026-12-19T14:28:43Z",
+  "builtAt": "2026-12-19T17:58:02Z",
   "independentApplication": true,
   "requiresReinstallFromPreviousBrand": false,
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "physicalDeviceTested": false,
   "sourceHashes": {
-    "AndroidManifest.xml": "41461474cbf583a8936ef978749c7afacaebdee20a274ce1d54df413909f40da",
+    "AndroidManifest.xml": "2126e45041b1259498d9c3557efea4e64ff1f44638a5c13c4ba8fc3657d0e1a9",
     "res/drawable/ic_launcher_foreground.xml": "f6cae79f7a8c471d75d2cfddc5dde1faaef877ed2556c5e7bcc378a3d5433871",
     "res/drawable/ic_monochrome.xml": "5f26562b027e19a55af6023c0b0f8e7f2ffc17e395cddbd24cd37a681442aee9",
     "res/drawable/logo.png": "55f6f46c8dec0c3ad0893ba1ca2ce216b7ad26f71d47f0c9e017fa14b75d2268",
@@ -47,7 +47,7 @@
     "src/freshtest/res/values/strings.xml": "d2814452cb79c5523dd0b6fab4df03c221babbaf72c0883754f78a77fb242c69",
     "src/gold/google-services.json": "439d76fafc5f24cd89ab1dbc17699bfdda9de59e3377f1a8dee68addb9be873e"
   },
-  "sourceCommit": "26896aa239426dabf70e624fdde21d996f4a5b91",
+  "sourceCommit": "814fe4c3a137bd060223f293865a50d220c3f852",
   "requiresReinstallFromPreviousVersion": true,
   "reinstallNote": "Signed with the release key made on 2026-12-19 after the original keystore file was found to be missing. Android treats a different signature as a different app, so this build installs fresh: the previous app is removed first, and nothing carries over from it."
 }
