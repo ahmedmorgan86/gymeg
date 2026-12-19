@@ -20,7 +20,8 @@ test('a member who has not agreed is refused with 409 consent before anything is
   const insert = manual.indexOf('INSERT INTO gymos.whatsapp_outbox');
   assert.ok(gate > 0, 'the manual send must answer 409 consent');
   assert.ok(insert > gate, 'consent must be checked before the outbox row is written');
-  assert.match(manual.slice(gate - 260, gate), /whatsapp\?\.enabled !== true/, 'the check reads the member consent flag, so a club-recorded refusal is refused too');
+  assert.match(manual.slice(gate - 260, gate), /memberWhatsAppEnabled\(ctx\.owner, memberId\)/, 'the check asks the member consent question, so a club-recorded refusal is refused too');
+  assert.match(readFileSync(new URL('../app/lib/whatsapp-consent.ts', import.meta.url), 'utf8'), /whatsapp\?\.enabled === true/, 'and that question is the member consent flag itself');
   assert.doesNotMatch(manual.slice(0, gate), /INSERT INTO gymos\.whatsapp_outbox/, 'no outbox write may happen before the consent check');
 });
 
