@@ -12,7 +12,7 @@ export const ownerDates: Record<string, string> = {
   'app/terms/page.tsx': '2026-12-14',
   'app/privacy/page.tsx': '2026-12-14',
   'app/lib/aeo-pages.ts': '2026-12-14',
-  'app/lib/guides-data.json': '2026-12-14',
+  'app/lib/guides-data.json': '2026-12-19',
 };
 
 // Which file owns the text of each public page.
