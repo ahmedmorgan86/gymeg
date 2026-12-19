@@ -6,10 +6,10 @@
   "origin": "https://gymeg.com",
   "home": "/clubs",
   "minAndroid": "8.0",
-  "sha256": "ee3e401271231559e6fe50bffa9fc58b77d935f494b2ba6d5265cb8a33af3db8",
+  "sha256": "db9cf8f7cee1751c842527f42cbc7d5dc3520e848c63d21891b303e72be69335",
   "bytes": 3213044,
   "certificateSha256": "8830a586344ced910935be58d5036787705e520d314a94cfd25f4a0f67b23d45",
-  "builtAt": "2026-12-19T13:21:53Z",
+  "builtAt": "2026-12-19T14:28:43Z",
   "independentApplication": true,
   "requiresReinstallFromPreviousBrand": false,
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
@@ -41,13 +41,13 @@
     "src/com/pushtorq/management/BiometricCredential.java": "be8627371981eeb0dd6e951b55eeffe83c69dcb63b0173eeac56d09ccb447bd1",
     "src/com/pushtorq/management/BiometricGate.java": "91446da7c946bceac4653f979da781ef4cef17c4708a1e95e2d24f5015b3b0e2",
     "src/com/pushtorq/management/FcmMessageService.java": "16f27d995c4512bed184a2b76dd43795da4890f82dda5830101a54031ad2379b",
-    "src/com/pushtorq/management/MainActivity.java": "13e7ab72f376a629630ea15a5252bd78a5ad026afa829f6d4741956d87a1bf5e",
+    "src/com/pushtorq/management/MainActivity.java": "d3eccdc3c1dca97eefaadf2a60eb31effe16743857fc68acc0c0045c4cea4a6d",
     "src/com/pushtorq/management/NotificationBridge.java": "32a7f45516f080f7f64a0e8555f3de3eb543880fb7fd6af1a7e9468ad13ceaef",
     "src/freshtest/google-services.json": "439d76fafc5f24cd89ab1dbc17699bfdda9de59e3377f1a8dee68addb9be873e",
     "src/freshtest/res/values/strings.xml": "d2814452cb79c5523dd0b6fab4df03c221babbaf72c0883754f78a77fb242c69",
     "src/gold/google-services.json": "439d76fafc5f24cd89ab1dbc17699bfdda9de59e3377f1a8dee68addb9be873e"
   },
-  "sourceCommit": "76a3ea6f938d63558ee74848c37bb851978eab52",
+  "sourceCommit": "26896aa239426dabf70e624fdde21d996f4a5b91",
   "requiresReinstallFromPreviousVersion": true,
   "reinstallNote": "Signed with the release key made on 2026-12-19 after the original keystore file was found to be missing. Android treats a different signature as a different app, so this build installs fresh: the previous app is removed first, and nothing carries over from it."
 }

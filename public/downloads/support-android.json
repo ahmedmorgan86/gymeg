@@ -6,10 +6,10 @@
   "origin": "https://gymeg.com",
   "home": "/support-login",
   "minAndroid": "8.0",
-  "sha256": "8b2dfb7ae7a52e789ab1ed411dcc1565835637e09e861a52de4e99148a731749",
+  "sha256": "14f55b824e0134aa8581358f8ba17d2a942b55f1dd73f217df1637cdd304ee4c",
   "bytes": 3206616,
   "certificateSha256": "8830a586344ced910935be58d5036787705e520d314a94cfd25f4a0f67b23d45",
-  "builtAt": "2026-12-19T13:21:53Z",
+  "builtAt": "2026-12-19T14:28:43Z",
   "independentApplication": true,
   "requiresReinstallFromPreviousBrand": false,
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
@@ -41,13 +41,13 @@
     "src/com/gymos/support/BiometricCredential.java": "94e6d247c6ef92091afe3bcfbf9e077620b88b5c78c055833c2cc6ebd000541e",
     "src/com/gymos/support/BiometricGate.java": "4edf0ed2d5b6889a96f2d20995d50ee0b263c519185f8749d2d193bf0a15fcf8",
     "src/com/gymos/support/FcmMessageService.java": "21c81428bd13bde4c9232a18eefe8d93ec205696c3e8145a5c664c3735eef22d",
-    "src/com/gymos/support/MainActivity.java": "f5bce277e586e7b42ba4fd37dd6fdf0019ab699a0ac5ce21d2fc13c3eb146dc3",
+    "src/com/gymos/support/MainActivity.java": "d56dadf7514f9b2b79ee9189917d79b0808e28a76fb7e88628a10a50d0c94e55",
     "src/com/gymos/support/NotificationBridge.java": "a3fa520e007b39fd7658a8f2c9124c20f7d3b611f07e2847e6a9db0f92763d2c",
     "src/freshtest/google-services.json": "f6213d91586f32663dbf017a0e6b035f11f532d2690d626cb17f617791d3b674",
     "src/freshtest/res/values/strings.xml": "b92e34666e9fd34b5edf3ec4330cd438778fe3e5f6c41d4da2dcb1370ae66450",
     "src/gold/google-services.json": "f6213d91586f32663dbf017a0e6b035f11f532d2690d626cb17f617791d3b674"
   },
-  "sourceCommit": "76a3ea6f938d63558ee74848c37bb851978eab52",
+  "sourceCommit": "26896aa239426dabf70e624fdde21d996f4a5b91",
   "requiresReinstallFromPreviousVersion": true,
   "reinstallNote": "Signed with the release key made on 2026-12-19 after the original keystore file was found to be missing. Android treats a different signature as a different app, so this build installs fresh: the previous app is removed first, and nothing carries over from it."
 }

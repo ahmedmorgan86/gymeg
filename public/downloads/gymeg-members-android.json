@@ -9,7 +9,7 @@
   "sha256": "0e7b0bee0e0e66fb36022ca7aadc43dc80a33582643a48f131118b17b04a868c",
   "bytes": 3211188,
   "certificateSha256": "8830a586344ced910935be58d5036787705e520d314a94cfd25f4a0f67b23d45",
-  "builtAt": "2026-12-19T13:21:53Z",
+  "builtAt": "2026-12-19T14:28:43Z",
   "independentApplication": true,
   "requiresReinstallFromPreviousBrand": false,
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
@@ -48,7 +48,7 @@
     "src/freshtest/res/values/strings.xml": "3d855a79a8b9ab95621b3fd9a7d7fea3ec7a707ca0ca157736f951e78e3ed8d9",
     "src/gold/google-services.json": "8d9b54cfcf7e6e0a8d84e8c7b56e618be577a6cd62d94238222fa8177f4e7c8a"
   },
-  "sourceCommit": "76a3ea6f938d63558ee74848c37bb851978eab52",
+  "sourceCommit": "26896aa239426dabf70e624fdde21d996f4a5b91",
   "requiresReinstallFromPreviousVersion": true,
   "reinstallNote": "Signed with the release key made on 2026-12-19 after the original keystore file was found to be missing. Android treats a different signature as a different app, so this build installs fresh: the previous app is removed first, and nothing carries over from it."
 }
