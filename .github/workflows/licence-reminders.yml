@@ -18,5 +18,27 @@ jobs:
         run: |
           set -euo pipefail
           code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/licence-reminders)
+<<<<<<< HEAD
           echo "status $code"; cat /tmp/out.json
           [ "$code" = 200 ]
+=======
+          echo "status $code"; cat /tmp/out.json; echo
+          # A 200 is not proof that the reminder ran. On 18 December this job reported success while
+          # the body was the maintenance page (<title>صيانة — GymEG</title>, served with 200), so the
+          # run counted as green and nothing was reminded. The route answers JSON with checked/sent/
+          # failed; anything else is a failure here.
+          [ "$code" = "200" ] || { echo "::error::the reminder route answered $code"; exit 1; }
+          node -e '
+            const fs=require("fs");
+            let body;
+            try{body=JSON.parse(fs.readFileSync("/tmp/out.json","utf8"))}catch{
+              console.error("::error::the reminder route answered something that is not JSON - a maintenance page or a redirect is not a run");
+              process.exit(1);
+            }
+            for(const k of ["checked","sent","failed"]){
+              if(typeof body[k]!=="number"){console.error("::error::the reminder answer has no "+k+": "+JSON.stringify(body).slice(0,200));process.exit(1)}
+            }
+            console.log("checked="+body.checked+" due="+body.due+" sent="+body.sent+" failed="+body.failed);
+            if(body.failed>0){console.error("::error::"+body.failed+" reminder(s) failed to send");process.exit(1)}
+          '
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))

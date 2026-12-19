@@ -446,6 +446,7 @@
    y=772 on a 390x844 viewport. With 64px under the product shot the hero paragraph ended at
    y=782, so its last line ran under the button (measured 19 Dec: 505 px2 of overlap). 40px
    pulls the copy up so the paragraph ends above the button, and the button still shows. */
+<<<<<<< HEAD
 
 /* A floating assistant button on a 390px screen sits on top of the page's own text, so it is not
    drawn there at all: the same panel opens from the header icon and from the button under the hero
@@ -456,3 +457,5 @@
   .assistantTool{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer}
   .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 }
+=======
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))

@@ -23,5 +23,9 @@ test('the light status shape carries only what changes minute to minute', () => 
 test('the member app polls the light shape and keeps the full view for actions', () => {
   assert.match(app, /fetch\('\/api\/member-portal\?status=1'/, 'the poll asks for the status shape');
   assert.match(app, /if\(r\.status===401\|\|r\.status===403\|\|r\.status===404\)void load\(club\)/, 'a signed-out light poll falls back to the full load');
+<<<<<<< HEAD
   assert.match(app, /setInterval\(\(\)=>\{if\(document\.visibilityState!=='visible'\)return;poll\(\);\},60000\)/, 'still one poll a minute, only while visible');
+=======
+  assert.match(app, /setInterval\(\(\)=>\{if\(live\|\|document\.visibilityState!=='visible'\)return;poll\(\);\},300000\)/, 'the fallback poll is five minutes, stands down while the socket is live, and only while visible');
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
 });

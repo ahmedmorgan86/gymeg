@@ -15,7 +15,10 @@ import {settle} from './lib/visit';
 // 2026-12-17): the hero and the footer both carry that link, and a second copy of it was only
 // ever in the way.
 const PAGES = ['/', '/pricing', '/features', '/en', '/en/pricing', '/en/features'];
-const WITH_PHONE_ENTRY = ['/', '/en'];
+<<<<<<< HEAD
+const WITH_PHONE_ENTRY = ['/', '/pricing', '/features', '/en', '/en/pricing', '/en/features'];
+=======
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
 
 const ASSISTANT_BUTTON = '.gymeg-embed__button';
 const ASSISTANT_CAPTION = '.gymeg-embed__caption';
@@ -24,6 +27,7 @@ for (const path of PAGES) {
   test(`${path} · one assistant button, named, and nothing floating in the other corner`, async ({page}) => {
     await page.goto(path, {waitUntil: 'domcontentloaded'});
     const assistant = page.locator(ASSISTANT_BUTTON).first();
+<<<<<<< HEAD
     // A phone has no room for a floating button over its own text, so the widget does not draw
     // one there (measured on the live 390px page: it covered 1310 px2 of the feature list). The
     // assistant is reachable from the header and from under the hero buttons instead, and those
@@ -31,8 +35,8 @@ for (const path of PAGES) {
     const narrow = (page.viewportSize()?.width ?? 1280) <= 850;
     if (narrow) {
       await expect(assistant, `${path} still draws a floating assistant button on a phone`).toBeHidden();
-      // The landing page carries the two phone entries today. The pricing and features pages
-      // still need theirs; until then this test only proves the floating button is gone there.
+      // Every public page carries the two phone entries, so the floating button is never the only
+      // way in and never the thing covering the text.
       if (WITH_PHONE_ENTRY.includes(path)) {
         await expect(page.getByTestId('ask-assistant'), `${path} has no assistant entry under the hero on a phone`).toBeVisible();
         await expect(page.getByTestId('assistant-tool'), `${path} has no assistant entry in the header on a phone`).toBeVisible();
@@ -50,6 +54,12 @@ for (const path of PAGES) {
       expect(floatingWhatsAppNarrow, `${path} still has a floating WhatsApp control`).toBe(0);
       return;
     }
+=======
+    await expect(assistant, `${path} renders no assistant button`).toBeVisible();
+    // The embed installs itself after the page is interactive, so the geometry is read once the
+    // widget has had a moment to settle.
+    await settle(page, 800);
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
 
     const geometry = await page.evaluate(({assistantSelector, captionSelector}) => {
       const node = document.querySelector<HTMLElement>(assistantSelector);
@@ -88,9 +98,13 @@ for (const path of PAGES) {
 // and hands the node back through __gymegAssistantTeardown.
 test('the assistant cannot be installed twice, and can be taken away again', async ({page}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
+<<<<<<< HEAD
   // Installed, whether or not this viewport draws the floating button: the phone hides the
   // button and keeps the widget, which is what the rest of this test is about.
   await expect(page.locator(ASSISTANT_BUTTON).first(), 'the assistant never installed itself').toBeAttached();
+=======
+  await expect(page.locator(ASSISTANT_BUTTON).first(), 'the assistant never installed itself').toBeVisible();
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
   await settle(page, 800);
 
   const roots = () => page.evaluate(() => document.querySelectorAll('.gymeg-embed').length);

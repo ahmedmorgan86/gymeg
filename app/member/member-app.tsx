@@ -15,6 +15,10 @@ import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight
 import type {memberView} from '../lib/member-view';
 import {trainingText} from '../lib/training';
 import {useNetworkStatus,usePreference} from '../use-preference';
+<<<<<<< HEAD
+=======
+import {browserRealtimeClient} from '../lib/realtime-client';
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
 import MemberDashboard from './member-dashboard';
 import MemberConsistency from './member-consistency';
 import MemberPresence from './member-presence';
@@ -194,11 +198,35 @@ const poll=useEffectEvent(async()=>{
   window.addEventListener('orientationchange',sync);
   return()=>{window.removeEventListener('resize',sync);window.removeEventListener('orientationchange',sync);};
  },[tab,hasData]);
+<<<<<<< HEAD
  // Poll cadence: visible 15 s; hidden with notifications on 60 s (a returning tab polls at once).
  useEffect(()=>{if(preview||!selectedClub)return;const onFocus=()=>{if(document.visibilityState==='visible')poll();};// Egress: the portal answer is the whole member view (~82 KB compressed), so the poll is a
 // minute apart and stops entirely while the app is in the background. Returning to the tab,
 // the Refresh button and any action still fetch at once, so nothing a member sees is older.
 const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll();},60000);window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);document.addEventListener('visibilitychange',onFocus);return()=>{clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);document.removeEventListener('visibilitychange',onFocus);};},[preview,selectedClub]);
+=======
+ // Poll cadence: the club's realtime channel is the path, the poll is only the fallback.
+ // The server broadcasts every saved change to club:<tenant>:workspace, so a subscribed tab
+ // needs no timer at all; when the socket is down the poll is five minutes apart. Neither runs
+ // while the app is in the background — coming back to the tab, the Refresh button and any
+ // action still fetch at once. Egress: the portal answer is the whole member view (~82 KB
+ // compressed), so a 60 s timer cost one open member about 5 MB an hour for nothing.
+ useEffect(()=>{
+  if(preview||!selectedClub)return;
+  const onFocus=()=>{if(document.visibilityState==='visible')poll();};
+  const tenant=String(selectedClub).replace(/^tenant:/,'');
+  const client=browserRealtimeClient();
+  let live=false;
+  const channel=client&&tenant?client.channel('club:'+tenant+':workspace'):null;
+  if(channel){
+   channel.on('broadcast',{event:'workspace.updated'},()=>{if(document.visibilityState==='visible')poll();});
+   channel.subscribe(status=>{live=status==='SUBSCRIBED';});
+  }
+  const timer=setInterval(()=>{if(live||document.visibilityState!=='visible')return;poll();},300000);
+  window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);document.addEventListener('visibilitychange',onFocus);
+  return()=>{clearInterval(timer);channel?.unsubscribe();window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);document.removeEventListener('visibilitychange',onFocus);};
+ },[preview,selectedClub]);
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
  async function signOut(){setBusy(true);try{const r=await fetch('/api/member-session',{method:'DELETE'});if(!r.ok)throw Error();if(typeof localStorage!=='undefined'){try{localStorage.removeItem('gymos.member-last-view');}catch{}}sequence.current++;refreshing.current?.abort();refreshing.current=null;seenMessageIds.current=null;setMustChangePin(false);setShowPinForm(false);setData(null);setShowPass(false);setMessage('');setLoginMessage('');}catch{setMessage(t('تعذر تسجيل الخروج. أعد المحاولة.','Sign-out failed. Please retry.'));}finally{setBusy(false);}}
  function pinChanged(){refreshing.current?.abort();refreshing.current=null;sequence.current++;setMustChangePin(false);setShowPinForm(false);void load();}
  const money=(minor:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency:data?.gym.currency??'EGP'}).format(minor/100);

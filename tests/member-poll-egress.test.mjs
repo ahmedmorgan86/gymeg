@@ -7,9 +7,17 @@ const app = readFileSync(new URL('../app/member/member-app.tsx', import.meta.url
 // The portal answer is the whole member view: 82 KB compressed per poll measured on the
 // served build. At 15 seconds that is about 472 MB a day per open app, which is the bulk
 // of the Supabase egress bill. A minute apart, and nothing while the app is hidden.
+<<<<<<< HEAD
 test('the member app polls once a minute and never in the background', () => {
   assert.match(app, /setInterval\(\(\)=>\{if\(document\.visibilityState!=='visible'\)return;poll\(\);\},60000\)/,
     'one poll a minute, and only while the app is visible');
+=======
+test('the member app listens on its club channel and keeps a five-minute fallback poll, never in the background', () => {
+  assert.match(app, /client\.channel\('club:'\+tenant\+':workspace'\)/,
+    'the club channel is the path, not the timer');
+  assert.match(app, /setInterval\(\(\)=>\{if\(live\|\|document\.visibilityState!=='visible'\)return;poll\(\);\},300000\)/,
+    'the fallback poll is five minutes, stands down while the socket is live, and only while the app is visible');
+>>>>>>> 6e2e184c (ci: the licence reminder job reads the route JSON, not just the status code (#914))
   assert.doesNotMatch(app, /backgroundTick/, 'the background poller is gone');
   assert.doesNotMatch(app, /poll\(\);\},15000\)/, 'no fifteen-second poller is left');
 });
