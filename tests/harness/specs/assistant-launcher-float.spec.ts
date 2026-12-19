@@ -59,7 +59,11 @@ for (const c of CASES) {
         const r = el.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) as HTMLElement | null;
         if (!hit || !(hit === el || el.contains(hit))) return false;
-        (hit as HTMLElement).click();
+        // What sits at that point is usually the pill's own icon, not the button element: walk up
+        // to the button the point belongs to, and refuse anything outside the entry.
+        const target = (hit.closest('button') ?? hit) as HTMLElement;
+        if (!(target === el || el.contains(target))) return false;
+        target.click();
         return true;
       });
       expect(activated, 'the point under the finger belongs to the assistant pill').toBe(true);
