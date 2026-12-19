@@ -30,3 +30,10 @@
   .duesScrim,.duesPanelHead,.duesFacts,.duesForm,.duesActions{display:none!important}
   .duesPanel{position:static;height:auto;max-height:none;overflow:visible;border:0;box-shadow:none;padding:0;width:auto}
 }
+
+/* Reference v2 — compact financial facts; keep drawer stacking, safe area and print behavior. */
+@media screen{
+  .duesFacts>div{border-radius:var(--club-radius,12px);background:var(--surface-soft)}
+  .duesFilter{border-radius:9px}
+  .duesPanelHead{padding-bottom:12px;border-bottom:1px solid var(--line)}
+}

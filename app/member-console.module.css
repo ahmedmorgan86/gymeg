@@ -135,3 +135,21 @@
 .deleteVisit{margin-inline-start:10px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:calc(11px * var(--reading-scale,1));cursor:pointer}
 .deleteVisit:hover{color:#f4f4f6;border-color:#e5484d;background:rgba(229,72,77,.16)}
 .deleteVisit:focus-visible{outline:2px solid #e5484d;outline-offset:2px}
+
+/* Reference v2 — consistent detail and selected metric cards; row/menu geometry stays unchanged. */
+.metrics button,.form fieldset,.details fieldset,.renewPreview{border-radius:var(--club-radius,12px)}
+.metrics button[aria-pressed=true]{border-color:var(--accent,var(--purple));background:color-mix(in srgb,var(--purple) 13%,var(--surface))}
+@media(hover:hover) and (pointer:fine){.metrics button:not(:disabled):hover{border-color:var(--accent,var(--purple))}}
+@media(prefers-reduced-motion:no-preference){.metrics button{transition:border-color .14s ease-out,background-color .14s ease-out}}
+:global([data-club-motion=off]) .metrics button{transition:none}
+
+/* Internal readability: use the existing club reading scale and theme-aware feedback. */
+.metrics span,.metrics small{font-size:calc(13px * var(--reading-scale,1));min-width:0;overflow-wrap:anywhere}
+.metrics b{font-size:calc(21px * var(--reading-scale,1));flex-shrink:0}
+@media(max-width:650px){.metrics b{font-size:calc(18px * var(--reading-scale,1))}}
+.renewPreview p,.toast{font-size:calc(13px * var(--reading-scale,1))}
+.renewPreview p:first-child,.active,.expired,.neutral,.warning{font-size:calc(14px * var(--reading-scale,1))}
+.toast{color:var(--pt-success-text,var(--text))}
+.deleteVisit{font-size:calc(13px * var(--reading-scale,1))}
+.deleteVisit:hover{color:var(--text);border-color:var(--pt-danger-text,var(--pt-danger,#e5484d));background:color-mix(in srgb,var(--pt-danger,#e5484d) 12%,var(--surface))}
+.deleteVisit:focus-visible{outline-color:var(--pt-danger-text,var(--pt-danger,#e5484d))}

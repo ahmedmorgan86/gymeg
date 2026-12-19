@@ -119,3 +119,14 @@
   .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
   .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 }
+
+/* Reference v2 — compact feature panels; retain existing navigation, assets and theme. */
+.card,.shot,.honestCard,.stat{border-radius:12px}
+.card{box-shadow:none}
+.card .icon{width:44px;height:44px;border-radius:10px}
+.tocInner a{border-radius:10px}
+.card:hover{transform:none;box-shadow:none}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.card{transition:transform .16s ease-out,border-color .16s ease-out}.card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+:global([data-motion=off]) .card{transition:none}
+:global([data-motion=off]) .card:hover{transform:none}
