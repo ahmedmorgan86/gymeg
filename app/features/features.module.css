@@ -112,9 +112,9 @@
 
 /* A floating assistant button on a phone covers the page's own text, so the widget does not draw
    one there. These two entries open the same panel instead. */
-.assistantTool{display:none}
+.assistantTool{display:none!important}
 .askAssistant{display:none}
 @media (max-width:850px){
-  .assistantTool{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
+  .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
   .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 }
