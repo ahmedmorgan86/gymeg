@@ -35,6 +35,10 @@ test('a member with no visits reads as empty, not as a number or an error', () =
 test('the strip has styles, so it renders as bars and not as a line of text', () => {
   const css = read('app/globals.css');
   assert.match(css, /\.consistency-strip-bars i\{[^}]*width:/, 'a bar has a width');
-  assert.match(css, /\.consistency-strip-bars i\[data-filled="1"\]\{[^}]*background:/, 'a filled bar has a colour');
+  assert.match(css, /\.consistency-strip-bars i\[data-filled="1"\]\{[^}]*background:var\(--accent/, 'a filled bar carries the shell accent');
+  // The empty bar must contrast with the row it sits on: --surface-soft on a dark row is the
+  // colour that made the strip present in the DOM and invisible on the screen.
+  assert.ok(!/\.consistency-strip-bars i\{[^}]*background:var\(--surface-soft\)/.test(css), 'an empty bar is not the row colour');
+  assert.match(css, /\.consistency-strip-bars i\{[^}]*background:color-mix/, 'an empty bar is drawn from the text colour');
   assert.match(css, /\.consistency-strip\[data-compact="1"\]/, 'the compact form is styled too');
 });

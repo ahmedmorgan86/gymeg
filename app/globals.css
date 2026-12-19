@@ -164,9 +164,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    create its own scroll container or sticky would pin to the wrapper instead of the page, and a second
    scrollbar would appear. Above the card breakpoint the wrapper therefore clips horizontally only. */
 :root{--admin-topbar-h:82px}
-@media(max-width:1000px){:root{--admin-topbar-h:70px}}
-@media(max-width:720px){:root{--admin-topbar-h:65px}}
-@media(max-width:480px){:root{--admin-topbar-h:56px}}
+@media(max-width:1000px){:root{--admin-topbar-h:48px}}
+@media(max-width:720px){:root{--admin-topbar-h:48px}}
+@media(max-width:480px){:root{--admin-topbar-h:48px}}
 /* Between 641 and 1250 the shell keeps the collapsed rail, so the drawer rules from the
    max-width:1000 block must not apply there. Below 641 the drawer stays; above 1250 the full
    sidebar comes back. The rail runs that far because the members table needs 891px of container to
@@ -284,16 +284,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    member is drifting. It was written and never rendered, and it had no styles at all, so it
    is styled here: compact beside a name in the member list, full in the member's own file. */
 .consistency-strip{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%}
-.consistency-strip-bars{display:inline-flex;align-items:flex-end;gap:3px;height:16px;flex:0 0 auto}
-.consistency-strip-bars i{display:block;width:6px;height:16px;border-radius:2px;background:var(--surface-soft);border:1px solid var(--line)}
-.consistency-strip-bars i[data-filled="1"]{background:var(--purple);border-color:transparent}
+.consistency-strip-bars{display:inline-flex;align-items:flex-end;gap:3px;height:18px;flex:0 0 auto}
+/* The empty bar was --surface-soft, which in the dark theme (#1B1729) sits on a row of almost the
+   same colour: the strip was in the DOM and invisible on the screen (19 December 2026). The empty
+   bar now carries the text colour at 22% so it reads as an empty slot on any surface, and the
+   filled bar carries the accent the rest of the shell uses. */
+.consistency-strip-bars i{display:block;width:7px;height:18px;border-radius:2px;background:color-mix(in srgb, var(--text, #fff) 22%, transparent);border:1px solid color-mix(in srgb, var(--text, #fff) 34%, transparent)}
+.consistency-strip-bars i[data-filled="1"]{background:var(--accent, var(--purple, #7C3AED));border-color:transparent}
 .consistency-strip[data-state="drifting"] .consistency-strip-bars i[data-filled="1"]{background:var(--pt-warning,#F97316);border-color:transparent}
 .consistency-strip-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}
 .consistency-strip-text b{font-size:12.5px}
 .consistency-strip-text small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .consistency-strip[data-compact="1"]{gap:0;margin-top:2px}
-.consistency-strip[data-compact="1"] .consistency-strip-bars{height:12px;gap:2px}
-.consistency-strip[data-compact="1"] .consistency-strip-bars i{width:4px;height:12px;border-radius:1px}
+.consistency-strip[data-compact="1"] .consistency-strip-bars{height:14px;gap:3px}
+.consistency-strip[data-compact="1"] .consistency-strip-bars i{width:5px;height:14px;border-radius:1px}
 
 /* The activation button carries the club it will activate, so the two lines are laid out here
    rather than left to wrap: a long club name wraps inside the button, is clamped to two lines,
@@ -1139,3 +1143,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .member-consistency-numbers dt{color:var(--muted);font-size:calc(11px * var(--reading-scale,1))}
 .member-consistency-numbers dd{margin:2px 0 0;font-weight:700}
 .member-consistency-nudge{margin:0;color:var(--muted);font-size:calc(12px * var(--reading-scale,1))}
+/* The settings page draws one tab row; its first tab stacks the club details, the appearance
+   gallery, the device preferences and the sample data in that order. Before this they were a
+   second tab row nested inside the first, so two rows claimed an active tab at once and the
+   appearance tab opened below a section that stayed on screen (19 December 2026). */
+.settings-sections{display:grid;gap:16px;min-width:0}
