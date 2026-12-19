@@ -205,7 +205,12 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  @Override public String signInBiometric(){
   if(!BiometricCredential.enrolled(this))return "no_credential";
   final javax.crypto.Cipher cipher;
-  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){BiometricCredential.clear(this);return "no_credential";}
+  // A key that cannot be opened right now is not a key that is gone. This used to delete the
+  // credential on the first exception, so one bad moment (a lock screen that changed, a Keystore
+  // hiccup after signing out) turned the fingerprint off for good and every later tap read
+  // "no_credential". The credential stays; the next PIN sign-in re-enrols it, and the server is
+  // still the only thing that can say it is really gone.
+  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){return "key_error";}
   final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
   final String[] status={"cancelled"};
   runOnUiThread(new Runnable(){@Override public void run(){
@@ -213,7 +218,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
     @Override public void onSuccess(){
      new Thread(new Runnable(){@Override public void run(){
       try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,cipher));}
-      catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="no_credential";}
+      catch(Exception e){status[0]="key_error";}
       latch.countDown();
      }}).start();
     }

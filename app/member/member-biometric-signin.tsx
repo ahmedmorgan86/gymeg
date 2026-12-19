@@ -53,6 +53,12 @@ export default function MemberBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:bo
     setMessage(t('انتهت صلاحية الدخول بالبصمة على هذا الجهاز. ادخل بالرقم السري مرة واحدة لتفعيلها من جديد. (E-4)','Fingerprint sign-in has expired on this device. Sign in with your PIN once to enable it again. (E-4)'));
     return;
    }
+   if(status==='key_error'){
+    // The credential is still on the device; its key could not be opened this time. Nothing is
+    // deleted, so a PIN sign-in re-enrols it and the next tap works.
+    setMessage(t('البصمة محتاجة تفعيل من جديد — ادخل بالرقم السري مرة واحدة. (E-6)','Fingerprint needs setting up again — sign in with your PIN once. (E-6)'));
+    return;
+   }
    if(status==='cancelled'){
     setMessage(t('البصمة اتلغت أو خدت وقت. جرّب تاني. (E-2)','The fingerprint was cancelled or timed out. Try again. (E-2)'));
     return;
