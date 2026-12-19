@@ -1,0 +1,45 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(5000);
+await p.evaluate(()=>document.querySelectorAll('details.nav-group').forEach(d=>d.open=true));
+await p.waitForTimeout(400);
+await p.getByRole('button',{name:'التحصيل',exact:true}).click();
+await p.waitForTimeout(6000);
+await p.screenshot({path:'/downloads/m1-state.png'});
+console.log('NAV_CURRENT', await p.evaluate(()=>[...document.querySelectorAll('nav button[aria-current="page"]')].map(b=>(b.textContent||'').trim())));
+const duesTab=await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/المستحقات|تبويب/.test((e.textContent||'').trim())&&(e.textContent||'').length<40);return el?(el.textContent||'').trim():null;});
+console.log('DUES_TAB', duesTab);
+const rows=await p.evaluate(()=>({rows:[...document.querySelectorAll('table tbody tr')].slice(0,3).map(r=>(r.innerText||'').replace(/\n+/g,' | ').slice(0,100)),body:document.body.innerText.replace(/\n+/g,' | ').slice(0,900)}));
+console.log('ROWS', JSON.stringify(rows));
+const openBtn=p.getByRole('button',{name:/عرض \/ تحصيل \/ إيصال/}).first();
+const has=await openBtn.count();
+console.log('OPEN_BTN', has);
+if(has){
+  await openBtn.click();
+  await p.waitForTimeout(2500);
+  const panel=await p.evaluate(()=>{
+    const el=document.querySelector('[role=dialog], aside');
+    if(!el) return {found:false};
+    const r=el.getBoundingClientRect();
+    const txt=(el.innerText||'').replace(/\n+/g,' | ');
+    return {found:true,role:el.getAttribute('role'),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),fields:{member:/العضو/.test(txt),plan:/الباقة/.test(txt),due:/الاستحقاق/.test(txt),balance:/المتبقي/.test(txt),amount:/قيمة القسط|المبلغ/.test(txt)},head:txt.slice(0,180)};
+  });
+  console.log('PANEL1280', JSON.stringify(panel).slice(0,600));
+  await p.screenshot({path:'/downloads/m1-collections-1280.png'});
+  await p.setViewportSize({width:390,height:844});
+  await p.waitForTimeout(1200);
+  const panel390=await p.evaluate(()=>{const el=document.querySelector('[role=dialog], aside');if(!el)return {found:false};const r=el.getBoundingClientRect();return {found:true,w:Math.round(r.width),h:Math.round(r.height),vw:window.innerWidth,top:Math.round(r.y)};});
+  console.log('PANEL390', JSON.stringify(panel390));
+  await p.screenshot({path:'/downloads/m1-collections-390.png'});
+}
+await b.close();

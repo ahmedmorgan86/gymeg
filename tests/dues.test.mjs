@@ -150,3 +150,20 @@ test('dues parity across backfill, unstamped (NULL-branch) rows, restore, and qu
   const stR=await current(owner);const NOW='2026-03-15T12:00:00.000Z',day=dayAt(NOW,stR.settings.timezone);
   for(const b of [...new Set(stR.members.map(m=>m.branch))]){let r;for(let i=0;i<8;i++){r=await readQuotaIssues(scope,{owner,branch:b,branches:null,settings:stR.settings,now:NOW});if(r.status==='ok')break;}if(r.status==='fallback'&&r.reason==='null-derivation')continue;assert.equal(r.status,'ok',b+JSON.stringify(r));assert.deepEqual([...r.quota].sort(),stR.members.filter(m=>m.branch===b&&!m.archived&&membershipIssue(stR,m,day)==='quota').map(m=>m.id).sort(),'restore quota '+b);}
 });
+
+test('dues open filter: only invoices that still carry a balance, the same headline total, and the filter is part of the read cache key',async()=>{
+  const owner='F1',s=fixture(),m=s.members[0],b=m.branch;
+  s.visits=[];s.payments=[{id:'fp',member:m.id,branch:b,minor:50000,day:'2026-03-10',method:'cash'}];
+  s.invoices=[
+    {id:'paid',member:m.id,title:'paid',total:50000,due:'2026-03-10',branch:b,allocations:[{payment:'fp',minor:50000}]},
+    {id:'open1',member:m.id,title:'open1',total:100000,due:'2026-03-10',branch:b,allocations:[]},
+    {id:'open2',member:m.id,title:'open2',total:30000,due:'2026-03-12',branch:b,allocations:[]}];
+  await seed(owner,s);
+  const open=await readDues(scope,{owner,branch:b,open:true});
+  const all=await readDues(scope,{owner,branch:b});
+  assert.equal(open.status,'ok');assert.equal(all.status,'ok');
+  assert.deepEqual(open.rows.map(r=>r.invoice.id).sort(),['open1','open2'],'the fully paid invoice is not in the default view');
+  assert.deepEqual(all.rows.map(r=>r.invoice.id).sort(),['open1','open2','paid'],'every invoice is still there when the filter is off');
+  assert.equal(open.total,all.total,'the headline total is the same either way');
+  assert.equal(all.total,130000);
+});

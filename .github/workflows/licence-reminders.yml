@@ -21,17 +21,23 @@ jobs:
           set -euo pipefail
           code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/licence-reminders)
           echo "status $code"; cat /tmp/out.json; echo
-          [ "$code" = 200 ]
-          # A 200 is not success by itself. The old host answered 200 with its maintenance page for
-          # weeks and this job stayed green while no reminder was ever sent, so the check is the
-          # route's own summary: a JSON body with the counts it returns. Anything else - a page, an
-          # empty body, a different shape - fails here instead of passing quietly.
+          # A 200 is not proof that the reminder ran. On 18 December this job reported success while
+          # the body was the maintenance page (served with 200), so the run counted as green and
+          # nothing was reminded. The check is the route's own summary: JSON with the counts it
+          # returns, including the end-of-subscription block. A page, an empty body or any other
+          # shape fails here, and so does a run where any reminder failed to send.
+          [ "$code" = "200" ] || { echo "::error::the reminder route answered $code"; exit 1; }
           node -e '
-            const raw = require("fs").readFileSync("/tmp/out.json", "utf8");
+            const fs=require("fs");
             let body;
-            try { body = JSON.parse(raw); } catch { console.error("the answer is not JSON, so the route did not run:", raw.slice(0, 200)); process.exit(1); }
-            const counts = body && typeof body.checked === "number" && typeof body.due === "number" && typeof body.sent === "number";
-            const ended = body && body.ended && typeof body.ended.due === "number";
-            if (!counts || !ended) { console.error("the answer is JSON but not the route summary:", JSON.stringify(body).slice(0, 200)); process.exit(1); }
-            console.log(`checked ${body.checked}, due ${body.due}, sent ${body.sent}, ended due ${body.ended.due}, ended sent ${body.ended.sent}`);
+            try{body=JSON.parse(fs.readFileSync("/tmp/out.json","utf8"))}catch{
+              console.error("::error::the reminder route answered something that is not JSON - a maintenance page or a redirect is not a run");
+              process.exit(1);
+            }
+            for(const k of ["checked","due","sent","failed"]){
+              if(typeof body[k]!=="number"){console.error("::error::the reminder answer has no "+k+": "+JSON.stringify(body).slice(0,200));process.exit(1)}
+            }
+            if(!body.ended||typeof body.ended.due!=="number"){console.error("::error::the reminder answer has no ended block: "+JSON.stringify(body).slice(0,200));process.exit(1)}
+            console.log("checked="+body.checked+" due="+body.due+" sent="+body.sent+" failed="+body.failed+" endedDue="+body.ended.due+" endedSent="+body.ended.sent);
+            if(body.failed>0){console.error("::error::"+body.failed+" reminder(s) failed to send");process.exit(1)}
           '

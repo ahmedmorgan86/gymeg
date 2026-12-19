@@ -36,21 +36,31 @@ const path = (href: string, base: string) => {
 async function openHeaderMenu(page: Page) {
   const desktopNav = page.locator('header nav').first();
   if (await desktopNav.count() && await desktopNav.isVisible()) return;
+  // A header may also keep its links and let them wrap onto more rows instead of hiding them
+  // behind a menu - the pricing page does exactly that, and it navigates fine. What has to be
+  // true is that a visible element reaches the page; which of the two shapes the header chose
+  // is not this test's business.
+  const links = page.locator('header a[href$="/features"], header a[href$="/pricing"]');
+  for (let i = 0; i < await links.count(); i += 1) {
+    if (await links.nth(i).isVisible()) return;
+  }
   const menu = page.locator('header details summary').first();
-  // A missing button is a real regression, not a reason to carry on: without it a visitor
-  // at this width has no way to reach /pricing or /features at all.
+  // Neither a visible link nor a menu button is a real regression, not a reason to carry on:
+  // without one a visitor at this width has no way to reach /pricing or /features at all.
   if (!(await menu.count())) {
-    throw new Error('the header has no visible nav and no menu button, so nothing at this width can reach /pricing or /features');
+    throw new Error('no visible header link reaches /features or /pricing and there is no menu button, so nothing at this width can reach them');
   }
   await menu.click();
 }
 
 test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  const link = page.getByRole('link', {name: 'ابدأ التجربة المجانية', exact: true}).first();
-  await expect(link, 'the home page has no link labelled "ابدأ التجربة المجانية"').toHaveCount(1);
+  // Found by its hook, not by its words: the button's label changes with the copy, the promise
+  // that it opens a trial page does not.
+  const link = page.getByTestId('trial-cta').first();
+  await expect(link, 'the home page has no trial CTA').toHaveCount(1);
   const href = await link.getAttribute('href');
-  expect(TRIAL_TARGETS, `"ابدأ التجربة المجانية" on / opens ${href}`).toContain(path(href!, baseURL!));
+  expect(TRIAL_TARGETS, `the trial CTA on / opens ${href}`).toContain(path(href!, baseURL!));
 });
 
 for (const item of CASES) {

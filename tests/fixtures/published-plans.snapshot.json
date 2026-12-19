@@ -12,15 +12,15 @@
       "id": "standard",
       "name": "Standard",
       "currency": "EGP",
-      "monthlyMinor": 80000,
-      "annualMinor": 800000
+      "monthlyMinor": 95000,
+      "annualMinor": 950000
     },
     {
       "id": "pro",
       "name": "Pro",
       "currency": "EGP",
-      "monthlyMinor": 140000,
-      "annualMinor": 1400000
+      "monthlyMinor": 190000,
+      "annualMinor": 1900000
     }
   ]
 }

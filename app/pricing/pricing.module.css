@@ -100,3 +100,30 @@
 .header nav a{display:inline-flex;align-items:center;min-height:48px}
 .headerTools button,.headerTools>a{min-width:48px;height:48px}
 
+
+/* The extra-branch price sits under the yearly line so a visitor sees what a branch
+   past the plan's count costs without opening the comparison table. */
+.extraBranch{margin-top:6px;color:var(--text);font-size:12.5px;font-weight:700}
+.extraNote{max-width:1080px;margin:14px auto 0;padding:0 clamp(16px,4vw,56px);color:var(--muted);font-size:12.5px;font-weight:600;text-align:center}
+
+/* A floating assistant button on a phone covers the page's own text, so the widget does not draw
+   one there. These two entries open the same panel instead. */
+.assistantTool{display:none!important}
+.askAssistant{display:none}
+@media (max-width:850px){
+  .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
+  .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+}
+
+/* GymEG design v2 (19 Dec 2026): the owner's reference sets the page hero at
+   clamp(34px,4vw,53px), plan cards on a 12px radius with 25px padding, the price
+   figure at 48px/900, and 46px controls on a 9px radius. Colours come from the
+   shared tokens, so light and dark both stay as they were. */
+.hero{padding:57px clamp(16px,4vw,56px) 40px}
+.hero h1{font-size:clamp(34px,4vw,53px);line-height:1.45;letter-spacing:-1.2px;font-weight:800;max-width:900px}
+.card{border-radius:12px;padding:25px}
+.price strong{font-size:48px;font-weight:900;line-height:1.25;letter-spacing:-2px}
+.primary,.secondary{border-radius:9px;min-height:46px;font-weight:800}
+.toggle{border-radius:9px}
+.toggle button{border-radius:6px}
+.matrix table{border-radius:12px}

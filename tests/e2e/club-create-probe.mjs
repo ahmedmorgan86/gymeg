@@ -1,0 +1,24 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3500);
+console.log('URL', p.url());
+const clubs=await p.evaluate(()=>[...document.querySelectorAll('.commercial-card')].map(c=>(c.querySelector('h2')?.textContent||'').trim()));
+console.log('CLUBS_BEFORE', JSON.stringify(clubs));
+await p.getByRole('button',{name:/إنشاء نادي/}).first().click();
+await p.waitForTimeout(2000);
+const form=await p.evaluate(()=>{
+  const sec=[...document.querySelectorAll('section,div')].find(e=>/إنشاء نادي|نادي جديد/.test(e.innerText||'')&&e.querySelectorAll('input,select,textarea').length>0);
+  if(!sec) return {err:'noform'};
+  return {text:(sec.innerText||'').replace(/\n+/g,' | ').slice(0,400),fields:[...sec.querySelectorAll('input,select,textarea')].map(e=>({tag:e.tagName,type:e.type||'',name:e.name||'',ph:e.placeholder||''}))};
+});
+console.log('FORM', JSON.stringify(form).slice(0,900));
+await p.screenshot({path:'/downloads/club-create-form.png'});
+await b.close();

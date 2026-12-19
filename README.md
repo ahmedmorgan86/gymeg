@@ -2,6 +2,8 @@
 
 Arabic/English Cairo interface for Windows and web. The Windows release metadata in `app/lib/windows-release.ts` uses 1.1.26 for both the current and source versions; public availability still depends on the release asset checked at runtime. The portable WPF/WebView2 host uses the same Next.js interface as the website.
 
+Colour, spacing, radius and type values, and the file each one was read from, are recorded in [DESIGN.md](DESIGN.md).
+
 ## Current deliverables — 4 December 2026
 
 | Application | Current source/download version | What it is |

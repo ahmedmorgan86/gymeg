@@ -13,6 +13,8 @@ export default async function globalSetup() {
   const memberEn = await serveBundle(await bundle('member.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
   const signinAr = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
   const signinEn = await serveBundle(await bundle('signin.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
+  const clubAr = await serveBundle(await bundle('clubhub.tsx', {globalCss: true, lang: 'ar'}), {lang: 'ar', dir: 'rtl'});
+  const clubEn = await serveBundle(await bundle('clubhub.tsx', {globalCss: true, lang: 'en'}), {lang: 'en', dir: 'ltr'});
   const pinAr = await serveBundle(await bundle('pin.tsx', {globalCss: true}), {lang: 'ar', dir: 'rtl'});
   const pinEn = await serveBundle(await bundle('pin.tsx', {globalCss: true}), {lang: 'en', dir: 'ltr'});
   // A bundle that throws on load makes every spec report its own empty section, which reads as five
@@ -22,7 +24,7 @@ export default async function globalSetup() {
   await assertWorkspaceBoots(rtl.url, 'ar');
   await assertWorkspaceBoots(ltr.url, 'en');
   mkdirSync('test-results', {recursive: true});
-  writeFileSync('test-results/servers.json', JSON.stringify({rtl: rtl.url, ltr: ltr.url, memberAr: memberAr.url, memberEn: memberEn.url, signinAr: signinAr.url, signinEn: signinEn.url, pinAr: pinAr.url, pinEn: pinEn.url}));
+  writeFileSync('test-results/servers.json', JSON.stringify({rtl: rtl.url, ltr: ltr.url, memberAr: memberAr.url, memberEn: memberEn.url, signinAr: signinAr.url, signinEn: signinEn.url, pinAr: pinAr.url, pinEn: pinEn.url, clubhubAr: clubAr.url, clubhubEn: clubEn.url}));
   return async () => {
     await rtl.close();
     await ltr.close();
@@ -30,6 +32,8 @@ export default async function globalSetup() {
     await memberEn.close();
     await signinAr.close();
     await signinEn.close();
+    await clubAr.close();
+    await clubEn.close();
     await pinAr.close();
     await pinEn.close();
   };

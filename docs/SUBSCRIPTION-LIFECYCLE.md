@@ -66,18 +66,30 @@ operational row (`gymos.subscription_end_alerts`) naming the club and the end da
   subscription card in `/clubs`.
 - **Warnings at seven, three and one days** by push to the club's own devices, from
   `app/api/cron/licence-reminders` (daily, 06:15 UTC, GitHub workflow
-  `.github/workflows/licence-reminders.yml`). Trials are included. Each step is claimed in
+  `.github/workflows/licence-reminders.yml`). Trials are included. The message is Arabic, the
+  way the club's own screens are: how many days are left, the end date written out
+  (`24 ديسمبر 2026`, never an ISO string), the transfer routes with the reference step named,
+  and a plain sentence that the account locks and the data stays. Each step is claimed in
   `gymos.licence_reminders` only after a send reached a device, so a repeated run is safe and a
   club with no device keeps its reminder for the next run.
 - **The lock screen** when the subscription has ended: why, the end date, a link to `/clubs` to
   pay and a way to check again. It says plainly that nothing was deleted.
 
-## What he gets
+## What he gets, and what the club gets
 
-One alert per club per end date, on Telegram, naming the club, whether it was a trial or a
-subscription, and the date it ended (`notifyOwnerTelegram` from the same cron). Claimed in
-`gymos.subscription_end_alerts` after Telegram accepted it, so a reactivation and a second
-expiry alerts again and a repeated run does not.
+**To him**, on Telegram, once per club per end date, in his own words: the club, the plan,
+the date in Arabic ("16 ديسمبر 2026"), that the account is closed until renewal, and the
+three taps that renew it - لوحة المنصة ← الأندية ← تجديد الاشتراك. Claimed in
+`gymos.subscription_end_alerts` after Telegram accepts it, so a reactivation followed by a
+second expiry alerts again and a repeated run stays quiet. A successful send is logged.
+
+**To the club**, the same news on the channel its devices already use for the 7/3/1
+reminders (web push and FCM to the club's staff devices, plus the helper alert that push
+enqueues). It never mentions the platform panel - that screen is his, not theirs - and it
+names the club's own subscription page and the review step, because an unreviewed transfer
+is the thing a club gets wrong. A club with no registered device is not a failure of the
+alert: he has been told, the claim is written, and the log records how many devices the
+club message reached.
 
 ## The money path
 

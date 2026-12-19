@@ -1,25 +1,13 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {dbSize,DB_FREE_TIER_BYTES,DB_WARN_SHARE} from '../app/lib/db-size.ts';
-
-test('a database well inside the free tier reports its share and stays quiet',()=>{
- const d=dbSize(82_507_443);
- assert.equal(d.limitBytes,DB_FREE_TIER_BYTES);
- assert.equal(d.usedPercent,15.7);
- assert.equal(d.warning,false);
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {dbSize} from '../app/lib/db-size.ts';
+// The size is reported for information and must not carry a warning: the 0.5 GB Supabase
+// ceiling it used to measure itself against stopped existing when the database moved to
+// the Oracle box on 2026-12-16. Disk space is what warns now (tests/disk-space.test.mjs).
+test('the database size is a number, not a verdict',()=>{
+  const d=dbSize(115_685_043);
+  assert.equal(d.bytes,115_685_043);
+  assert.deepEqual(Object.keys(d),['bytes']);
 });
-
-test('the warning starts at the share it names, and the size never becomes the reason health fails',()=>{
- assert.equal(dbSize(Math.floor(DB_FREE_TIER_BYTES*DB_WARN_SHARE)-1).warning,false);
- assert.equal(dbSize(Math.ceil(DB_FREE_TIER_BYTES*DB_WARN_SHARE)).warning,true);
- assert.equal(dbSize(DB_FREE_TIER_BYTES*2).warning,true);
- const route=readFileSync(new URL('../app/api/health/route.ts',import.meta.url),'utf8');
- assert.match(route,/database: size/,'the size must ride along with the health payload');
- assert.doesNotMatch(route,/if \(!size\) throw/,'a size read must not be able to fail health');
-});
-
-test('a nonsense size reads as zero rather than NaN on the wire',()=>{
- for(const bad of [Number.NaN,Number.POSITIVE_INFINITY,-1,0]){
-  const d=dbSize(bad);
-  assert.equal(d.bytes,0); assert.equal(d.usedPercent,0); assert.equal(d.warning,false);
- }
+test('a nonsense value reports zero rather than NaN',()=>{
+  for(const bad of [NaN,-1,Infinity,undefined]) assert.equal(dbSize(bad).bytes,0);
 });

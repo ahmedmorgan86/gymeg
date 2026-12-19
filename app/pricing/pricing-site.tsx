@@ -1,9 +1,11 @@
 "use client";
 import PublicFx from '../public-fx';
 import Image from 'next/image';
-import WhatsAppContact, {WHATSAPP_NUMBER} from '../whatsapp-contact';
+import {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
 import {keepUnits} from '../lib/number-text';
+import {limitCount} from '../lib/plan-labels';
+import {quoteSubscription} from '../lib/plan-quote';
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
 import {usePreference} from '../use-preference';
@@ -12,6 +14,11 @@ import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
 import SiteBadge from '../site-badge';
 import PublicAssistantEmbed from '../public-assistant-embed';
+
+// The assistant widget hides its floating button on a phone; these two entries are how the panel
+// opens there. Same contract as the landing page.
+function openAssistant(){const w=window as unknown as {gymegAssistantOpen?:()=>void};if(typeof w.gymegAssistantOpen==='function')w.gymegAssistantOpen();}
+
 
 const featureOrder:PlanFeature[]=['sms','pulse','whatsappAutomation','gates'];
 const featureLabel:Record<PlanFeature,{ar:string;en:string;bodyAr:string;bodyEn:string}>={
@@ -27,15 +34,20 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const t=(ar:string,english:string)=>en?english:ar;
+ // One worked example, computed from the published plan rather than written by hand,
+ // so the extra-branch price on the page is arithmetic a visitor can check.
+ const examplePlan=plans.find(plan=>plan.id===featured)??plans[0];
+ const examplePrice=examplePlan?{monthlyMinor:examplePlan.monthlyMinor,annualMinor:examplePlan.annualMinor,extraBranchMinor:examplePlan.extraBranchMinor,includedBranches:examplePlan.limits.branches}:null;
+ const exampleMonthly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'monthly',examplePlan.limits.branches+1):null;
+ const exampleYearly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'annual',examplePlan.limits.branches+1):null;
  const trialHref=en?'/sign-in?register=1&lang=en':'/sign-in?register=1';
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
- <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing')}))}).replaceAll('<','\\u003c')}}/>
-  <WhatsAppContact en={en} page="pricing"/>
+ <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing'),addOn:{'@type':'Offer',name:en?'Extra branch':'فرع إضافي',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'}}}))}).replaceAll('<','\\u003c')}}/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
-   <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
+   <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.assistantTool} data-testid="assistant-tool" onClick={()=>openAssistant()} aria-label={t('اسأل مساعد GymEG','Ask the GymEG assistant')}>✦</button><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
   </header>
 
   <section className={styles.hero}>
@@ -43,7 +55,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
-    <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a>
+    <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
    </div>
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
    <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
@@ -59,10 +71,11 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <h2>{plan.name}</h2>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
+    <p className={styles.extraBranch}>{t(`إضافة فرع: ${money(plan.extraBranchMinor)} ج.م شهريًا`,`Extra branch: ${money(plan.extraBranchMinor)} EGP a month`)}</p>
     <ul className={styles.limits}>
-     <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{plan.limits.branches.toLocaleString('en-US')}</b></li>
-     <li><Users size={16}/>{t('الأعضاء','Members')}<b>{plan.limits.members.toLocaleString('en-US')}</b></li>
-     <li><UserCog size={16}/>{t('الموظفون','Staff')}<b>{plan.limits.staff.toLocaleString('en-US')}</b></li>
+     <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{limitCount(plan.limits.branches)}</b></li>
+     <li><Users size={16}/>{t('الأعضاء','Members')}<b>{limitCount(plan.limits.members)}</b></li>
+     <li><UserCog size={16}/>{t('الموظفون','Staff')}<b>{limitCount(plan.limits.staff)}</b></li>
     </ul>
     <ul className={styles.features}>
      {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
@@ -70,6 +83,8 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <Link className={styles.cardAction} href={trialHref}>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</Link>
    </article>;})}
   </section>
+
+  {examplePlan&&exampleMonthly&&exampleYearly&&<p className={styles.extraNote}>{keepUnits(t(`مثال محسوب: ${examplePlan.name} + فرع إضافي = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} ج.م شهريًا، أو ${money(exampleYearly.totalMinor)} ج.م سنويًا.`,`Worked example: ${examplePlan.name} + one extra branch = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} EGP a month, or ${money(exampleYearly.totalMinor)} EGP a year.`))}</p>}
 
   <section className={styles.trust} aria-label={t('ضمانات','Assurances')}>
    <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة احتياطية مشفّرة يوميًا من GymEG، وتصدير كامل لبياناتك في أي وقت.','A daily encrypted backup by GymEG, and a full export of your data at any time.')}</span></div>
@@ -85,6 +100,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <tbody>
      <tr><th scope="row"><span>{t('النظام كامل','The whole system')}</span><small>{t('الأعضاء والاشتراكات والحضور والتحصيل والمخزون والفروع والتقارير وتطبيقات الويب وويندوز وأندرويد.','Members, memberships, attendance, collections, stock, branches, reports and the web, Windows and Android apps.')}</small></th>{plans.map(plan=><td key={plan.id} data-plan={plan.name}><Check size={17} aria-label={t('موجودة','Included')}/></td>)}</tr>
      {featureOrder.map(key=><tr key={key}><th scope="row"><span>{t(featureLabel[key].ar,featureLabel[key].en)}</span><small>{t(featureLabel[key].bodyAr,featureLabel[key].bodyEn)}</small></th>{plans.map(plan=><td key={plan.id} data-plan={plan.name}>{plan.features[key]?<Check size={17} aria-label={t('موجودة','Included')}/>:<X size={17} aria-label={t('غير موجودة','Not included')}/>}</td>)}</tr>)}
+     <tr><th scope="row"><span>{t('إضافة فرع','Extra branch')}</span><small>{t('لكل فرع فوق عدد فروع الباقة، شهريًا. السنوي عشرة شهور.','For each branch past the plan’s branch count, a month. The yearly price is ten months.')}</small></th>{plans.map(plan=><td key={plan.id} data-plan={plan.name}>{t(`${money(plan.extraBranchMinor)} ج.م`,`${money(plan.extraBranchMinor)} EGP`)}</td>)}</tr>
     </tbody>
    </table>
    <p className={styles.note}>{t('الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل. الحدود قابلة للزيادة باتفاق، والترقية أو التنزيل بنفس الحساب وبنفس البيانات.','Prices are in Egyptian pounds before any tax or transfer fee. Limits can be raised by agreement, and you can move up or down on the same account and the same data.')}</p>

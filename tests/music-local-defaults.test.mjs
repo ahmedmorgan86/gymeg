@@ -105,49 +105,38 @@ test('a file name that is not a track name is refused before any read', async ()
 
 test.after(() => rmSync(dir, {recursive: true, force: true}));
 
-// The storage API answers a missing object with HTTP 400 carrying `statusCode: 404` in the body. The
-// route used to read the status line only, so a track that does not exist came back as a 503 and
-// every client retried it forever. A missing track is a 404; anything else that fails stays a 503.
+// The route used to fall back to a Supabase storage bucket for a track that was not on disk. That
+// bucket belongs to a retired project, so a missing track is now a plain 404 and nothing is fetched:
+// a network round trip to say "not here" was a dependency with no reason to stay.
 const missing = 'gymeg-training-99-0000000000.mp3';
 
-test('a track the bucket answers 400 + statusCode 404 for is a 404, not a 503', async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify({statusCode: '404', error: 'not_found', message: 'Object not found'}), {
-    status: 400,
-    headers: {'content-type': 'application/json'},
-  });
+test('a track that is not on disk is a 404 and nothing is fetched', async () => {
+  let asked = 0;
+  globalThis.fetch = async () => { asked += 1; throw new Error('nothing may be fetched'); };
   try {
     const response = await route.GET(new Request(`https://gymeg.com/music/defaults/${missing}`), params(missing));
-    assert.equal(response.status, 404, 'a missing track stops the client retrying');
+    assert.equal(response.status, 404);
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    assert.equal(asked, 0, 'no external request is made for a missing track');
   } finally {
     globalThis.fetch = realFetch;
   }
 });
 
-test('a track the bucket refuses is still a 503, so a broken bucket never looks like a deleted track', async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify({statusCode: '403', error: 'unauthorized'}), {
-    status: 400,
-    headers: {'content-type': 'application/json'},
-  });
-  try {
-    const response = await route.GET(new Request(`https://gymeg.com/music/defaults/${missing}`), params(missing));
-    assert.equal(response.status, 503);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-});
-
-test('HEAD on a missing track is a 404 too, by reading the body a HEAD cannot carry', async () => {
-  const seen = [];
-  globalThis.fetch = async (_url, init = {}) => {
-    seen.push(init.method ?? 'GET');
-    if ((init.method ?? 'GET') === 'HEAD') return new Response(null, {status: 400});
-    return new Response(JSON.stringify({statusCode: 404, error: 'not_found'}), {status: 400, headers: {'content-type': 'application/json'}});
-  };
+test('HEAD on a missing track is a 404 without fetching anything', async () => {
+  let asked = 0;
+  globalThis.fetch = async () => { asked += 1; throw new Error('nothing may be fetched'); };
   try {
     const response = await route.HEAD(new Request(`https://gymeg.com/music/defaults/${missing}`, {method: 'HEAD'}), params(missing));
     assert.equal(response.status, 404);
-    assert.deepEqual(seen, ['HEAD', 'GET'], 'the ranged GET is what reads the reason');
+    assert.equal(asked, 0, 'no external request is made for a missing track');
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('a range past the end of a real track is a 416, not a 200', async () => {
+  const file = 'gymeg-training-01-bc0f30f8d7.mp3';
+  const response = await route.GET(new Request(`https://gymeg.com/music/defaults/${file}`, {headers: {range: 'bytes=99999999-'}}), params(file));
+  assert.equal(response.status, 416);
 });

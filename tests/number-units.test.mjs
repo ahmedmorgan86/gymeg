@@ -31,14 +31,19 @@ test('text with no unit is left exactly as it was', () => {
 
 test('the homepage hero price line goes through it', () => {
   const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
-  assert.match(site, /keepUnits\(t\('تجربة 30 يوم كاملة بلا كارت/, 'the hero price line must keep its units');
+  // The sentence lives in heroPriceLine; this guards the rule (the line goes through keepUnits),
+  // so a change of wording cannot break it and a change of rule cannot pass.
+  assert.match(site, /const heroPriceLine=t\(/, 'the hero price line is written once, as heroPriceLine');
+  assert.match(site, /keepUnits\(heroPriceLine\)/, 'the hero price line must keep its units');
 });
 
 test('the public pricing line, the plan editor and the homepage answers keep their units too', () => {
   const files = {
     'app/pricing/pricing-site.tsx': /keepUnits\(yearly\?t\(/,
     'app/plan-editor.tsx': /const priceText=keepUnits\(/,
-    'app/public-site.tsx': /keepUnits\(t\('⁦Basic⁩/,
+    // The price now comes from plan-catalogue.ts, so the line is a template literal: the
+    // rule is still that the price is passed through keepUnits with its unit beside it.
+    'app/public-site.tsx': /keepUnits\(t\(['`]⁦Basic⁩/,
   };
   for (const [file, pattern] of Object.entries(files)) {
     const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');

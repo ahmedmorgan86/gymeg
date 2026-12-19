@@ -105,6 +105,9 @@ test('phone tap targets reach 48px and the footers clear the floating buttons', 
 
 test('the yearly prices keep their digit order inside an Arabic sentence', () => {
   const site = read('app/public-site.tsx');
-  assert.match(site, /الاشتراك السنوي \u20665,000\u2069 و\u20668,000\u2069 و\u206614,000\u2069 ج\.م/, 'each figure is isolated');
+  // The figures come from plan-catalogue.ts now, so the source carries the interpolation and
+  // the isolation marks around it. The rule is unchanged: every figure is wrapped in FSI/PDI,
+  // and no bare run of digits is joined by the Arabic conjunction.
+  assert.match(site, /الاشتراك السنوي \u2066\$\{P\.basic\.y\}\u2069 و\u2066\$\{P\.standard\.y\}\u2069 و\u2066\$\{P\.pro\.y\}\u2069 ج\.م/, 'each figure is isolated');
   assert.doesNotMatch(site, /الاشتراك السنوي 5,000 و8,000/, 'no bare run of figures joined by the Arabic conjunction');
 });

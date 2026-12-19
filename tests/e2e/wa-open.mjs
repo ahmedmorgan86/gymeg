@@ -1,0 +1,27 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:4});
+await p.locator('input[name=password]').first().type(P,{delay:4});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2000);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(5000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/^إدارة الأعضاء والحضور$/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(6000);
+const t=await p.evaluate(()=>document.querySelector('main')?.innerText.replace(/\n+/g,' | ').slice(0,700));
+console.log('MAIN', t);
+const s1=p.locator('main select').first();
+const opts=await s1.locator('option').count();
+console.log('options',opts);
+if(opts>1){ await s1.selectOption({index:1}); await p.waitForTimeout(4000); }
+const t3=await p.evaluate(()=>document.querySelector('main')?.innerText.replace(/\n+/g,' | ').slice(0,900));
+console.log('MEMBERS', t3);
+const inp=await p.$$eval('main input[type=text],main textarea',els=>els.map(e=>({tag:e.tagName,ph:e.placeholder,cls:(e.className||'').slice(0,30)})));
+console.log('COMPOSERS', JSON.stringify(inp).slice(0,600));
+await p.screenshot({path:'/downloads/wa-conv-1280-ar.png'});
+await b.close();

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GUIDE_SECTIONS, SECTION_IDS, guideFor, guideText} from '../app/lib/assistant-guide.ts';
+import {GUIDE_SECTIONS, SECTION_IDS, guideFor, guideText, replaceSectionIds} from '../app/lib/assistant-guide.ts';
 
 const source = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
 
@@ -44,17 +44,30 @@ test('every entry carries both languages and at least two example tasks', () => 
   }
 });
 
-test('the prompt guide is one line per section and names the section id', () => {
+test('the prompt guide is a naming rule, then one line per section with its id', () => {
   for (const lang of ['ar', 'en']) {
     const text = guideText(lang);
     const lines = text.split('\n');
-    assert.equal(lines.length, GUIDE_SECTIONS.length);
+    // The first line tells the model to name a section the way the second column does, because
+    // the ids were being repeated in answers the member reads.
+    assert.equal(lines.length, GUIDE_SECTIONS.length + 1);
+    assert.ok(!lines[0].startsWith('- '), `${lang} rule line is not a section line`);
     for (const s of GUIDE_SECTIONS) {
       const line = lines.find((l) => l.startsWith(`- ${s.id} |`));
       assert.ok(line, `${lang} guide line for ${s.id}`);
       assert.ok(line.includes(lang === 'ar' ? s.ar : s.en), `${lang} line for ${s.id} uses the nav title`);
     }
   }
+});
+
+test('a reply that names an internal id is rewritten to the screen name', () => {
+  const ar = replaceSectionIds('افتح memberConsole وضيف العضو من هناك', 'ar');
+  assert.ok(!ar.includes('memberConsole'), 'no id survives in the Arabic answer');
+  assert.ok(ar.includes(guideFor('memberConsole').ar), 'the Arabic answer names the screen');
+  const en = replaceSectionIds('Please use the memberConsole section', 'en');
+  assert.equal(en, 'Please use the Member management section');
+  // A word that merely contains an id is left alone: only the whole id is replaced.
+  assert.equal(replaceSectionIds('memberConsoles', 'en'), 'memberConsoles');
 });
 
 test('the guide never carries anything that looks like customer data', () => {

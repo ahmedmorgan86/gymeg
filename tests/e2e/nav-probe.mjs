@@ -1,0 +1,22 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await p.getByRole('button',{name:'دخول لوحة النادي'}).first().click();
+await p.waitForTimeout(5000);
+const info=await p.evaluate(()=>{
+  const b=[...document.querySelectorAll('details.nav-group button[aria-label]')].find(x=>/الأعضاء/.test(x.getAttribute('aria-label')||''));
+  if(!b) return 'NONE';
+  const cs=getComputedStyle(b); const r=b.getBoundingClientRect();
+  const parent=getComputedStyle(b.parentElement);
+  return {cls:b.className, h:Math.round(r.height), fs:cs.fontSize, pad:cs.padding, line:cs.lineHeight, minH:cs.minHeight, parentCls:b.parentElement.className, parentGap:parent.gap, parentPad:parent.padding};
+});
+console.log('NAV', JSON.stringify(info));
+await b.close();

@@ -2,8 +2,11 @@ import { getPool } from '../../lib/database.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 import { dbSize } from '../../lib/db-size.ts';
+import { readDiskSpace } from '../../lib/disk-space.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
 import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
+import { recordHealth } from '../../lib/service-incidents.ts';
+import { deployHealthTick } from '../../lib/deploy-health.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,10 +51,14 @@ async function whatsappBlock() {
 }
 
 async function health() {
+  // Fire and forget: the site that would be stale is the site that reports it. Throttled to one
+  // check every ten minutes, and it never turns a healthy site red.
+  void deployHealthTick();
   try {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
       if (!ready) throw Error('Firestore not ready');
+      await recordHealth('ok');
       return Response.json({ status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
@@ -65,15 +72,66 @@ async function health() {
     } catch (e) {
       console.error('database_size', e);
     }
+    // Two different questions, published separately because they answer different
+    // things and only one of them is an alarm:
+    //   mirror_push_age_minutes        - how long since the last successful push. This
+    //                                    is the sync itself; it stays small while the
+    //                                    timer runs and grows only when the push stops,
+    //                                    so this is the one the monitor alerts on.
+    //   mirror_newest_row_age_minutes  - how old the newest row in the mirror is. On a
+    //                                    quiet night with nothing written this climbs on
+    //                                    its own even though the mirror is exact, so it
+    //                                    is published for information and must never
+    //                                    raise an alert.
+    // Missing table, missing row or a bad value all mean "unknown", never fatal, the
+    // same way the size signal is not fatal.
+    // The seven-table incremental pusher is deliberately stopped (2026-12-19, after a
+    // performance incident). While it is off, its age grows forever and says nothing
+    // about the standby, so publishing it invites a monitor to page on a job that was
+    // turned off on purpose. MIRROR_PUSH_ENABLED=false therefore publishes
+    // mirror_push_enabled:false and omits both ages; the uptime workflow treats a
+    // missing age as unknown, never as an outage. Flip it to true when the timer is
+    // re-armed. Freshness of the standby is measured from the 6-hourly full copy.
+    const mirrorPushEnabled = (process.env.MIRROR_PUSH_ENABLED ?? 'false') !== 'false';
+    let mirrorPushAge: number | null = null;
+    let mirrorNewestAge: number | null = null;
+    if (mirrorPushEnabled) {
+      try {
+        const m = await getPool().query(
+          `SELECT floor(extract(epoch FROM (now() - pushed_at)) / 60)::int AS push_age,
+                  CASE WHEN newest_row_at IS NULL THEN NULL
+                       ELSE floor(extract(epoch FROM (now() - newest_row_at)) / 60)::int END AS newest_age
+             FROM gymos.mirror_push_status WHERE id = 1`
+        );
+        const pushAge = m.rows[0]?.push_age;
+        const newestAge = m.rows[0]?.newest_age;
+        if (typeof pushAge === 'number' && Number.isFinite(pushAge)) mirrorPushAge = pushAge;
+        if (typeof newestAge === 'number' && Number.isFinite(newestAge)) mirrorNewestAge = newestAge;
+      } catch (e) {
+        console.error('mirror_lag', e);
+      }
+    }
+    // What actually stops this database is the disk filling up, so the disk is the
+    // number that warns. Unreadable is "unknown", never fatal, the same way the size is.
+    let disk: Awaited<ReturnType<typeof readDiskSpace>> = null;
+    try {
+      disk = await readDiskSpace();
+    } catch (e) {
+      console.error('disk_space', e);
+    }
     let whatsapp: Awaited<ReturnType<typeof whatsappBlock>> | undefined;
     try {
       whatsapp = await whatsappBlock();
     } catch (e) {
       console.error('whatsapp_health', e);
     }
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+    // The first healthy answer closes whatever the uptime checks opened, so an
+    // incident's end is the moment the site came back.
+    await recordHealth('ok');
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), mirror_push_enabled: mirrorPushEnabled, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
+    await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
     return Response.json({ status: 'unavailable', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

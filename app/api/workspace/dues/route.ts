@@ -22,5 +22,5 @@ export async function GET(request:Request){try{
  const cols=new Set(packetQueries(ctx,meta.state.settings).flatMap(q=>q.collections as string[]));
  if(!cols.has('invoices')||!cols.has('payments')||!cols.has('members'))return reply({error:'forbidden'},403);
   const afterRaw=url.searchParams.get('after'),afterId=url.searchParams.get('afterId'),ver=url.searchParams.get('ver');const after=afterRaw===null?undefined:{pos:Number(afterRaw),id:afterId??''};
- return reply(await readDues(withScope as unknown as Scope,{owner:ctx.owner,branch,branches:ctx.branches??null,...(url.searchParams.get('member')!==null?{member:url.searchParams.get('member')!}:{}),...(after!==undefined?{after,ver:ver??undefined}:{})}));
+ return reply(await readDues(withScope as unknown as Scope,{owner:ctx.owner,branch,branches:ctx.branches??null,...(url.searchParams.get('member')!==null?{member:url.searchParams.get('member')!}:{}),...(url.searchParams.get('open')==='1'?{open:true}:{}),...(after!==undefined?{after,ver:ver??undefined}:{})}));
  }catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof RangeError)return reply({error:'invalid'},400);if(e instanceof ReadBudgetError)return reply({error:'budget'},503);console.error('[Dues Error]:',e);return reply({error:'unavailable'},503);}}

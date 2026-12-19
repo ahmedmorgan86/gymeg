@@ -1,7 +1,9 @@
 import {z} from 'zod';
 import {readSpace, reply, sameOrigin} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
-import {verifyConsentLink} from '../../lib/consent-link';
+import {newConsentNonce, verifyConsentLink} from '../../lib/consent-link';
+import {CONSENT_TEXT_VERSION, consentText} from '../../lib/whatsapp-consent-text';
+import {consentTextHash} from '../../lib/whatsapp-consent-hash';
 
 /**
  * The member's own answer, from the one-tap page at reception.
@@ -51,8 +53,17 @@ export async function POST(request: Request) {
     const next = structuredClone(current.state);
     const m = next.members.find((x) => x.id === member.id)!;
     const now = new Date().toISOString();
-    m.whatsapp = {enabled: body.enabled, at: now, actor: 'member'};
-    next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id});
+    // What was agreed to, in the member's own language, with the club name and the sentence
+    // version: a boolean cannot show which promise was accepted, and the wording will change.
+    const agreed = consentText(member.waLang === 'en' ? 'en' : 'ar', member.name.trim().split(/\s+/)[0], current.state.settings?.name?.trim() || 'GymEG');
+    m.whatsapp = {enabled: body.enabled, at: now, actor: 'member', method: 'page', phone: member.phone, text: agreed, textVersion: CONSENT_TEXT_VERSION, textHash: consentTextHash(agreed)};
+    // One tap, one answer: the page promises the link stops working once it is used, so the nonce
+    // that signed it is replaced here. A second visit lands on the dead-link page, and the club
+    // issues a fresh link when a member wants to change the answer.
+    m.consentNonce = newConsentNonce();
+    next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id, detail: m.name});
+    // The actor is the member's own id, which the feed never prints as a raw id, so the line
+    // would otherwise read with no name on it at all. The detail carries the member's name.
     if (!(await persistSpace(payload.owner, current, next))) return reply({error: 'unavailable'}, 409);
     return reply({ok: true, enabled: body.enabled, at: now});
   } catch {

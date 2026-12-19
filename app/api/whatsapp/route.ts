@@ -9,6 +9,14 @@ import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone, wakeWpp
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
 import { clubDay } from '../../lib/club-day';
+import { readMessagePage } from '../../lib/whatsapp-messages-page.ts';
+import { readListPage } from '../../lib/whatsapp-lists.ts';
+
+// One page of each list. These are the sizes the screen always showed; the rest is now
+// reachable by cursor instead of being cut off at the cap.
+const OUTBOX_PAGE = 100;
+const INBOX_PAGE = 50;
+const AUDIT_PAGE = 30;
 
 async function access(request: Request) {
   const ctx = await context();
@@ -38,15 +46,30 @@ export async function GET(request: Request) {
       });
     }
 
+    // Each list pages by cursor: the row's own timestamp and id, so a club with more
+    // conversations, more sends or more audit rows than one page can reach the rest, and a
+    // page never shifts when a row is written between two requests.
+    const listParams = new URL(request.url).searchParams;
+
     const data = await withScope(ctx.owner, async (c) => {
       const connection = (await c.query('SELECT phone_id,api_version,updated_at FROM gymos.whatsapp_connections WHERE owner_id=$1 AND branch=$2', [ctx.owner, branch])).rows[0] ?? null;
       const rules = (await c.query('SELECT payload FROM gymos.whatsapp_rules WHERE owner_id=$1 AND branch=$2', [ctx.owner, branch])).rows.map((r) => r.payload);
-      const outbox = (await c.query('SELECT id,member_id,status,error,delivery_status,delivery_updated_at,updated_at FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND branch=$2 ORDER BY updated_at DESC LIMIT 100', [ctx.owner, branch])).rows;
+      const outboxPage = await readListPage<{ id: string; updated_at: Date | string }>(c, {
+        table: 'gymos.whatsapp_outbox', select: 'id,member_id,status,error,delivery_status,delivery_updated_at,updated_at',
+        owner: ctx.owner, branch, at: 'updated_at', size: OUTBOX_PAGE, before: listParams.get('outboxBefore'),
+      });
+      const outbox = outboxPage.rows;
+      const outboxMore = outboxPage.more;
+      const outboxNext = outboxPage.next;
 
       let wppConnection = null;
       let inbox: unknown[] = [];
       let autoReplies: unknown[] = [];
       let auditLogs: unknown[] = [];
+      let inboxMore = false;
+      let inboxNext: string | null = null;
+      let auditMore = false;
+      let auditNext: string | null = null;
       try {
         wppConnection = (await c.query(
           'SELECT provider, status, connected_phone, qr_data_url, qr_expires_at, pairing_phone, CASE WHEN pairing_code_expires_at > now() THEN pairing_code END AS pairing_code, pairing_code_expires_at, last_connected_at, last_error, daily_limit, sent_today, updated_at FROM gymos.whatsapp_provider_connections WHERE owner_id=$1 AND branch=$2',
@@ -57,31 +80,40 @@ export async function GET(request: Request) {
         // the inbox for a club. A savepoint keeps the failed statement from aborting the read.
         await c.query('SAVEPOINT router_columns');
         try {
-          inbox = (await c.query(
-            'SELECT id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at, intent, needs_human FROM gymos.whatsapp_inbox WHERE owner_id=$1 AND branch=$2 ORDER BY last_message_at DESC LIMIT 50',
-            [ctx.owner, branch]
-          )).rows;
+          const inboxPage = await readListPage<{ id: string; last_message_at: Date | string }>(c, {
+            table: 'gymos.whatsapp_inbox', select: 'id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at, intent, needs_human',
+            owner: ctx.owner, branch, at: 'last_message_at', size: INBOX_PAGE, before: listParams.get('inboxBefore'),
+          });
+          inbox = inboxPage.rows;
+          inboxMore = inboxPage.more;
+          inboxNext = inboxPage.next;
           await c.query('RELEASE SAVEPOINT router_columns');
         } catch {
           await c.query('ROLLBACK TO SAVEPOINT router_columns');
-          inbox = (await c.query(
-            'SELECT id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at FROM gymos.whatsapp_inbox WHERE owner_id=$1 AND branch=$2 ORDER BY last_message_at DESC LIMIT 50',
-            [ctx.owner, branch]
-          )).rows;
+          const inboxPage = await readListPage<{ id: string; last_message_at: Date | string }>(c, {
+            table: 'gymos.whatsapp_inbox', select: 'id, member_id, display_phone, contact_name, assigned_to, status, unread_count, last_message_at',
+            owner: ctx.owner, branch, at: 'last_message_at', size: INBOX_PAGE, before: listParams.get('inboxBefore'),
+          });
+          inbox = inboxPage.rows;
+          inboxMore = inboxPage.more;
+          inboxNext = inboxPage.next;
         }
         autoReplies = (await c.query(
           'SELECT id, enabled, name, keywords, reply_text, welcome_text, off_hours_text, active_days, start_hour, end_hour, handoff_to_staff, cooldown_minutes FROM gymos.whatsapp_auto_replies WHERE owner_id=$1 AND branch=$2 ORDER BY updated_at DESC LIMIT 30',
           [ctx.owner, branch]
         )).rows;
-        auditLogs = (await c.query(
-          'SELECT id, actor, action, detail, created_at FROM gymos.whatsapp_audit_logs WHERE owner_id=$1 AND branch=$2 ORDER BY created_at DESC LIMIT 30',
-          [ctx.owner, branch]
-        )).rows;
+        const auditPage = await readListPage<{ id: string; created_at: Date | string }>(c, {
+          table: 'gymos.whatsapp_audit_logs', select: 'id, actor, action, detail, created_at',
+          owner: ctx.owner, branch, at: 'created_at', size: AUDIT_PAGE, before: listParams.get('auditBefore'),
+        });
+        auditLogs = auditPage.rows;
+        auditMore = auditPage.more;
+        auditNext = auditPage.next;
       } catch {
         // Migration 20261127000000 not yet applied on DB; gracefully omit extended tables
       }
 
-      return { connection, rules, outbox, wppConnection, inbox, autoReplies, auditLogs };
+      return { connection, rules, outbox, outboxMore, outboxNext, wppConnection, inbox, inboxMore, inboxNext, autoReplies, auditLogs, auditMore, auditNext };
     });
 
     return reply({ ...data, encryptionReady: true, wppSupported: true, automaticSchedule: 'Every 5 minutes; manual Run available' });
@@ -294,11 +326,11 @@ export async function POST(request: Request) {
     if (body.action === 'inbox.messages') {
       const inboxId = String(body.inboxId ?? '');
       if (!inboxId) return reply({ error: 'invalid' }, 400);
-      const messages = await withScope(ctx.owner, async (c) => {
+      const page = await withScope(ctx.owner, async (c) => {
         await c.query('UPDATE gymos.whatsapp_inbox SET unread_count = 0 WHERE owner_id = $1 AND id = $2 AND branch = $3', [ctx.owner, inboxId, branch]);
-        return (await c.query('SELECT id, direction, provider, body, status, created_at FROM gymos.whatsapp_messages WHERE owner_id = $1 AND inbox_id = $2 AND branch = $3 ORDER BY created_at ASC LIMIT 100', [ctx.owner, inboxId, branch])).rows;
+        return readMessagePage({ query: (sql, values) => c.query(sql, values) }, { owner: ctx.owner, inboxId, branch, before: body.before });
       });
-      return reply({ ok: true, messages });
+      return reply({ ok: true, ...page });
     }
 
     if (body.action === 'inbox.reply') {

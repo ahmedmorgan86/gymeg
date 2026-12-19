@@ -1,0 +1,18 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const ctx=await b.newContext({viewport:{width:1280,height:1000}});
+const p=await ctx.newPage();
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2500);
+const r=await p.goto('https://gymeg.com/platform/health',{waitUntil:'networkidle',timeout:45000});
+await p.waitForTimeout(1500);
+const t=await p.evaluate(()=>({txt:document.body.innerText.replace(/\s+/g,' ').slice(0,160),rows:document.querySelectorAll('table tbody tr').length,heads:[...document.querySelectorAll('th')].map(x=>x.textContent.trim()).slice(0,6)}));
+console.log('HEALTH', JSON.stringify({status:r.status(),...t}).slice(0,400));
+await p.screenshot({path:'/downloads/platform-health.png'});
+await b.close();

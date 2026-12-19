@@ -199,13 +199,17 @@ export function isFirebaseConfigured(): boolean {
 // checking isFirebaseConfigured(); data-access code checks this instead.
 export function isFirestorePersistence(): boolean {
   const backend = process.env.GYMOS_DATA_BACKEND;
-  // Unset/empty is the legitimate legacy configuration: Firestore whenever
-  // Firebase is configured (today's production behavior, unchanged).
-  if (backend === undefined || backend === '') return isFirebaseConfigured();
   if (backend === 'postgres') return false;
-  // Fail closed: an explicit but unsupported value (typo, drift) must stop
-  // the process, never silently select a backend and write to the wrong one.
-  throw new Error('GYMOS_DATA_BACKEND must be "postgres" or unset');
+  if (backend === 'firestore') return true;
+  // No default and no fallback. Both backends work, so a host that loses this
+  // variable would keep serving happily while writing club data to the wrong
+  // place, and nothing would look broken until someone went looking for a
+  // member. A server that refuses to start is a five-minute outage; this is
+  // the other kind of incident.
+  throw new Error(
+    `GYMOS_DATA_BACKEND must be "postgres" or "firestore"; it is ${backend === undefined ? 'unset' : JSON.stringify(backend)}. `
+    + 'Set it in the environment (postgres in production) before the server starts.',
+  );
 }
 
 export function getFirestoreDb(): Firestore {

@@ -1,0 +1,38 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2500);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForFunction(()=>/TEST CLUB/.test((document.querySelector('.workspace-switch')?.textContent)||''),{timeout:30000}).catch(()=>{});
+await p.waitForTimeout(1200);
+await p.evaluate(()=>document.querySelectorAll('details.nav-group').forEach(d=>d.open=true));
+await p.getByRole('button',{name:'الاشتراكات والمستحقات',exact:true}).click();
+await p.waitForTimeout(3500);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/اشتراك وتجديد/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(2500);
+const ms=p.locator('select').first();
+const o=await ms.locator('option').allTextContents();
+const i=o.findIndex(x=>/تجربة عضو رسائل/.test(x));
+if(i>0){await ms.selectOption({index:i});await p.waitForTimeout(1500);}
+const ps=p.locator('select[name=plan]').first();
+const po=await ps.locator('option').allTextContents();
+const pi=po.findIndex(x=>x.trim()&&!/اختر باقة/.test(x));
+if(pi>0){await ps.selectOption({index:pi});await p.waitForTimeout(2000);}
+const prev=await p.evaluate(()=>{const el=[...document.querySelectorAll('p,[role=status]')].find(e=>/تبدأ/.test(e.textContent||'')&&/تنتهي/.test(e.textContent||''));return el?(el.textContent||'').replace(/\n+/g,' | ').trim():'NONE';});
+console.log('PREVIEW', JSON.stringify(prev));
+await p.evaluate(()=>{const el=[...document.querySelectorAll('p,[role=status]')].find(e=>/تبدأ/.test(e.textContent||'')&&/تنتهي/.test(e.textContent||''));if(el)el.scrollIntoView({block:'center'});});
+await p.waitForTimeout(700);
+await p.screenshot({path:'/downloads/m2-preview-1280.png'});
+await p.setViewportSize({width:390,height:844});
+await p.waitForTimeout(1500);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('p,[role=status]')].find(e=>/تبدأ/.test(e.textContent||'')&&/تنتهي/.test(e.textContent||''));if(el)el.scrollIntoView({block:'center'});});
+await p.waitForTimeout(700);
+await p.screenshot({path:'/downloads/m2-preview-390.png'});
+await b.close();

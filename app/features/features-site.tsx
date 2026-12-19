@@ -1,6 +1,5 @@
 "use client";
 import Image from 'next/image';
-import WhatsAppContact from '../whatsapp-contact';
 import Link from 'next/link';
 import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
@@ -14,6 +13,11 @@ import SiteBadge from '../site-badge';
 import own from './features.module.css';
 import PublicAssistantEmbed from '../public-assistant-embed';
 import FeaturesTrialBar from './features-trial-bar';
+
+// The assistant widget hides its floating button on a phone; these two entries are how the panel
+// opens there. Same contract as the landing page.
+function openAssistant(){const w=window as unknown as {gymegAssistantOpen?:()=>void};if(typeof w.gymegAssistantOpen==='function')w.gymegAssistantOpen();}
+
 
 type Feature={icon:LucideIcon;ar:string;en:string;bodyAr:string;bodyEn:string;arPoints:string[];enPoints:string[]};
 type Group={id:string;tagAr:string;tagEn:string;titleAr:string;titleEn:string;leadAr:string;leadEn:string;items:Feature[];tryIt:'button'|'link'};
@@ -85,7 +89,6 @@ const groups:Group[]=[
 ];
 
 const shots:{src:string;srcEn?:string;w:number;h:number;ar:string;en:string}[]=[
- {src:'/images/app-overview-ar.webp',srcEn:'/images/app-overview-en.webp',w:1512,h:788,ar:'لوحة النادي',en:'Club dashboard'},
  {src:'/images/app-members.webp',w:1280,h:720,ar:'الأعضاء والاشتراكات',en:'Members and memberships'},
  {src:'/images/app-reports-private.webp?v=20261029-gymeg-r2',w:1440,h:1000,ar:'التقارير والتحصيل',en:'Reports and collections'}
 ];
@@ -106,12 +109,11 @@ export default function FeaturesSite({en}:{en:boolean}){
  const trialHref=en?'/sign-in?lang=en&register=1':'/sign-in?register=1';
  useEffect(()=>{const html=document.documentElement;const before={lang:html.lang,dir:html.dir};html.lang=en?'en':'ar';html.dir=en?'ltr':'rtl';return()=>{html.lang=before.lang;html.dir=before.dir;};},[en]);
  return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}><PublicFx/>
-  <WhatsAppContact en={en} page="features"/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={42} height={42} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'} aria-current="page">{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'}>{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
    <PublicMobileNav label={t('القائمة','Menu')} items={[{href: en?'/en/features':'/features', label: t('المميزات','Features'), current: true}, {href: en?'/en/pricing':'/pricing', label: t('الباقات','Pricing')}, {href: en?'/en/downloads':'/#downloads', label: t('التحميل','Downloads')}, {href: en?'/en/about#activation':'/#activation', label: t('الشراء والدعم','Purchase & support')}, {href: en?'/sign-in?lang=en':'/sign-in', label: t('تسجيل الدخول','Sign in')}, {href: en?'/clubs?lang=en':'/clubs', label: t('أنديتي','My clubs')}]}/>
-   <div className={styles.headerTools}>
+   <div className={styles.headerTools}><button type="button" className={styles.assistantTool} data-testid="assistant-tool" onClick={()=>openAssistant()} aria-label={t('اسأل مساعد GymEG','Ask the GymEG assistant')}>✦</button>
     <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
     <Link href={en?'/features':'/en/features'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link>
    </div>
@@ -122,14 +124,18 @@ export default function FeaturesSite({en}:{en:boolean}){
    <h1>{t('كل ما يفعله GymEG بالتفصيل الذي تحتاجه قبل الشراء.','Everything GymEG does, in the detail you need before you buy.')}</h1>
    <div className={own.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
-    <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link>
+    <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
    </div>
+   {/* On a phone the page opened on four text blocks and the first product image sat past the
+       fold, so a visitor read what the system does before seeing it. The screenshot goes right
+       under the hero actions there, and stays out of the way above 850px where the page has
+       room to spread out. */}
+   <Image className={own.heroShot} src={en?'/images/app-overview-demo-en.webp':'/images/app-overview-demo-ar.webp'} alt={t('شاشة النظام','The system screen')} width={720} height={376} priority sizes="(max-width:850px) 92vw, 1px"/>
    <p className={own.heroLead}>{t('هذه الصفحة ليست قائمة مزايا مختصرة: كل ما هو مكتوب هنا موجود في النظام الفعلي، ومجموعة حسب من يستخدمه — صاحب النادي، الفريق، والعضو — مع ما يحتاج إعدادًا عندك مذكورًا بصراحة.','This is not a short feature list: everything written here exists in the real system, grouped by who uses it — the owner, the staff and the member — and what needs setting up on your side is stated plainly.')}</p>
    <div className={own.stats}>
     <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
     <div className={own.stat}><b>{t('3 تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
     <div className={own.stat}><b>{t('عربي / English','Arabic / English')}</b><span>{t('لكل واجهة','every screen')}</span></div>
-    <div className={own.stat}><b>{t('30 يومًا','30 days')}</b><span>{t('تجربة كاملة','full trial')}</span></div>
    </div>
   </section>
 

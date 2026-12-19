@@ -5,9 +5,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A pull request's checks may be replaced by the next push to it. A commit on main may not: every
+# landing used to cancel the checks of the one before it, so a quick run of merges left the last
+# commits unjudged and the deploy waiting. Main runs to the end; branches keep saving minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -74,11 +77,19 @@ jobs:
           echo "Waiting for the Test harness result for $SHA"
           deadline=$(( $(date +%s) + 1500 ))
           while :; do
-            latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
-              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"')
+            # A transient API error must never become a permanent red on this commit. The deploy
+            # gate reads this check, and a stored failure makes the mirror refuse that commit on
+            # every pull for ever: on 18 December a single non-zero exit here held 6f2506b6 out of
+            # production for two hours, while the harness itself had passed. So a failed call is a
+            # reason to wait, not a reason to fail, and it is logged so the cause is not silent.
+            if ! latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"' 2>/tmp/harness-gate.err); then
+              echo "gh api call failed, waiting and retrying: $(head -c 200 /tmp/harness-gate.err 2>/dev/null)"
+              latest=""
+            fi
             status=${latest%% *}
             conclusion=${latest##* }
-            echo "status=$status conclusion=$conclusion"
+            echo "status=${status:-unknown} conclusion=${conclusion:-unknown}"
             if [ "$status" = "completed" ]; then
               if [ "$conclusion" = "success" ]; then
                 echo "The browser suite passed on $SHA."
@@ -197,7 +208,11 @@ jobs:
           name: windows-shell-screenshot
           path: ${{ env.RUNNER_TEMP }}/windows-shell.png
           retention-days: 7
+      # This step hung on the runner for 45 minutes and the job was killed with no log, which is
+      # worse than a step that fails for a visible reason: nothing to read, and the whole gate
+      # waits. Ten minutes is far more than the repro needs.
       - name: Prove the in-app update replaces the app and records what happened
+        timeout-minutes: 10
         shell: pwsh
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw

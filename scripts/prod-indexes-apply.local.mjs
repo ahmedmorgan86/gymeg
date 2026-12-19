@@ -5,7 +5,7 @@ let user=readFileSync(V+'username','utf8').trim();
 if(!user.includes('.')) user=user+'.aynycpumwcopbnkbkqhr';
 const pass=readFileSync(V+'password','utf8').trim();
 const dir='/tmp/g4/supabase/migrations/';
-const files=['20261121160000_workspace_member_rows_index.sql','20261121200000_visit_day_index.sql','20261121220000_payment_day_index.sql','20261121230000_visit_member_branch_day.sql','20261121240000_visit_open_branch.sql','20261122070000_member_summary_branch.sql'];
+const files=['20261121160000_workspace_member_rows_index.sql','20261121200000_visit_day_index.sql','20261121220000_payment_day_index.sql','20261121230000_visit_member_branch_day.sql','20261121240000_visit_open_branch.sql','20261122070000_member_summary_branch.sql','20261218000000_whatsapp_messages_inbox_keyset.sql'];
 const c=new Client({host:'aws-0-eu-central-1.pooler.supabase.com',port:5432,database:'postgres',user,password:pass,ssl:{rejectUnauthorized:false},statement_timeout:300000});
 await c.connect();
 for(const file of files){
@@ -20,7 +20,11 @@ for(const file of files){
     try{
       await c.query(stmt);
       const ex=await c.query("select to_regclass($1) is not null as ok",['gymos.'+name]);
-      console.log('OK   '+name+' exists='+ex.rows[0].ok);
+      // A CONCURRENTLY build that fails leaves an invalid index that still shows in pg_index,
+      // so existence is not proof: read indisvalid and fail loudly when it is false.
+      const valid=await c.query("select coalesce((select i.indisvalid from pg_index i where i.indexrelid=to_regclass($1)),false) as valid",['gymos.'+name]);
+      if(!valid.rows[0].valid) throw new Error('index invalid after build: run REINDEX INDEX CONCURRENTLY gymos.'+name);
+      console.log('OK   '+name+' exists='+ex.rows[0].ok+' valid='+valid.rows[0].valid);
     }catch(e){
       console.log('FAIL '+name+' :: '+String(e.message).slice(0,200));
     }

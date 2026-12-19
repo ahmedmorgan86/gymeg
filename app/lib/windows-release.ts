@@ -7,17 +7,18 @@ export const windowsVersion=windowsSourceVersion;
 /** Releases from 1.1.32 onwards are published to this repository's own releases, so publishing
  *  needs only the built-in workflow token and no separate personal access token. */
 const releaseRepository='ahmedmorgan86/gymeg';
-/** 1.1.31 and earlier were published to the separate downloads repository; the fallback link stays there. */
-const legacyReleaseRepository='ahmedmorgan86/gymeg-downloads';
 /** Installer asset name for a version. The installer wraps the app; the bare exe is no longer the download. */
 export const windowsInstallerName=(version:string)=>`GymEG-Setup-${version}.exe`;
 export const windowsCurrent=`https://github.com/${releaseRepository}/releases/download/windows-${windowsSourceVersion}/${windowsInstallerName(windowsSourceVersion)}`;
 /** The URL a customer's machine actually fetches: our own origin, which streams the release asset.
  *  The GitHub URL above stays the canonical store and the record the manifest is derived from. */
 export const windowsInstallerUrl=`https://gymeg.com/downloads/windows/${windowsInstallerName(windowsSourceVersion)}`;
-export const windowsPrevious=`https://github.com/${legacyReleaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
+/** The fallback link for the previous build. 1.1.31 and earlier live in the separate gymeg-downloads
+ *  repository, but 1.1.32 and later are published here, so the fallback points at this repository too:
+ *  pointing it at the old one made the link 404. Keep windowsPreviousVersion published here. */
+export const windowsPrevious=`https://github.com/${releaseRepository}/releases/download/windows-${windowsPreviousVersion}/${windowsInstallerName(windowsPreviousVersion)}`;
 
-export type WindowsRelease={version:string;url:string;sha256:string;size:number};
+export type WindowsRelease={version:string;url:string;sha256:string;size:number;publishedAt:string};
 
 const releaseApi=`https://api.github.com/repos/${releaseRepository}/releases/tags/windows-${windowsSourceVersion}`;
 const releaseHeaders={Accept:'application/vnd.github+json','User-Agent':'GymEG-download-service'};
@@ -33,9 +34,11 @@ export async function windowsReleaseInfo(fetcher:typeof fetch=fetch):Promise<Win
   const assets:Array<{name?:unknown;state?:unknown;size?:unknown;digest?:unknown;browser_download_url?:unknown}>=Array.isArray(release.assets)?release.assets:[];
   const asset=assets.find(item=>item.name===windowsInstallerName(windowsSourceVersion)&&item.state==='uploaded'&&typeof item.size==='number'&&item.size>0&&item.browser_download_url===windowsCurrent);
   if(!asset)return null;
+  const publishedAt=typeof release.published_at==='string'?release.published_at:'';
+  if(!publishedAt)return null;
   const digest=String(asset.digest??'').replace(/^sha256:/,'').toLowerCase();
   if(!/^[a-f0-9]{64}$/.test(digest))return null;
-  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size)};
+  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size),publishedAt};
  }catch{return null;}
 }
 

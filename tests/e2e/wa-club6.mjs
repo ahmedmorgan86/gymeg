@@ -1,0 +1,30 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2500);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForFunction(()=>/TEST CLUB/.test((document.querySelector('.workspace-switch')?.textContent)||''),{timeout:30000}).catch(()=>{});
+await p.waitForTimeout(2000);
+// open the workspace switcher and pick TEST CLUB 6
+const sw=p.locator('.workspace-switch').first();
+await sw.click().catch(()=>{});
+await p.waitForTimeout(1200);
+const opts=await p.evaluate(()=>[...document.querySelectorAll('button,a,[role=option]')].map(e=>(e.textContent||'').trim()).filter(t=>/TEST CLUB 6/.test(t)).slice(0,3));
+console.log('SW_OPTS', JSON.stringify(opts));
+const target=p.getByText(/TEST CLUB 6/i).first();
+if(await target.count()){await target.click();await p.waitForTimeout(4000);}
+const ws=await p.evaluate(()=>(document.querySelector('.workspace-switch')?.textContent||'').trim().slice(0,60));
+console.log('NOW', JSON.stringify(ws));
+await p.evaluate(()=>document.querySelectorAll('details.nav-group').forEach(d=>d.open=true));
+await p.locator('button[aria-label="رسائل النادي"]').first().click();
+await p.waitForTimeout(4000);
+const res=await p.evaluate(()=>({overview:/تشغيل النادي اليوم/.test(document.body.innerText),members:/إدارة الأعضاء والحضور/.test(document.body.innerText),waNav:document.querySelectorAll('[aria-label="أقسام واتساب"]').length,optin:/موافقات الأعضاء/.test(document.body.innerText),notice:/ليست ضمن باقة|مش في باقة|not included in the club/.test(document.body.innerText),tabs:[...document.querySelectorAll('.tabs button')].map(b=>b.textContent.trim()).slice(0,8)}));
+console.log('CLUB6', JSON.stringify(res).slice(0,400));
+await b.close();

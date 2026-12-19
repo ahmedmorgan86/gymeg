@@ -1,0 +1,48 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(1500);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(4000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button,a')].find(e=>/رسائل الأعضاء|Member messages/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(4000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/كل المحادثات المفتوحة|All open/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(1200);
+await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+await p.waitForTimeout(700);
+const i=await p.evaluate(()=>{const s=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>/تجربة/.test(o.text)));return s?[...s.options].findIndex(o=>/تجربة/.test(o.text)):-1;});
+if(i<0){console.log('NOPICKER');await b.close();process.exit(0);}
+await p.locator('select').filter({has:p.locator('option',{hasText:'تجربة'})}).first().selectOption({index:i});
+await p.waitForTimeout(2200);
+const LIST="(()=>{const el=[...document.querySelectorAll('div')].find(d=>{const s=getComputedStyle(d);return s.overflowY==='auto'&&d.querySelector('article')&&d.scrollHeight>d.clientHeight+20;});return el;})()";
+const read=async()=>await p.evaluate(`(()=>{const el=${LIST};if(!el)return null;const a=el.querySelectorAll('article');return {top:Math.round(el.scrollTop),max:Math.round(el.scrollHeight-el.clientHeight),atEnd:el.scrollHeight-el.scrollTop-el.clientHeight<48,last:(a[a.length-1].innerText||'').replace(/\\n+/g,' ').slice(-40)};})()`);
+const start=await read();
+console.log('OPEN', JSON.stringify(start));
+// read further up, then a message arrives
+await p.evaluate(`(()=>{const el=${LIST};el.scrollTop=0;})()`);
+await p.waitForTimeout(600);
+const up=await read();
+const ta=p.locator('textarea[name=text]').first();
+const saveBtn=p.getByRole('button',{name:/حفظ الرد للعضو|Save reply for member/}).first();
+await ta.fill('تجربة 9 — اختبار عدم القفز');
+await saveBtn.click();
+await p.waitForTimeout(2600);
+const afterUp=await read();
+console.log('READING_UP', JSON.stringify({before:up.top,after:afterUp.top,jumped:afterUp.top>up.top+50,last:afterUp.last}));
+// at the newest message, then a message arrives: it should follow
+await p.evaluate(`(()=>{const el=${LIST};el.scrollTop=el.scrollHeight;})()`);
+await p.waitForTimeout(600);
+const atEnd=await read();
+await ta.fill('تجربة 10 — اختبار المتابعة في الآخر');
+await saveBtn.click();
+await p.waitForTimeout(2600);
+const afterEnd=await read();
+console.log('AT_END', JSON.stringify({before:atEnd.top,after:afterEnd.top,followed:afterEnd.atEnd,last:afterEnd.last}));
+await b.close();

@@ -5,8 +5,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const TEXT = new Set(['14px', '16px', '20px', '28px']);
-const DISPLAY = new Set(['32px', '42px', '46px']);
+// 2026-12-19: Ahmed's design is the reference, and it uses 13/18/21/24/48 as well. The list is
+// still closed - a size that is not here is a stray - it is just the reference's set now.
+const TEXT = new Set(['13px', '14px', '15px', '16px', '18px', '20px', '21px', '24px', '28px']);
+const DISPLAY = new Set(['32px', '42px', '46px', '48px']);
 
 test('the public site uses only the declared text and display sizes', () => {
   const css = readFileSync('app/public-site.module.css', 'utf8');

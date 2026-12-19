@@ -5,6 +5,7 @@
 .hero h1{font-size:clamp(32px,4vw,50px);line-height:1.5;font-weight:900;letter-spacing:-.02em;margin:18px 0 18px}
 .heroLead{font-size:16px;line-height:2.05;color:var(--landing-sub);max-width:780px}
 .stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.heroShot{display:none}
 .stat{min-width:168px;padding:15px 18px;border:1px solid var(--border);border-radius:15px;background:var(--surface)}
 .stat b{display:block;font-size:20px;font-weight:900;line-height:1.4}
 .stat span{font-size:12px;font-weight:700;color:var(--landing-sub)}
@@ -61,7 +62,7 @@
 .cta small{display:block;margin-top:14px;font-size:12px;line-height:1.9;color:#a9a9c4}
 
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shotGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:850px){.hero{padding:48px 20px 32px}.heroLead{font-size:15px}.tocInner{padding:10px 20px}.group,.shots,.honest{padding-inline:20px}.group{padding-top:48px}.honestGrid{grid-template-columns:1fr}.cta{grid-template-columns:1fr;margin-inline:20px;padding:32px}}
+@media(max-width:850px){.heroShot{display:block;width:100%;height:auto;margin:20px 0 6px;border:1px solid var(--border);border-radius:16px;box-shadow:0 14px 30px #31344525}.hero{padding:48px 20px 32px}.heroLead{font-size:15px}.tocInner{padding:10px 20px}.group,.shots,.honest{padding-inline:20px}.group{padding-top:48px}.honestGrid{grid-template-columns:1fr}.cta{grid-template-columns:1fr;margin-inline:20px;padding:32px}}
 @media(max-width:640px){.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr;gap:13px}.card{padding:21px 19px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:15px;row-gap:0}.card .icon{grid-row:1/4}.card h3{margin:2px 0 7px;font-size:15.5px}.card>p{grid-column:2;font-size:12.5px}.bullets{grid-column:2;margin-top:11px}.shotGrid{grid-template-columns:1fr}.phones{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-width:0;flex:1 1 140px}.cta{margin-inline:20px;padding:26px 22px;border-radius:20px}.ctaActions{flex-direction:column}}
 
 /* Hallmark audit: plain tags, balanced headlines, reduced motion. */
@@ -83,7 +84,13 @@
 .trialBar{display:none;position:fixed;z-index:70;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 10px;inset-block-end:14px;left:74px;right:84px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 10px 30px color-mix(in srgb, var(--ink) 20%, transparent)}
 .trialBar[data-visible="true"]{display:flex}
 .trialBarText{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800;color:var(--landing-sub)}
-.trialBarLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:var(--on-accent);font-size:12.5px;font-weight:900;white-space:nowrap}
+/* The section CTA and this bar are links inside .site, and .site a{color:inherit} outranks a
+   bare class, so their labels inherited the muted body ink instead of the colour named here:
+   1.77:1 on the section button, 3.61:1 on this one, against a 4.5:1 floor. Naming the parent in
+   the selector outranks that rule, and the pair is the site's own primary pair (--pt-primary on
+   --on-accent, the same one .site .primary uses), so the two cannot drift apart. Measured at
+   390 and 1280 in both languages; tests/features-cta-contrast.test.mjs holds the floor. */
+.trialBar .trialBarLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--pt-primary);color:var(--on-accent);font-size:12.5px;font-weight:900;white-space:nowrap}
 .trialBarLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
 @media(max-width:479px){.trialBar{flex-direction:column;height:auto;gap:6px;padding:8px 10px}.trialBarText{display:block;white-space:normal;text-align:center;line-height:1.3}}
 @media(min-width:480px){.trialBar{height:64px;inset-block-end:18px;left:150px;right:152px}.trialBarText{display:block}}
@@ -92,7 +99,7 @@
 /* One short invitation at the end of a group: a button where trying the feature is the argument,
    a plain link everywhere else. */
 .tryLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--soft);font-size:12.5px;font-weight:800;color:var(--landing-sub)}
-.tryLineButton{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--landing-accent);color:var(--on-accent);font-weight:900;font-size:12.5px}
+.tryLine .tryLineButton{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--pt-primary);color:var(--on-accent);font-weight:900;font-size:12.5px}
 .tryLineLink{display:inline-flex;align-items:center;gap:6px;color:var(--landing-accent);font-weight:900;text-decoration:underline;text-underline-offset:3px}
 .tryLineButton:focus-visible,.tryLineLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
 @media(max-width:640px){.tryLine{margin-top:14px;padding:12px 14px}}
@@ -103,3 +110,12 @@
 .tryLineLink{display:inline-flex;align-items:center;min-height:48px}
 .heroActions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 2px}
 
+
+/* A floating assistant button on a phone covers the page's own text, so the widget does not draw
+   one there. These two entries open the same panel instead. */
+.assistantTool{display:none!important}
+.askAssistant{display:none}
+@media (max-width:850px){
+  .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
+  .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+}

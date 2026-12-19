@@ -1,15 +1,57 @@
 {
   "_comment": "Every version this repository has published officially, oldest first. The published-APK test refuses a release whose versionCode does not rise above the previous entry for the same app, and refuses a second APK for an app in public/downloads.",
   "members": [
-    {"version": "1.1.24", "versionCode": 31},
-    {"version": "1.1.28", "versionCode": 35}
+    {
+      "version": "1.1.24",
+      "versionCode": 31
+    },
+    {
+      "version": "1.1.28",
+      "versionCode": 35
+    },
+    {
+      "version": "1.1.29",
+      "versionCode": 36
+    },
+    {
+      "version": "1.1.30",
+      "versionCode": 37
+    }
   ],
   "management": [
-    {"version": "1.1.25", "versionCode": 30},
-    {"version": "1.1.26", "versionCode": 31}
+    {
+      "version": "1.1.25",
+      "versionCode": 30
+    },
+    {
+      "version": "1.1.26",
+      "versionCode": 31
+    },
+    {
+      "version": "1.1.27",
+      "versionCode": 32
+    },
+    {
+      "version": "1.1.28",
+      "versionCode": 33
+    }
   ],
   "support": [
-    {"version": "1.0.25", "versionCode": 29},
-    {"version": "1.0.26", "versionCode": 30}
+    {
+      "version": "1.0.25",
+      "versionCode": 29
+    },
+    {
+      "version": "1.0.26",
+      "versionCode": 30
+    },
+    {
+      "version": "1.0.27",
+      "versionCode": 31
+    },
+    {
+      "version": "1.0.28",
+      "versionCode": 32
+    }
   ]
 }

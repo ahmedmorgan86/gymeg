@@ -25,7 +25,6 @@ const WIDTHS = [
 ];
 
 const bar = (page: Page) => page.locator('[role="region"][aria-label*="GymEG"], [role="region"][aria-label*="GymEG trial"]').first();
-const whatsapp = (page: Page) => page.locator('a[href^="https://wa.me/"]').first();
 const launcher = (page: Page) => page.locator('.gymeg-embed__button').first();
 
 const overlaps = (a: {x: number; y: number; width: number; height: number}, b: {x: number; y: number; width: number; height: number}) =>
@@ -33,7 +32,7 @@ const overlaps = (a: {x: number; y: number; width: number; height: number}, b: {
 
 for (const item of CASES) {
   for (const size of WIDTHS) {
-    test(`${item.path} ${size.width}x${size.height} · the bar is hidden at first paint, then clears both floating controls`, async ({page}) => {
+    test(`${item.path} ${size.width}x${size.height} · the bar is hidden at first paint, then clears the floating assistant`, async ({page}) => {
       await page.setViewportSize({width: size.width, height: size.height});
       await page.goto(item.path, {waitUntil: 'domcontentloaded'});
 
@@ -51,9 +50,6 @@ for (const item of CASES) {
       const viewport = page.viewportSize()!;
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
-
-      const wa = await whatsapp(page).boundingBox();
-      if (wa) expect(overlaps(box!, wa), `the bar covers the WhatsApp control at ${size.width}`).toBe(false);
 
       const launcherBox = await launcher(page).boundingBox();
       if (launcherBox) {

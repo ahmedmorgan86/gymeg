@@ -11,6 +11,7 @@ import {
   matchSection,
   sectionNamedIn,
   stripPromise,
+  asksToAddMember,
 } from '../app/lib/assistant-fallback.ts';
 
 test('a plain question about adding a member finds the members screen', () => {
@@ -68,4 +69,13 @@ test('the promise sentence goes even when the section is known, because the pane
   const route = readFileSync(new URL('../app/api/assistant/route.ts', import.meta.url), 'utf8');
   assert.ok(!route.includes('if (!section && claimsNavigation(reply))'), 'a known section must not keep the promise sentence');
   assert.match(route, /if \(claimsNavigation\(reply\)\)/, 'every promise sentence is stripped');
+});
+
+
+test('a question that asks to add a member is recognised, a general one is not', () => {
+  assert.equal(asksToAddMember('عايز أضيف عضو جديد'), true);
+  assert.equal(asksToAddMember('Add a new member called Sara'), true);
+  assert.equal(asksToAddMember('new member'), true);
+  assert.equal(asksToAddMember('إزاي أجدد اشتراك عضو؟'), false);
+  assert.equal(asksToAddMember('كام عضو في النادي؟'), false);
 });
