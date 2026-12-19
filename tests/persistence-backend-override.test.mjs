@@ -13,16 +13,19 @@ function withEnv(env,fn){
   finally{for(const k of Object.keys(saved)){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}}
 }
 
-test('persistence backend selector follows GYMOS_DATA_BACKEND independently of Firebase auth env',()=>{
+test('persistence backend selector requires GYMOS_DATA_BACKEND, with no fallback',()=>{
+  // Unset is no longer a configuration. Both backends work, so falling back would write club data
+  // to the wrong place and look healthy while doing it.
   withEnv({},()=>{
     assert.equal(isFirebaseConfigured(),false);
-    assert.equal(isFirestorePersistence(),false);
+    assert.throws(()=>isFirestorePersistence(),/GYMOS_DATA_BACKEND/);
   });
+  // Firebase being configured for auth and push says nothing about where club data lives.
   withEnv({GYMEG_FIREBASE_SERVICE_ACCOUNT:'{}'},()=>{
     assert.equal(isFirebaseConfigured(),true);
-    assert.equal(isFirestorePersistence(),true);
+    assert.throws(()=>isFirestorePersistence(),/GYMOS_DATA_BACKEND/);
   });
-  withEnv({FIREBASE_PROJECT_ID:'proj'},()=>{
+  withEnv({GYMOS_DATA_BACKEND:'firestore'},()=>{
     assert.equal(isFirestorePersistence(),true);
   });
   // Mixed mode: Firebase stays configured for auth/push while data lives in Postgres.
@@ -30,8 +33,8 @@ test('persistence backend selector follows GYMOS_DATA_BACKEND independently of F
     assert.equal(isFirebaseConfigured(),true);
     assert.equal(isFirestorePersistence(),false);
   });
-  // Explicit unknown values fail closed: no silent fallback to either backend.
-  for (const bad of ['firestore','postgrs','POSTGRES','sqlite']) {
+  // Anything else fails closed, including empty and a wrong case.
+  for (const bad of ['','postgrs','POSTGRES','sqlite',' firestore']) {
     withEnv({GYMEG_FIREBASE_SERVICE_ACCOUNT:'{}',GYMOS_DATA_BACKEND:bad},()=>{
       assert.throws(()=>isFirestorePersistence(),/GYMOS_DATA_BACKEND/);
     });
@@ -39,10 +42,6 @@ test('persistence backend selector follows GYMOS_DATA_BACKEND independently of F
       assert.throws(()=>isFirestorePersistence(),/GYMOS_DATA_BACKEND/);
     });
   }
-  // Empty string behaves as unset (legacy).
-  withEnv({GYMEG_FIREBASE_SERVICE_ACCOUNT:'{}',GYMOS_DATA_BACKEND:''},()=>{
-    assert.equal(isFirestorePersistence(),true);
-  });
 });
 
 test('only auth-provider code keeps calling isFirebaseConfigured; data paths use the persistence selector',()=>{
