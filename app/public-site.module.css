@@ -243,7 +243,7 @@
    facts rather than invented growth numbers, and the plans sit beside the questions people ask
    while they decide. Everything below the band keeps the light identity. */
 .site{--band:#0d0918;--band-mid:#1a1230;--band-ink:#f7f5ff;--band-sub:#c6bcdd;--band-line:color-mix(in srgb,var(--paper) 13%,transparent)}
-.header{background:var(--band);border-bottom-color:var(--band-line);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
+.header{background:var(--band);border-bottom-color:var(--band-line);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
 .heroBand{background:radial-gradient(125% 105% at 72% 0%,#2b1b4f 0%,#1a1230 42%,var(--band) 100%);color:var(--band-ink);position:relative;overflow:hidden}
 .heroBand:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--paper) 7%,transparent) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(70% 65% at 50% 25%,var(--ink) 10%,transparent 100%)}
 .heroBand .hero{padding-block:clamp(34px,4vw,58px) clamp(26px,3vw,40px)}
@@ -409,6 +409,20 @@
   .header .brand span small{display:none}
   .header .brand span{line-height:1}
 }
+
+/* The header's band has to run the full width of the window while the header itself stays
+   inside its 1320px column. It used to do that with a 100vmax box-shadow and a matching
+   clip-path on the header - and the clip-path also cut off everything the header painted
+   below its own box, which is exactly where the phone menu opens (measured 19 Dec: the menu
+   was open, laid out at y=49..459, and elementFromPoint returned the hero H1). The band is a
+   pseudo-element now, so the header itself never clips and the menu paints in the header's
+   own layer, above the page. */
+.header:before{content:'';position:absolute;inset-block:0;inset-inline:-100vmax;background:var(--band);z-index:-1;pointer-events:none}
+
+/* The phone menu's layer: the header owns z-index 60, which is above every section of the page,
+   and the panel paints inside that layer. 40 keeps it above the header's own buttons if they
+   ever land on the same pixels, and below nothing else. */
+.mobileNavPanel{z-index:40}
 
 /* On a phone the product shot has to be in the first screen, not below the fold: the copy block
    joins the hero grid (display:contents) so the shot can sit between the headline and the
