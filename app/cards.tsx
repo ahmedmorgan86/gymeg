@@ -4,6 +4,7 @@ import {displayDate} from './lib/display-date';
 import useManagedCamera from './use-managed-camera';
 import {logoSrc} from './lib/club-logo';
 import Image from "next/image";
+import {BrandImage} from "./brand-image";
 import {useCallback,useEffect,useEffectEvent,useRef,useState} from "react";
 import QRCode from "qrcode";
 import {passCode} from "./lib/pass-code";
