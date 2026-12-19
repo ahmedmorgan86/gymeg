@@ -142,3 +142,14 @@
 @media(hover:hover) and (pointer:fine){.metrics button:not(:disabled):hover{border-color:var(--accent,var(--purple))}}
 @media(prefers-reduced-motion:no-preference){.metrics button{transition:border-color .14s ease-out,background-color .14s ease-out}}
 :global([data-club-motion=off]) .metrics button{transition:none}
+
+/* Internal readability: use the existing club reading scale and theme-aware feedback. */
+.metrics span,.metrics small{font-size:calc(13px * var(--reading-scale,1));min-width:0;overflow-wrap:anywhere}
+.metrics b{font-size:calc(21px * var(--reading-scale,1));flex-shrink:0}
+@media(max-width:650px){.metrics b{font-size:calc(18px * var(--reading-scale,1))}}
+.renewPreview p,.toast{font-size:calc(13px * var(--reading-scale,1))}
+.renewPreview p:first-child,.active,.expired,.neutral,.warning{font-size:calc(14px * var(--reading-scale,1))}
+.toast{color:var(--pt-success-text,var(--text))}
+.deleteVisit{font-size:calc(13px * var(--reading-scale,1))}
+.deleteVisit:hover{color:var(--text);border-color:var(--pt-danger-text,var(--pt-danger,#e5484d));background:color-mix(in srgb,var(--pt-danger,#e5484d) 12%,var(--surface))}
+.deleteVisit:focus-visible{outline-color:var(--pt-danger-text,var(--pt-danger,#e5484d))}
