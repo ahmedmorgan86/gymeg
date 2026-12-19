@@ -17,6 +17,6 @@ jobs:
           CRON_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
         run: |
           set -euo pipefail
-          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.vercel.app/api/cron/licence-reminders)
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/licence-reminders)
           echo "status $code"; cat /tmp/out.json
           [ "$code" = 200 ]
