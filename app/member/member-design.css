@@ -372,3 +372,9 @@
 main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 /* The assistant launcher must clear the bottom navigation bar, which is 59px tall and sits 18px up. */
 .member-mobile-app{--assistant-lift:86px}
+
+/* Reference v2 — member surfaces only; leave pass, scan and native safe areas untouched. */
+.member-mobile-app .member-content,.member-mobile-app .member-content .profile-history{border-radius:var(--club-radius,12px)}
+.member-mobile-app .member-bottom-nav button{border-radius:12px}
+@media(prefers-reduced-motion:no-preference){.member-mobile-app .member-bottom-nav button{transition:background-color .14s ease-out,color .14s ease-out}}
+.member-mobile-app[data-club-motion=off] .member-bottom-nav button,.member-mobile-app[data-motion=off] .member-bottom-nav button{transition:none}
