@@ -319,7 +319,7 @@
 .faqBeside details p{margin:0;padding-top:10px;font-size:14px;line-height:1.9;color:var(--landing-sub)}
 .faqMore{display:inline-flex;margin-top:14px;font-size:14px;font-weight:700;color:var(--landing-accent)}
 @media(max-width:1000px){.plansFaq{grid-template-columns:1fr}.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li:nth-child(3){border-inline-start:0}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}}
-@media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:64px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
+@media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:40px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
 @media(max-width:560px){.statStrip{padding-inline:20px}.statStrip ul{grid-template-columns:1fr}.statStrip li{border-inline-start:0}.statStrip li+li{border-top:1px solid var(--band-line)}.planGrid{grid-template-columns:1fr}.heroPhone{width:108px;padding:4px;border-radius:22px}.heroPhone img{border-radius:17px}.laptopScreen{border-width:7px;border-bottom-width:9px;border-radius:12px 12px 5px 5px}.heroBand .hero h1{font-size:28px}.plansFaq{padding:44px 20px}.faqBeside{padding:18px 16px}}
 
 /* Page review (2026-12-17): on a phone the floating chip sat on top of the capture and the
@@ -435,4 +435,14 @@
   .site .heroBand .hero .heroCopy>p:not(.priceLine){order:4}
   .site .heroBand .hero .heroChecks{order:5}
   .site .heroBand .hero .actions{order:6}
+  /* The trust line and the sign-in link are direct children of the copy block, so
+     display:contents makes them grid items too: without an order they default to 0 and
+     sort above the headline (measured 19 Dec: the sign-in link sat at y=92, above the H1). */
+  .site .heroBand .hero .heroCopy>p.trustLine{order:7}
+  .site .heroBand .hero .heroCopy>small{order:8}
 }
+
+/* The assistant launcher is fixed to the bottom-right of a phone screen: 56px tall starting at
+   y=772 on a 390x844 viewport. With 64px under the product shot the hero paragraph ended at
+   y=782, so its last line ran under the button (measured 19 Dec: 505 px2 of overlap). 40px
+   pulls the copy up so the paragraph ends above the button, and the button still shows. */
