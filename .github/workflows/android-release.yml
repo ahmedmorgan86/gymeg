@@ -102,7 +102,10 @@ jobs:
             certs="$("$APKSIGNER" verify --print-certs "$apk" 2>&1)"
             echo "--- $apk"
             echo "$certs"
-            digest="$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+            # Build-tools 37 prints "V2 Signer: certificate SHA-256 digest: ..." while older ones
+            # print "Signer #1 certificate SHA-256 digest: ...". Both name the same certificate, so
+            # the line is matched by its tail rather than its prefix.
+            digest="$(printf '%s\n' "$certs" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -1)"
             if [ "$digest" != "$EXPECTED_CERT_SHA256" ]; then
               echo "::error::$apk is signed with $digest, not the release key $EXPECTED_CERT_SHA256"
               exit 1
