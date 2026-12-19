@@ -15,7 +15,7 @@
   "upgradeFromCertificateSha256": "0607ea6aa68dd049a7bec2be5c95fcf8da09169d6b3e36679a40e5e5c48dcb9a",
   "physicalDeviceTested": false,
   "sourceHashes": {
-    "AndroidManifest.xml": "4da6a15d4fda1d313b3b366d2c80f4f7ab8e373132448106b7a3acdb2d99677d",
+    "AndroidManifest.xml": "9be3b7aad844c9e3f43433aca863c5ca1fc260a467e404dd7f02042225a38d91",
     "res/drawable/ic_launcher_foreground.xml": "a76248dc0c70bc6e0fb9969a7b95340d8a8454df2791c8b13315490e031e26d2",
     "res/drawable/ic_monochrome.xml": "3e1337eb0624ace40c2ab63652d1573ccecc1954084a36e8005e87c9a299b6ec",
     "res/drawable/logo.png": "55f6f46c8dec0c3ad0893ba1ca2ce216b7ad26f71d47f0c9e017fa14b75d2268",
