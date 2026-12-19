@@ -10,6 +10,7 @@ import {deadlineScope,enqueueWhatsAppPage,remaining,WhatsAppDeferred} from './wh
 import {dueMessages,dueMessagesReport,whatsappRule,whatsappPhone,templateMessage,type WhatsAppSkip} from './whatsapp';
 import {STUB_POLICY_BODIES,defaultWhatsApp,LEGACY_DUMMY_BODY,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText} from './manual-whatsapp';
 import {dayAt} from './domain';
+import {consentFromClubState,consentFromRow} from './whatsapp-consent';
 import {normalizeLicense} from './commercial';
 import {clubAllows} from './plan-features';
 import {licenseState,type License} from './licensing';
@@ -236,4 +237,24 @@ export async function sweepApprovedPulse(owner: string): Promise<number> {
     try { enqueued += (await enqueuePulseWhatsApp(owner, row.branch, row.id)).enqueued; } catch { /* isolate */ }
   }
   return enqueued;
+}
+
+/** Whether this member agreed to receive WhatsApp messages. One indexed row instead of the whole
+ * club: the manual send asks this one question, and reading every collection to answer it is what
+ * made the button take seconds. When the row cannot answer, the full state answers instead, so the
+ * decision is the one the route made before. */
+export async function memberWhatsAppEnabled(owner:string,memberId:string):Promise<boolean>{
+  if(!isFirestorePersistence()){
+    try{
+      const row=await withScope(owner,async c=>(await c.query(
+        `SELECT payload #>> '{whatsapp,enabled}' AS enabled
+           FROM gymos.gym_entities
+          WHERE owner_id = $1 AND collection = 'members' AND entity_id = $2
+          LIMIT 1`,[owner,memberId])).rows[0]) as {enabled:string|null}|undefined;
+      const decided=consentFromRow(row?.enabled);
+      if(decided!==null)return decided;
+    }catch{/* the full read below still answers it */}
+  }
+  const {state}=await readSpaceCore(owner);
+  return consentFromClubState(state as {members?:{id:string;whatsapp?:{enabled?:boolean}}[]},memberId);
 }
