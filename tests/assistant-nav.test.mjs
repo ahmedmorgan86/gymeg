@@ -12,10 +12,10 @@ test('an answer never hands the member a button for a screen the panel can open'
 });
 
 test('openSection navigates first and then closes the panel', () => {
-  const body = panel.match(/const openSection = \(id: string\) => \{([\s\S]*?)\n  \};/);
+  const body = panel.match(/const openSection = \(id: string, modal\?: string\) => \{([\s\S]*?)\n  \};/);
   assert.ok(body, 'openSection must exist');
   const text = body[1];
-  const nav = text.indexOf('onNavigate(id)');
+  const nav = text.indexOf('onNavigate(id, modal)');
   const close = text.indexOf('setOpen(false)');
   assert.ok(nav >= 0, 'openSection must navigate');
   assert.ok(close >= 0, 'openSection must close the panel');
@@ -23,16 +23,16 @@ test('openSection navigates first and then closes the panel', () => {
 });
 
 test('the panel takes the member to the named screen itself, after the answer is readable', () => {
-  const body = panel.match(/const takeToSection = \(id: string\) => \{([\s\S]*?)\n  \};/);
+  const body = panel.match(/const takeToSection = \(id: string, modal\?: string\) => \{([\s\S]*?)\n  \};/);
   assert.ok(body, 'takeToSection must exist');
   const text = body[1];
   assert.ok(/setTimeout\(/.test(text), 'the move must be scheduled, not fired before the answer is read');
-  assert.ok(/openSection\(id\)/.test(text), 'the scheduled move must go through openSection');
+  assert.ok(/openSection\(id, modal\)/.test(text), 'the scheduled move must go through openSection, carrying any form the answer asked for');
   assert.ok(/id === section/.test(text), 'a screen the member is already on needs no move');
 });
 
 test('an answer that carries a destination schedules the move', () => {
-  assert.ok(/if \(target\) takeToSection\(target\)/.test(panel), 'send() must open the destination the answer named');
+  assert.ok(/if \(target\) takeToSection\(target, data\.action\?\.modal\)/.test(panel), 'send() must open the destination the answer named, with the form it asked for');
 });
 
 test('the destination follows the words in the question, not only the model', () => {

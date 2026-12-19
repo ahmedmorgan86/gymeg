@@ -79,7 +79,7 @@ test('the guard fails closed when the guide has nothing to say', () => {
 test('the route runs the guard before it answers', () => {
   assert.match(route, /import \{ guardFigureReply \} from '\.\.\/\.\.\/lib\/assistant-numbers'/);
   const guardAt = route.indexOf('guardFigureReply({');
-  const answerAt = route.indexOf('reply,\n    action: section ?');
+  const answerAt = route.indexOf('reply: replaceSectionIds(reply, lang),');
   assert.ok(guardAt > 0, 'the route never runs the figure guard');
   assert.ok(answerAt > guardAt, 'the answer is built before the figure guard runs');
 });

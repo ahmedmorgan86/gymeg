@@ -39,7 +39,7 @@ export default function AssistantPanel({
 }: {
   ar: boolean;
   section: string;
-  onNavigate: (id: string) => void;
+  onNavigate: (id: string, modal?: string) => void;
   /** Whether this role can change club data; gates the chips that need it. */
   canManage?: boolean;
   /** Owner-level screens; gates the chips only an owner can act on. */
@@ -81,8 +81,8 @@ export default function AssistantPanel({
    * The panel closes as it navigates, so the page it named is the one on screen
    * instead of changing underneath a panel that stayed on top.
    */
-  const openSection = (id: string) => {
-    onNavigate(id);
+  const openSection = (id: string, modal?: string) => {
+    onNavigate(id, modal);
     setOpen(false);
   };
 
@@ -92,7 +92,7 @@ export default function AssistantPanel({
    * named screen is open on screen and there is nothing to tap. A destination the
    * member is already on needs no move, and a second question cancels a pending one.
    */
-  const takeToSection = (id: string) => {
+  const takeToSection = (id: string, modal?: string) => {
     if (autoOpen.current) clearTimeout(autoOpen.current);
     if (id === section) {
       autoOpen.current = null;
@@ -103,7 +103,7 @@ export default function AssistantPanel({
     autoOpen.current = setTimeout(() => {
       autoOpen.current = null;
       setOpening(null);
-      openSection(id);
+      openSection(id, modal);
     }, AUTO_OPEN_DELAY_MS);
   };
 
@@ -250,7 +250,7 @@ export default function AssistantPanel({
       });
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
-        action?: { type: string; section: string } | null;
+        action?: { type: string; section: string; modal?: string } | null;
         source?: 'model' | 'guide';
         error?: string;
       };
@@ -265,7 +265,7 @@ export default function AssistantPanel({
           },
         ]);
         const target = data.action?.type === 'open' ? data.action.section : undefined;
-        if (target) takeToSection(target);
+        if (target) takeToSection(target, data.action?.modal);
       } else if (response.status === 429) {
         setNote({
           text: t(
