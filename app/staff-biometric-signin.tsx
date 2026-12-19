@@ -12,7 +12,7 @@ type BridgeState={available?:boolean;strong?:boolean;label?:string};
  * prompts, decrypts, exchanges the credential for a session cookie, and only the
  * outcome comes back here.
  */
-export default function StaffBiometricSignIn({ar,busy,onBusy,onSignedIn,audience='staff'}:{ar:boolean;busy:boolean;onBusy:(busy:boolean)=>void;onSignedIn:()=>void;audience?:'staff'|'member'}){
+export default function StaffBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:boolean;busy:boolean;onBusy:(busy:boolean)=>void;onSignedIn:()=>void}){
  const t=(a:string,e:string)=>ar?a:e;
  const [state,setState]=useState<BridgeState|null>(null);
  const [message,setMessage]=useState('');
@@ -30,7 +30,7 @@ export default function StaffBiometricSignIn({ar,busy,onBusy,onSignedIn,audience
   return()=>{live=false;};
  },[]);
  if(!state?.available)return null;
- if(state.strong===false)return <p className="form-note" role="status">{audience==='member'?t('بصمة هذا الجهاز غير كافية للدخول. استخدم رقمك والكود.','This device’s fingerprint is not strong enough to sign in. Use your number and the code.'):t('بصمة هذا الجهاز غير كافية للدخول. استخدم البريد وكلمة المرور.','This device’s fingerprint is not strong enough to sign in. Use your email and password.')}</p>;
+ if(state.strong===false)return <p className="form-note" role="status">{t('بصمة هذا الجهاز غير كافية للدخول. استخدم البريد وكلمة المرور.','This device’s fingerprint is not strong enough to sign in. Use your email and password.')}</p>;
  async function signIn(){
   onBusy(true);setMessage('');
   try{
