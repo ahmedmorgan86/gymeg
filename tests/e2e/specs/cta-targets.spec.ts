@@ -34,6 +34,16 @@ const path = (href: string, base: string) => {
 // Opening it is what a visitor does, so the test does the same instead of failing on a
 // link that is one tap away.
 async function openHeaderMenu(page: Page) {
+  // A route that is still painting its skeleton has not answered the question yet, and the
+  // skeleton is not a header without links. Wait for the page's own header furniture to be on
+  // screen first - the nav or the phone menu, whichever this width uses - and fail loudly and
+  // quickly if it never arrives. The check below is unchanged: once a header is on screen, a
+  // header with no reachable link and no menu button still fails.
+  try {
+    await page.locator('header nav, header details').first().waitFor({state: 'visible', timeout: 15000});
+  } catch {
+    throw new Error('no visible <header> nav or menu within 15s, so the header could not be judged');
+  }
   const desktopNav = page.locator('header nav').first();
   if (await desktopNav.count() && await desktopNav.isVisible()) return;
   // A header may also keep its links and let them wrap onto more rows instead of hiding them
