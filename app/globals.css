@@ -1315,3 +1315,12 @@ html{scroll-padding-bottom:96px}
   .user-avatar-badge{display:inline-flex;position:absolute;top:0;inset-inline-end:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--danger,#c0392b);color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;z-index:2}
   .account-menu-item.notifications-item{display:flex}
 }
+
+/* The branch chip keeps a building icon when its label drops below 520px, so the 44px chip
+   still says what it opens; the name stays in the title and in the list it opens. */
+.header-menu-trigger{display:inline-flex;align-items:center;gap:6px}
+.header-menu-icon{display:inline-flex;align-items:center;color:var(--muted);flex:none}
+@media(max-width:520px){
+  .topbar .header-menu-trigger .header-menu-value{display:none}
+  .topbar .header-menu-trigger{justify-content:center;gap:0}
+}

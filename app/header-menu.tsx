@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
+import type {ReactNode} from 'react';
 import {placeMenu} from './lib/menu-placement';
 
 /**
@@ -14,7 +15,7 @@ import {placeMenu} from './lib/menu-placement';
  */
 export type HeaderMenuItem = {value: string; label: string};
 
-export default function HeaderMenu({label, ariaLabel, items, value, onSelect, ar, className}: {
+export default function HeaderMenu({label, ariaLabel, items, value, onSelect, ar, className, icon}: {
   label: string;
   ariaLabel: string;
   items: HeaderMenuItem[];
@@ -22,6 +23,9 @@ export default function HeaderMenu({label, ariaLabel, items, value, onSelect, ar
   onSelect: (value: string) => void;
   ar: boolean;
   className?: string;
+  /** Drawn before the value; below 520px it is the only thing the trigger shows, so the
+   *  chip stays a 44px target that still says what it opens. */
+  icon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<{top: number; left: number; maxHeight: number} | null>(null);
@@ -82,6 +86,7 @@ export default function HeaderMenu({label, ariaLabel, items, value, onSelect, ar
         onClick={() => setOpen(v => !v)}
         title={label}
       >
+        {icon&&<span className="header-menu-icon" aria-hidden="true">{icon}</span>}
         <span className="header-menu-value">{label}</span>
       </button>
       {open && typeof document !== 'undefined' && createPortal(
