@@ -40,7 +40,9 @@ async function openHeaderMenu(page: Page) {
   // quickly if it never arrives. The check below is unchanged: once a header is on screen, a
   // header with no reachable link and no menu button still fails.
   try {
-    await page.locator('header nav, header details').first().waitFor({state: 'visible', timeout: 15000});
+    // Visible, not merely present: at a phone width the desktop nav is still in the DOM with
+    // display:none, and waiting on the first match would wait on the copy nobody can see.
+    await page.locator('header nav:visible, header details:visible').first().waitFor({state: 'visible', timeout: 15000});
   } catch {
     throw new Error('no visible <header> nav or menu within 15s, so the header could not be judged');
   }
