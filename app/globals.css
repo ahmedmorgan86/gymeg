@@ -1079,8 +1079,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 /* The subscription notice: quiet while there is time, a warning inside seven days, and the
    same shape in both languages because it is one line under the header. */
 .operation-notice.subscription-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.operation-notice.subscription-notice.is-warning{border-color:#b4442f;background:rgba(180,68,47,.06)}
-.theme-dark .operation-notice.subscription-notice.is-warning{background:rgba(214,110,90,.14)}
+.operation-notice.subscription-notice.is-warning{border-color:#b58a2b;background:rgba(181,138,43,.08)}.operation-notice.subscription-notice.is-urgent{border-color:#c2701f;background:rgba(194,112,31,.12)}.operation-notice.subscription-notice.is-danger{border-color:#b4442f;background:rgba(180,68,47,.14)}
+.theme-dark .operation-notice.subscription-notice.is-warning{background:rgba(214,178,90,.14)}.theme-dark .operation-notice.subscription-notice.is-urgent{background:rgba(226,150,70,.16)}.theme-dark .operation-notice.subscription-notice.is-danger{background:rgba(214,110,90,.2)}
 
 /* A name someone typed is its own island: the sentence around it keeps its own direction,
    and the name wraps as one unit instead of splitting across a direction change and
