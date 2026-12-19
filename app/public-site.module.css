@@ -600,17 +600,17 @@
    the four facts take 12/13 padding at 19px, exactly as the reference does at 520. */
 @media(max-width:850px){
   .heroBand .hero h1{font-size:clamp(36px,7.5vw,55px);line-height:1.45}
-  .heroBand .heroCopy>p{font-size:17px}
+  .heroBand .heroCopy>p{font-size:18px}
   .statStrip{padding:0 20px 40px}
   .statStrip li{padding:14px 15px}
   .statStrip b{font-size:20px}
-  .statStrip span{font-size:12px}
+  .statStrip span{font-size:13px}
 }
 @media(max-width:520px){
-  .heroBand .hero h1{font-size:34px;letter-spacing:-.7px}
+  .heroBand .hero h1{font-size:32px;letter-spacing:-.7px}
   .heroBand .heroCopy>p{font-size:15px}
   .statStrip li{padding:12px 13px}
-  .statStrip b{font-size:19px}
+  .statStrip b{font-size:20px}
 }
 
 /* The phone menu was drawing on a translucent surface (rgba(252,252,254,.07)), so the hero
