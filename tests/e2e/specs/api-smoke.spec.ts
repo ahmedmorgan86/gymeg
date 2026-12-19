@@ -8,22 +8,30 @@ import {join} from 'node:path';
 // /api/member-photo was broken: a refactor dropped the end of its handler and every request fell
 // off the function into a 500 with an empty body.
 //
-// It judges structure only: no body is read, and 401, 403, 404, 405, 400 and the app's own 503
-// are all acceptable answers. Only a 500, or a request that never completes, fails.
+// Two details make the difference between reaching that code and stopping at a guard, and both
+// were found by running this against the live build while the bug was still there:
+//   - the club's own tenant has to be on the request, as ?owner= and as X-GymOS-Tenant, or the
+//     tenant check answers 404 before the lookup;
+//   - a real member id has to be on the query, or the id guard answers 400 before the lookup.
+// With both, /api/member-photo answered 500 and appeared in this list; without them it looked
+// healthy. Every route gets both, and a route that ignores them is unaffected.
+//
+// It judges structure only: no body is read, and 3xx, 400, 401, 403, 404, 405 and the app's own
+// 503 are all acceptable answers. Only a 500, or a request that never completes, fails.
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
 function routes(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) routes(path, out);
-    else if (name === 'route.ts') out.push('/' + path.slice('app/api'.length).replace(/\/route\.ts$/, '').replace(/\[[^\]]+\]/g, MISSING_ID));
+    else if (name === 'route.ts') out.push('/api' + path.slice(dir.length).replace(/\/route\.ts$/, '').replace(/\[[^\]]+\]/g, MISSING_ID));
   }
   return out;
 }
 
 test('no API route answers 500 for a signed-in club', async ({page}) => {
   test.skip(!process.env.E2E_DEMO_EMAIL || !process.env.E2E_DEMO_PASSWORD, 'no demo account configured');
-  test.setTimeout(15 * 60);
+  test.setTimeout(20 * 60);
 
   await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
   await page.locator('input[name=email]').first().fill(process.env.E2E_DEMO_EMAIL!);
@@ -31,18 +39,22 @@ test('no API route answers 500 for a signed-in club', async ({page}) => {
   await page.locator('button.primary').first().click();
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), {timeout: 60_000});
 
-  // A real member id makes the id-taking routes reach their own lookup instead of their guard.
   const packet = await (await page.request.get('/api/workspace')).json().catch(() => null);
-  const memberId: string | null = packet?.state?.members?.[0]?.id ?? null;
+  const tenant: string | null = packet?.owner ?? null;
+  const memberId: string | null = (packet?.state?.members ?? []).find((m: {photo?: string}) => m.photo)?.id ?? packet?.state?.members?.[0]?.id ?? null;
+  expect(tenant, 'the signed-in club has to have a tenant id').toBeTruthy();
 
   const list = routes('app/api').sort();
   const broken: string[] = [];
   for (const route of list) {
     for (const method of ['GET', 'POST'] as const) {
-      const path = memberId ? route.replace(MISSING_ID, memberId) : route;
-      const response = await page.request.fetch(path, {method, data: method === 'POST' ? {} : undefined, failOnStatusCode: false, timeout: 30_000}).catch(() => null);
-      if (!response) broken.push(`${method} ${path} did not answer`);
-      else if (response.status() === 500) broken.push(`${method} ${path} answered 500`);
+      const query = `owner=${encodeURIComponent(tenant!)}${memberId ? `&id=${encodeURIComponent(memberId)}` : ''}`;
+      const path = `${route}${route.includes('?') ? '&' : '?'}${query}`;
+      const response = await page.request
+        .fetch(path, {method, data: method === 'POST' ? {} : undefined, headers: {'X-GymOS-Tenant': tenant!}, failOnStatusCode: false, maxRedirects: 0, timeout: 30_000})
+        .catch(() => null);
+      if (!response) broken.push(`${method} ${route} did not answer`);
+      else if (response.status() === 500) broken.push(`${method} ${route} answered 500`);
     }
   }
   expect(broken, `routes that answered 500 or not at all:\n${broken.join('\n')}`).toEqual([]);
