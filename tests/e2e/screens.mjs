@@ -102,3 +102,49 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`\n${count} captures written to ${OUT}`);
+
+
+// Optional thumbnail contact sheets for reviewing CI captures without a downloaded zip.
+// Only the local, signed-out Screens job and explicitly named public/synthetic routes qualify.
+// The full-size screenshots remain the source of record; no live data or authenticated page is logged.
+if (process.env.GITHUB_ACTIONS === 'true' && BASE === 'http://127.0.0.1:3000' && /^screens-preview:[ \t]*true[ \t]*$/m.test(process.env.PR_BODY ?? '')) {
+  const {default: sharp} = await import('sharp');
+  const reviewRoutes = new Map([['/', 'home'], ['/features', 'features'], ['/pricing', 'pricing'], ['/faq', 'faq'], ['/member', 'member'], ['/member-preview', 'member-preview'], ['/panel-fixture?view=console', 'panel-fixture-view-console']]);
+  async function emitSheet(name, tiles, columns, tileWidth, tileHeight) {
+    const width = columns * tileWidth;
+    const height = Math.ceil(tiles.length / columns) * tileHeight;
+    const raw = await sharp({create: {width, height, channels: 3, background: '#ffffff'}})
+      .composite(tiles.map((input, i) => ({input, left: (i % columns) * tileWidth, top: Math.floor(i / columns) * tileHeight})))
+      .jpeg({quality: 35}).toBuffer();
+    const jpeg = raw.length <= 48000 ? raw : await sharp(raw).resize({width: Math.round(width * .8)}).jpeg({quality: 25}).toBuffer();
+    const encoded = jpeg.toString('base64');
+    for (let offset = 0; offset < encoded.length; offset += 4000) {
+      console.log(`GYMEG_REVIEW ${name} ${offset / 4000} ${encoded.slice(offset, offset + 4000)}`);
+    }
+    console.log(`GYMEG_REVIEW_END ${name} ${Math.ceil(encoded.length / 4000)}`);
+  }
+  for (const [route, slug] of reviewRoutes) {
+    if (!ROUTES.includes(route)) continue;
+    for (const vp of VIEWPORTS) {
+      const tileWidth = vp.width === 390 ? 300 : 480;
+      const tileHeight = Math.round(vp.height * tileWidth / vp.width);
+      const tiles = [];
+      for (const lang of LANGS) for (const theme of THEMES) {
+        const file = `${OUT}/${slug}-${vp.name}-${lang}-${theme}.png`;
+        const meta = await sharp(file).metadata();
+        tiles.push(await sharp(file).extract({left: 0, top: 0, width: Math.min(vp.width, meta.width), height: Math.min(vp.height, meta.height)})
+          .resize({width: tileWidth, height: tileHeight, fit: 'contain', background: '#ffffff'}).png().toBuffer());
+      }
+      // Reading order: Arabic light/dark in the top row, English light/dark in the bottom row.
+      await emitSheet(`${slug}-${vp.name}-viewport`, tiles, 2, tileWidth, tileHeight);
+      // A page-length view complements the cropped first screen on the main marketing pages.
+      if (['home', 'features', 'pricing', 'faq'].includes(slug)) {
+        const overviewWidth = vp.width === 390 ? 260 : 400;
+        const overviewHeight = 1500;
+        const pages = await Promise.all(THEMES.map(theme => sharp(`${OUT}/${slug}-${vp.name}-ar-${theme}.png`)
+          .resize({width: overviewWidth, height: overviewHeight, fit: 'contain', background: '#ffffff', position: 'north'}).png().toBuffer()));
+        await emitSheet(`${slug}-${vp.name}-full-ar`, pages, 2, overviewWidth, overviewHeight);
+      }
+    }
+  }
+}
