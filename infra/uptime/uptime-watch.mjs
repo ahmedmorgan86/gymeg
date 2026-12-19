@@ -24,6 +24,7 @@
 //   UPTIME_ALERT_PHONE  recipient, digits only; the owner's own number
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
+import {decideNext} from './state.mjs';
 
 const BASE = process.env.UPTIME_BASE || 'https://gymeg.com';
 const PATHS = (process.env.UPTIME_PATHS || '/api/health,/,/sign-in,/downloads,/guides/windows')
@@ -31,6 +32,10 @@ const PATHS = (process.env.UPTIME_PATHS || '/api/health,/,/sign-in,/downloads,/g
   .map((path) => path.trim())
   .filter(Boolean);
 const TARGETS = process.env.UPTIME_TARGET ? [process.env.UPTIME_TARGET] : PATHS.map((path) => new URL(path, BASE).toString());
+// The latch has to outlive the process AND the container: it is the only thing that stops a
+// healthy run from announcing a recovery nobody was waiting for. The runner copies this file
+// in from /var/lib/gymeg-uptime on the host and back out after the run, so a recreated
+// container starts from the real state instead of an empty one. Do not move it back to /tmp.
 const STATE_FILE = process.env.UPTIME_STATE || '/var/lib/gymeg-uptime/state.json';
 const SLOW_MS = Number(process.env.UPTIME_SLOW_MS || 5000);
 const THROTTLE_MS = Number(process.env.UPTIME_THROTTLE_MINUTES || 30) * 60000;
@@ -90,39 +95,43 @@ const slowest = results.reduce((a, b) => (b.ms > a.ms ? b : a), results[0]);
 const slow = failed.length === 0 && slowest.ms >= SLOW_MS;
 const bad = failed.length > 0 || slow;
 
+const decision = decideNext(state, {bad, now: Date.now(), throttleMs: THROTTLE_MS});
+if (bad) log(`bad check ${decision.state.fails}/2`);
+
 if (bad) {
-  state.fails = Number(state.fails || 0) + 1;
-  log(`bad check ${state.fails}/2`);
-  if (state.fails >= 2) {
-    const due = Date.now() - Number(state.lastAlertAt || 0) >= THROTTLE_MS;
-    if (!due) {
-      log('alert throttled');
-    } else {
+  if (decision.action === 'alert') {
+    {
       const named = failed.map((r) => `${r.path} ${r.status || 'no answer'}`).join(', ');
       const text = failed.length
         ? `تنبيه: صفحات على موقع GymEG مش بتستجيب: ${named}. / GymEG pages failing: ${named}.`
         : `تنبيه: موقع GymEG بطيء الآن (${(slowest.ms / 1000).toFixed(1)}s على ${slowest.path}). / GymEG is slow right now (${(slowest.ms / 1000).toFixed(1)}s on ${slowest.path}).`;
       try {
         await sendWhatsApp(text);
-        state.alerting = true;
-        state.lastAlertAt = Date.now();
         log('alert sent');
       } catch (error) {
+        // Nothing was said, so the latch must not claim it was: keep alerting off and let the
+        // next bad cycle try again.
+        decision.state.alerting = false;
+        decision.state.lastAlertAt = Number(state.lastAlertAt || 0);
         log(`alert failed: ${error.message}`);
       }
     }
+  } else if (decision.action === 'none' && decision.state.alerting) {
+    log('already alerting, staying quiet');
+  } else if (decision.action === 'none') {
+    log('alert not due yet');
   }
 } else {
-  if (state.alerting) {
+  if (decision.action === 'recover') {
     try {
       await sendWhatsApp(`عاد موقع GymEG للعمل. / GymEG is back up (${results.length} pages, slowest ${(slowest.ms / 1000).toFixed(1)}s).`);
       log('recovery sent');
     } catch (error) {
+      // Keep the latch closed so the next healthy run tries the recovery again.
+      decision.state.alerting = true;
       log(`recovery failed: ${error.message}`);
     }
   }
-  state.fails = 0;
-  state.alerting = false;
 }
 
-writeState(state);
+writeState(decision.state);
