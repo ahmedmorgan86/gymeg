@@ -126,12 +126,16 @@ export default function FeaturesSite({en}:{en:boolean}){
     <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
     <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
    </div>
+   {/* On a phone the page opened on four text blocks and the first product image sat past the
+       fold, so a visitor read what the system does before seeing it. The screenshot goes right
+       under the hero actions there, and stays out of the way above 850px where the page has
+       room to spread out. */}
+   <Image className={own.heroShot} src={en?'/images/app-overview-demo-en.webp':'/images/app-overview-demo-ar.webp'} alt={t('شاشة النظام','The system screen')} width={720} height={376} priority sizes="(max-width:850px) 92vw, 1px"/>
    <p className={own.heroLead}>{t('هذه الصفحة ليست قائمة مزايا مختصرة: كل ما هو مكتوب هنا موجود في النظام الفعلي، ومجموعة حسب من يستخدمه — صاحب النادي، الفريق، والعضو — مع ما يحتاج إعدادًا عندك مذكورًا بصراحة.','This is not a short feature list: everything written here exists in the real system, grouped by who uses it — the owner, the staff and the member — and what needs setting up on your side is stated plainly.')}</p>
    <div className={own.stats}>
     <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
     <div className={own.stat}><b>{t('3 تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
     <div className={own.stat}><b>{t('عربي / English','Arabic / English')}</b><span>{t('لكل واجهة','every screen')}</span></div>
-    <div className={own.stat}><b>{t('30 يومًا','30 days')}</b><span>{t('تجربة كاملة','full trial')}</span></div>
    </div>
   </section>
 
