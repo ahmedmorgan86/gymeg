@@ -23,7 +23,18 @@ for (const path of PAGES) {
   test(`${path} · one assistant button, named, and nothing floating in the other corner`, async ({page}) => {
     await page.goto(path, {waitUntil: 'domcontentloaded'});
     const assistant = page.locator(ASSISTANT_BUTTON).first();
-    await expect(assistant, `${path} renders no assistant button`).toBeVisible();
+    // A phone has no room for a floating button over its own text, so the widget does not draw
+    // one there (measured on the live 390px page: it covered 1310 px2 of the feature list). The
+    // assistant is reachable from the header and from under the hero buttons instead, and those
+    // two entries are what this test checks on a narrow screen.
+    const narrow = (page.viewportSize()?.width ?? 1280) <= 850;
+    if (narrow) {
+      await expect(assistant, `${path} still draws a floating assistant button on a phone`).toBeHidden();
+      await expect(page.getByTestId('ask-assistant'), `${path} has no assistant entry under the hero on a phone`).toBeVisible();
+      await expect(page.getByTestId('assistant-tool'), `${path} has no assistant entry in the header on a phone`).toBeVisible();
+    } else {
+      await expect(assistant, `${path} renders no assistant button`).toBeVisible();
+    }
     // The embed installs itself after the page is interactive, so the geometry is read once the
     // widget has had a moment to settle.
     await settle(page, 800);
@@ -65,7 +76,9 @@ for (const path of PAGES) {
 // and hands the node back through __gymegAssistantTeardown.
 test('the assistant cannot be installed twice, and can be taken away again', async ({page}) => {
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  await expect(page.locator(ASSISTANT_BUTTON).first(), 'the assistant never installed itself').toBeVisible();
+  // Installed, whether or not this viewport draws the floating button: the phone hides the
+  // button and keeps the widget, which is what the rest of this test is about.
+  await expect(page.locator(ASSISTANT_BUTTON).first(), 'the assistant never installed itself').toBeAttached();
   await settle(page, 800);
 
   const roots = () => page.evaluate(() => document.querySelectorAll('.gymeg-embed').length);
