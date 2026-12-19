@@ -25,12 +25,19 @@
 
 /* GymEG design v2 (19 Dec 2026): the same palette and Cairo rhythm as the landing, so the
    answer pages, the demo, the 404 and the maintenance screen stop carrying a second, cooler
-   navy. Values copied from the owner's reference file. */
+   navy. Values copied from the owner's reference file.
+
+   One source for the theme: <html data-theme> is written by PublicThemeSync from the
+   reader's stored choice (gymos.public-theme), and the system preference is only the
+   default while nothing is stored. The media query stays as the pre-hydration default so
+   the first paint is never wrong for a reader who has not chosen. */
 .page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;
-  font-family:Cairo,system-ui,sans-serif;font-weight:600;letter-spacing:-.15px;background:var(--pc-surface);color:var(--pc-ink)}
+  font-family:Cairo,system-ui,sans-serif;font-weight:600;letter-spacing:-.15px;background:var(--pc-surface);color:var(--pc-ink);color-scheme:dark}
 .header{background:var(--pc-surface);border-bottom:1px solid var(--pc-line)}
 .footer{background:var(--pc-panel);border-top:1px solid var(--pc-line)}
 .nav a:hover,.footer a:hover{color:var(--pc-accent)}
 @media (prefers-color-scheme: light){
-  .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9}
+  .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
 }
+:global(html[data-theme="light"]) .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
+:global(html[data-theme="dark"]) .page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;color-scheme:dark}

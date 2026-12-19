@@ -1,5 +1,6 @@
 "use client";
 import Image from 'next/image';
+import {usePublicTheme} from './use-public-theme';
 import {planPriceText as P} from './lib/plan-catalogue.ts';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
 import PublicAssistantEmbed from './public-assistant-embed';
@@ -13,7 +14,6 @@ import {ArrowUpRight,ArrowDown,Check,Users,CalendarDays,ScanLine,Wallet,Dumbbell
 // top of the page's own text, so the widget hides it there and the site opens the same panel from
 // the header and from under the hero buttons.
 function openAssistant(){const w=window as unknown as {gymegAssistantOpen?:()=>void};if(typeof w.gymegAssistantOpen==='function')w.gymegAssistantOpen();}
-import {usePreference} from './use-preference';
 
 import {keepUnits} from './lib/number-text';
 import {siteOrigin,publicContentUpdated} from './lib/seo';
@@ -39,7 +39,7 @@ const modules=[
 export default function PublicSite({
 en,plans}:{en:boolean;plans:PublicPlan[]}){
   const [tourOpen,setTourOpen]=useState(false);
- const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','light');
+ const [theme,setTheme]=usePublicTheme();
  const [motion,setMotion]=useState<'on'|'off'>('on');useEffect(()=>{const mq=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setMotion(mq.matches?'off':'on');sync();mq.addEventListener('change',sync);return()=>mq.removeEventListener('change',sync);},[]);
  const root=useRef<HTMLElement>(null);const t=(ar:string,english:string)=>en?english:ar;
   // The one place the hero's price line is written: the wording can change here and the guard

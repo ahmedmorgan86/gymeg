@@ -1,5 +1,6 @@
 'use client';
 import {WORKSPACE_PATH} from './lib/navigation';
+import {usePublicTheme} from './use-public-theme';
 import ClubHub from './club-hub';
 import SupportNotificationControls from './support-notification-controls';
 import Copyright from './copyright';
@@ -18,7 +19,7 @@ import BiometricSwitch from './biometric-switch';
 import AccountCard from './account-card';
 
 export default function CommercialPanel({platform=false,initialData,paymobAvailable=false,billingPhone='',initialLang}:{platform?:boolean;initialData?:Directory;paymobAvailable?:boolean;billingPhone?:string;initialLang?:'ar'|'en'}){
- const [theme,setTheme]=usePreference<'light'|'dark'>('gymos.public-theme','dark');
+ const [theme,setTheme]=usePublicTheme();
  const appliedLang=useRef<string|null>(null);const [lang,setLang]=usePreference<'ar'|'en'>('gymos.language',initialLang??'ar'),[data,setData]=useState<Directory|null>(initialData??null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);useEffect(()=>{if(typeof window==='undefined')return;const apply=()=>{const next=new URLSearchParams(window.location.search).get('lang');if((next!=='ar'&&next!=='en')||appliedLang.current===next)return;appliedLang.current=next;setLang(next);};apply();const timers=[0,250,1000].map(ms=>setTimeout(apply,ms));return()=>timers.forEach(clearTimeout);},[setLang]);useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';},[lang]);
  const [apkHrefs,setApkHrefs]=useState<Record<AndroidVariantId,string>>({support:supportApkUrl,management:managementApkUrl,members:membersApkUrl});
  const [qrSources,setQrSources]=useState<Record<AndroidVariantId,string>>({support:supportFallbackQrPath,management:managementFallbackQrPath,members:membersFallbackQrPath});
