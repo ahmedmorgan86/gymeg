@@ -1298,7 +1298,7 @@ html{scroll-padding-bottom:96px}
   /* Every control stays on the 48px row: nothing is hidden. The branch chip gives up its label
      and becomes a 44px icon (its names are one tap away in the picker), and the row tightens
      to 2px gaps so eight 44px targets still clear the edge at 360px. */
-  .topbar .branch-select{max-width:44px}
+  .topbar .branch-select{max-width:44px;min-width:44px}
 }
 
 /* Phone top bar, step 2: seven 44px targets is what a 360px row holds, so below 430px the
