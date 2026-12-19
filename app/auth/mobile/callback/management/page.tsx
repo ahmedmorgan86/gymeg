@@ -1,6 +1,6 @@
-export const dynamic = 'force-dynamic';
-
 import OpenInApp from './open-in-app';
+
+export const dynamic = 'force-dynamic';
 
 // Management-app landing page for the Android OAuth handoff link when Android has not
 // (yet) verified the App Link and the URL opens in the browser instead of the app. The
