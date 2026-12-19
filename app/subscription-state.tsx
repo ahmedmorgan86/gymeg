@@ -22,6 +22,10 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  const left=daysLeft(license);
  if(left===null)return null;
  const soon=left<=SUBSCRIPTION_WARNING_DAYS;
+ // Three steps, not one number in the same bar: a week out the notice is information, three days
+ // out it is a warning, and the last day is red. A single is-warning bar that only changed its
+ // digit read the same on day 7 and day 1, so nobody had a reason to act on the last one.
+ const level=left<=1?'danger':left<=3?'urgent':soon?'warning':'calm';
  const date=license?.ends_at?displayDate(license.ends_at):'';
  // The Arabic count agrees with the number: "باقي يوم واحد", "باقي يومين", "باقي 7 أيام",
  // "باقي 30 يومًا". A fixed singular read as "باقي 7 يوم" - wrong, and it was the line a club
@@ -29,9 +33,9 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  const days=left===0
   ?(ar?'اشتراك ناديك ينتهي اليوم.':'Your club subscription ends today.')
   :(ar?`باقي ${arabicCount(left,arabicForms.day)} على انتهاء اشتراك ناديك.`:`${left} ${left===1?'day':'days'} left on your club subscription.`);
- return <p className={'operation-notice subscription-notice'+(soon?' is-warning':'')} role="status" dir={ar?'rtl':'ltr'}>
+ return <p className={'operation-notice subscription-notice'+(level==='calm'?'':' is-'+level)} role="status" dir={ar?'rtl':'ltr'}>
   {license?.mode==='trial'?(ar?'تجربة مجانية — ':'Free trial — '):''}
-  {days}{date?<> ({ar?'حتى ':'until '}<bdi dir="ltr">{date}</bdi>)</>:null}{' '}
+  {days}{level==='urgent'&&<> {ar?'جدّد قبل ما يتقفل النادي.':'Renew before the club locks.'}</>}{level==='danger'&&<> {ar?'آخر يوم — الحساب هيتقفل بكرة.':'Last day — the account locks tomorrow.'}</>}{date?<> ({ar?'حتى ':'until '}<bdi dir="ltr">{date}</bdi>)</>:null}{' '}
   <Link href="/clubs">{ar?'التجديد والتفعيل':'Renew & activate'}</Link>
  </p>;
 }
