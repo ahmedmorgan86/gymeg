@@ -63,7 +63,9 @@ async function run(request:Request,workerAllowed:boolean){
     await cronRunFinish(CRON_NAME,'ok',{sent:result.sent,skipped:result.skipped});
     // The scheduled run keeps its old body; a scoped run also names the clubs it
     // visited and what each one sent, which is what proves a run on a test club.
-    return reply(owner===null?{sent:result.sent,skipped:result.skipped}:result);
+    // `checked` is the number of clubs the tick actually read, so a run that found nothing to send
+ // can be told apart from a run that read nothing at all. last_sent alone cannot say that.
+ return reply(owner===null?{checked:owners.length,sent:result.sent,skipped:result.skipped}:result);
   }catch(error){
     await cronRunFinish(CRON_NAME,'error',{error:error instanceof Error?error.message:String(error)});
     throw error;
