@@ -11,10 +11,18 @@
 --
 -- The trigger keeps the invariant for future deletions; the helper lets the app filter rows that
 -- already existed when the trigger was installed.
+--
+-- plpgsql, not sql, for the helper: a `language sql` body is parsed when the function is created,
+-- so a migration that names auth.users fails outright on any database without an auth schema -
+-- the local and CI test databases, which apply every migration and never create auth.users. The
+-- same lesson is recorded in 20261218210000_auth_email_exists.sql. The trigger is installed only
+-- where auth.users exists, for the same reason.
 
 create or replace function gymos.auth_user_exists(p_user text) returns boolean
-language sql stable security definer set search_path=pg_catalog,auth as $$
-  select exists(select 1 from auth.users u where u.id::text = p_user)
+language plpgsql stable security definer set search_path=pg_catalog,auth as $$
+begin
+  return exists(select 1 from auth.users u where u.id::text = p_user);
+end;
 $$;
 revoke all on function gymos.auth_user_exists(text) from public;
 grant execute on function gymos.auth_user_exists(text) to gymos_app;
@@ -35,6 +43,13 @@ begin
   return old;
 end $$;
 revoke all on function gymos.drop_staff_rows() from public;
-drop trigger if exists drop_staff_rows on auth.users;
-create trigger drop_staff_rows after delete on auth.users
-  for each row execute function gymos.drop_staff_rows();
+
+do $$
+begin
+  if to_regclass('auth.users') is null then
+    raise notice 'no auth schema here; the staff trigger stays uninstalled';
+    return;
+  end if;
+  execute 'drop trigger if exists drop_staff_rows on auth.users';
+  execute 'create trigger drop_staff_rows after delete on auth.users for each row execute function gymos.drop_staff_rows()';
+end $$;
