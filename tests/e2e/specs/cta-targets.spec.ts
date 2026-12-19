@@ -57,6 +57,15 @@ async function openHeaderMenu(page: Page) {
     if (await links.nth(i).isVisible()) return;
   }
   const menu = page.locator('header details summary').first();
+  if (!(await menu.count())) {
+    // Say what the header actually was, once, instead of only that it was wrong: the failing page
+    // is intermittent and the shape of the header at that moment is the whole question.
+    const shape = await page.evaluate(() => Array.from(document.querySelectorAll('header')).map((h) => ({
+      navs: Array.from(h.querySelectorAll('nav')).map((n) => ({visible: Boolean(n.getBoundingClientRect().width), links: Array.from(n.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'))})),
+      details: Array.from(h.querySelectorAll('details')).map((d) => ({visible: Boolean(d.getBoundingClientRect().width), summary: Boolean(d.querySelector('summary'))})),
+    })));
+    console.log('header shape at failure: ' + JSON.stringify(shape));
+  }
   // Neither a visible link nor a menu button is a real regression, not a reason to carry on:
   // without one a visitor at this width has no way to reach /pricing or /features at all.
   if (!(await menu.count())) {
