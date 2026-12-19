@@ -318,8 +318,18 @@ export function supabaseServerAuth(store: CookieStore) {
             // revoked. Any provider failure is reported, never masked.
             const result = await gotrue(config, '/logout?scope=global', { token, body: {} });
             if (!result.ok) {
-              logAuthDiagnostic('sign-out-revoke', result.status, result.code);
-              failure = { message: 'Sign-out revocation failed', status: result.status >= 500 || result.status === 0 ? 503 : result.status };
+              // 401/403 means the auth server does not recognise this token any more: the
+              // session was revoked elsewhere (a global sign-out on another device), ran past
+              // its refresh token, or was revoked from the project side. Signing out of a
+              // session that is already gone is a success. Reporting it as a failure kept the
+              // dead cookie in the browser forever, so the sign-out screen replayed the same
+              // rejected call on every retry and the account could never be signed out.
+              if (result.status === 401 || result.status === 403) {
+                logAuthDiagnostic('sign-out-already-revoked', result.status, result.code);
+              } else {
+                logAuthDiagnostic('sign-out-revoke', result.status, result.code);
+                failure = { message: 'Sign-out revocation failed', status: result.status >= 500 || result.status === 0 ? 503 : result.status };
+              }
             }
           }
         }
