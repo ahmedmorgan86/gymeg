@@ -456,3 +456,141 @@
   .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer}
   .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   GymEG design v2 — the owner's reference concept (19 Dec 2026).
+
+   Source of truth: GymEG-Website-Complete-Concept (2).html. Everything below is
+   copied from that file's stylesheet: the two palettes, the Cairo type scale,
+   the 8-based spacing rhythm, the flat cards with a 1px border and a 12px radius,
+   and the short motion set (rise / preview / glow, one ease-out curve, and an
+   instant path when the reader asked for reduced motion).
+
+   Nothing here changes markup, copy, links, forms, handlers or data: it is the
+   visual layer only. Loaded after the earlier passes, so it wins the cascade
+   without deleting what the pages already rely on.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Palette. Same hex values as the reference's :root and [data-theme="light"]. */
+.site{
+  --g2-bg:#12101C;--g2-panel:#1B1729;--g2-raised:#241E35;--g2-ink:#F5F3FF;--g2-muted:#B2A9C5;
+  --g2-primary:#7C3AED;--g2-electric:#A855F7;--g2-accent:#C084FC;--g2-border:#B2A9C527;
+  --g2-soft:#A855F713;--g2-green:#34D399;--g2-shadow:0 24px 80px #0004;--g2-max:1280px;
+  --ease-out:cubic-bezier(.22,.75,.25,1);--ease-spring:cubic-bezier(.18,.72,.24,1.1);
+  /* Re-point the layer the earlier passes wrote against, so one change reaches every rule. */
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);
+  background:var(--g2-bg);color:var(--g2-ink);
+}
+.site[data-public-theme=dark]{
+  --g2-bg:#12101C;--g2-panel:#1B1729;--g2-raised:#241E35;--g2-ink:#F5F3FF;--g2-muted:#B2A9C5;
+  --g2-accent:#C084FC;--g2-border:#B2A9C527;--g2-soft:#A855F713;--g2-green:#34D399;
+  --g2-shadow:0 24px 80px #0004;
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);background:var(--g2-bg);color-scheme:dark;
+}
+.site[data-public-theme=light]{
+  --g2-bg:#F5F3FF;--g2-panel:#FCFCFE;--g2-raised:#F0ECFA;--g2-ink:#21172F;--g2-muted:#675B77;
+  --g2-accent:#6D28D9;--g2-border:#7C3AED23;--g2-soft:#7C3AED0E;--g2-green:#0c7c57;
+  --g2-shadow:0 22px 70px #21172f14;
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);background:var(--g2-bg);color-scheme:light;
+}
+
+/* 2. Type. Cairo, 600 body on a 1.8 line box, and the reference's heading sizes. */
+.site{font:600 16px/1.8 Cairo,"Segoe UI",Tahoma,sans-serif;letter-spacing:-.15px}
+.site h1{font-size:clamp(39px,4.25vw,63px);font-weight:800;line-height:1.45;letter-spacing:-1.7px}
+.site h2{font-size:clamp(27px,3.1vw,40px);font-weight:800;line-height:1.45;letter-spacing:-.65px}
+.site h3{font-size:21px;font-weight:800;line-height:1.45}
+.site h4{font-size:14px;font-weight:800;line-height:1.5}
+.site p{color:var(--g2-muted);line-height:1.8}
+.site .num,.statStrip b,.planPrice{font-variant-numeric:tabular-nums}
+
+/* 3. Rhythm: sections 66px, compact 45px, tinted bands on the panel colour. */
+.section{padding:66px 32px}
+.heroBand{padding-bottom:0;background:var(--g2-bg);color:var(--g2-ink)}
+.heroBand:before{display:none}
+.heroBand .hero{padding-block:72px 58px}
+.heroBand .hero:before{
+  background:radial-gradient(ellipse at 15% 18%,#7c3aed15,transparent 47%);mask-image:none;
+  background-image:radial-gradient(ellipse at 15% 18%,#7c3aed15,transparent 47%);
+}
+.heroBand .hero h1{color:var(--g2-ink);font-size:clamp(39px,4.25vw,63px);line-height:1.45;letter-spacing:-1.7px;font-weight:800;margin-block:0 17px}
+.heroBand .priceLine,.heroBand .heroChecks li{color:var(--g2-muted)}
+.heroBand .heroChecks svg{color:var(--g2-accent);background:var(--g2-soft)}
+.heroBand .visualTag{background:var(--g2-panel);border-color:var(--g2-border);color:var(--g2-ink)}
+.site .heroBand .hero h1{line-height:1.45}
+.heroBand .heroCopy>p{font-size:18px;line-height:1.95;max-width:515px}
+.heroBand .actions{margin-block:28px 0}
+.heroBand .primary{background-image:none;background:var(--g2-primary);box-shadow:0 5px 16px #7c3aed24}
+.heroBand .secondary{background:var(--g2-panel);border-color:var(--g2-border);color:var(--g2-ink)}
+.heroBand .trustLine,.heroBand .signInLine{color:var(--g2-muted)}
+.heroBand .trustLine a{color:var(--g2-accent)}
+
+/* 4. Controls: 46px tall, 9px radius, 14px/800, one accent. */
+.site .primary,.site .secondary,.site .signout,.site .chip{
+  border-radius:9px;min-height:46px;padding:9px 17px;font-size:14px;font-weight:800;line-height:1.5;
+  transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out),color .16s var(--ease-out),transform .16s var(--ease-out),box-shadow .16s var(--ease-out);
+}
+.site .primary{background:var(--g2-primary);color:var(--on-accent);border:1px solid var(--g2-primary);box-shadow:0 5px 16px #7c3aed24}
+.site .primary:hover{background:#6d28d9;border-color:#6d28d9;transform:translateY(-1px)}
+.site .secondary{background:var(--g2-panel);border:1px solid var(--g2-border);color:var(--g2-ink)}
+.site .secondary:hover{border-color:#a855f780;color:var(--g2-ink)}
+.site .primary:active,.site .secondary:active{transform:translateY(0) scale(.99)}
+
+/* 5. Cards: flat panel, 1px border, 12px radius, 23px padding, icon tile 44/10. */
+.featureGrid{gap:14px}
+.featureGrid article{
+  background:var(--g2-panel);border:1px solid var(--g2-border);border-radius:12px;padding:23px;
+  box-shadow:none;transition:border-color .16s var(--ease-out),transform .16s var(--ease-out);
+}
+.featureGrid article:after{display:none}
+.featureGrid article:hover{transform:translateY(-1px);border-color:#a855f780;box-shadow:none}
+.featureGrid article:hover .featureIcon{background:var(--g2-soft)}
+.featureIcon{
+  width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
+  color:var(--g2-accent);background:var(--g2-soft);margin-bottom:14px;
+}
+.featureGrid h3{font-size:21px;font-weight:800;margin:0 0 8px}
+.featureGrid p{font-size:14px;line-height:1.8}
+
+/* 6. The facts strip under the hero: one bordered panel, four cells, 24px figures. */
+.statStrip{padding:0 40px 66px}
+.statStrip ul{border:1px solid var(--g2-border);border-radius:12px;background:var(--g2-panel)}
+.statStrip li{border-inline-start:1px solid var(--g2-border);padding:20px 24px}
+.statStrip b{font-size:24px;font-weight:800;line-height:1.4;color:var(--g2-ink)}
+.statStrip span{font-size:13px;color:var(--g2-muted)}
+
+/* 7. The "watch it work" block and the question list: same panel treatment. */
+.workflow{background:var(--g2-bg);border:1px solid var(--g2-border);border-radius:13px;padding:20px}
+.workflow h2{font-size:clamp(27px,3.1vw,40px);letter-spacing:-.65px;line-height:1.45}
+.faq details{border-bottom:1px solid var(--g2-border)}
+.faq summary{font-size:15px;font-weight:800}
+.faq details p{font-size:14px;line-height:1.8;color:var(--g2-muted)}
+
+/* 8. Plans: 12px radius, 25px padding, 48px figure, purple only on the pick. */
+.planCard{border:1px solid var(--g2-border);border-radius:12px;padding:25px;background:var(--g2-panel)}
+.planCard h3{font-size:24px;font-weight:800;letter-spacing:-.65px}
+.planPrice b,.planPrice strong{font-size:48px;font-weight:900;line-height:1.25;letter-spacing:-2px}
+
+/* 9. Footer on the panel colour, thin top border. */
+.footer{border-top:1px solid var(--g2-border);background:var(--g2-panel);padding:38px 30px 15px}
+
+/* 10. Motion: the reference's three keyframes, one curve, and a still path. */
+@keyframes gymeg-rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gymeg-preview{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gymeg-glow{0%{opacity:0;transform:scale(.95)}45%{opacity:.58}100%{opacity:.22;transform:scale(1)}}
+.motionReady [data-reveal]{transition:opacity .55s var(--ease-out) var(--delay,0ms),transform .55s var(--ease-out) var(--delay,0ms)}
+.motionReady .featureGrid article[data-reveal]:nth-child(2){--delay:60ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(3){--delay:120ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(4){--delay:180ms}
+@media(prefers-reduced-motion:reduce){
+  .site *,.site *:before,.site *:after{animation:none!important;transition:none!important}
+  .motionReady [data-reveal]{opacity:1;transform:none}
+}

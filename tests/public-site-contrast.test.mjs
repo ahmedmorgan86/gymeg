@@ -65,10 +65,14 @@ function token(name) {
 function rgb(value) {
   const text = String(value).trim();
   const hex = text.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
-  assert.ok(hex, `not a hex colour: ${text}`);
-  let body = hex[1];
-  if (body.length === 3) body = body.split('').map((c) => c + c).join('');
-  return [0, 2, 4].map((i) => parseInt(body.slice(i, i + 2), 16));
+  if (hex) {
+    let body = hex[1];
+    if (body.length === 3) body = body.split('').map((c) => c + c).join('');
+    return [0, 2, 4].map((i) => parseInt(body.slice(i, i + 2), 16));
+  }
+  const functional = text.match(/^rgba?\(\s*([0-9.]+)[ ,]+([0-9.]+)[ ,]+([0-9.]+)/i);
+  if (functional) return [1, 2, 3].map((i) => Math.round(Number(functional[i])));
+  assert.fail(`not a colour: ${text}`);
 }
 
 function luminance([r, g, b]) {
@@ -87,19 +91,39 @@ function ratio(fg, bg) {
 }
 
 // The worst stop of a gradient: the lightest ground under light text.
+// A ground is whatever the declaration actually paints: a hex stop, an rgb() stop, or a token
+// that resolves to one. Reading only hex stops made this test blind the moment a theme moved to
+// var(--...) - it failed with "no hex stop" instead of measuring the colour, which is the one
+// thing it exists to do.
+function resolveColour(value) {
+  let v = String(value ?? '').trim();
+  for (let hop = 0; hop < 5; hop += 1) {
+    const indirect = v.match(/^var\((--[a-z0-9-]+)\)$/i);
+    if (!indirect) break;
+    const next = lookup(indirect[1]) ?? globals.match(new RegExp(indirect[1] + ':\\s*([^;}\\n]+)'))?.[1];
+    if (!next) break;
+    v = next.trim();
+  }
+  return v;
+}
+
 function lightestHex(selector) {
   const background = declarations(selector).get('background') ?? '';
-  const found = [...background.matchAll(/#[0-9a-fA-F]{6}/g)].map((m) => m[0]);
-  assert.ok(found.length, `${selector} has no hex stop to measure against`);
+  const found = [...background.matchAll(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|var\(--[a-z0-9-]+\))/g)]
+    .map((m) => resolveColour(m[0]))
+    .filter((value) => /^#[0-9a-fA-F]{3,8}$/.test(value) || /^rgba?\(/i.test(value));
+  assert.ok(found.length, `${selector} has no colour stop to measure against`);
   return found.sort((x, y) => luminance(rgb(y)) - luminance(rgb(x)))[0];
 }
 
 const PAIRS = [
   ['header navigation and wordmark', token('--band-ink'), token('--band'), 4.5],
   ['header brand subtitle', token('--band-sub'), token('--band'), 4.5],
-  ['hero heading', '#ffffff', lightestHex('.heroBand'), 3],
+  // The design paints these from --g2-ink, which is light on the dark band and dark on the light
+  // one. Measuring a hardcoded white here would have passed the dark theme and missed the light.
+  ['hero heading', token('--band-ink'), lightestHex('.heroBand'), 3],
   ['hero paragraph and checks', token('--band-sub'), lightestHex('.heroBand'), 4.5],
-  ['figures strip value', '#ffffff', token('--band'), 3],
+  ['figures strip value', token('--band-ink'), token('--band'), 3],
   ['figures strip label', token('--band-sub'), token('--band'), 4.5],
   ['trial band heading', '#ffffff', lightestHex('.activation'), 3],
   ['trial band paragraph', '#c4c4d6', lightestHex('.activation'), 4.5],
