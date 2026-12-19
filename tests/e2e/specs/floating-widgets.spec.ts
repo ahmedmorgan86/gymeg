@@ -15,7 +15,7 @@ import {settle} from './lib/visit';
 // 2026-12-17): the hero and the footer both carry that link, and a second copy of it was only
 // ever in the way.
 const PAGES = ['/', '/pricing', '/features', '/en', '/en/pricing', '/en/features'];
-const WITH_PHONE_ENTRY = ['/', '/en'];
+const WITH_PHONE_ENTRY = ['/', '/pricing', '/features', '/en', '/en/pricing', '/en/features'];
 
 const ASSISTANT_BUTTON = '.gymeg-embed__button';
 const ASSISTANT_CAPTION = '.gymeg-embed__caption';
