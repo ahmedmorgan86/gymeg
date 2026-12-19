@@ -72,24 +72,49 @@ async function withTimeout(promiseFactory, ms) {
   const t = setTimeout(() => ctl.abort('timeout'), ms);
   try { return await promiseFactory(ctl.signal); } finally { clearTimeout(t); }
 }
-function primaryRequest(request, env) {
+// The edge keeps a copy of an HTML page for minutes after a deploy unless the
+// answer says otherwise, and a stale /pricing is a stale price on a selling page.
+// Assets under /_next/static carry a content hash in their name, so they stay
+// cacheable; everything that can be HTML is explicitly uncacheable.
+const ASSET_PATH = /^\/_next\/static\/|\.(?:js|css|mjs|map|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico|bmp|mp4|webm|mp3|wav|apk|exe|msi|zip|pdf)$/i;
+
+function isAssetPath(pathname) {
+  return ASSET_PATH.test(pathname);
+}
+
+function primaryRequest(request, env, cacheable) {
   const url = new URL(request.url);
   url.hostname = PRIMARY_HOST; url.port = '';
   const h = new Headers(request.headers);
   h.set('X-Mirror-Key', env.MIRROR_KEY);
-  return new Request(url.toString(), { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, redirect: 'manual' });
+  // cacheEverything is never set: the edge must not invent a cache entry for a
+  // response the origin marked private. cacheTtl 0 keeps the subrequest itself
+  // out of the cache too, so a deploy is visible on the next request.
+  const cf = cacheable ? {} : { cacheEverything: false, cacheTtl: 0 };
+  return new Request(url.toString(), { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, redirect: 'manual', cf });
 }
 async function toPrimary(request, env, safe) {
+  const cacheable = isAssetPath(new URL(request.url).pathname);
   // Reads are bounded so a hung origin cannot hold a page open; writes are not,
   // because aborting a write mid-flight would turn "saved, but the answer was
   // lost" into "refused" and invite a retry that duplicates it.
   const res = safe
-    ? await withTimeout((signal) => fetch(primaryRequest(request, env), { signal }), PRIMARY_TIMEOUT_MS)
-    : await fetch(primaryRequest(request, env));
+    ? await withTimeout((signal) => fetch(primaryRequest(request, env, cacheable), { signal }), PRIMARY_TIMEOUT_MS)
+    : await fetch(primaryRequest(request, env, cacheable));
   if (res.webSocket) return res; // an upgrade cannot carry our headers; the origin answer is the answer
   const out = new Response(res.body, res);
   out.headers.set('X-Served-By', 'mirror');
-  out.headers.set('Cache-Control', out.headers.get('Cache-Control') || 'no-store');
+  if (cacheable) {
+    // A hashed file never changes under the same name: let the edge and the
+    // browser keep it, and keep a stronger origin answer if there is one.
+    const origin = out.headers.get('Cache-Control') ?? '';
+    if (!/immutable|max-age=\d{4,}/i.test(origin)) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else {
+    // HTML, JSON, API answers: nothing at the edge, nothing in the browser.
+    out.headers.set('Cache-Control', 'no-store, must-revalidate');
+    out.headers.set('CDN-Cache-Control', 'no-store');
+    out.headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
+  }
   return out;
 }
 export default {
