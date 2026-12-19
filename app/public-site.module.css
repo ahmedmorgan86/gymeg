@@ -409,3 +409,16 @@
   .header .brand span small{display:none}
   .header .brand span{line-height:1}
 }
+
+/* On a phone the product shot has to be in the first screen, not below the fold: the copy block
+   joins the hero grid (display:contents) so the shot can sit between the headline and the
+   paragraph, and nothing in the desktop layout moves. */
+@media(max-width:850px){
+  .site .heroBand .hero .heroCopy{display:contents}
+  .site .heroBand .hero .heroCopy>h1{order:1}
+  .site .heroBand .hero .heroCopy>p.priceLine{order:2}
+  .site .heroBand .hero .productVisual{order:3}
+  .site .heroBand .hero .heroCopy>p:not(.priceLine){order:4}
+  .site .heroBand .hero .heroChecks{order:5}
+  .site .heroBand .hero .actions{order:6}
+}
