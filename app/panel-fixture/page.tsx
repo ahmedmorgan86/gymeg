@@ -16,6 +16,6 @@ export default async function PanelFixturePage({ searchParams }: { searchParams:
   // `?view=console` draws the member console instead of the WhatsApp panel, so a change to the
   // member list or the member file can be looked at in the Screens workflow at 390 and 1280
   // without a session. The default stays the WhatsApp panel the consent-link spec drives.
-  if (params?.view === 'console') return <ConsoleFixture ar={params?.lang !== 'en'} />;
+  if (params?.view === 'console') return <ConsoleFixture ar={params?.lang !== 'en'} theme={params?.theme === 'light' ? 'pushtorq-light' : 'violet'} />;
   return <PanelFixture ar={params?.lang !== 'en'} theme={params?.theme === 'light' ? 'pushtorq-light' : 'violet'} />;
 }
