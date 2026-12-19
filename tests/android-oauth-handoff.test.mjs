@@ -56,7 +56,9 @@ for (const role of ['members','management']) {
     // Authenticated navigation happens only inside the CookieManager
     // completion callback after the cookie is accepted.
     assert.ok(main.includes('setCookie("https://"+HOST,cookie,new android.webkit.ValueCallback<Boolean>()'), 'cookie handoff with completion callback');
-    assert.ok(main.indexOf('onReceiveValue(Boolean accepted)') < main.indexOf('flush();loadHome();'), 'navigation after acceptance');
+    // The saved code is dropped before the home screen loads, so a resume cannot fire on top
+    // of a session that has just been established.
+    assert.ok(main.indexOf('onReceiveValue(Boolean accepted)') < main.indexOf('flush();clearPendingCode();loadHome();'), 'navigation after acceptance');
     assert.ok(main.indexOf('clearPendingVerifierIfMatches(verifier)') > main.indexOf('Boolean.TRUE.equals(accepted)'), 'proof retained until cookie accepted');
     assert.ok(!/loadUrl\([^)]*code/.test(main), 'no code in WebView URLs');
     assert.ok(!/loadUrl\([^)]*gymos_session/.test(main), 'no session in WebView URLs');
