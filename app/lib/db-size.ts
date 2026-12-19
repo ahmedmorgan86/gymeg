@@ -1,25 +1,10 @@
-// The free plan allows 0.5 GB per project. There is no room to take a dump,
-// run a migration or let the nightly backup write beside the live data once the
-// database is close to that ceiling, so the number belongs on the health route
-// where it is read every few minutes rather than on a dashboard nobody opens.
-export const DB_FREE_TIER_BYTES = 500 * 1024 * 1024;
-/** Above this share of the free tier, the health payload says so. */
-export const DB_WARN_SHARE = 0.7;
-
-export type DbSize = {
-  bytes: number;
-  limitBytes: number;
-  usedPercent: number;
-  warning: boolean;
-};
+// Information only. The database moved to self-hosted Postgres on the Oracle box on
+// 2026-12-16, where Always Free gives 200 GB of block storage, so the 0.5 GB Supabase
+// ceiling this used to warn against is not a limit any more: a number that measures
+// itself against a limit nobody has is a warning that can never be right. The health
+// route reports the size and warns on free disk space instead (app/lib/disk-space.ts).
+export type DbSize = { bytes: number };
 
 export function dbSize(bytes: number): DbSize {
-  const safe = Number.isFinite(bytes) && bytes > 0 ? Math.round(bytes) : 0;
-  const usedPercent = Math.round((safe / DB_FREE_TIER_BYTES) * 1000) / 10;
-  return {
-    bytes: safe,
-    limitBytes: DB_FREE_TIER_BYTES,
-    usedPercent,
-    warning: safe >= DB_FREE_TIER_BYTES * DB_WARN_SHARE,
-  };
+  return { bytes: Number.isFinite(bytes) && bytes > 0 ? Math.round(bytes) : 0 };
 }
