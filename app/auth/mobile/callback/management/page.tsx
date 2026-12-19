@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 
 // Where Android lands when the App Link did not open the app: the browser finished the
 // Google sign-in and the handoff code is in this page's query string.
@@ -17,7 +17,7 @@ const CALLBACK_PATH = '/auth/mobile/callback/management';
 
 export default function ManagementMobileCallbackPage() {
   const [tried, setTried] = useState(false);
-  function openApp() {
+  const openApp = useCallback(() => {
     const query = typeof window === 'undefined' ? '' : window.location.search;
     const target = `intent://gymeg.com${CALLBACK_PATH}${query}#Intent;scheme=https;package=${APP_PACKAGE};end`;
     setTried(true);
@@ -26,11 +26,11 @@ export default function ManagementMobileCallbackPage() {
     } catch {
       // A browser that does not understand intent:// leaves the page where it is.
     }
-  }
+  }, []);
+  // Once, on arrival: a second automatic attempt would fight the user if they came back.
   useEffect(() => {
     openApp();
-    // Once, on arrival: a second automatic attempt would fight the user if they came back.
-  }, []);
+  }, [openApp]);
   return (
     <main dir="rtl" lang="ar" style={{fontFamily: 'sans-serif', padding: '2rem', textAlign: 'center'}}>
       <h1>تسجيل الدخول يكتمل في التطبيق</h1>
