@@ -94,9 +94,15 @@ jobs:
              android-support/build/outputs/apk/production/release/*.apk "$RUNNER_TEMP/apk/"
           cd "$RUNNER_TEMP/apk"
           test "$(ls -1 *.apk | wc -l)" -ge 3
+          echo "apksigner: $APKSIGNER"
+          "$APKSIGNER" --version || true
           for apk in *.apk; do
-            digest="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
-            echo "$apk certificate: $digest"
+            # Print what apksigner actually said: an empty digest with no error is how a
+            # verification step quietly measures nothing.
+            certs="$("$APKSIGNER" verify --print-certs "$apk" 2>&1)"
+            echo "--- $apk"
+            echo "$certs"
+            digest="$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
             if [ "$digest" != "$EXPECTED_CERT_SHA256" ]; then
               echo "::error::$apk is signed with $digest, not the release key $EXPECTED_CERT_SHA256"
               exit 1
