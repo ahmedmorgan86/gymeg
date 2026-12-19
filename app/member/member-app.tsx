@@ -125,7 +125,12 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
       // no error anywhere. Reload once, and only once, when control changes hands.
       if(!workerWatch.current){
         workerWatch.current=true;
-        navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!workerReloading.current){workerReloading.current=true;location.reload();}});
+        // A first visit is not an update: the worker this page just registered claims the page and
+        // fires controllerchange, and reloading there would make every first open load twice (the
+        // e2e run caught exactly that, as a navigation mid-test). Only a page that already had a
+        // worker can be stuck on an old build, so only that page reloads.
+        const hadWorker=Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadWorker)return;if(!workerReloading.current){workerReloading.current=true;location.reload();}});
       }
       reg.addEventListener('updatefound',()=>{const installing=reg.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='installed'&&navigator.serviceWorker.controller)void reg.waiting?.postMessage({type:'SKIP_WAITING'});});});
     }catch{}})();}await load();});
