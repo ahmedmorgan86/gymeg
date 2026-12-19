@@ -36,11 +36,35 @@ export default function MemberBiometricSignIn({ar,busy,onBusy,onSignedIn}:{ar:bo
   try{
    const response=await fetch('/__gymeg/biometric/signin',{cache:'no-store'});
    const data=await response.json().catch(()=>null) as {status?:string}|null;
-   if(data?.status==='signed_in'){onSignedIn();return;}
-   setMessage(data?.status==='expired'
-    ?t('انتهت صلاحية الدخول بالبصمة على هذا الجهاز. ادخل بالرقم السري مرة واحدة لتفعيلها من جديد.','Fingerprint sign-in has expired on this device. Sign in with your PIN once to enable it again.')
-    :t('لم يكتمل فتح القفل بالبصمة.','Fingerprint unlock was not completed.'));
-  }catch{setMessage(t('تعذر الاتصال. حاول مجددًا.','Connection failed. Retry.'));}
+   const status=data?.status??'unknown';
+   if(status==='signed_in'){onSignedIn();return;}
+   // Each outcome says what the member can actually do next. The old line was one catch-all, so a
+   // cancelled prompt, a spent credential and a broken one all read the same and none of them
+   // told anyone what to do. The short code at the end makes a screenshot enough to know which
+   // one it was without asking for the phone.
+   if(status==='no_credential'){
+    // The shell has already dropped the unusable key. Hiding the button is the other half: a door
+    // that stays visible after its key is gone invites the same failure again.
+    setState({available:false});
+    setMessage(t('البصمة محتاجة تفعيل من جديد — ادخل بالرقم السري مرة واحدة. (E-1)','Fingerprint needs setting up again — sign in with your PIN once. (E-1)'));
+    return;
+   }
+   if(status==='expired'){
+    setMessage(t('انتهت صلاحية الدخول بالبصمة على هذا الجهاز. ادخل بالرقم السري مرة واحدة لتفعيلها من جديد. (E-4)','Fingerprint sign-in has expired on this device. Sign in with your PIN once to enable it again. (E-4)'));
+    return;
+   }
+   if(status==='key_error'){
+    // The credential is still on the device; its key could not be opened this time. Nothing is
+    // deleted, so a PIN sign-in re-enrols it and the next tap works.
+    setMessage(t('البصمة محتاجة تفعيل من جديد — ادخل بالرقم السري مرة واحدة. (E-6)','Fingerprint needs setting up again — sign in with your PIN once. (E-6)'));
+    return;
+   }
+   if(status==='cancelled'){
+    setMessage(t('البصمة اتلغت أو خدت وقت. جرّب تاني. (E-2)','The fingerprint was cancelled or timed out. Try again. (E-2)'));
+    return;
+   }
+   setMessage(t(`لم يكتمل فتح القفل بالبصمة. (E-3: ${status})`,`Fingerprint unlock was not completed. (E-3: ${status})`));
+  }catch{setMessage(t('تعذر الاتصال. حاول مجددًا. (E-5)','Connection failed. Retry. (E-5)'));}
   finally{onBusy(false);}
  }
  return <div className="member-biometric-signin">

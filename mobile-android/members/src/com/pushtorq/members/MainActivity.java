@@ -106,7 +106,11 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   });
   // Never restore an externally supplied URL or save HTML/account data in the activity bundle.
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,new android.window.OnBackInvokedCallback(){@Override public void onBackInvoked(){handleBack();}});
-  refreshFcmToken();if(!handleHandoffIntent(getIntent())&&!resumePendingExchange())startGate();rememberBuild();
+  refreshFcmToken();// The fingerprint is a way in, not a lock on the way in (2026-12-19). Opening the app used to
+  // stop at the gate, so a member who wanted the phone + code door had to pass a biometric they
+  // may not have enrolled. The app opens on the site; the sign-in screen offers the fingerprint
+  // when a credential is enrolled, and the exchange is the same one this file already performs.
+  if(!handleHandoffIntent(getIntent())&&!resumePendingExchange())loadHome();rememberBuild();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
  private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(HOME+buildQuery());}
@@ -201,7 +205,12 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
  @Override public String signInBiometric(){
   if(!BiometricCredential.enrolled(this))return "no_credential";
   final javax.crypto.Cipher cipher;
-  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){BiometricCredential.clear(this);return "no_credential";}
+  // A key that cannot be opened right now is not a key that is gone. This used to delete the
+  // credential on the first exception, so one bad moment (a lock screen that changed, a Keystore
+  // hiccup after signing out) turned the fingerprint off for good and every later tap read
+  // "no_credential". The credential stays; the next PIN sign-in re-enrols it, and the server is
+  // still the only thing that can say it is really gone.
+  try{cipher=BiometricCredential.decryptCipher(this);}catch(Exception e){return "key_error";}
   final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
   final String[] status={"cancelled"};
   runOnUiThread(new Runnable(){@Override public void run(){
@@ -209,7 +218,7 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
     @Override public void onSuccess(){
      new Thread(new Runnable(){@Override public void run(){
       try{status[0]=exchangeDeviceToken(BiometricCredential.open(MainActivity.this,cipher));}
-      catch(Exception e){BiometricCredential.clear(MainActivity.this);status[0]="no_credential";}
+      catch(Exception e){status[0]="key_error";}
       latch.countDown();
      }}).start();
     }
