@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight} from 'lucide-react';
+import StaffBiometricSignIn from '../staff-biometric-signin';
 
 /**
  * Member sign-in with a phone number and a code that arrives on the club's own
@@ -200,6 +201,10 @@ export default function MemberCodeLogin({ ar, onSignedIn }: Props) {
 
       {notice && <p role="status" style={{ margin: 0, fontSize: '0.9rem' }}>{notice}</p>}
       {error && <p role="alert" className="member-login-error">{error}</p>}
+
+      {/* The fingerprint is a third door, offered only inside our own shell when a credential is
+          enrolled: it trades the device credential for the same member session this form creates. */}
+      <StaffBiometricSignIn ar={ar} audience="member" busy={busy} onBusy={setBusy} onSignedIn={()=>{void onSignedIn();}} />
 
       <button className="button primary" disabled={busy || (stage === 'code' && code.length !== 6)}>
         {busy ? (stage === 'phone' ? t(copy.sending) : t(copy.verifying)) : stage === 'phone' ? t(copy.send) : t(copy.verify)}

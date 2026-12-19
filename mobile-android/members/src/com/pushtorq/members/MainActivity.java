@@ -106,7 +106,11 @@ public final class MainActivity extends Activity implements BiometricBridge.Flow
   });
   // Never restore an externally supplied URL or save HTML/account data in the activity bundle.
   if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,new android.window.OnBackInvokedCallback(){@Override public void onBackInvoked(){handleBack();}});
-  refreshFcmToken();if(!handleHandoffIntent(getIntent())&&!resumePendingExchange())startGate();rememberBuild();
+  refreshFcmToken();// The fingerprint is a way in, not a lock on the way in (2026-12-19). Opening the app used to
+  // stop at the gate, so a member who wanted the phone + code door had to pass a biometric they
+  // may not have enrolled. The app opens on the site; the sign-in screen offers the fingerprint
+  // when a credential is enrolled, and the exchange is the same one this file already performs.
+  if(!handleHandoffIntent(getIntent())&&!resumePendingExchange())loadHome();rememberBuild();
  }
  private void refreshFcmToken(){try{com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->getSharedPreferences("gymeg_fcm",MODE_PRIVATE).edit().putString("token",token).apply());}catch(Exception ignored){}}
  private void loadHome(){error.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(HOME+buildQuery());}
