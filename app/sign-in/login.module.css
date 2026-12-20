@@ -258,3 +258,9 @@
 @keyframes loginPulse{to{stroke-dashoffset:0}}
 .card{border:1px solid rgba(168,85,247,.4)!important;box-shadow:0 24px 80px rgba(124,58,237,.28)}
 @media(prefers-reduced-motion:reduce){.heroPulse path{animation:none;stroke-dashoffset:0}}
+
+/* Specialist review: hero cascade — shots stack above body, never absolute over it. */
+.hero{flex-direction:column;align-items:stretch;justify-content:flex-end}
+.heroShots .heroShot{position:static;z-index:auto;inset:auto;object-fit:contain}
+.heroShots{flex:0 1 auto;min-height:0}
+@media(max-width:899px){.heroShots{display:none}}

@@ -1650,7 +1650,7 @@ export default function Announcements({
                     style={{
                       padding: '0.4rem 0.8rem',
                       background: 'var(--surface-soft)',
-                      color: '#fff',
+                      color: 'var(--text)',
                       borderRadius: '4px',
                       display: 'flex',
                       alignItems: 'center',
@@ -1661,7 +1661,7 @@ export default function Announcements({
                     <button
                       type="button"
                       onClick={() => handleRemoveTime(t)}
-                      style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold' }}
+                      style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold', minWidth: '24px', minHeight: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                     >
                       ×
                     </button>

@@ -165,3 +165,7 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .commercial-shell .button,.commercial-shell button{border-radius:var(--gx-radius-ctl)}
 .commercial-shell button:focus-visible,.commercial-shell a:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.app-shell .tabs button,.app-shell .tabs a,.app-shell .icon-button{transition:none}}
+
+/* Arabic script must never be letter-spaced (breaks joining); tracking is Latin-only. */
+[dir="rtl"] *{letter-spacing:0!important}
+[dir="rtl"] [dir="ltr"],[dir="rtl"] [lang="en"]{letter-spacing:inherit}

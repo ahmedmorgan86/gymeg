@@ -394,3 +394,11 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 .member-mobile-app button:focus-visible,.member-mobile-app a:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
 .member-mobile-app .empty,.member-mobile-app .empty-state{border:1.5px dashed color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 6%,transparent);color:var(--muted);text-align:center;padding:24px 18px}
 @media(prefers-reduced-motion:reduce){.member-mobile-app .member-quick-actions button,.member-mobile-app .member-quick-actions a,.member-mobile-app .member-bottom-nav button{transition:none}.member-mobile-app .member-quick-actions button:hover,.member-mobile-app .member-quick-actions a:hover{transform:none}}
+
+/* Specialist review: term card readable in light default — scope gx ink to dark only. */
+.member-mobile-app[data-color-mode="light"] .member-term-card,.member-mobile-app:not([data-color-mode="dark"]) .member-term-card{background:var(--surface,var(--paper));color:var(--text);border-color:var(--line)}
+.member-mobile-app[data-color-mode="light"] .member-term-card b,.member-mobile-app[data-color-mode="light"] .member-term-card small,.member-mobile-app[data-color-mode="light"] .member-term-card p{color:var(--text)}
+.member-mobile-app[data-color-mode="light"] .member-term-card small,.member-mobile-app[data-color-mode="light"] .member-term-card p{color:var(--muted)}
+.member-mobile-app .member-term-card .gx-ring-centre,.member-mobile-app .member-term-card .gx-ring-label{color:var(--text)}
+.member-mobile-app .member-term-card .gx-ring-detail{color:var(--muted)}
+.member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-centre,.member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-label{color:var(--gx-ink,#F5F3FF)}

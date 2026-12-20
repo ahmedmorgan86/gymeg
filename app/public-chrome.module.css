@@ -58,3 +58,7 @@
 .header{border-bottom:1px solid rgba(168,85,247,.35)}
 .nav a[aria-current="page"]{color:var(--pc-accent)}
 @media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}}
+
+.footerCols{grid-template-columns:repeat(4,minmax(0,1fr))}
+[dir="rtl"] .footer,[dir="rtl"] .header{letter-spacing:0}
+@media(max-width:760px){.footerCols{grid-template-columns:1fr 1fr}.footerBar{padding-bottom:104px}}
