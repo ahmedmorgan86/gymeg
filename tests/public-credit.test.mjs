@@ -14,9 +14,11 @@ test('the public credit line names the product, never the owner',()=>{
 test('the public credit line carries the decided wording in both languages',()=>{
   for(const page of pages){
     const source=read(page);
-    assert.ok(source.includes('GymEG'),`${page} lost the GymEG credit`);
-    assert.ok(source.includes('جميع الحقوق محفوظة'),`${page} lost the Arabic rights line`);
-    assert.ok(source.includes('All rights reserved.'),`${page} lost the English rights line`);
+    // Pages render the one unified PublicFooter; the credit line lives there.
+    const footer=source.includes('PublicFooter')?read('app/public-chrome.tsx'):source;
+    assert.ok(footer.includes('GymEG'),`${page} lost the GymEG credit`);
+    assert.ok(footer.includes('جميع الحقوق محفوظة'),`${page} lost the Arabic rights line`);
+    assert.ok(footer.includes('All rights reserved.'),`${page} lost the English rights line`);
   }
 });
 

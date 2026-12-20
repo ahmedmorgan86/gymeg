@@ -19,7 +19,11 @@ test('the Machroui listing link is plain markup, and nothing loads from their se
 for (const path of footers) {
   test(`${path} renders the badge in its footer`, () => {
     const source = readFileSync(new URL(path, import.meta.url), 'utf8');
-    assert.match(source, /import SiteBadge from '\.\.?\/(site-badge|\.\.\/site-badge)'/, 'the footer imports it');
-    assert.match(source, /<SiteBadge\/>/, 'the footer renders it');
+    // Pages render the one unified PublicFooter; the badge lives there.
+    const footer = source.includes('PublicFooter')
+      ? readFileSync(new URL('../app/public-chrome.tsx', import.meta.url), 'utf8')
+      : source;
+    assert.match(footer, /import SiteBadge from '\.\.?\/(site-badge|\.\.\/site-badge)'/, 'the footer imports it');
+    assert.match(footer, /<SiteBadge \/>|<SiteBadge\/>/, 'the footer renders it');
   });
 }
