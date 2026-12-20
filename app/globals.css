@@ -967,8 +967,7 @@ html{scrollbar-gutter:stable}
 
 /* The listing badge: same box everywhere (240x56), first line of every public footer, so the
    page never shifts while it loads. */
-.site-badge{display:inline-flex;align-items:center;margin-bottom:14px}
-.site-badge img{display:block;width:240px;height:56px}
+.site-badge{display:inline-flex;align-items:center;margin-bottom:14px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline}
 
 /* Phones: the workspace top bar drops the section name instead of printing a cut-off
    "Attenda…" next to the page's own heading - the menu button and the icons stay, because
