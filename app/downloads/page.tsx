@@ -1,0 +1,38 @@
+import type {Metadata} from 'next';
+import Link from 'next/link';
+import DownloadsSection from '../downloads-section';
+import {arDownloadsMetadata} from '../lib/seo';
+import {PublicChrome} from '../public-chrome';
+import styles from '../public-site.module.css';
+
+// The Arabic downloads page. The three app cards already existed as the home page's
+// #downloads block, and /en/downloads had its own page; an Arabic visitor following a
+// link to /downloads landed on a 404. This page is the design's downloads page: its title
+// and subtitle, the same three app cards, and the closing band with the trial and demo.
+export const revalidate = 300;
+export const metadata: Metadata = arDownloadsMetadata();
+
+export default function Downloads() {
+  return (
+    <PublicChrome en={false} otherHref="/en/downloads" current="/downloads">
+      <main>
+        {/* The downloads block draws its own heading, so this page does not repeat it: the
+            first render of this page showed the same title twice with an empty band between
+            them (20 December, 390 and 1280). The page adds only the trial band at the end. */}
+        <DownloadsSection en={false} titleAs="h1" />
+        <section className={styles.section}>
+          <div className={styles.ctaBand}>
+            <div>
+              <h2>ابدأ تشغيل ناديك مع GymEG.</h2>
+              <p>جرّب النظام 30 يومًا بدون بطاقة. اختر الباقة بعد التجربة.</p>
+            </div>
+            <div className={styles.actions}>
+              <Link className={styles.primary} href="/sign-in?register=1">ابدأ التجربة المجانية</Link>
+              <Link className={styles.secondary} href="/demo">شاهد النظام</Link>
+            </div>
+          </div>
+        </section>
+      </main>
+    </PublicChrome>
+  );
+}
