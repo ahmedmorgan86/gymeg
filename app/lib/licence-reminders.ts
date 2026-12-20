@@ -2,6 +2,7 @@
 // licence ends, with the transfer details they need to renew. Pure helpers here so
 // the schedule and the wording can be checked without a database.
 import {arabicCount, arabicForms} from './arabic-count.ts';
+import {GRACE_DAYS, graceUntilFor} from './licensing.ts';
 export const REMINDER_STEPS = [7, 3, 1] as const;
 export type ReminderStep = (typeof REMINDER_STEPS)[number];
 
@@ -44,7 +45,7 @@ export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay
   return [
     `اشتراك ناديك ينتهي بعد ${arabicDays(step)} — ${arabicDate(endsAt)}.`,
     payLine,
-    'بعد التاريخ ده الحساب بيتقفل لحد التجديد، وبياناتك كلها بتفضل محفوظة.',
+    `بعد التاريخ ده بتبدأ فترة سماح ${arabicCount(GRACE_DAYS, arabicForms.day)} تقدر تشتغل فيها عادي، وبعدها الحساب بيتقفل لحد التجديد، وبياناتك كلها بتفضل محفوظة.`,
   ].join('\n');
 }
 
@@ -103,6 +104,70 @@ export function endedClubMessage(club: string, plan: string, endsAt: string) {
     `الباقة: ${plan}`,
     `انتهى في: ${arabicDate(endsAt)}`,
     'الحساب مقفول، وبياناتك كلها محفوظة زي ما هي.',
+    'للتجديد: صفحة الاشتراك في حساب النادي، وبعد التحويل بيتفعّل بعد المراجعة.',
+  ].join('\n');
+}
+
+/**
+ * Which ended-subscription alert is owed right now. The term ending is not the lock:
+ * since the 3-day grace landed (20 Dec 2026) the club keeps working after ends_at, so
+ * the "account locked" alert sent on expiry day was simply untrue. During grace the
+ * alert says grace started and how long is left; the locked alert is owed only once
+ * grace is over - or immediately for a cancelled licence, which gets no grace.
+ * Returns null while the term is still running.
+ */
+export type EndedAlertKind = 'grace' | 'locked';
+
+export function endedAlertKind(
+  licence: { ends_at: string; grace_until?: string | null; cancelled_at?: string | null },
+  nowMs: number,
+): EndedAlertKind | null {
+  const end = Date.parse(licence.ends_at);
+  if (!Number.isFinite(end) || end > nowMs) return null;
+  if (licence.cancelled_at) return 'locked';
+  const stored = licence.grace_until ? Date.parse(licence.grace_until) : NaN;
+  // Licences granted before grace existed may have no stored value; derive it the
+  // same way licensing.ts does so the alert and the lock agree on the day.
+  const graceUntil = Number.isFinite(stored) ? stored : Date.parse(graceUntilFor(licence.ends_at) ?? '');
+  return Number.isFinite(graceUntil) && graceUntil > nowMs ? 'grace' : 'locked';
+}
+
+/** Whole grace days left, rounded up so the last day reads "يوم واحد". */
+export function graceDaysLeftAt(graceUntil: string, nowMs: number): number {
+  const until = Date.parse(graceUntil);
+  if (!Number.isFinite(until)) return 0;
+  return Math.max(0, Math.ceil((until - nowMs) / 86400000));
+}
+
+/** The grace window's end for display: the stored value, or ends_at + grace days. */
+export function graceUntilOf(licence: { ends_at: string; grace_until?: string | null }): string {
+  return licence.grace_until ?? graceUntilFor(licence.ends_at) ?? licence.ends_at;
+}
+
+/**
+ * What the platform owner is told when a term ends and grace starts. It must never say
+ * the account is locked - the club is still working - and it names the day the lock
+ * actually lands so he knows the real deadline.
+ */
+export function graceOwnerMessage(club: string, plan: string, endsAt: string, graceUntil: string, nowMs: number) {
+  return [
+    'GymEG — اشتراك نادي انتهى وبدأت فترة السماح',
+    `النادي: ${club}`,
+    `الباقة: ${plan}`,
+    `انتهى في: ${arabicDate(endsAt)}`,
+    `النادي لسه شغال خلال فترة السماح، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)}، والحساب بيتقفل في ${arabicDate(graceUntil)} لو ما جددش.`,
+    'للتجديد: لوحة المنصة ← الأندية ← تجديد الاشتراك',
+  ].join('\n');
+}
+
+/** The same news to the club: still open, days left, the real lock date, how to renew. */
+export function graceClubMessage(club: string, plan: string, endsAt: string, graceUntil: string, nowMs: number) {
+  return [
+    'GymEG — اشتراك ناديك انتهى وبدأت فترة السماح',
+    `النادي: ${club}`,
+    `الباقة: ${plan}`,
+    `انتهى في: ${arabicDate(endsAt)}`,
+    `حسابك لسه شغال، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)} من فترة السماح، والحساب بيتقفل في ${arabicDate(graceUntil)} لو ما جددتش. بياناتك كلها محفوظة زي ما هي.`,
     'للتجديد: صفحة الاشتراك في حساب النادي، وبعد التحويل بيتفعّل بعد المراجعة.',
   ].join('\n');
 }

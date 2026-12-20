@@ -153,3 +153,14 @@ test('The grace banner and the migration carry the approved three days',()=>{
  const portal=readFileSync(new URL('../app/api/member-portal/route.ts',import.meta.url),'utf8');
  assert.match(portal,/subscriptionReadOnly/,'members keep reading while the club is locked');
 });
+
+test('The ended alert follows the state: grace wording in grace, locked only after',()=>{
+ const route=readFileSync(new URL('../app/api/cron/licence-reminders/route.ts',import.meta.url),'utf8');
+ assert.match(route,/endedAlertKind\(row,nowMs\)/,'the cron must classify before it speaks');
+ assert.match(route,/graceOwnerMessage/);
+ assert.match(route,/graceClubMessage/);
+ assert.match(route,/subscription_end_alerts\(tenant_id,ends_at,kind\)/,'each kind claims separately');
+ const migration=readFileSync(new URL('../supabase/migrations/20261220220000_subscription_end_alert_kinds.sql',import.meta.url),'utf8');
+ assert.match(migration,/ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'locked'/);
+ assert.match(migration,/PRIMARY KEY \(tenant_id, ends_at, kind\)/);
+});
