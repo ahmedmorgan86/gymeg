@@ -58,3 +58,5 @@ test('Events table, provider identity and same-transaction writes are in place',
  const hub=readFileSync(new URL('../app/club-hub.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(hub,/Request quotation/,'the listed-plan flow no longer asks for a quotation');
 });
+
+// CI rerun: windows-devices hung on the previous run.
