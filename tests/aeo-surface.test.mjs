@@ -23,8 +23,13 @@ test('llms.txt states only facts the public pages state', () => {
   assert.match(llms, /30-day free trial/, 'the trial is described');
   assert.match(llms, /No card is needed/, 'the trial needs no card');
   assert.match(llms, /InstaPay transfer or by wallet/, 'the payment route is the real one');
-  for (const price of ['500 EGP per month', '800 EGP per month', '1,400 EGP per month', '5,000 EGP per year', '8,000 EGP per year', '14,000 EGP per year']) {
-    assert.ok(llms.includes(price), `${price} is stated`);
+  // Prices are formatted from plan-catalogue.ts, never typed here: typed figures are
+  // how this file kept advertising 800/1,400 after the catalogue moved on. The rendered
+  // amounts themselves are guarded in public-price-sources.test.mjs.
+  assert.match(llms, /planPriceText/, 'prices come from the catalogue');
+  for (const slot of ['${P.basic.m} EGP per month', '${P.standard.m} EGP per month', '${P.pro.m} EGP per month',
+                      '${P.basic.y} EGP per year', '${P.standard.y} EGP per year', '${P.pro.y} EGP per year']) {
+    assert.ok(llms.includes(slot), `${slot} is stated`);
   }
   // The claims the landing page must never make.
   for (const banned of ['best', 'cheapest', 'number one', '#1', 'trusted by', 'customers', 'Excel', 'spreadsheet import']) {
