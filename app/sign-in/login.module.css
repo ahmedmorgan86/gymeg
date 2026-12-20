@@ -240,4 +240,10 @@
    the banner is 174px, which is 36px less, so the screen lands at 844 with its words intact. */
 @media(max-width:430px){
   .hero{min-height:174px}
+  /* 174 alone was not enough: the banner's own content measured 201 (mark 40, kicker 15,
+     title 33, sentence 21, closing line 15, plus 34 of padding). The closing line is decoration
+     and the padding can be tighter on a phone, which leaves the banner at its 174 floor and the
+     screen at 844. The sentence stays: it is the only line that says something. */
+  .heroBody{padding:10px 20px}
+  .heroFoot{display:none}
 }
