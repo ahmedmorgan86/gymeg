@@ -60,3 +60,4 @@ test('Events table, provider identity and same-transaction writes are in place',
 });
 
 // CI rerun: windows-devices hung on the previous run.
+// CI rerun 2: flaky public e2e.
