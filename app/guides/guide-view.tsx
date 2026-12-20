@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import {findGuide,guideSlugs} from '../lib/guides';
 import {WHATSAPP_NUMBER} from '../whatsapp-contact';
+import PublicMeasurement from '../public-measurement';
 export default function GuideView({slug,en}:{slug:string;en:boolean}){
  const g=findGuide(slug);
  if(!g)return null;
  const t=(a:string,e:string)=>en?e:a;
  const pdf='/manuals/'+guideSlugs[slug];
- return <main dir={en?'ltr':'rtl'} style={{maxWidth:820,margin:'0 auto',padding:'20px 16px 60px',lineHeight:1.8,fontFamily:'inherit'}}>
+ return <main dir={en?'ltr':'rtl'} style={{maxWidth:820,margin:'0 auto',padding:'20px 16px 60px',lineHeight:1.8,fontFamily:'inherit'}}><PublicMeasurement/>
   <header style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:18}}><Link href="/">GymEG</Link><a href={'?lang='+(en?'ar':'en')}>{en?'العربية':'English'}</a></header>
   <h1>{en?g.en:g.ar}</h1><p>{t(g.audience,'Operating guide in Arabic and English.')}</p>
   <nav aria-label={t('المحتويات','Contents')}><ol>{g.topics.map((x,i)=><li key={i}><a href={'#t'+i}>{en?x[1]:x[0]}</a></li>)}</ol></nav>

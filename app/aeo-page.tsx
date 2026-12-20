@@ -6,6 +6,7 @@ import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
 import {Fragment} from 'react';
 import {inlineParts, plainText, splitParagraphs} from './lib/aeo-tables';
 import {PublicChrome} from './public-chrome';
+import PublicMeasurement from './public-measurement';
 import styles from './aeo-page.module.css';
 
 // One answer page, rendered in whichever language the route asked for. The Arabic and English
@@ -78,6 +79,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
   ];
   return (
     <PublicChrome en={en} otherHref={en ? page.slug : '/en' + page.slug} current={path}>
+      <PublicMeasurement />
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
       <article className={styles.page}>
         <h1>{copy.h1}</h1>
