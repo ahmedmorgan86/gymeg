@@ -74,7 +74,7 @@ export default function NotificationCenter({
   return()=>window.removeEventListener('gymos:notifications-open',openIt);
  },[]);
  useEffect(()=>{
-  window.dispatchEvent(new CustomEvent('gymos:notifications-unread',{detail:unread}));
+  window.dispatchEvent(new window.CustomEvent('gymos:notifications-unread',{detail:unread}));
  },[unread]);
  const mark=(ids:string[])=>{
   if(!ids.length)return;
