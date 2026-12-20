@@ -247,3 +247,8 @@
   .heroBody{padding:10px 20px}
   .heroFoot{display:none}
 }
+
+/* The crawl's one carried a11y note on /sign-in at 390 is the footer's "شروط الخدمة" link: the
+   muted grey #7D738B on #FCFCFE measures 4.36:1 at 10.5px, and 4.5 is the floor. In light mode the
+   footer links take a deeper grey (5.34:1); dark mode already reads fine and is left alone. */
+.login_shell[data-color-mode=light] .ownership-footer a{color:#6F657E}
