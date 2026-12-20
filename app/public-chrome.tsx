@@ -44,10 +44,13 @@ export function PublicFooter({en}: {en: boolean}) {
     <footer className={styles.footer}>
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
-          <SiteBadge />
           <strong>GymEG</strong>
           <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في Standard وPro.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
-          <span>{t(en, '30 يوم مجانًا — من غير كارت — إلغاء في أي وقت', '30 days free — no card — cancel anytime')}</span>
+          <Link className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
+            {t(en, 'ابدأ 30 يوم مجانًا', 'Start 30 days free')}
+            <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
+          </Link>
+          <SiteBadge />
         </div>
         <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
           <div><h3>{t(en, 'المنتج', 'Product')}</h3>
@@ -73,7 +76,7 @@ export function PublicFooter({en}: {en: boolean}) {
       </div>
       <div className={styles.footerBar}>
         <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
-        <span dir="ltr">YOUR GYM. ONE SYSTEM.</span>
+        <span>{t(en, 'صنع لأندية مصر', 'Made for clubs in Egypt')}</span>
       </div>
     </footer>
   );
