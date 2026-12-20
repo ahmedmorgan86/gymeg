@@ -639,3 +639,13 @@
 .ctaBand p{font-size:15px;color:var(--muted)}
 .sectionTitle h1{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;margin:12px 0 14px}
 @media(max-width:850px){.ctaBand{padding:25px;flex-direction:column;align-items:flex-start}.ctaBand h2{font-size:24px}}
+
+/* The assistant launcher is fixed at the bottom-right corner (public/embed/gymeg-assistant.js,
+   56x56 at 16px from each edge), and on a desktop it sat on top of the hero's trust line: at
+   1280 it covered 32x25 of it, and at 1440 it still clipped 7px. The launcher keeps its corner
+   and its size; the paragraph gives it the room instead, so no word sits under the button and
+   the launcher stays a comfortable 56px target. Phones are untouched: the launcher is hidden
+   below 851px there. */
+@media(min-width:851px){
+  .site .trustLine{margin-right:88px}
+}
