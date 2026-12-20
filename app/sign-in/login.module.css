@@ -235,9 +235,9 @@
 
 /* The phone banner is supposed to leave the sign-in screen inside one viewport, and the crawl
    gate checks exactly that (fitsViewport). On 20 December a fresh visitor at 390 measured 880
-   against an 844 screen: the banner's sentence was the last thing that did not earn its height.
-   The mark, the kicker and the title stay; the sentence goes, and the padding gives back 4px. */
+   against an 844 screen. Hiding the banner's sentence was not enough: the banner's own
+   min-height of 210 was what held it open, with about 155px of content inside. At 430 and below
+   the banner is 174px, which is 36px less, so the screen lands at 844 with its words intact. */
 @media(max-width:430px){
-  .heroBody{padding:12px 20px 14px}
-  .heroCopy{display:none}
+  .hero{min-height:174px}
 }
