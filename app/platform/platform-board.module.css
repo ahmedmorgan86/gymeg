@@ -139,3 +139,21 @@
 .note {
   margin-block-start: 16px;
 }
+
+/* Internal polish: platform boards join the purple control-room system. */
+.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.28),transparent 60%),var(--gx-night,#07090D);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.head h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.head p,.card span,.empty,.note{color:var(--gx-sub,#B2A9C5)}
+.links a{color:var(--gx-violet-soft,#C4A6FF);border-color:rgba(168,85,247,.45);transition:background .16s ease,border-color .16s ease}
+.links a:hover{background:rgba(124,58,237,.22);border-color:var(--gx-purple-bright,#A855F7)}
+.links a:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+.card{border:1px solid rgba(168,85,247,.28);border-top:3px solid var(--gx-purple,#7C3AED);border-radius:20px;background:linear-gradient(160deg,rgba(124,58,237,.14),transparent 55%),var(--gx-panel,#171126)}
+.card b{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.tableWrap{border:1px solid rgba(168,85,247,.28);border-radius:20px;background:var(--gx-surface,#0E1219)}
+.table th{background:rgba(124,58,237,.18);color:var(--gx-violet-soft,#C4A6FF)}
+.table th,.table td{border-block-end:1px solid rgba(168,85,247,.16)}
+.table tbody tr{transition:background .16s ease}
+.table tbody tr:hover{background:rgba(124,58,237,.12)}
+.kind{background:rgba(124,58,237,.28);color:var(--gx-violet-soft,#C4A6FF);border-radius:999px;padding:2px 8px}
+.empty{border:1.5px dashed rgba(168,85,247,.45);border-radius:20px;padding:28px 20px;text-align:center}
+@media(prefers-reduced-motion:reduce){.links a,.table tbody tr{transition:none}}

@@ -386,3 +386,19 @@
     font-size: 12px;
   }
 }
+
+/* Internal polish: sales desk joins the purple control-room system. */
+.page{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.topbar{border-bottom:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line,#efeff5));backdrop-filter:blur(10px)}
+.brand strong,.cardTitle,.sectionHead h1,.sectionHead h2{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.card{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line,#efeff5));border-top:3px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 65%,transparent);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.18)}
+.button,.input,.langButton,.tinyButton{border-radius:14px}
+.primary,.startButton{background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7));color:var(--on-accent);border-color:transparent;box-shadow:0 12px 36px rgba(124,58,237,.4)}
+.primary:hover:not(:disabled),.startButton:hover:not(:disabled){filter:brightness(1.08)}
+.secondary:hover:not(:disabled),.tinyButton:hover,.langButton:hover{border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 55%,var(--line,#efeff5));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
+.input:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
+.gridHead{color:var(--muted,#9393a5)}
+.gymRow,.leadItem{border-bottom:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 16%,var(--line,#efeff5))}
+.gymRow:hover,.leadItem:hover{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 7%,transparent)}
+.note{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 26%,var(--line,#efeff5));border-radius:14px}
+.page button:focus-visible,.page a:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
