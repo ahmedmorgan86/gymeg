@@ -16,12 +16,9 @@ export default function Downloads() {
   return (
     <PublicChrome en={false} otherHref="/en/downloads" current="/downloads">
       <main>
-        <section className={styles.section}>
-          <div className={styles.sectionTitle}>
-            <h1>تطبيق للإدارة. وتطبيق لأعضاء ناديك.</h1>
-            <p>يمكنك العمل من المتصفح أو استخدام النسخة المناسبة لجهازك.</p>
-          </div>
-        </section>
+        {/* The downloads block draws its own heading, so this page does not repeat it: the
+            first render of this page showed the same title twice with an empty band between
+            them (20 December, 390 and 1280). The page adds only the trial band at the end. */}
         <DownloadsSection en={false} />
         <section className={styles.section}>
           <div className={styles.ctaBand}>
