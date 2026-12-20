@@ -112,3 +112,60 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .gx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:760px){.gx-kpis,.gx-rings{grid-template-columns:1fr}.gx-kpi strong{font-size:34px}}
 @media(prefers-reduced-motion:reduce){.app-shell .daily-home .card,.app-shell .gx-today{animation:none}.gx-pulse-live{animation:none;stroke-dasharray:none}.gx-ring-value{transition:none}.app-shell .card,.app-shell .stat-card,.app-shell .button,.app-shell .daily-action,.app-shell .sidebar nav button{transition:none}}
+
+/* Internal polish (2026-12-20): every internal/sub page rides the same
+   Club Control Room system as Today. This layer only restyles shared
+   primitives (section heads, cards, tables, tabs, forms, modals, empty
+   states) inside the internal shells, so all workspace sections, the
+   platform/commercial boards and the member app inherit it without
+   touching business logic. Light mode and club presets keep working:
+   surfaces/text come from --surface/--text/--line, purple is the accent. */
+.app-shell .main-content,.commercial-shell{font-family:var(--gx-font-ui)}
+.app-shell .section-head{position:relative;padding-bottom:var(--gx-space-2);margin-bottom:var(--gx-space-3);border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 26%,var(--line))}
+.app-shell .section-head:after{content:"";position:absolute;inset-inline-start:0;bottom:-1px;width:120px;height:3px;border-radius:var(--gx-radius-pill);background:var(--gx-grad)}
+.app-shell .section-head .eyebrow{display:inline-flex;padding:3px 12px;border:1px solid color-mix(in srgb,var(--gx-purple) 45%,var(--line));border-radius:var(--gx-radius-pill);background:color-mix(in srgb,var(--gx-purple) 14%,transparent);color:var(--gx-purple-bright);font-weight:800;font-size:12px}
+.app-shell .section-head h1{font-family:var(--gx-font-display);font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:8px 0 4px}
+.app-shell .section-head p{color:var(--muted);max-width:72ch;line-height:1.8}
+.app-shell .head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.app-shell .card-head h2,.app-shell .card-head h3,.app-shell .feature-panel h2,.app-shell .feature-panel h3{font-family:var(--gx-font-display);letter-spacing:-.01em}
+.app-shell .card-head p,.app-shell .form-note{color:var(--muted);line-height:1.8}
+.app-shell .feature-panel,.app-shell .table-card,.app-shell .queue-review{border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 20%,var(--line));box-shadow:var(--gx-shadow-card)}
+.app-shell .tabs{gap:8px;flex-wrap:wrap}
+.app-shell .tabs button,.app-shell .tabs a{border-radius:var(--gx-radius-pill);border:1px solid color-mix(in srgb,var(--gx-purple) 30%,var(--line));transition:background var(--gx-dur-fast) var(--gx-ease),color var(--gx-dur-fast) var(--gx-ease),border-color var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .tabs button:hover,.app-shell .tabs a:hover{border-color:color-mix(in srgb,var(--gx-purple) 60%,var(--line));background:color-mix(in srgb,var(--gx-purple) 10%,transparent)}
+.app-shell .tabs button.active,.app-shell .tabs button[aria-selected=true],.app-shell .tabs a.active{background:linear-gradient(110deg,var(--gx-purple),var(--gx-purple-bright));color:var(--on-accent);border-color:transparent;box-shadow:var(--gx-shadow-glow)}
+.app-shell .pill{border:1px solid color-mix(in srgb,var(--gx-purple) 38%,var(--line));background:color-mix(in srgb,var(--gx-purple) 12%,transparent);color:var(--text);border-radius:var(--gx-radius-pill)}
+.app-shell .badge{border-radius:var(--gx-radius-pill);font-weight:700}
+.app-shell .empty-state,.app-shell .empty{border:1.5px dashed color-mix(in srgb,var(--gx-purple) 42%,var(--line));border-radius:var(--gx-radius-card);background:color-mix(in srgb,var(--gx-purple) 6%,transparent);color:var(--muted);text-align:center;padding:28px 20px;line-height:1.9}
+.app-shell .table-scroll{border:1px solid color-mix(in srgb,var(--gx-purple) 20%,var(--line));border-radius:var(--gx-radius-card)}
+.app-shell .table-scroll th{position:sticky;top:0;z-index:1;font-size:12.5px;letter-spacing:.02em}
+.app-shell .table-scroll td{font-variant-numeric:tabular-nums}
+.app-shell .table-scroll tbody tr:nth-child(even){background:color-mix(in srgb,var(--gx-purple) 4%,transparent)}
+.app-shell label{font-weight:600}
+.app-shell fieldset{border:1px solid color-mix(in srgb,var(--gx-purple) 22%,var(--line));border-radius:var(--gx-radius-card)}
+.app-shell legend{font-family:var(--gx-font-display);font-weight:800;padding-inline:8px}
+.app-shell .icon-button{border-radius:var(--gx-radius-ctl);transition:background var(--gx-dur-fast) var(--gx-ease),color var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .icon-button:hover{background:color-mix(in srgb,var(--gx-purple) 16%,transparent);color:var(--gx-purple-bright)}
+.app-shell button:focus-visible,.app-shell a:focus-visible,.app-shell summary:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
+.app-shell .danger-button{border-radius:var(--gx-radius-ctl)}
+.app-shell details>summary{cursor:pointer}
+.app-shell details>summary:hover{color:var(--gx-purple-bright)}
+.modal{border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 38%,var(--line));box-shadow:var(--gx-shadow-card),var(--gx-shadow-glow)}
+.modal-top h2,.modal-top h3{font-family:var(--gx-font-display)}
+.modal-subtitle{color:var(--muted)}
+.modal-actions{gap:10px;flex-wrap:wrap}
+.app-shell .activity-row{border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 14%,var(--line))}
+.app-shell .activity-row:hover{background:color-mix(in srgb,var(--gx-purple) 7%,transparent)}
+.app-shell .settings-grid>.card,.app-shell .reports-page .card{border-top:3px solid color-mix(in srgb,var(--gx-purple) 65%,transparent)}
+.commercial-shell .card,.commercial-shell article{border-radius:var(--gx-radius-card);border-color:color-mix(in srgb,var(--gx-purple) 22%,var(--line))}
+.commercial-shell h1,.commercial-shell h2{font-family:var(--gx-font-display)}
+.commercial-shell table{font-variant-numeric:tabular-nums}
+.commercial-shell th{background:color-mix(in srgb,var(--gx-purple) 14%,var(--surface));color:var(--muted)}
+.commercial-shell tbody tr:hover{background:color-mix(in srgb,var(--gx-purple) 8%,transparent)}
+.commercial-shell .button,.commercial-shell button{border-radius:var(--gx-radius-ctl)}
+.commercial-shell button:focus-visible,.commercial-shell a:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.app-shell .tabs button,.app-shell .tabs a,.app-shell .icon-button{transition:none}}
+
+/* Arabic script must never be letter-spaced (breaks joining); tracking is Latin-only. */
+[dir="rtl"] *{letter-spacing:0!important}
+[dir="rtl"] [dir="ltr"],[dir="rtl"] [lang="en"]{letter-spacing:inherit}

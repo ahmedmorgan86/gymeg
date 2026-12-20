@@ -30,3 +30,15 @@
   .duesScrim,.duesPanelHead,.duesFacts,.duesForm,.duesActions{display:none!important}
   .duesPanel{position:static;height:auto;max-height:none;overflow:visible;border:0;box-shadow:none;padding:0;width:auto}
 }
+
+/* Internal polish: collections/debts drawer + filters in the purple system. */
+.duesFilter{border-radius:999px;transition:background .16s ease,border-color .16s ease}
+.duesFilter:hover{border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 60%,var(--line));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
+.duesFilter:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+.duesFilterOn{background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7));color:var(--on-accent);border-color:transparent;box-shadow:var(--gx-shadow-glow,0 12px 36px rgba(124,58,237,.45))}
+.duesPanel{border-inline-start:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line));box-shadow:-24px 0 80px rgba(6,3,26,.55)}
+.duesPanelHead h2{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.duesFacts>div{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 6%,transparent)}
+.duesFacts dd{font-variant-numeric:tabular-nums}
+.duesActions{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line))}
+@media(prefers-reduced-motion:reduce){.duesFilter{transition:none}}

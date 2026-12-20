@@ -6,9 +6,10 @@ const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'u
 const css = readFileSync(new URL('../app/public-site.module.css', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
 
-test('redesign hero leads with the final-price selling line and the trial trio', () => {
-  assert.match(site, /500 جنيه، السعر النهائي، من غير مكالمة ومن غير عقد/);
-  assert.match(site, /EGP 500\. Final price\. No sales call, no contract\./);
+test('redesign hero leads with a clear benefit headline, price as support', () => {
+  assert.match(site, /دير جيمك كله من مكان واحد/);
+  assert.match(site, /Run your whole gym from one place/);
+  assert.doesNotMatch(site, /نظام تشغيل الجيم بتاعك|السعر النهائي، من غير مكالمة/);
   assert.match(site, /30 يوم مجانًا — من غير كارت — إلغاء في أي وقت/);
   assert.match(site, /data-testid="hero-price"/);
 });

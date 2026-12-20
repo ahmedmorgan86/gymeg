@@ -2,6 +2,7 @@ import Link from 'next/link';
 import SiteBadge from './site-badge';
 import PublicThemeSync from './public-theme-sync';
 import styles from './public-chrome.module.css';
+import {WHATSAPP_NUMBER} from './whatsapp-contact';
 
 // The header and footer the public pages share outside the home page. Plain markup with no state,
 // so a server page and a client page can both use them, in either language.
@@ -43,10 +44,13 @@ export function PublicFooter({en}: {en: boolean}) {
     <footer className={styles.footer}>
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
-          <SiteBadge />
           <strong>GymEG</strong>
-          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل وواتساب في نظام واحد.', 'Gym and fitness club management — memberships, attendance, collections and WhatsApp in one system.')}</p>
-          <span>{t(en, '30 يوم مجانًا — من غير كارت — إلغاء في أي وقت', '30 days free — no card — cancel anytime')}</span>
+          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في Standard وPro.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
+          <Link className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
+            {t(en, 'ابدأ 30 يوم مجانًا', 'Start 30 days free')}
+            <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
+          </Link>
+          <SiteBadge />
         </div>
         <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
           <div><h3>{t(en, 'المنتج', 'Product')}</h3>
@@ -60,6 +64,10 @@ export function PublicFooter({en}: {en: boolean}) {
             <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
             <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
           </div>
+          <div><h3>{t(en, 'تواصل', 'Contact')}</h3>
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t(en, 'واتساب', 'WhatsApp')}</a>
+            <a href="https://www.facebook.com/1456163137578933" target="_blank" rel="noopener noreferrer">{t(en, 'فيسبوك', 'Facebook')}</a>
+          </div>
           <div><h3>{t(en, 'قانوني', 'Legal')}</h3>
             <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
             <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
@@ -68,7 +76,7 @@ export function PublicFooter({en}: {en: boolean}) {
       </div>
       <div className={styles.footerBar}>
         <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
-        <span dir="ltr">YOUR GYM. ONE SYSTEM.</span>
+        <span>{t(en, 'صنع لأندية مصر', 'Made for clubs in Egypt')}</span>
       </div>
     </footer>
   );
