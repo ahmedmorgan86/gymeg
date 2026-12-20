@@ -1,6 +1,5 @@
 "use client";
 import {useEffect, useRef} from 'react';
-import {usePathname} from 'next/navigation';
 import {
   ATTRIBUTION_STORAGE_KEY,
   buildPayload,
@@ -22,9 +21,7 @@ import {
 // is captured and where events go; nothing is sent anywhere until a vendor
 // script is installed by a later change.
 export default function PublicMeasurement() {
-  const pathname = usePathname();
   const attribution = useRef<Attribution>({});
-  const viewed = useRef<string | null>(null);
 
   useEffect(() => {
     const now = new Date();
@@ -49,15 +46,17 @@ export default function PublicMeasurement() {
   }, []);
 
   useEffect(() => {
-    if (!pathname || viewed.current === pathname) return;
-    viewed.current = pathname;
+    // Read the path from the location instead of next/navigation: the public
+    // surfaces are full page loads, and this keeps the component importable
+    // by the language tests that stub next/navigation minimally.
+    const pathname = window.location.pathname;
     dispatchMeasure(window as MeasureWindow, buildPayload({
       event: pageViewEvent(pathname),
       pagePath: pathname,
       pageLang: document.documentElement.lang,
       attribution: attribution.current,
     }));
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
     const onClick = (click: MouseEvent) => {
