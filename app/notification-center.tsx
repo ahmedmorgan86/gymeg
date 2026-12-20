@@ -65,6 +65,17 @@ export default function NotificationCenter({
 
  const view=panelView(notices,read,filter as NoticeFilter);
  const unread=view.total;
+ // The phone top bar holds seven 44px targets and no more, so below 430px the bell is not
+ // drawn there: the account menu opens this panel and the avatar carries the count. The
+ // panel, its filters and its read state are unchanged.
+ useEffect(()=>{
+  const openIt=()=>setOpen(true);
+  window.addEventListener('gymos:notifications-open',openIt);
+  return()=>window.removeEventListener('gymos:notifications-open',openIt);
+ },[]);
+ useEffect(()=>{
+  window.dispatchEvent(new window.CustomEvent('gymos:notifications-unread',{detail:unread}));
+ },[unread]);
  const mark=(ids:string[])=>{
   if(!ids.length)return;
   const next=mergeRead(read,ids);
