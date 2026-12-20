@@ -89,7 +89,7 @@ async function health() {
     // performance incident). While it is off, its age grows forever and says nothing
     // about the standby, so publishing it invites a monitor to page on a job that was
     // turned off on purpose. MIRROR_PUSH_ENABLED=false therefore publishes
-    // mirror_push_enabled:false and omits both ages; the uptime workflow treats a
+    // mirror_fast_push_enabled:false and omits both ages; the uptime workflow treats a
     // missing age as unknown, never as an outage. Flip it to true when the timer is
     // re-armed. Freshness of the standby is measured from the 6-hourly full copy.
     const mirrorPushEnabled = (process.env.MIRROR_PUSH_ENABLED ?? 'false') !== 'false';
@@ -128,7 +128,7 @@ async function health() {
     // The first healthy answer closes whatever the uptime checks opened, so an
     // incident's end is the moment the site came back.
     await recordHealth('ok');
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), mirror_push_enabled: mirrorPushEnabled, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), mirror_fast_push_enabled: mirrorPushEnabled, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
