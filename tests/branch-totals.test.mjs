@@ -49,3 +49,23 @@ test('dues and today collections are per branch, and a voided invoice never coun
  const voided=op(unpaid,'invoice.void',{id:unpaid.invoices.at(-1).id,reason:'synthetic',branch:second});
  assert.equal(branchTotals(voided,today).find(r=>r.id===second).dues,25000);
 });
+
+test('demo and archived members and their invoices stay out of the real scope',()=>{
+ const {s,second}=club();
+ s.members.push(
+  {id:'demo1',name:'Demo',phone:'',joined:'2026-12-01',expires:'2026-12-09',demo:true,archived:false,branch:'main',consent:false},
+  {id:'arch1',name:'Archived',phone:'',joined:'2026-12-01',expires:'2026-12-09',demo:false,archived:true,branch:'main',consent:false},
+  {id:'demo2',name:'Demo other',phone:'',joined:'2026-12-01',expires:'2026-12-09',demo:true,archived:false,branch:second,consent:false},
+ );
+ s.invoices.push(
+  {id:'di',member:'demo1',title:'x',total:50000,due:today,branch:'main',allocations:[],voided:false},
+  {id:'ai',member:'arch1',title:'x',total:60000,due:today,branch:'main',allocations:[],voided:false},
+ );
+ const rows=branchTotals(s,today);
+ const main=rows.find(r=>r.id==='main'),other=rows.find(r=>r.id===second);
+ assert.equal(main.members,2);
+ assert.equal(main.expiring,1);
+ assert.equal(main.dues,0);
+ assert.equal(other.members,1);
+ assert.equal(other.expiring,0);
+});

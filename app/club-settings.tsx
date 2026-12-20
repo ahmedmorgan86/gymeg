@@ -1,5 +1,6 @@
 "use client";
 import Image from 'next/image';
+import {branchMembers as scopedBranchMembers,clubMembers,scopeLabel} from './lib/member-scope';
 import {useEffect,useState} from 'react';
 import LogoPicker from './logo-picker';
 import CopyButton from './copy-button';
@@ -54,7 +55,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
     finally{setCodeBusy(false);}
   }
 
-  const members=state.members.filter(m=>!m.archived);
+  const members=clubMembers(state,{demo:true});
   const activeStaff=staff.filter(person=>!person.revoked);
   const teamCount=staffState==='ready'?activeStaff.length:null;
   const limits=license?.limits??null;
@@ -91,7 +92,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
 
     <section className="card club-summary">
       <div className="club-summary-counts">
-        {[{label:t('الأعضاء','Members'),value:members.length},{label:t('الفريق','Team'),value:teamCount},{label:t('الفروع','Branches'),value:state.branches.length}].map(item=>
+        {[{label:t('الأعضاء','Members')+' ('+scopeLabel(ar,{demo:true})+')',value:members.length},{label:t('الفريق','Team'),value:teamCount},{label:t('الفروع','Branches'),value:state.branches.length}].map(item=>
           <div className="club-count" key={item.label}><span>{item.label}</span><strong><StatValue value={item.value===null?'—':num(item.value)}/></strong></div>)}
       </div>
       <div className="club-identity">
@@ -201,7 +202,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
               <thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('حضور اليوم','Today'),''].map((head,index)=><th key={head||index}>{head}</th>)}</tr></thead>
               <tbody>
                 {state.branches.map(item=>{
-                  const branchMembers=members.filter(member=>member.branch===item.id).length;
+                  const branchMembers=scopedBranchMembers(state,item.id,{demo:true}).length;
                   const branchToday=state.visits.filter(visit=>visit.branch===item.id&&visit.day===today).length;
                   return <tr key={item.id}>
                     <td data-label={t('الفرع','Branch')}><b>{item.name}</b>{branch===item.id&&<span className="badge active">{t('المفتوح','Open')}</span>}</td>
