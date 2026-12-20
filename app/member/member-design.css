@@ -372,3 +372,33 @@
 main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 /* The assistant launcher must clear the bottom navigation bar, which is 59px tall and sits 18px up. */
 .member-mobile-app{--assistant-lift:86px}
+
+/* Internal polish: member app sub-pages (home, pass, classes, profile,
+   community, guide, checkout) in the purple control-room system.
+   Club presets/light mode ride the existing vars; purple is the accent. */
+.member-mobile-app{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.member-mobile-app .member-section-title,.member-mobile-app .member-today-head h1,.member-mobile-app .member-today-head h2{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.member-mobile-app .member-section-title{position:relative;padding-bottom:8px}
+.member-mobile-app .member-section-title:after{content:"";position:absolute;inset-inline-start:0;bottom:0;width:56px;height:3px;border-radius:999px;background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7))}
+.member-mobile-app .card,.member-mobile-app .member-focus-card,.member-mobile-app .member-next-class,.member-mobile-app .member-profile-facts,.member-mobile-app .member-workout-day{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line));border-radius:20px;box-shadow:0 18px 44px rgba(6,3,26,.28)}
+.member-mobile-app .member-quick-actions button,.member-mobile-app .member-quick-actions a{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line));border-radius:20px;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.member-mobile-app .member-quick-actions button:hover,.member-mobile-app .member-quick-actions a:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 60%,var(--line));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
+.member-mobile-app .member-stat-icon{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 18%,transparent);color:var(--gx-purple-bright,#A855F7);border-radius:14px}
+.member-mobile-app .member-bottom-nav{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line));backdrop-filter:blur(12px)}
+.member-mobile-app .member-bottom-nav button{border-radius:999px;transition:background .16s ease,color .16s ease}
+.member-mobile-app .member-bottom-nav button[aria-current=page]{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 18%,transparent);color:var(--gx-purple-bright,#A855F7)}
+.member-mobile-app .member-assistant-chips button{border-radius:999px;border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 36%,var(--line))}
+.member-mobile-app .member-assistant-chips button:hover{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 14%,transparent)}
+.member-mobile-app .member-assistant-panel{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 38%,var(--line));border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.5)}
+.member-mobile-app input:focus,.member-mobile-app select:focus,.member-mobile-app textarea:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
+.member-mobile-app button:focus-visible,.member-mobile-app a:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+.member-mobile-app .empty,.member-mobile-app .empty-state{border:1.5px dashed color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 6%,transparent);color:var(--muted);text-align:center;padding:24px 18px}
+@media(prefers-reduced-motion:reduce){.member-mobile-app .member-quick-actions button,.member-mobile-app .member-quick-actions a,.member-mobile-app .member-bottom-nav button{transition:none}.member-mobile-app .member-quick-actions button:hover,.member-mobile-app .member-quick-actions a:hover{transform:none}}
+
+/* Specialist review: term card readable in light default — scope gx ink to dark only. */
+.member-mobile-app[data-color-mode="light"] .member-term-card,.member-mobile-app:not([data-color-mode="dark"]) .member-term-card{background:var(--surface,var(--paper));color:var(--text);border-color:var(--line)}
+.member-mobile-app[data-color-mode="light"] .member-term-card b,.member-mobile-app[data-color-mode="light"] .member-term-card small,.member-mobile-app[data-color-mode="light"] .member-term-card p{color:var(--text)}
+.member-mobile-app[data-color-mode="light"] .member-term-card small,.member-mobile-app[data-color-mode="light"] .member-term-card p{color:var(--muted)}
+.member-mobile-app .member-term-card .gx-ring-centre,.member-mobile-app .member-term-card .gx-ring-label{color:var(--text)}
+.member-mobile-app .member-term-card .gx-ring-detail{color:var(--muted)}
+.member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-centre,.member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-label{color:var(--gx-ink,#F5F3FF)}

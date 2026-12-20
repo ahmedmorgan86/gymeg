@@ -1146,7 +1146,7 @@ export default function Announcements({
         style={{
           margin: '1rem 0',
           padding: '1rem 1.25rem',
-          border: isNativeAudioHost || isAudioUnlocked ? '1px solid #16a34a' : '2px solid #eab308',
+          border: isNativeAudioHost || isAudioUnlocked ? '1px solid #16a34a' : '2px solid var(--pt-warning, #F97316)',
           background: isNativeAudioHost || isAudioUnlocked ? 'rgba(22, 163, 74, 0.08)' : 'rgba(234, 179, 8, 0.12)',
           display: 'flex',
           alignItems: 'center',
@@ -1159,7 +1159,7 @@ export default function Announcements({
           {isNativeAudioHost || isAudioUnlocked ? (
             <CheckCircle size={24} style={{ color: '#22c55e', flexShrink: 0 }} />
           ) : (
-            <AlertTriangle size={24} style={{ color: '#eab308', flexShrink: 0 }} />
+            <AlertTriangle size={24} style={{ color: 'var(--pt-warning, #F97316)', flexShrink: 0 }} />
           )}
           <div>
             <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold' }}>
@@ -1169,7 +1169,7 @@ export default function Announcements({
                   ? t('الصوت مسموح في هذه الجلسة', 'Audio is allowed in this session')
                   : t('تفعيل الصوت لهذه الجلسة', 'Enable audio for this session')}
             </h4>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#cbd5e1' }}>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--text)' }}>
               {isNativeAudioHost
                 ? t('التطبيق يدير النداءات الصوتية تلقائيًا على مستوى النظام، ويستمر التشغيل في الخلفية حتى عند إغلاق النافذة.', 'The app manages voice announcements natively at the system level and keeps playing in the background even when minimized or closed to tray.')
                 : isAudioUnlocked
@@ -1207,11 +1207,11 @@ export default function Announcements({
       {currentPlayback && (
         <div
           className="card active-playback-bar"
-          style={{ border: '2px solid var(--accent, #eab308)', margin: '1rem 0', background: 'rgba(234, 179, 8, 0.1)' }}
+          style={{ border: '2px solid var(--gx-purple, #7C3AED)', margin: '1rem 0', background: 'color-mix(in srgb, var(--gx-purple, #7C3AED) 10%, transparent)' }}
         >
           <div className="card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <span className="badge" style={{ backgroundColor: '#eab308', color: '#000', fontWeight: 'bold' }}>
+              <span className="badge" style={{ backgroundColor: 'var(--gx-purple, #7C3AED)', color: 'var(--on-accent)', fontWeight: 'bold' }}>
                 {t('جاري البث الصوتي', 'Playing now')}
               </span>
               <h3 style={{ margin: '0.25rem 0 0' }}>{currentPlayback.phaseName}</h3>
@@ -1236,11 +1236,11 @@ export default function Announcements({
 
       {/* Add / Edit Form Modal/Card */}
       {editing && (
-        <section className="card announcement-form" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid #334155' }}>
+        <section className="card announcement-form" style={{ marginTop: '1.5rem', padding: '1.5rem', border: '1px solid var(--line)' }}>
           <div className="card-head">
             <div>
               <h2>{items.some(x => x.id === editing.id) ? t('تعديل النداء الصوتي', 'Edit voice announcement') : t('إضافة نداء صوتي جديد', 'Add a new voice announcement')}</h2>
-              <p style={{ color: '#94a3b8' }}>
+              <p style={{ color: 'var(--muted)' }}>
                 {ar ? (
                   <>الترتيب الإجباري الموحد: <strong>صوت التنبيه ➔ النداء الأساسي ➔ صوت التنبيه</strong> (إجمالي المدة &lt; 30 ثانية).</>
                 ) : (
@@ -1264,7 +1264,7 @@ export default function Announcements({
               value={editing.name}
               onChange={e => handleUpdateEditing('name', e.target.value)}
               placeholder={t('مثال: تنبيه مواعيد إغلاق الصالة، تذكير الصلاة، بداية الحصة…', 'Example: gym closing reminder, prayer reminder, class start...')}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '0.75rem', borderRadius: '6px', border: '1px solid #ccc' }}
+              style={{ width: '100%', boxSizing: 'border-box', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--line)' }}
               required
             />
           </div>
@@ -1274,16 +1274,16 @@ export default function Announcements({
             style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1rem', marginTop: '1rem' }}
           >
             {/* Unified Alert Chime Section (Start & End) */}
-            <div className="card" style={{ padding: '1.25rem', background: 'var(--card-bg, #1e293b)' }}>
+            <div className="card" style={{ padding: '1.25rem', background: 'var(--surface-soft)' }}>
               <div className="card-head">
                 <h3>
                   <Music size={18} /> {t('نغمة التنبيه (Alert Chime)', 'Alert chime')}
                 </h3>
-                <span className="badge" style={{ background: '#3b82f6', color: '#fff' }}>
+                <span className="badge" style={{ background: 'var(--gx-purple, #7C3AED)', color: 'var(--on-accent)' }}>
                   {t('البداية والنهاية', 'Start and end')}
                 </span>
               </div>
-              <p style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '0.5rem 0' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--muted)', margin: '0.5rem 0' }}>
                 {t('نفس نغمة التنبيه يتم تشغيلها في البداية والنهاية تلقائيًا لمنع أي تشويش وضمان التوافق مع أنظمة الإشعارات المدمجة.', 'The same chime plays automatically at the start and the end to avoid any confusion and to stay compatible with built-in notification systems.')}
               </p>
 
@@ -1307,7 +1307,7 @@ export default function Announcements({
               </div>
 
               {editing.before && (
-                <div style={{ fontSize: '0.875rem', margin: '0.5rem 0', background: 'rgba(255,255,255,0.05)', padding: '0.5rem', borderRadius: '4px' }}>
+                <div style={{ fontSize: '0.875rem', margin: '0.5rem 0', background: 'color-mix(in srgb, var(--gx-purple, #7C3AED) 8%, transparent)', padding: '0.5rem', borderRadius: '4px' }}>
                   <p>
                     <strong>{t('اسم النغمة:', 'Chime name:')}</strong> {chimeName(editing.before.name)}
                   </p>
@@ -1364,13 +1364,13 @@ export default function Announcements({
             </div>
 
             {/* Main Announcement Section (Mandatory) */}
-            <div className="card" style={{ padding: '1.25rem', border: '1px solid var(--accent, #eab308)' }}>
+            <div className="card" style={{ padding: '1.25rem', border: '1px solid var(--gx-purple, #7C3AED)' }}>
               <div className="card-head">
                 <h3>
                   <Volume2 size={18} /> {t('ملف النداء الصوتي الأساسي', 'Main announcement audio file')} <span style={{ color: '#ef4444' }}>*</span>
                 </h3>
               </div>
-              <p style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '0.5rem 0' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--muted)', margin: '0.5rem 0' }}>
                 {t('صوت الرسالة الأساسية الموجهة للمتدربين بالصالة (بصيغة WAV أو MP3).', 'The main message for gym members (WAV or MP3).')}
               </p>
 
@@ -1395,7 +1395,7 @@ export default function Announcements({
                   style={{
                     fontSize: '0.875rem',
                     margin: '0.5rem 0',
-                    background: 'rgba(255,255,255,0.05)',
+                    background: 'color-mix(in srgb, var(--gx-purple, #7C3AED) 8%, transparent)',
                     padding: '0.5rem',
                     borderRadius: '4px'
                   }}
@@ -1487,14 +1487,14 @@ export default function Announcements({
               </div>
 
               {/* Progress bar */}
-              <div style={{ width: '100%', height: '8px', background: '#334155', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: '8px', background: 'var(--surface-soft)', borderRadius: '4px', overflow: 'hidden' }}>
                 <div
                   style={{
                     height: '100%',
                     width: '100%',
                     transform: `scaleX(${Math.min(1, timelineInfo.totalSeconds / MAX_ANNOUNCEMENT_DURATION_SECONDS)})`,
                     transformOrigin: ar ? 'right' : 'left',
-                    backgroundColor: isOverDurationLimit ? '#ef4444' : timelineInfo.totalSeconds > 25 ? '#eab308' : '#22c55e',
+                    backgroundColor: isOverDurationLimit ? '#ef4444' : timelineInfo.totalSeconds > 25 ? 'var(--pt-warning, #F97316)' : '#22c55e',
                     transition: 'transform 0.3s ease'
                   }}
                 />
@@ -1629,7 +1629,7 @@ export default function Announcements({
                 </button>
               </div>
               <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.8rem', color: '#94a3b8', alignSelf: 'center' }}>{t('مواعيد مقترحة:', 'Suggested times:')}</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--muted)', alignSelf: 'center' }}>{t('مواعيد مقترحة:', 'Suggested times:')}</span>
                 {['09:00', '12:00', '15:00', '18:00', '21:00'].map(preset => (
                   <button
                     key={preset}
@@ -1649,8 +1649,8 @@ export default function Announcements({
                     className="badge"
                     style={{
                       padding: '0.4rem 0.8rem',
-                      background: '#334155',
-                      color: '#fff',
+                      background: 'var(--surface-soft)',
+                      color: 'var(--text)',
                       borderRadius: '4px',
                       display: 'flex',
                       alignItems: 'center',
@@ -1661,7 +1661,7 @@ export default function Announcements({
                     <button
                       type="button"
                       onClick={() => handleRemoveTime(t)}
-                      style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold' }}
+                      style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold', minWidth: '24px', minHeight: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                     >
                       ×
                     </button>
@@ -1713,7 +1713,7 @@ export default function Announcements({
               <div className="card-head" style={{ marginBottom: '0.75rem' }}>
                 <div>
                   <h3 style={{ margin: 0 }}>{item.name}</h3>
-                  <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
                     {item.main.name} · {itemDuration.toFixed(1)} {t('ثانية', 'seconds')}
                   </span>
                 </div>
@@ -1743,7 +1743,7 @@ export default function Announcements({
 
               <div
                 className="card-head"
-                style={{ marginTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.75rem' }}
+                style={{ marginTop: '1rem', borderTop: '1px solid var(--line)', paddingTop: '0.75rem' }}
               >
                 <button className="button secondary" onClick={() => triggerPreview(item)}>
                   <Play size={14} /> {t('تشغيل تجريبي', 'Test play')}
