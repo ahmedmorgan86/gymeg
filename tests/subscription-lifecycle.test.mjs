@@ -163,4 +163,9 @@ test('The ended alert follows the state: grace wording in grace, locked only aft
  const migration=readFileSync(new URL('../supabase/migrations/20261220220000_subscription_end_alert_kinds.sql',import.meta.url),'utf8');
  assert.match(migration,/ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'locked'/);
  assert.match(migration,/PRIMARY KEY \(tenant_id, ends_at, kind\)/);
+ assert.match(migration,/CHECK \(kind IN \('grace', 'locked'\)\)/,'kind is constrained to the two alert kinds');
+ // A pre-migration 'locked' claim must not suppress the corrected grace alert
+ // while the club is still in grace, and grace rows sort ahead of stuck locked rows.
+ assert.match(route,/a\.kind='locked'\s+AND \(l\.cancelled_at IS NOT NULL OR COALESCE\(l\.grace_until,l\.ends_at\+interval '3 days'\) <= now\(\)\)/);
+ assert.match(route,/ORDER BY \(CASE WHEN l\.cancelled_at IS NULL AND COALESCE\(l\.grace_until,l\.ends_at\+interval '3 days'\) > now\(\) THEN 0 ELSE 1 END\), l\.ends_at/);
 });

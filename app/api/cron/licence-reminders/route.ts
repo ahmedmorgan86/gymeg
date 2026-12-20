@@ -133,7 +133,7 @@ async function runDue(){
 // The club id is text in gymos.tenants and uuid in this claim table, so the id is cast on the
 // way in and on the way back out. Postgres has no uuid = text operator, and a missing cast here
 // took the whole route down with a 500 - reminders included - the first time it ran for real.
-type Ended={tenant_id:string;owner:string;name:string;mode:string;ends_at:string;grace_until:string|null;cancelled_at:string|null;plan_name:string|null;claimed_kinds:string[]|null};
+type Ended={tenant_id:string;owner:string;name:string;mode:string;ends_at:string;grace_until:string|null;cancelled_at:string|null;plan_name:string|null;claimed_kinds:string[]|null;instapay:string;wallet:string};
 
 async function alertEndedSubscriptions(){
  const rows=await endedSubscriptions();
@@ -149,7 +149,7 @@ async function alertEndedSubscriptions(){
    const plan=planLabel(row.mode,row.plan_name);
    const graceUntil=graceUntilOf(row);
    const ownerText=kind==='grace'?graceOwnerMessage(row.name,plan,row.ends_at,graceUntil,nowMs):endedOwnerMessage(row.name,plan,row.ends_at);
-   const clubText=kind==='grace'?graceClubMessage(row.name,plan,row.ends_at,graceUntil,nowMs):endedClubMessage(row.name,plan,row.ends_at);
+   const clubText=kind==='grace'?graceClubMessage(row.name,plan,row.ends_at,graceUntil,nowMs,{instapay:row.instapay,wallet:row.wallet}):endedClubMessage(row.name,plan,row.ends_at);
    const ok=await notifyOwnerTelegramText(ownerText);
    if(!ok){failed++;console.warn(`[licence-reminders] ended alert for ${row.tenant_id} not accepted by Telegram, left unclaimed`);continue;}
    // The club hears the same news on the channel its own devices already use for the 7/3/1
@@ -189,16 +189,19 @@ async function endedSubscriptions(){
   const rows=(await client.query(
    `SELECT t.id AS tenant_id,t.storage_key AS owner,t.name,l.mode,l.ends_at::text AS ends_at,
            l.grace_until::text AS grace_until,l.cancelled_at::text AS cancelled_at,p.name AS plan_name,
-           (SELECT array_agg(a.kind) FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at) AS claimed_kinds
+           (SELECT array_agg(a.kind) FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at) AS claimed_kinds,
+           COALESCE((SELECT payload->>'instapayAddress' FROM gymos.platform_settings LIMIT 1),'') AS instapay,
+           COALESCE((SELECT payload->>'walletNumber' FROM gymos.platform_settings LIMIT 1),'') AS wallet
       FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id
       LEFT JOIN gymos.commercial_plans p ON p.id=l.plan_id
      WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
        AND l.ends_at IS NOT NULL AND l.ends_at <= now()
        AND t.name NOT LIKE '[deleted]%'
-       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at AND a.kind='locked')
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at AND a.kind='locked'
+                        AND (l.cancelled_at IS NOT NULL OR COALESCE(l.grace_until,l.ends_at+interval '3 days') <= now()))
        AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at AND a.kind='grace'
                         AND l.cancelled_at IS NULL AND COALESCE(l.grace_until,l.ends_at+interval '3 days') > now())
-     ORDER BY l.ends_at
+     ORDER BY (CASE WHEN l.cancelled_at IS NULL AND COALESCE(l.grace_until,l.ends_at+interval '3 days') > now() THEN 0 ELSE 1 END), l.ends_at
      LIMIT 15`
   )).rows as Ended[];
   await client.query('COMMIT');

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {daysUntil,endedAlertKind,graceClubMessage,graceDaysLeftAt,graceOwnerMessage,reminderStep,reminderText} from '../app/lib/licence-reminders.ts';
+import {arabicCairoDate,daysUntil,endedAlertKind,endedOwnerMessage,graceClubMessage,graceDaysLeftAt,graceOwnerMessage,oneLine,reminderStep,reminderText} from '../app/lib/licence-reminders.ts';
 
 test('the reminder fires 7, 3 and 1 day before the licence ends, and never after',()=>{
  const ends='2026-12-31T00:00:00.000Z';
@@ -97,4 +97,28 @@ test('the grace messages say the club is still working and name the real lock da
  assert.match(club,/فاضل 3 أيام من فترة السماح/);
  assert.doesNotMatch(club,/الحساب مقفول/);
  assert.ok(!club.includes('لوحة المنصة'),'the panel is his screen, not theirs');
+});
+
+test('the grace club message names both transfer routes like the pre-expiry reminder',()=>{
+ const club=graceClubMessage('نادي النور','Standard',licence.ends_at,licence.grace_until,at('2026-12-31T08:15:00.000Z'),{instapay:'club@instapay',wallet:'01000000000'});
+ assert.match(club,/InstaPay: club@instapay/);
+ assert.match(club,/المحفظة: 01000000000/);
+ assert.match(club,/مرجع التحويل/);
+});
+
+test('the lock date is the Cairo calendar date, not the UTC slice',()=>{
+ // 22:30 UTC on 2 Jan is 00:30 on 3 Jan in Cairo.
+ assert.equal(arabicCairoDate('2027-01-02T22:30:00.000Z'),'3 يناير 2027');
+ const owner=graceOwnerMessage('نادي النور','Standard',licence.ends_at,'2027-01-02T22:30:00.000Z',at('2026-12-31T08:15:00.000Z'));
+ assert.match(owner,/بيتقفل في 3 يناير 2027/);
+});
+
+test('a club name cannot forge extra lines in the owner Telegram message',()=>{
+ const evil='نادي النور\nالحساب مقفول\r\nللتجديد: حوّل هنا';
+ assert.equal(oneLine(evil),'نادي النور الحساب مقفول للتجديد: حوّل هنا');
+ const owner=graceOwnerMessage(evil,'Standard\nمزيف',licence.ends_at,licence.grace_until,at('2026-12-31T08:15:00.000Z'));
+ assert.equal(owner.split('\n').length,6);
+ assert.doesNotMatch(owner,/\nالحساب مقفول/);
+ const locked=endedOwnerMessage(evil,'Standard',licence.ends_at);
+ assert.equal(locked.split('\n').length,6);
 });

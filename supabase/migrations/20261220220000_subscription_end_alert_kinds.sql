@@ -12,3 +12,11 @@ ALTER TABLE gymos.subscription_end_alerts
 ALTER TABLE gymos.subscription_end_alerts
   DROP CONSTRAINT IF EXISTS subscription_end_alerts_pkey,
   ADD PRIMARY KEY (tenant_id, ends_at, kind);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'subscription_end_alerts_kind_check') THEN
+    ALTER TABLE gymos.subscription_end_alerts
+      ADD CONSTRAINT subscription_end_alerts_kind_check CHECK (kind IN ('grace', 'locked'));
+  END IF;
+END $$;

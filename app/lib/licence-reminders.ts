@@ -34,17 +34,23 @@ function arabicDays(step: ReminderStep) {
  * string, and the transfer reference named, because that is the step a club forgets. It is
  * Arabic only - the club's screens are Arabic and a second English half is noise.
  */
-export function reminderText(step: ReminderStep, endsAt: string, pay: { instapay?: string; wallet?: string }) {
+export type PayRoutes = { instapay?: string; wallet?: string };
+
+/** How to pay to renew, naming the transfer routes when the platform has set them. */
+export function payLine(pay: PayRoutes = {}) {
   const routes = [
     pay.instapay ? `InstaPay: ${pay.instapay}` : '',
     pay.wallet ? `المحفظة: ${pay.wallet}` : '',
   ].filter(Boolean);
-  const payLine = routes.length
+  return routes.length
     ? `للتجديد حوّل على ${routes.join(' أو ')}، وبعدها سجّل مرجع التحويل في صفحة اشتراك النادي.`
     : 'للتجديد افتح صفحة اشتراك النادي في حسابك، وسجّل مرجع التحويل بعد ما تحوّل.';
+}
+
+export function reminderText(step: ReminderStep, endsAt: string, pay: PayRoutes) {
   return [
     `اشتراك ناديك ينتهي بعد ${arabicDays(step)} — ${arabicDate(endsAt)}.`,
-    payLine,
+    payLine(pay),
     `بعد التاريخ ده بتبدأ فترة سماح ${arabicCount(GRACE_DAYS, arabicForms.day)} تقدر تشتغل فيها عادي، وبعدها الحساب بيتقفل لحد التجديد، وبياناتك كلها بتفضل محفوظة.`,
   ].join('\n');
 }
@@ -66,6 +72,19 @@ export function arabicDate(iso: string) {
   return `${Number(m[3])} ${month} ${m[1]}`;
 }
 
+/** A club name is tenant-controlled text; newlines in it would forge extra lines in the owner's Telegram message. */
+export function oneLine(value: string) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** The calendar date in Cairo for a timestamp: a lock at 22:30 UTC is already tomorrow in Egypt. */
+export function arabicCairoDate(iso: string) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return arabicDate(iso);
+  const day = new Intl.DateTimeFormat('en-CA', {timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'}).format(at);
+  return arabicDate(day);
+}
+
 /** What ran out, in his words: the trial by name, otherwise the plan's own name. */
 export function planLabel(mode: string, planName?: string | null) {
   const named = String(planName ?? '').trim();
@@ -84,8 +103,8 @@ export function planLabel(mode: string, planName?: string | null) {
 export function endedOwnerMessage(club: string, plan: string, endsAt: string) {
   return [
     'GymEG — اشتراك نادي انتهى',
-    `النادي: ${club}`,
-    `الباقة: ${plan}`,
+    `النادي: ${oneLine(club)}`,
+    `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
     'الحساب مقفول، والنادي مش هيقدر يدخل لحد التجديد.',
     'للتجديد: لوحة المنصة ← الأندية ← تجديد الاشتراك',
@@ -100,8 +119,8 @@ export function endedOwnerMessage(club: string, plan: string, endsAt: string) {
 export function endedClubMessage(club: string, plan: string, endsAt: string) {
   return [
     'GymEG — اشتراك ناديك انتهى',
-    `النادي: ${club}`,
-    `الباقة: ${plan}`,
+    `النادي: ${oneLine(club)}`,
+    `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
     'الحساب مقفول، وبياناتك كلها محفوظة زي ما هي.',
     'للتجديد: صفحة الاشتراك في حساب النادي، وبعد التحويل بيتفعّل بعد المراجعة.',
@@ -152,22 +171,22 @@ export function graceUntilOf(licence: { ends_at: string; grace_until?: string | 
 export function graceOwnerMessage(club: string, plan: string, endsAt: string, graceUntil: string, nowMs: number) {
   return [
     'GymEG — اشتراك نادي انتهى وبدأت فترة السماح',
-    `النادي: ${club}`,
-    `الباقة: ${plan}`,
+    `النادي: ${oneLine(club)}`,
+    `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
-    `النادي لسه شغال خلال فترة السماح، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)}، والحساب بيتقفل في ${arabicDate(graceUntil)} لو ما جددش.`,
+    `النادي لسه شغال خلال فترة السماح، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)}، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددش.`,
     'للتجديد: لوحة المنصة ← الأندية ← تجديد الاشتراك',
   ].join('\n');
 }
 
 /** The same news to the club: still open, days left, the real lock date, how to renew. */
-export function graceClubMessage(club: string, plan: string, endsAt: string, graceUntil: string, nowMs: number) {
+export function graceClubMessage(club: string, plan: string, endsAt: string, graceUntil: string, nowMs: number, pay: PayRoutes = {}) {
   return [
     'GymEG — اشتراك ناديك انتهى وبدأت فترة السماح',
-    `النادي: ${club}`,
-    `الباقة: ${plan}`,
+    `النادي: ${oneLine(club)}`,
+    `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
-    `حسابك لسه شغال، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)} من فترة السماح، والحساب بيتقفل في ${arabicDate(graceUntil)} لو ما جددتش. بياناتك كلها محفوظة زي ما هي.`,
-    'للتجديد: صفحة الاشتراك في حساب النادي، وبعد التحويل بيتفعّل بعد المراجعة.',
+    `حسابك لسه شغال، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)} من فترة السماح، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددتش. بياناتك كلها محفوظة زي ما هي.`,
+    payLine(pay),
   ].join('\n');
 }
