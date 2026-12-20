@@ -53,7 +53,7 @@ function portalShape(body:PortalBody,request:Request){
  const url=new URL(request.url);
  if(url.searchParams.get('status')!=='1')return body;
  // One builder for both paths: the narrow read and the full view cannot disagree.
- return {...portalStatus(body),clubs:body.clubs,selected:body.selected};
+ return {...portalStatus(body),subscriptionReadOnly:body.subscriptionReadOnly,clubs:body.clubs,selected:body.selected};
 }
 /** The club's licence state for the member app: a locked club's members keep reading
  * their membership and schedule (Ahmed's decision - locking the member hurts the
