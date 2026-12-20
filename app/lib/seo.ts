@@ -28,6 +28,12 @@ export function downloadsMetadata():Metadata{
  const description='Download GymEG for club management on Windows and Android, and the members app for Android or iPhone. Same club, same account, same data.';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/#downloads',en:origin+path,'x-default':origin+'/#downloads'}}};
 }
+export function arDownloadsMetadata():Metadata{
+ const origin=siteOrigin(),path='/downloads';
+ const title='تحميل تطبيقات GymEG | Windows وأندرويد وآيفون';
+ const description='حمّل GymEG لإدارة النادي على Windows وأندرويد، وتطبيق الأعضاء على أندرويد وآيفون. نفس النادي، ونفس الحساب، ونفس البيانات.';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+path,en:origin+'/en/downloads','x-default':origin+path}}};
+}
 export function featureMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/features':'/features';
  const title=en?'GymEG features in detail | Everything the gym system does':'كل مميزات GymEG بالتفصيل | كل ما يفعله نظام إدارة الجيم';
