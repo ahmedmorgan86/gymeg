@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import styles from './loading.module.css';
 
-// The route skeleton: the real header shape and a real <h1>, so the first paint of a route
-// already has the chrome a visitor reaches for. The grey bars below fill in when the page
-// arrives.
+// The route skeleton: the real header shape, so the first paint of a route already has the chrome
+// a visitor reaches for. The grey bars below fill in when the page arrives. The title is a div and
+// not an h1: the skeleton ships on every route, and an h1 here meant every page carried two of
+// them, with the skeleton's one in Arabic on English pages (SEO review, 20 December).
 export default function Loading() {
   return (
     <div className={styles.page} role="status" aria-live="polite" aria-label="جارٍ التحميل / Loading">
