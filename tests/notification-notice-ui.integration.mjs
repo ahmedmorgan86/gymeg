@@ -7,8 +7,10 @@ const h=React.createElement,root=createRoot(document.getElementById('root'));
 const props={scope:'s',branch:'north',ar:true,proposals:[],errors:[],onOpenPulse(){},onOpenCommunity(){}};
 test('notification center has no manual enable, disable or test buttons (the owner asked for the test button to go, Dec 9)',async()=>{
  await React.act(async()=>root.render(h(NotificationCenter,props)));
- const bell=[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')?.includes('إشعار'));
- await React.act(async()=>bell.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true})));
+ // 20 December: the bell moved into the avatar menu, so this component is opened by the bar
+ // through a window event rather than by a button it draws itself. Only the way in changed -
+ // every assertion below is the same one that guards the owner's 9 December rule.
+ await React.act(async()=>window.dispatchEvent(new dom.window.Event('gymos:notifications-open')));
  const text=document.body.textContent;
  assert.doesNotMatch(text,/تفعيل تنبيهات|إيقاف التنبيهات/);
  assert.ok([...document.querySelectorAll('button')].some(b=>b.textContent==='قراءة الكل'));
