@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../app/public-site.module.css', import.meta.url), 'utf8');
+const tokens = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
+
+test('redesign hero leads with the final-price selling line and the trial trio', () => {
+  assert.match(site, /500 جنيه، السعر النهائي، من غير مكالمة ومن غير عقد/);
+  assert.match(site, /EGP 500\. Final price\. No sales call, no contract\./);
+  assert.match(site, /30 يوم مجانًا — من غير كارت — إلغاء في أي وقت/);
+  assert.match(site, /data-testid="hero-price"/);
+});
+
+test('control room visual, marquee and calculator keep measurement hooks', () => {
+  assert.match(site, /controlRoom/);
+  assert.match(site, /data-count="128"/);
+  assert.match(site, /marqueeTrack/);
+  assert.match(site, /calculator/);
+  assert.match(site, /data-measure="tour_open"/);
+  assert.match(site, /<PublicMeasurement\/>/);
+});
+
+test('purple-led tokens exist and motion respects reduced motion', () => {
+  assert.match(tokens, /--gx-purple:#7C3AED/);
+  assert.match(tokens, /--gx-volt:#C6F135/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /\.marqueeTrack\{[^}]*animation:marqueeMove/);
+});

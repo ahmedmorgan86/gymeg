@@ -27,3 +27,27 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .panel-rows>article{padding:12px 0;border-bottom:1px solid var(--line)}
 .panel-rows>article:last-of-type{border-bottom:0}
 .sub-panel{margin-top:18px;border-top:2px solid var(--purple,#8b5cf6);padding-top:14px}
+
+/* Redesign batch 1 (2026-12-20): "Club Control Room" design tokens.
+   Purple is the hero brand color; cyan is a rationed accent, volt is
+   marketing-only. Fonts reuse what the repo already ships (Cairo for
+   Arabic headings/UI, Montserrat for Latin display, Inter for Latin UI);
+   IBM Plex Sans Arabic is NOT in the repo, so tables keep Cairo with
+   tabular numbers until a subset font is added deliberately. */
+:root{
+ --gx-purple:#7C3AED;--gx-purple-bright:#A855F7;--gx-purple-deep:#5B21B6;
+ --gx-violet-soft:#C4A6FF;--gx-cyan:#22D3EE;--gx-volt:#C6F135;
+ --gx-night:#07090D;--gx-night-2:#0D0918;--gx-surface:#0E1219;--gx-panel:#171126;
+ --gx-ink:#F5F3FF;--gx-sub:#B2A9C5;--gx-line:rgba(255,255,255,.09);
+ --gx-grad:linear-gradient(120deg,var(--gx-purple),var(--gx-purple-bright) 55%,var(--gx-cyan));
+ --gx-grad-soft:linear-gradient(135deg,#2B1B4F,#171126 60%,#0D0918);
+ --gx-font-display:Cairo,Montserrat,sans-serif;
+ --gx-font-ui:Cairo,Inter,sans-serif;
+ --gx-space-1:8px;--gx-space-2:16px;--gx-space-3:24px;--gx-space-4:40px;--gx-space-5:64px;--gx-space-6:96px;
+ --gx-radius-card:20px;--gx-radius-ctl:14px;--gx-radius-pill:999px;
+ --gx-shadow-card:0 24px 56px rgba(6,3,26,.55);
+ --gx-shadow-glow:0 12px 36px rgba(124,58,237,.45);
+ --gx-dur-fast:160ms;--gx-dur-mid:320ms;--gx-dur-slow:640ms;
+ --gx-ease:cubic-bezier(.2,.7,.2,1);
+}
+@media(prefers-reduced-motion:reduce){:root{--gx-dur-fast:0ms;--gx-dur-mid:0ms;--gx-dur-slow:0ms}}

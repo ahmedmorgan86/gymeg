@@ -649,3 +649,59 @@
 @media(min-width:851px){
   .site .trustLine{margin-right:88px}
 }
+
+/* Redesign batch 1: Club Control Room hero, volt marquee, loss calculator,
+   purple hero plan. Purple leads; cyan rationed; volt marketing-only. */
+.heroEyebrow{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--gx-violet-soft);letter-spacing:.02em}
+.heroBand .hero h1{font-family:var(--gx-font-display);font-size:clamp(32px,4.4vw,48px);line-height:1.35;font-weight:800}
+.site[lang=en] .heroBand .hero h1{font-size:clamp(28px,3.8vw,48px);line-height:1.22}
+.trio{margin:12px 0 0;font-size:14px;font-weight:800;color:#E7DCFF}
+.controlRoom{position:relative;border:1px solid rgba(168,85,247,.35);border-radius:24px;background:linear-gradient(160deg,#1B1233,#0E0A1F 55%,#07090D);box-shadow:var(--gx-shadow-card),0 0 80px rgba(124,58,237,.25);padding:22px;overflow:hidden}
+.controlRoom:before{content:'';position:absolute;inset:-40% -10% auto;height:70%;background:radial-gradient(50% 60% at 50% 0,rgba(168,85,247,.35),transparent 70%);pointer-events:none}
+.crHead{display:flex;align-items:center;gap:10px;color:var(--gx-ink);font-size:16px;margin-bottom:18px;position:relative}
+.crDot{width:10px;height:10px;border-radius:50%;background:var(--gx-purple-bright);box-shadow:0 0 12px var(--gx-purple-bright);animation:crPulse 2.4s var(--gx-ease) infinite}
+.crLive{margin-inline-start:auto;font-size:13px;font-weight:800;color:#0B0714;background:var(--gx-volt);border-radius:999px;padding:3px 12px}
+.crKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:relative}
+.crKpi{display:grid;justify-items:center;gap:2px;text-align:center;padding:16px 8px;border:1px solid var(--gx-line);border-radius:18px;background:rgba(255,255,255,.03)}
+.crRing{width:74px;height:74px;transform:rotate(-90deg)}
+.crRingTrack{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7}
+.crRingFill{fill:none;stroke:url(#gxChart);stroke:#A855F7;stroke-width:7;stroke-linecap:round;stroke-dasharray:214;stroke-dashoffset:calc(214 - 214 * var(--ring,50%) / 100);transition:stroke-dashoffset 1s var(--gx-ease)}
+.crKpi b{font-size:clamp(20px,2.4vw,28px);color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+.crKpi span{font-size:13px;color:var(--gx-sub);font-weight:700;line-height:1.6}
+.crChart{width:100%;height:110px;margin-top:16px;display:block}
+.crChartArea{fill:rgba(124,58,237,.22)}
+.crChartLine{fill:none;stroke:url(#gxChart);stroke-width:3;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:crDraw 1.6s var(--gx-ease) .3s forwards}
+.crRows{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;position:relative}
+.crRows li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--gx-line);border-radius:14px;background:rgba(255,255,255,.025);color:var(--gx-ink);font-size:14px}
+.crRows li span:nth-child(3){color:var(--gx-sub)}
+.crRows em{margin-inline-start:auto;font-style:normal;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.crOk{color:#6EE7B7;background:rgba(52,211,153,.14)}
+.crWarn{color:#FCD34D;background:rgba(251,191,36,.14)}
+.crAvatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gx-grad);color:#fff;font-size:13px;font-weight:800;flex-shrink:0}
+.crPulse{width:100%;height:28px;margin-top:12px;display:block}
+.crPulse path{fill:none;stroke:var(--gx-cyan);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:700;stroke-dashoffset:700;animation:crDraw 2.2s var(--gx-ease) .6s forwards}
+@keyframes crDraw{to{stroke-dashoffset:0}}
+@keyframes crPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.marquee{overflow:hidden;background:var(--gx-volt);color:#141003;transform:rotate(-1.2deg) scale(1.02);margin:6px 0 2px}
+.marqueeTrack{display:flex;width:max-content;animation:marqueeMove 26s linear infinite}
+.marqueeChunk{display:flex}
+.marqueeChunk b{display:inline-flex;align-items:center;gap:18px;padding:10px 9px;font-size:18px;font-weight:800;white-space:nowrap}
+.marqueeChunk i{font-style:normal;color:var(--gx-purple)}
+@keyframes marqueeMove{to{transform:translateX(50%)}}
+[dir=ltr] .marqueeTrack{animation-direction:reverse}
+.calculator{max-width:1320px;margin:auto;padding:clamp(40px,5vw,72px) 32px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center}
+.calculator h2{font-size:clamp(24px,3vw,32px);line-height:1.45;margin:0 0 10px;font-weight:800}
+.calculator p{color:var(--landing-sub);line-height:1.9;margin:0 0 22px}
+.calculator label{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;font-weight:700;margin-bottom:18px}
+.calculator label input{grid-column:1/-1;width:100%;accent-color:var(--gx-purple);min-height:44px}
+.calculator label b{font-variant-numeric:tabular-nums;color:var(--gx-purple)}
+.calcResult{display:grid;gap:10px;justify-items:start;padding:28px;border-radius:24px;color:#fff;background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.4);box-shadow:var(--gx-shadow-glow)}
+.calcResult strong{font-size:clamp(32px,4vw,48px);line-height:1.15;font-variant-numeric:tabular-nums}
+.calcResult span{color:#D9C8FF;line-height:1.8;font-size:14px}
+.calcResult small{color:#C6BCDD;font-weight:700}
+.planCard[data-featured=true]{background:linear-gradient(165deg,#2B1B4F,#171126);color:#fff;border-color:var(--gx-purple-bright);box-shadow:var(--gx-shadow-glow);transform:translateY(-6px)}
+.planCard[data-featured=true] .planPrice span,.planCard[data-featured=true] .planLimits{color:#C6BCDD}
+.planCard[data-featured=true] .planCta{background:var(--gx-grad);color:#fff}
+@media(max-width:850px){.calculator{grid-template-columns:1fr;padding-inline:20px}.crKpis{gap:8px}.crRing{width:58px;height:58px}.planCard[data-featured=true]{transform:none}}
+@media(prefers-reduced-motion:reduce){.marqueeTrack,.crDot,.crChartLine,.crPulse path{animation:none!important}.crChartLine,.crPulse path{stroke-dashoffset:0}}
+.site[data-motion=off] .marqueeTrack,.site[data-motion=off] .crDot{animation:none!important}
