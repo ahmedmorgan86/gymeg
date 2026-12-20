@@ -1,5 +1,6 @@
 'use client';
 import DateField from './date-field';
+import {branchMembers,REAL_SCOPE} from './lib/member-scope';
 import {arabicCount,arabicForms} from './lib/arabic-count';
 import {displayDate} from './lib/display-date';
 import {useState,useRef,useMemo,useEffect} from 'react';
@@ -274,7 +275,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
   const t=(a:string,b:string)=>ar?a:b;
   const now=new Date().toISOString();
-  const members=state.members.filter(m=>m.branch===branch&&!m.archived&&!m.demo);
+  const members=branchMembers(state,branch,REAL_SCOPE);
   const byId=useMemo(()=>new Map(members.map(m=>[m.id,m])),[members]);
   const rawTemplates=useMemo(()=>(state.manualWhatsApp??[]).filter(x=>x.branch===branch),[state.manualWhatsApp,branch]);
   const templates=useMemo(()=>{
