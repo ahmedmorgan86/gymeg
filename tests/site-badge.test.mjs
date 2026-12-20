@@ -5,14 +5,14 @@ import {readFileSync} from 'node:fs';
 const badge = readFileSync(new URL('../app/site-badge.tsx', import.meta.url), 'utf8');
 const footers = ['../app/public-site.tsx', '../app/pricing/pricing-site.tsx', '../app/features/features-site.tsx', '../app/legal-page.tsx'];
 
-test('the Machroui badge is plain markup with the exact address, box and loading rule', () => {
+test('the Machroui listing link is plain markup, and nothing loads from their server', () => {
   assert.match(badge, /href="https:\/\/machroui\.com\/s\/gymeg\?utm_source=badge"/, 'the listing link carries their utm source');
-  assert.match(badge, /src="https:\/\/machroui\.com\/api\/badge\?slug=gymeg"/, 'the badge image is their own endpoint');
-  assert.match(badge, /alt="Featured on Machroui"/, 'the image has their alt text');
-  assert.match(badge, /width=\{240\} height=\{56\}/, 'the box is 240x56');
-  assert.match(badge, /loading="lazy"/, 'it loads lazily');
+  // 20 December: their badge endpoint answers 503 with a JSON maintenance page, and Chrome blocks
+  // a JSON body in an <img> (ERR_BLOCKED_BY_ORB), which failed the crawl gate on /demo and
+  // /privacy. The footer links the listing by name instead, so no request leaves our pages.
+  assert.doesNotMatch(badge, /<img|\/api\/badge/, 'no image and no request to their badge endpoint');
+  assert.match(badge, /Featured on Machroui/, 'the link still says what it opens');
   assert.match(badge, /rel="noopener"/, 'the new tab cannot reach back');
-  // Rendered by React, so it is in the HTML the server returns, not injected afterwards.
   assert.doesNotMatch(badge, /useEffect|createElement\('script'\)/, 'no script injects it after load');
 });
 
