@@ -372,3 +372,23 @@
 main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 /* The assistant launcher must clear the bottom navigation bar, which is 59px tall and sits 18px up. */
 .member-mobile-app{--assistant-lift:86px}
+
+/* Redesign batch 3: member app joins the Club Control Room system.
+   Purple hero, cyan rationed to the ring gradient end, motion rides the
+   --gx-dur-* tokens (zeroed under prefers-reduced-motion in gymeg-design.css).
+   Club custom designs and day/night preference still win via their vars. */
+.member-mobile-app .gx-member-term{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:18px;background:var(--gx-grad-soft);border:1px solid color-mix(in srgb,var(--gx-purple) 42%,transparent);color:var(--gx-ink);box-shadow:var(--gx-shadow-card);border-radius:var(--gx-radius-card)}
+.member-mobile-app .gx-member-term .gx-ring-wrap{border:0;background:transparent;padding:0}
+.member-mobile-app .gx-member-term small{color:var(--gx-sub)}
+.member-mobile-app .gx-member-term b{color:var(--gx-ink);font-size:20px}
+.member-mobile-app .gx-member-term p{color:var(--gx-sub)!important}
+.member-mobile-app .gx-member-term .member-term-track{background:color-mix(in srgb,var(--gx-purple) 24%,transparent)}
+.member-mobile-app .gx-member-term .member-term-track span{background:var(--gx-grad);transition:width var(--gx-dur-slow) var(--gx-ease)}
+.member-mobile-app .member-quick-actions button{border-radius:var(--gx-radius-card);transition:transform var(--gx-dur-fast) var(--gx-ease),box-shadow var(--gx-dur-fast) var(--gx-ease)}
+.member-mobile-app .member-quick-actions button:active{transform:scale(.97)}
+.member-mobile-app .member-quick-actions button:first-child{background:linear-gradient(120deg,var(--gx-purple),var(--gx-purple-bright));border-color:transparent;box-shadow:var(--gx-shadow-glow)}
+.member-mobile-app .member-focus-card,.member-mobile-app .member-overview>div{border-radius:var(--gx-radius-card)}
+.member-mobile-app .member-bottom-nav button.selected svg{background:linear-gradient(140deg,var(--gx-purple),var(--gx-purple-bright));box-shadow:var(--gx-shadow-glow)}
+.member-mobile-app .member-login form .button{background:linear-gradient(120deg,var(--gx-purple),var(--gx-purple-bright));box-shadow:var(--gx-shadow-glow);border-radius:var(--gx-radius-ctl)}
+@media(max-width:520px){.member-mobile-app .gx-member-term{grid-template-columns:1fr;justify-items:center;text-align:center}.member-mobile-app .gx-member-term>div{width:100%}}
+@media(prefers-reduced-motion:reduce){.member-mobile-app .gx-member-term .member-term-track span,.member-mobile-app .member-quick-actions button{transition:none}}
