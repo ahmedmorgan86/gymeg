@@ -9,7 +9,7 @@ import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import {getPool} from './database';
 import {isClubDayNotAfterToday} from './club-day';
-import {CommercialError,licenseGrant,limits,priceMinor,type License} from './licensing';
+import {CommercialError,graceUntilFor,licenseGrant,limits,priceMinor,type License} from './licensing';
 import {quoteSubscription} from './plan-quote';
 import {planFeatureSet,PLAN_FEATURES} from './plan-features';
 import type {ChatGPTUser} from '../chatgpt-auth';
@@ -17,7 +17,7 @@ import {emptyState} from './domain';
 import {isFirestorePersistence} from './firestore-db.ts';
 import {firebaseAction,firebaseClub,firebaseDirectory} from './firestore-commercial';
 export const commercialEnabled=()=>process.env.GYMOS_COMMERCIAL==='1';
-export function normalizeLicense(row:License):License{for(const field of ['starts_at','ends_at','maintenance_until'] as const){const value=row[field] as unknown;if(value instanceof Date)row[field]=value.toISOString();}return row;}
+export function normalizeLicense(row:License):License{for(const field of ['starts_at','ends_at','maintenance_until','grace_until','cancelled_at'] as const){const value=row[field] as unknown;if(value instanceof Date)row[field]=value.toISOString();}return row;}
 export type Club={id:string;storage_key:string;name:string;role:'owner'|'manager'|'reception'|'coach';branches:string[]|null};
 export async function commercialTransaction<T>(user:ChatGPTUser,work:(client:PoolClient,platform:boolean)=>Promise<T>){
  const client=await getPool().connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.actor',$1,true)",[user.userId]);
@@ -83,7 +83,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
   await client.query("SELECT set_config('app.gym_owner',$1,true)",[key]);const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());state.settings.name=name;await client.query('INSERT INTO gymos.gym_states(user_id,payload,revision,updated_at) VALUES($1,$2,0,$3)',[key,JSON.stringify(state),new Date().toISOString()]);await audit(client,user,id,'club.created');
   if(complimentary){
    await client.query("INSERT INTO gymos.commercial_plans(id,name,currency,monthly_minor,annual_minor,perpetual_minor,maintenance_minor,limits,published) VALUES($1,'استخدام صاحب المنصة - مجاني','EGP',0,0,0,0,$2,false) ON CONFLICT(id) DO NOTHING",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS)]);
-   await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode='perpetual',status='active',starts_at=now(),ends_at=NULL,maintenance_until=NULL,limits=$2,revision=revision+1,updated_at=now() WHERE tenant_id=$3",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS),id]);
+   await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode='perpetual',status='active',starts_at=now(),ends_at=NULL,maintenance_until=NULL,grace_until=NULL,cancelled_at=NULL,cancel_reason=NULL,limits=$2,revision=revision+1,updated_at=now() WHERE tenant_id=$3",[OWNER_FREE_PLAN,JSON.stringify(OWNER_FREE_LIMITS),id]);
    await audit(client,user,id,'license.owner_complimentary',{reason:'Verified platform owner personal club; no charge or renewal'});
   }else if((action==='create'&&body.startTrial!==false)||(action==='setup'&&body.startTrial))await commercialWork(client,platform,user,{action:'trial.start',tenant:id}); /* a club created through the ordinary flow starts its free trial immediately: the pricing page promises 30 days, and a club that lands on a pending licence accepts typing while the server refuses every write. A paid plan still goes through manual activation. */
   return{id,created:true};
@@ -106,7 +106,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    const endsRaw=typeof body.ends_at==='string'?body.ends_at.trim():'';
    const endsAt=mode==='perpetual'||!endsRaw?null:(Number.isFinite(Date.parse(endsRaw))?new Date(endsRaw.length===10?endsRaw+'T23:59:59.000Z':endsRaw).toISOString():(()=>{throw new CommercialError('date');})());
    await client.query('UPDATE gymos.tenants SET name=$1 WHERE id=$2',[name,id]);
-   await client.query('UPDATE gymos.tenant_licenses SET mode=$1,status=$2,ends_at=$3,limits=$4,revision=revision+1,updated_at=now() WHERE tenant_id=$5',[mode,status,endsAt,JSON.stringify(cap),id]);
+   await client.query('UPDATE gymos.tenant_licenses SET mode=$1,status=$2,ends_at=$3,grace_until=$4,limits=$5,revision=revision+1,updated_at=now() WHERE tenant_id=$6',[mode,status,endsAt,current.cancelled_at?null:graceUntilFor(endsAt),JSON.stringify(cap),id]);
    await audit(client,user,id,'club.updated',{name,mode,status,ends_at:endsAt,limits:cap});
    return{ok:true};
   }
@@ -148,7 +148,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    const starts=day(body.starts),ends=mode==='perpetual'?null:day(body.ends);
    if(ends&&Date.parse(ends)<=Date.parse(starts))throw new CommercialError('invalid');
    await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id]);
-   const result=await client.query("UPDATE gymos.tenant_licenses SET status='active',mode=$1,starts_at=$2,ends_at=$3,revision=revision+1,updated_at=now() WHERE tenant_id=$4",[mode,starts,ends,id]);
+   const result=await client.query("UPDATE gymos.tenant_licenses SET status='active',mode=$1,starts_at=$2,ends_at=$3,grace_until=$4,cancelled_at=NULL,cancel_reason=NULL,revision=revision+1,updated_at=now() WHERE tenant_id=$5",[mode,starts,ends,graceUntilFor(ends),id]);
    if(!result.rowCount)throw new CommercialError('notFound',404);
    await audit(client,user,id,'license.grant',{mode,starts,ends,note});
    return{ok:true};
@@ -165,7 +165,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    if(body.confirm!=='VERIFIED_TRANSFER'||order.expected_minor===null||order.paid_minor===null||BigInt(order.expected_minor)!==BigInt(order.paid_minor))throw new CommercialError('paymentMismatch',409);
    const current=normalizeLicense((await client.query('SELECT * FROM gymos.tenant_licenses WHERE tenant_id=$1 FOR UPDATE',[order.tenant_id])).rows[0] as License);
    const plan=(await client.query('SELECT * FROM gymos.commercial_plans WHERE id=$1',[order.plan_id])).rows[0];const grant=licenseGrant(current,order.mode,new Date().toISOString());
-   await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode=$2,status='active',starts_at=$3,ends_at=$4,maintenance_until=$5,limits=$6,revision=revision+1,updated_at=now() WHERE tenant_id=$7",[order.mode==='maintenance'?current.plan_id:plan.id,grant.mode,grant.starts_at,grant.ends_at,grant.maintenance_until,JSON.stringify(order.mode==='maintenance'?current.limits:limits(order.entitlements)),order.tenant_id]);
+   await client.query("UPDATE gymos.tenant_licenses SET plan_id=$1,mode=$2,status='active',starts_at=$3,ends_at=$4,maintenance_until=$5,grace_until=$6,cancelled_at=NULL,cancel_reason=NULL,limits=$7,revision=revision+1,updated_at=now() WHERE tenant_id=$8",[order.mode==='maintenance'?current.plan_id:plan.id,grant.mode,grant.starts_at,grant.ends_at,grant.maintenance_until,grant.grace_until,JSON.stringify(order.mode==='maintenance'?current.limits:limits(order.entitlements)),order.tenant_id]);
   }
   await client.query('UPDATE gymos.activation_requests SET status=$1,review_note=$2,reviewed_at=now(),reviewed_by=$3 WHERE id=$4',[action==='approve'?'approved':'rejected',note,user.userId,order.id]);await audit(client,user,order.tenant_id,'order.'+action,{id:order.id});return{ok:true};
  }
@@ -173,6 +173,12 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
  if(action==='select'){if(ownerComplimentary(platform,user.userId))await audit(client,user,club.id,'platform.club.opened');return{id:club.id};}
  if(club.role!=='owner')throw new CommercialError('forbidden',403);
  if(action==='trial.start'){try{const result=await client.query('SELECT gymos.start_public_trial($1) AS trial',[club.id]);return{ok:true,...result.rows[0].trial,id:club.id};}catch(e){const message=e instanceof Error?e.message:'';if(message.includes('trial_used'))throw new CommercialError('trialUsed',409);if(message.includes('trial_unavailable'))throw new CommercialError('trialUnavailable',409);throw e;}}
+ if(action==='license.cancel'||action==='license.uncancel'){
+  // Cancellation runs to the end of the paid period and then locks with no grace;
+  // the database function owns the privilege boundary and the audit row.
+  try{const result=await client.query('SELECT gymos.set_subscription_cancelled($1,$2,$3) AS subscription',[club.id,action==='license.cancel',typeof body.reason==='string'?body.reason.slice(0,500):null]);return{ok:true,...result.rows[0].subscription,id:club.id};}
+  catch(e){const message=e instanceof Error?e.message:'';if(message.includes('cancel_unavailable'))throw new CommercialError('cancelUnavailable',409);if(message.includes('cancel_forbidden'))throw new CommercialError('forbidden',403);throw e;}
+ }
  if(action==='owner.add'||action==='owner.remove'){
   if(body.confirm!=='CHANGE_OWNERSHIP')throw new CommercialError('confirmation');
   await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[club.id]);

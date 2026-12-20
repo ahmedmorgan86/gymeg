@@ -33,7 +33,11 @@ test('the licence state is read from the licence the screen already holds', () =
   const now = Date.now();
   const base = {status: 'active', mode: 'monthly', starts_at: new Date(now - 86400000).toISOString(), ends_at: new Date(now + 86400000).toISOString(), maintenance_until: null};
   assert.equal(licenceStateOf(base), 'active');
-  assert.equal(licenceStateOf({...base, ends_at: new Date(now - 1000).toISOString()}), 'expired');
+  // Three grace days follow the term end before the licence reads expired.
+  assert.equal(licenceStateOf({...base, ends_at: new Date(now - 1000).toISOString()}), 'grace');
+  assert.equal(licenceStateOf({...base, ends_at: new Date(now - 4 * 86400000).toISOString()}), 'expired');
+  // A cancelled licence gets no grace: it reads expired the moment the term ends.
+  assert.equal(licenceStateOf({...base, ends_at: new Date(now - 1000).toISOString(), cancelled_at: new Date(now - 86400000).toISOString()}), 'expired');
   assert.equal(licenceStateOf({...base, status: 'pending'}), 'pending');
   assert.equal(licenceStateOf(null), undefined);
   assert.equal(licenceStateOf('nonsense'), undefined);
