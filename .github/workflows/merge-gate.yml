@@ -9,6 +9,11 @@ name: Merge gate
 # E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD as repository secrets to turn that job on.
 on:
   pull_request:
+  # A squash merge creates a new sha, and a pull_request-only trigger leaves that sha
+  # without this check at all, so the deploy gate has nothing to read (20 December). The
+  # check now exists on main too, and the existing triggers are untouched.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       filter:

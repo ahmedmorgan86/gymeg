@@ -9,6 +9,11 @@ name: Screens
 # Without that line the public routes are captured.
 on:
   pull_request:
+  # A squash merge creates a new sha, and a pull_request-only trigger leaves that sha
+  # without this check at all, so the deploy gate has nothing to read (20 December). The
+  # check now exists on main too, and the existing triggers are untouched.
+  push:
+    branches: [main]
   # Manual fallback: pull_request events stopped creating runs for new pull requests on
   # 2026-12-19 (CodeQL still ran, and workflow_dispatch started immediately), so every gate
   # needs a way to be started by hand until that is fixed upstream. See docs/OPS-NOTES-AR.md.
