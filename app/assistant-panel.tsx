@@ -272,6 +272,19 @@ export default function AssistantPanel({
           },
         ]);
         const target = data.action?.type === 'open' ? data.action.section : undefined;
+        // A capped or busy model still answered from the screen guide. Say why in one quiet line
+        // and keep the answer and its control: the owner called the old red dead-end line
+        // "كله مشاكل و مش تفاعلي" (10 Dec).
+        const degraded = response.headers.get('x-assistant-degraded');
+        if (degraded) {
+          setNote({
+            text:
+              degraded === 'busy'
+                ? t('المساعد مشغول دلوقتي، فجاوبتك من دليل الشاشة.', 'The assistant is busy, so this came from the screen guide.')
+                : t('وصلت للحد اليومي لأسئلة المساعد، فجاوبتك من دليل الشاشة.', 'You reached the daily assistant limit, so this came from the screen guide.'),
+            action: target ?? (guideFor(section) ? section : undefined),
+          });
+        }
         if (target) takeToSection(target, data.action?.modal);
       } else if (response.status === 429) {
         setNote({
