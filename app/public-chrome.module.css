@@ -41,3 +41,20 @@
 }
 :global(html[data-theme="light"]) .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
 :global(html[data-theme="dark"]) .page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;color-scheme:dark}
+
+/* Redesign polish: real dark-night footer with purple accents and columns. */
+.footer{max-width:none;margin:0;padding:0;background:linear-gradient(180deg,#171126,#0B0714);color:#EDE9FE;border-top:1px solid rgba(168,85,247,.4);display:block;font-size:14px}
+.footerTop{max-width:1180px;margin:0 auto;padding:clamp(36px,5vw,60px) 22px 30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:36px}
+.footerBrand{display:grid;gap:10px;align-content:start}
+.footerBrand strong{font-size:28px;color:#F5F3FF}
+.footerBrand p{margin:0;color:#B2A9C5;line-height:1.9;max-width:420px}
+.footerBrand span{color:#C6F135;font-weight:800}
+.footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.footerCols div{display:grid;gap:8px;align-content:start}
+.footerCols h3{margin:0 0 4px;font-size:16px;color:#C4A6FF}
+.footerCols a{color:#EDE9FE;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.footerCols a:hover{color:#C6F135}
+.footerBar{max-width:1180px;margin:0 auto;padding:18px 22px 24px;border-top:1px solid rgba(168,85,247,.28);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#B2A9C5;font-weight:700}
+.header{border-bottom:1px solid rgba(168,85,247,.35)}
+.nav a[aria-current="page"]{color:var(--pc-accent)}
+@media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}}

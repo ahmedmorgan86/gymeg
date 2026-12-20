@@ -41,14 +41,34 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
 export function PublicFooter({en}: {en: boolean}) {
   return (
     <footer className={styles.footer}>
-      <div>
-        <SiteBadge />
+      <div className={styles.footerTop}>
+        <div className={styles.footerBrand}>
+          <SiteBadge />
+          <strong>GymEG</strong>
+          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل وواتساب في نظام واحد.', 'Gym and fitness club management — memberships, attendance, collections and WhatsApp in one system.')}</p>
+          <span>{t(en, '30 يوم مجانًا — من غير كارت — إلغاء في أي وقت', '30 days free — no card — cancel anytime')}</span>
+        </div>
+        <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
+          <div><h3>{t(en, 'المنتج', 'Product')}</h3>
+            <Link href={en ? '/en/features' : '/features'}>{t(en, 'المميزات', 'Features')}</Link>
+            <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
+            <Link href={en ? '/en/downloads' : '/downloads'}>{t(en, 'تحميل التطبيقات', 'Downloads')}</Link>
+            <Link href={en ? '/en/faq' : '/faq'}>{t(en, 'الأسئلة الشائعة', 'FAQ')}</Link>
+          </div>
+          <div><h3>{t(en, 'الدخول', 'Sign in')}</h3>
+            <Link href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'إدارة النادي', 'Club management')}</Link>
+            <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
+            <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
+          </div>
+          <div><h3>{t(en, 'قانوني', 'Legal')}</h3>
+            <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
+            <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
+          </div>
+        </nav>
       </div>
-      <div>
-        <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
-        <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
-        <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
-        <span>© {new Date().getUTCFullYear()} GymEG</span>
+      <div className={styles.footerBar}>
+        <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
+        <span dir="ltr">YOUR GYM. ONE SYSTEM.</span>
       </div>
     </footer>
   );

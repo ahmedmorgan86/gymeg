@@ -11,6 +11,7 @@ import styles from '../public-site.module.css';
 import PublicMobileNav from '../public-mobile-nav';
 import {keepUnits} from '../lib/number-text';
 import SiteBadge from '../site-badge';
+import {PublicFooter} from '../public-chrome';
 import own from './features.module.css';
 import PublicAssistantEmbed from '../public-assistant-embed';
 import FeaturesTrialBar from './features-trial-bar';
@@ -209,17 +210,7 @@ export default function FeaturesSite({en}:{en:boolean}){
    </div>
   </section>
 
-  <footer className={styles.footer}><SiteBadge/>
-   <Link className={styles.brand} href={en?'/en/about':'/'}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={36} height={36} alt={en?"GymEG logo":"شعار GymEG"}/>GymEG</Link>
-   <p>{t('برنامج إدارة الجيم والنوادي الرياضية','Gym and fitness club management software')}</p>
-   <div>
-    <Link href={en?'/en/about':'/'}>{t('الرئيسية','Home')}</Link>
-    <Link href="/member">{t('دخول العضو','Member sign-in')}</Link>
-    <Link href={'/terms'+(en?'?lang=en':'')}>{t('شروط الخدمة','Terms of Service')}</Link>
-    <Link href={'/privacy'+(en?'?lang=en':'')}>{t('سياسة الخصوصية','Privacy Policy')}</Link>
-    <span>© {new Date().getUTCFullYear()} GymEG{t(' · جميع الحقوق محفوظة','. All rights reserved.')}</span>
-   </div>
-  </footer>
+  <PublicFooter en={en}/>
   <FeaturesTrialBar en={en}/>
   <PublicAssistantEmbed en={en}/>
  </main>;

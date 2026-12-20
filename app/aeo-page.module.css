@@ -23,3 +23,7 @@
 .table th{font-weight:800;background:rgba(127,127,127,.07);white-space:nowrap}
 .table tr:last-child td{border-bottom:0}
 .table code{font-size:13px;padding:1px 4px;border-radius:4px;background:rgba(127,127,127,.12)}
+
+/* Redesign polish: purple Club Control Room titles and cards on answer/FAQ pages. */
+.page h1{letter-spacing:-.02em}
+.page article,.page section{border-top:3px solid rgba(124,58,237,.55)}
