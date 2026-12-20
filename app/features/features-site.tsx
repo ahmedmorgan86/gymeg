@@ -6,6 +6,7 @@ import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
 import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
 import PublicFx from '../public-fx';
+import PublicMeasurement from '../public-measurement';
 import styles from '../public-site.module.css';
 import PublicMobileNav from '../public-mobile-nav';
 import {keepUnits} from '../lib/number-text';
@@ -108,7 +109,7 @@ export default function FeaturesSite({en}:{en:boolean}){
  // One trial destination on this page: the hero CTA, the bar and the group lines all open it.
  const trialHref=en?'/sign-in?lang=en&register=1':'/sign-in?register=1';
  useEffect(()=>{const html=document.documentElement;const before={lang:html.lang,dir:html.dir};html.lang=en?'en':'ar';html.dir=en?'ltr':'rtl';return()=>{html.lang=before.lang;html.dir=before.dir;};},[en]);
- return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}><PublicFx/>
+ return <main ref={root} className={styles.site} data-public-theme={theme} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}><PublicFx/><PublicMeasurement/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={42} height={42} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
    <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'} aria-current="page">{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'}>{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>

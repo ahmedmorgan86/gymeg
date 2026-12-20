@@ -1,5 +1,6 @@
 "use client";
 import PublicFx from '../public-fx';
+import PublicMeasurement from '../public-measurement';
 import {usePublicTheme} from '../use-public-theme';
 import Image from 'next/image';
 import {WHATSAPP_NUMBER} from '../whatsapp-contact';
@@ -42,7 +43,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const exampleYearly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'annual',examplePlan.limits.branches+1):null;
  const trialHref=en?'/sign-in?register=1&lang=en':'/sign-in?register=1';
  const termLink='/terms'+(en?'?lang=en':'');
- return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/>
+ return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/><PublicMeasurement/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing'),addOn:{'@type':'Offer',name:en?'Extra branch':'فرع إضافي',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'}}}))}).replaceAll('<','\\u003c')}}/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
@@ -60,8 +61,8 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
    <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
    <div className={styles.toggle} role="group" aria-label={t('طريقة الدفع','Billing period')}>
-    <button type="button" aria-pressed={cycle==='monthly'} onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
-    <button type="button" aria-pressed={cycle==='yearly'} onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}</button>
+    <button type="button" aria-pressed={cycle==='monthly'} data-measure="billing_cycle" data-measure-cycle="monthly" onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
+    <button type="button" aria-pressed={cycle==='yearly'} data-measure="billing_cycle" data-measure-cycle="yearly" onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}</button>
    </div>
   </section>
 
@@ -79,7 +80,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <ul className={styles.features}>
      {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
     </ul>
-    <Link className={styles.cardAction} href={trialHref}>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</Link>
+    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</Link>
    </article>;})}
   </section>
 
