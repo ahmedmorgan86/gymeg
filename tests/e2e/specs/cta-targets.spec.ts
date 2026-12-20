@@ -78,6 +78,10 @@ async function openHeaderMenu(page: Page) {
   // this helper protects - a real control that reaches the page - is unchanged.
   const wantLang = page.url().includes('/en') ? 'en' : 'ar';
   await page.waitForFunction((lang) => document.documentElement.lang === lang, wantLang, {timeout: 15000}).catch(() => {});
+  // The route skeleton is replaced by the real page once it arrives, and that replacement takes the
+  // header's <summary> with it. Waiting for the network to go quiet means the click lands on the
+  // settled header rather than on the one that is about to be swapped out.
+  await page.waitForLoadState('networkidle').catch(() => {});
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       await menu.click({timeout: 7000});
