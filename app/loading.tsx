@@ -24,7 +24,7 @@ export default function Loading() {
         </details>
       </header>
       <main className={styles.column}>
-        <h1 className={styles.title}>GymEG — نظام إدارة الجيم</h1>
+        <div className={styles.title} aria-hidden="true">GymEG — نظام إدارة الجيم</div>
         <div className={`${styles.line} ${styles.skeleton}`} />
         <div className={`${styles.line} ${styles.skeleton}`} />
         <div className={`${styles.line} ${styles.skeleton}`} />

@@ -25,7 +25,7 @@ export default function LoadingEn() {
         </details>
       </header>
       <main className={styles.column}>
-        <h1 className={styles.title}>GymEG — Gym management system</h1>
+        <div className={styles.title} aria-hidden="true">GymEG — Gym management system</div>
         <div className={`${styles.line} ${styles.skeleton}`} />
         <div className={`${styles.line} ${styles.skeleton}`} />
         <div className={`${styles.line} ${styles.skeleton}`} />
