@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { getFirestoreDb } from './firestore-db.ts';
 import { emptyState } from './domain';
-import { CommercialError, licenseGrant, limits, priceMinor, type License } from './licensing';
+import { CommercialError, graceUntilFor, licenseGrant, limits, priceMinor, type License } from './licensing';
 import { OWNER_FREE_LIMITS, OWNER_FREE_PLAN } from './platform-owner-license';
 import type { ChatGPTUser } from '../chatgpt-auth';
 import type { CommercialClub, CommercialDirectory, Order, Plan } from './commercial-types';
@@ -243,6 +243,18 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
       tx.create(auditRef(), audit(user.userId, club.id, String(action), { user: target }));
     });
     return { ok: true };
+  }
+  if (action === 'license.cancel' || action === 'license.uncancel') {
+    return db.runTransaction(async tx => {
+      const snap = await tx.get(licenseRef(club.id));
+      const license = snap.data() as License | undefined;
+      if (!license || license.mode === 'perpetual' || license.status !== 'active' || !license.ends_at) throw new CommercialError('cancelUnavailable', 409);
+      const cancel = action === 'license.cancel';
+      const cancelled_at = cancel ? (license.cancelled_at ?? new Date().toISOString()) : null;
+      tx.update(licenseRef(club.id), { cancelled_at, cancel_reason: cancel ? (typeof body.reason === 'string' ? body.reason.slice(0, 500) : null) : null, grace_until: cancel ? null : graceUntilFor(license.ends_at), revision: license.revision + 1, updated_at: new Date().toISOString() });
+      tx.create(auditRef(), audit(user.userId, club.id, cancel ? 'license.cancelled' : 'license.uncancelled', { endsAt: license.ends_at }));
+      return { ok: true, cancelledAt: cancelled_at, endsAt: license.ends_at, id: club.id };
+    });
   }
   if (action === 'trial.start') {
     const claim = db.collection('trial_claims').doc(user.userId);

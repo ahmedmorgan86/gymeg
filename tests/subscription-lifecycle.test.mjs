@@ -12,7 +12,7 @@ import {arabicDate,endedClubMessage,endedOwnerMessage,planLabel,reminderStep} fr
 import {subscriptionLockCopy} from '../app/lib/subscription-copy.ts';
 
 const license=(over={})=>({tenant_id:'t',plan_id:'custom',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-01T00:00:00.000Z',maintenance_until:null,limits:{branches:1,members:10,staff:1},revision:1,...over});
-const at='2026-02-02T00:00:00.000Z';
+const at='2026-02-05T00:00:00.000Z'; // past the 3-day grace after the 1 Feb term end
 
 test('A paid licence that has run out is closed, not read-only',()=>{
  const expired=license();
@@ -119,4 +119,37 @@ test('A lock that arrives mid-work tells the person their edit was not saved',as
  assert.match(screen,/unsaved&&<p className="form-note" role="alert">\{unsavedWorkNote\(ar\)\}/);
  const workspace=readFileSync(new URL('../app/workspace.tsx',import.meta.url),'utf8');
  assert.match(workspace,/setLockUnsaved\(true\);setLock\(/,'a refused write must mark the work as lost');
+});
+
+test('Grace keeps the club open three days past the end, then the lock lands',()=>{
+ const ended=license();
+ const inGrace=Date.parse('2026-02-02T00:00:00.000Z');
+ assert.equal(licenseState(ended,inGrace).state,'grace');
+ assert.equal(licenseState(ended,inGrace).writable,true);
+ assert.equal(closedCode(ended,inGrace),null);
+ assert.equal(subscriptionClosed(ended,inGrace),false);
+ assert.equal(closedCode(license({mode:'trial'}),inGrace),null);
+ // Day four: closed, with the same codes as before grace existed.
+ assert.equal(closedCode(ended,Date.parse('2026-02-04T00:00:01.000Z')),'subscriptionEnded');
+ assert.equal(closedCode(license({mode:'trial'}),Date.parse('2026-02-04T00:00:01.000Z')),'trialExpired');
+});
+
+test('Cancellation runs to the end of the period and locks with no grace',()=>{
+ const cancelled=license({cancelled_at:'2026-01-20T00:00:00.000Z',cancel_reason:'closing'});
+ assert.equal(licenseState(cancelled,Date.parse('2026-01-25T00:00:00.000Z')).writable,true);
+ assert.equal(closedCode(cancelled,Date.parse('2026-01-25T00:00:00.000Z')),null);
+ assert.equal(closedCode(cancelled,Date.parse('2026-02-02T00:00:00.000Z')),'subscriptionEnded');
+});
+
+test('The grace banner and the migration carry the approved three days',()=>{
+ const screen=readFileSync(new URL('../app/subscription-state.tsx',import.meta.url),'utf8');
+ assert.match(screen,/فترة سماح/);
+ assert.match(screen,/graceDaysLeft/);
+ const migration=readFileSync(new URL('../supabase/migrations/20261220150000_subscription_grace_cancel.sql',import.meta.url),'utf8');
+ assert.match(migration,/ADD COLUMN IF NOT EXISTS grace_until/);
+ assert.match(migration,/ADD COLUMN IF NOT EXISTS cancelled_at/);
+ assert.match(migration,/set_subscription_cancelled/);
+ assert.match(migration,/interval '3 days'/);
+ const portal=readFileSync(new URL('../app/api/member-portal/route.ts',import.meta.url),'utf8');
+ assert.match(portal,/subscriptionReadOnly/,'members keep reading while the club is locked');
 });

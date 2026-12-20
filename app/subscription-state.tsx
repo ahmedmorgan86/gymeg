@@ -8,7 +8,7 @@
 // the club, but a server that says "closed" ends the session here and now.
 import Link from 'next/link';
 import Copyright from './copyright';
-import {daysLeft,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from './lib/licensing';
+import {daysLeft,graceDaysLeft,licenseState,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from './lib/licensing';
 import {isLockCode,subscriptionLockCopy,unsavedWorkNote} from './lib/subscription-copy';
 import {downloadClubBackup} from './lib/backup-download';
 import {useState} from 'react';
@@ -19,6 +19,17 @@ import {arabicCount,arabicForms} from './lib/arabic-count';
 type NoticeProps={license:License|null|undefined;ar:boolean;timezone?:string};
 
 export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
+ // Grace is its own red, fixed banner: the term already ended, work still runs, and
+ // the lock date is the grace end - saying "0 days left" here would hide both facts.
+ const graceLeft=graceDaysLeft(license);
+ if(license&&graceLeft!==null){
+  const graceDate=licenseState(license).graceUntil?displayDate(licenseState(license).graceUntil!):'';
+  return <p className="operation-notice subscription-notice is-danger" role="alert" dir={ar?'rtl':'ltr'}>
+   {ar?`اشتراك ناديك خلص، وانت في فترة سماح — باقي ${arabicCount(graceLeft,arabicForms.day)} وشغلك شغال عادي. جدّد قبل ما الحساب يتقفل.`:`Your club subscription has ended and you are in the grace period — ${graceLeft} ${graceLeft===1?'day':'days'} left and everything still works. Renew before the account locks.`}
+   {graceDate?<> ({ar?'القفل ':'locks '}<bdi dir="ltr">{graceDate}</bdi>)</>:null}{' '}
+   <Link href="/clubs">{ar?'التجديد والتفعيل':'Renew & activate'}</Link>
+  </p>;
+ }
  const left=daysLeft(license);
  if(left===null)return null;
  const soon=left<=SUBSCRIPTION_WARNING_DAYS;
@@ -34,6 +45,7 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
   ?(ar?'اشتراك ناديك ينتهي اليوم.':'Your club subscription ends today.')
   :(ar?`باقي ${arabicCount(left,arabicForms.day)} على انتهاء اشتراك ناديك.`:`${left} ${left===1?'day':'days'} left on your club subscription.`);
  return <p className={'operation-notice subscription-notice'+(level==='calm'?'':' is-'+level)} role="status" dir={ar?'rtl':'ltr'}>
+  {license?.cancelled_at?(ar?'التجديد ملغي — هيفضل شغال لحد نهاية الفترة وبعدين يتقفل من غير سماح. ':'Renewal cancelled — it stays on until the period ends, then locks with no grace. '):''}
   {license?.mode==='trial'?(ar?'تجربة مجانية — ':'Free trial — '):''}
   {days}{level==='urgent'&&<> {ar?'جدّد قبل ما يتقفل النادي.':'Renew before the club locks.'}</>}{level==='danger'&&<> {ar?'آخر يوم — الحساب هيتقفل بكرة.':'Last day — the account locks tomorrow.'}</>}{date?<> ({ar?'حتى ':'until '}<bdi dir="ltr">{date}</bdi>)</>:null}{' '}
   <Link href="/clubs">{ar?'التجديد والتفعيل':'Renew & activate'}</Link>
