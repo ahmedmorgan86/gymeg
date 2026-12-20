@@ -666,7 +666,7 @@
 .crRing{width:74px;height:74px;transform:rotate(-90deg)}
 .crRingTrack{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7}
 .crRingFill{fill:none;stroke:url(#gxChart);stroke:#A855F7;stroke-width:7;stroke-linecap:round;stroke-dasharray:214;stroke-dashoffset:calc(214 - 214 * var(--ring,50%) / 100);transition:stroke-dashoffset 1s var(--gx-ease)}
-.crKpi b{font-size:clamp(20px,2.4vw,28px);color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+.crKpi b{font-size:clamp(20px,2.4vw,28px);color:var(--on-accent);font-variant-numeric:tabular-nums;line-height:1.2}
 .crKpi span{font-size:13px;color:var(--gx-sub);font-weight:700;line-height:1.6}
 .crChart{width:100%;height:110px;margin-top:16px;display:block}
 .crChartArea{fill:rgba(124,58,237,.22)}
@@ -677,7 +677,7 @@
 .crRows em{margin-inline-start:auto;font-style:normal;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .crOk{color:#6EE7B7;background:rgba(52,211,153,.14)}
 .crWarn{color:#FCD34D;background:rgba(251,191,36,.14)}
-.crAvatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gx-grad);color:#fff;font-size:13px;font-weight:800;flex-shrink:0}
+.crAvatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gx-grad);color:var(--on-accent);font-size:13px;font-weight:800;flex-shrink:0}
 .crPulse{width:100%;height:28px;margin-top:12px;display:block}
 .crPulse path{fill:none;stroke:var(--gx-cyan);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:700;stroke-dashoffset:700;animation:crDraw 2.2s var(--gx-ease) .6s forwards}
 @keyframes crDraw{to{stroke-dashoffset:0}}
@@ -695,13 +695,13 @@
 .calculator label{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;font-weight:700;margin-bottom:18px}
 .calculator label input{grid-column:1/-1;width:100%;accent-color:var(--gx-purple);min-height:44px}
 .calculator label b{font-variant-numeric:tabular-nums;color:var(--gx-purple)}
-.calcResult{display:grid;gap:10px;justify-items:start;padding:28px;border-radius:24px;color:#fff;background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.4);box-shadow:var(--gx-shadow-glow)}
+.calcResult{display:grid;gap:10px;justify-items:start;padding:28px;border-radius:24px;color:var(--on-accent);background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.4);box-shadow:var(--gx-shadow-glow)}
 .calcResult strong{font-size:clamp(32px,4vw,48px);line-height:1.15;font-variant-numeric:tabular-nums}
 .calcResult span{color:#D9C8FF;line-height:1.8;font-size:14px}
 .calcResult small{color:#C6BCDD;font-weight:700}
-.planCard[data-featured=true]{background:linear-gradient(165deg,#2B1B4F,#171126);color:#fff;border-color:var(--gx-purple-bright);box-shadow:var(--gx-shadow-glow);transform:translateY(-6px)}
+.planCard[data-featured=true]{background:linear-gradient(165deg,#2B1B4F,#171126);color:var(--on-accent);border-color:var(--gx-purple-bright);box-shadow:var(--gx-shadow-glow);transform:translateY(-6px)}
 .planCard[data-featured=true] .planPrice span,.planCard[data-featured=true] .planLimits{color:#C6BCDD}
-.planCard[data-featured=true] .planCta{background:var(--gx-grad);color:#fff}
+.planCard[data-featured=true] .planCta{background:var(--gx-grad);color:var(--on-accent)}
 @media(max-width:850px){.calculator{grid-template-columns:1fr;padding-inline:20px}.crKpis{gap:8px}.crRing{width:58px;height:58px}.planCard[data-featured=true]{transform:none}}
 @media(prefers-reduced-motion:reduce){.marqueeTrack,.crDot,.crChartLine,.crPulse path{animation:none!important}.crChartLine,.crPulse path{stroke-dashoffset:0}}
 .site[data-motion=off] .marqueeTrack,.site[data-motion=off] .crDot{animation:none!important}
