@@ -119,3 +119,10 @@
   .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
   .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 }
+
+/* Redesign polish: Club Control Room purple on features. */
+.hero{background:radial-gradient(60% 90% at 50% 0,rgba(124,58,237,.28),transparent 70%)}
+.hero h1{letter-spacing:-.02em}
+.heroShot{border:1px solid rgba(168,85,247,.45);border-radius:20px;box-shadow:0 24px 70px rgba(124,58,237,.3)}
+section h2{letter-spacing:-.02em}
+article{border-top:3px solid var(--gx-purple,#7C3AED)}

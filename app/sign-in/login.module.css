@@ -247,3 +247,14 @@
   .heroBody{padding:10px 20px}
   .heroFoot{display:none}
 }
+
+/* Redesign polish: real product screenshots, purple glow, club pulse. */
+.hero{background:linear-gradient(165deg,#2B1B4F,#120B26 60%,#07090D)!important}
+.heroShots{position:relative;display:grid;gap:14px;padding:26px 26px 0}
+.heroShots .heroShot{width:100%;height:auto;border-radius:18px;border:1px solid rgba(168,85,247,.5);box-shadow:0 24px 70px rgba(124,58,237,.45)}
+.heroPhone{position:absolute;inset-inline-end:34px;bottom:-6px;width:104px;height:auto;border-radius:18px;border:1px solid rgba(168,85,247,.55);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.heroPulse{width:100%;height:28px}
+.heroPulse path{fill:none;stroke:#22D3EE;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:700;stroke-dashoffset:700;animation:loginPulse 2.2s ease .4s forwards}
+@keyframes loginPulse{to{stroke-dashoffset:0}}
+.card{border:1px solid rgba(168,85,247,.4)!important;box-shadow:0 24px 80px rgba(124,58,237,.28)}
+@media(prefers-reduced-motion:reduce){.heroPulse path{animation:none;stroke-dashoffset:0}}

@@ -705,3 +705,30 @@
 @media(max-width:850px){.calculator{grid-template-columns:1fr;padding-inline:20px}.crKpis{gap:8px}.crRing{width:58px;height:58px}.planCard[data-featured=true]{transform:none}}
 @media(prefers-reduced-motion:reduce){.marqueeTrack,.crDot,.crChartLine,.crPulse path{animation:none!important}.crChartLine,.crPulse path{stroke-dashoffset:0}}
 .site[data-motion=off] .marqueeTrack,.site[data-motion=off] .crDot{animation:none!important}
+
+/* Redesign polish: rich marquee, real footer, purple system on every public page. */
+.marquee{padding:14px 0 16px;border-block:3px solid var(--gx-purple);box-shadow:0 18px 50px rgba(124,58,237,.28)}
+.marqueeTrack{animation-duration:34s}
+.marqueeReverse{animation-direction:reverse;margin-top:6px}
+[dir=ltr] .marqueeReverse{animation-direction:normal}
+.marqueeChunk b{gap:14px;padding:8px 16px;font-size:clamp(20px,2.6vw,32px);font-weight:900;letter-spacing:-.02em}
+.marqueeChunk small{font-size:14px;font-weight:800;color:#4C1D95;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.35);border-radius:999px;padding:3px 11px}
+.marqueeChunk i{color:var(--gx-purple);font-size:20px}
+.footer{margin-top:clamp(48px,6vw,88px);padding:clamp(36px,5vw,64px) clamp(20px,4vw,56px) 0;background:linear-gradient(180deg,#171126,#0B0714);color:#EDE9FE;border-top:1px solid rgba(168,85,247,.4);display:block}
+.footer .brand{color:#F5F3FF;font-size:28px}
+.footer>p{color:#B2A9C5;max-width:520px;line-height:1.9;margin:12px 0 30px}
+.footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-block:8px 34px}
+.footerCols div{display:grid;gap:12px;align-content:start}
+.footerCols h3{margin:0 0 4px;font-size:16px;color:#C4A6FF}
+.footerCols a{color:#EDE9FE;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.footerCols a:hover{color:#C6F135}
+.footerBar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid rgba(168,85,247,.28);padding:20px 0 26px;color:#B2A9C5;font-size:14px;font-weight:700}
+.site h2{letter-spacing:-.02em}
+.bento article,.entryGrid article,.answerList li{border-top:3px solid var(--gx-purple)}
+.ctaBand{background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:#F5F3FF;box-shadow:var(--gx-shadow-glow)}
+@media(max-width:700px){.footerCols{grid-template-columns:1fr}.marqueeChunk b{font-size:20px}}
+/* Marquee RTL fix: track is dir=ltr so the -50% loop never leaves an empty half. */
+.marquee{direction:ltr}
+@keyframes marqueeMove{to{transform:translateX(-50%)}}
+.marqueeReverse{animation-direction:reverse}
+.heroPhone figcaption,.visualTag{font-weight:800}

@@ -126,3 +126,8 @@
 .toggle{border-radius:9px}
 .toggle button{border-radius:6px}
 .matrix table{border-radius:12px}
+
+/* Redesign polish: Club Control Room purple on pricing. */
+.hero{background:radial-gradient(60% 90% at 50% 0,rgba(124,58,237,.28),transparent 70%)}
+.card{border-top:3px solid var(--gx-purple,#7C3AED)}
+.price strong{color:var(--gx-purple,#7C3AED)}
