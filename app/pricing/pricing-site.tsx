@@ -67,7 +67,6 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
    {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
-    {plan.id===featured?<span className={styles.badge}>{t('الأكثر اختيارًا','Most chosen')}</span>:null}
     <h2>{plan.name}</h2>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>

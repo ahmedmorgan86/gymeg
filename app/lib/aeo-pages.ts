@@ -674,7 +674,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "السنوي بيوفر كام؟",
-     "الاشتراك السنوي بسعر عشر شهور: 5,000 ج.م لـBasic، و8,000 لـStandard، و14,000 لـPro."
+     `الاشتراك السنوي بسعر عشر شهور: ${BASIC_Y} ج.م لـBasic، و${STANDARD_Y} لـStandard، و${PRO_Y} لـPro.`
     ],
     [
      "فيه التزام طويل؟",
@@ -741,7 +741,7 @@ export const aeoPages:AeoPage[]=[
     ],
     [
      "How much does yearly save?",
-     "The yearly subscription is priced at ten months: 5,000 EGP for Basic, 8,000 for Standard and 14,000 for Pro."
+     `The yearly subscription is priced at ten months: ${BASIC_Y} EGP for Basic, ${STANDARD_Y} for Standard and ${PRO_Y} for Pro.`
     ],
     [
      "Is there a long commitment?",

@@ -13,7 +13,12 @@ test('the Machroui badge is plain markup with the exact address, box and loading
   assert.match(badge, /loading="lazy"/, 'it loads lazily');
   assert.match(badge, /rel="noopener"/, 'the new tab cannot reach back');
   // Rendered by React, so it is in the HTML the server returns, not injected afterwards.
-  assert.doesNotMatch(badge, /useEffect|createElement\('script'\)/, 'no script injects it after load');
+  assert.doesNotMatch(badge, /createElement\('script'\)/, 'no script injects it after load');
+  // Their endpoint can fail; a broken-image icon in every footer is worse than no badge.
+  // The markup still ships from the server and only leaves after the image reports failure.
+  assert.match(badge, /onError=\{\(\)=>setFailed\(true\)\}/, 'a failed image hides the badge');
+  assert.match(badge, /naturalWidth===0/, 'an image that failed before hydration is caught too');
+  assert.match(badge, /if\(failed\)return null/, 'the failed badge leaves the footer entirely');
 });
 
 for (const path of footers) {

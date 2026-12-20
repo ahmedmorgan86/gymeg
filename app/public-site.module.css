@@ -291,7 +291,6 @@
 .planGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
 .planCard{position:relative;display:flex;flex-direction:column;gap:9px;padding:22px 18px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
 .planCard[data-featured=true]{border-color:#8b5cf6;box-shadow:0 14px 32px #7c3aed1f}
-.planBadge{position:absolute;top:-11px;inset-inline-start:16px;background:var(--landing-accent);color:var(--paper);font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.6}
 .planCard h3{margin:4px 0 0;font-size:20px;font-weight:700}
 .planPrice{display:flex;align-items:baseline;gap:6px;margin:0;flex-wrap:wrap}
 .planPrice strong{font-size:28px;line-height:1.2;font-weight:700}
@@ -454,7 +453,8 @@
 .askAssistant{display:none}
 @media (max-width:850px){
   .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer}
-  .askAssistant{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+  /* Text link, not a third button: the hero carries one primary and one secondary action. */
+  .askAssistant{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
