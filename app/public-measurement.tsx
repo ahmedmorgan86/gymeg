@@ -47,7 +47,7 @@ export default function PublicMeasurement() {
 
   useEffect(() => {
     // Read the path from the location instead of next/navigation: the public
-    // surfaces are full page loads, and this keeps the component importable
+    // surfaces are full page loads; this also keeps the component importable
     // by the language tests that stub next/navigation minimally.
     const pathname = window.location.pathname;
     dispatchMeasure(window as MeasureWindow, buildPayload({
