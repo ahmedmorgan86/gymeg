@@ -71,7 +71,22 @@ async function openHeaderMenu(page: Page) {
   if (!(await menu.count())) {
     throw new Error('no visible header link reaches /features or /pricing and there is no menu button, so nothing at this width can reach them');
   }
-  await menu.click();
+  // The English pricing page renders its Arabic header first and swaps to English a moment later,
+  // so a click aimed at the old <summary> lands on an element that has just been replaced
+  // ("element was detached from the DOM"). Wait for the header to settle in the page's own
+  // language, then click, and re-resolve once if it is swapped again mid-click. The condition
+  // this helper protects - a real control that reaches the page - is unchanged.
+  const wantLang = page.url().includes('/en') ? 'en' : 'ar';
+  await page.waitForFunction((lang) => document.documentElement.lang === lang, wantLang, {timeout: 15000}).catch(() => {});
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await menu.click({timeout: 7000});
+      return;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await page.waitForTimeout(400);
+    }
+  }
 }
 
 test('/ · the free-trial button opens a trial page, never the club list', async ({page, baseURL}) => {
