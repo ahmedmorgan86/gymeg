@@ -124,5 +124,5 @@
 .hero{background:radial-gradient(60% 90% at 50% 0,rgba(124,58,237,.28),transparent 70%)}
 .hero h1{letter-spacing:-.02em}
 .heroShot{border:1px solid rgba(168,85,247,.45);border-radius:20px;box-shadow:0 24px 70px rgba(124,58,237,.3)}
-section h2{letter-spacing:-.02em}
-article{border-top:3px solid var(--gx-purple,#7C3AED)}
+.site h2{letter-spacing:-.02em}
+.site article{border-top:3px solid var(--gx-purple,#7C3AED)}
