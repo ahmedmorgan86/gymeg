@@ -99,9 +99,9 @@
 /* One short invitation at the end of a group: a button where trying the feature is the argument,
    a plain link everywhere else. */
 .tryLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--soft);font-size:12.5px;font-weight:800;color:var(--landing-sub)}
-.tryLine .tryLineButton{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--pt-primary);color:var(--on-accent);font-weight:900;font-size:12.5px}
+.tryLine .tryLineButton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--btn-h);padding:var(--btn-pad);border-radius:var(--btn-r);font-size:16px;font-weight:700;transition:background-color 140ms ease-out,transform 140ms ease-out;background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow)}
 .tryLineLink{display:inline-flex;align-items:center;gap:6px;color:var(--landing-accent);font-weight:900;text-decoration:underline;text-underline-offset:3px}
-.tryLineButton:focus-visible,.tryLineLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
+.tryLineButton:focus-visible,.tryLineLink:focus-visible{outline:2px solid var(--btn-focus,#7C3AED);outline-offset:2px}
 @media(max-width:640px){.tryLine{margin-top:14px;padding:12px 14px}}
 
 /* Touch targets: 44px minimum on anything a thumb is expected to hit (audit 2026-12-17). */
