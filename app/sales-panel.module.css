@@ -35,7 +35,7 @@
 .back {
   font-size: 12px;
   font-weight: 700;
-  color: var(--pt-primary, #7955f6);
+  color: var(--btn-bg);
   text-decoration: underline;
 }
 
@@ -131,13 +131,9 @@
   white-space: nowrap;
 }
 
-.primary {
-  background: var(--pt-primary, #7955f6);
-  color: var(--paper);
-}
 
 .primary:hover:not(:disabled) {
-  background: #7045db;
+  background:var(--btn-bg-hover);
 }
 
 .secondary {
@@ -149,25 +145,15 @@
 .startButton {
   padding: 11px 18px;
   border-radius: 9px;
-  border: 1px solid var(--pt-primary, #7955f6);
-  background: var(--pt-primary, #7955f6);
+  border: 1px solid var(--btn-bg);
+  background: var(--btn-bg);
   color: var(--paper);
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 4px 11px #8258ef26;
+  box-shadow: var(--btn-shadow);
 }
 
-.startButton:disabled {
-  /* globals dims every disabled button to .45 opacity, which reads as a stray label. The colours
-     come from the theme tokens so a disabled button looks inert in the light theme and in the
-     dark one, instead of turning into a bright plate on a dark page. */
-  opacity: 1;
-  border-color: var(--line, #efeff5);
-  background: var(--surface-soft, #fafbfe);
-  color: var(--muted, #9393a5);
-  box-shadow: none;
-  cursor: not-allowed;
-}
+.startButton:disabled {background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg));cursor:not-allowed}
 
 .startReason {
   font-size: 12px;
@@ -393,8 +379,8 @@
 .brand strong,.cardTitle,.sectionHead h1,.sectionHead h2{font-family:var(--gx-font-display,Cairo,sans-serif)}
 .card{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line,#efeff5));border-top:3px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 65%,transparent);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.18)}
 .button,.input,.langButton,.tinyButton{border-radius:14px}
-.primary,.startButton{background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7));color:var(--on-accent);border-color:transparent;box-shadow:0 12px 36px rgba(124,58,237,.4)}
-.primary:hover:not(:disabled),.startButton:hover:not(:disabled){filter:brightness(1.08)}
+.primary,.startButton{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);box-shadow:var(--btn-shadow)}
+.primary:hover:not(:disabled),.startButton:hover:not(:disabled){background:var(--btn-bg-hover);filter:none}
 .secondary:hover:not(:disabled),.tinyButton:hover,.langButton:hover{border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 55%,var(--line,#efeff5));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
 .input:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
 .gridHead{color:var(--muted,#9393a5)}
