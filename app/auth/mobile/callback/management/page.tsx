@@ -1,3 +1,5 @@
+import {headers} from 'next/headers';
+import CallbackNotice, {callbackLang} from '../callback-notice';
 import OpenInApp from './open-in-app';
 
 export const dynamic = 'force-dynamic';
@@ -15,14 +17,20 @@ export const dynamic = 'force-dynamic';
 // (public/.well-known/assetlinks.json); the child below also asks Android to open the app by
 // package, which works as soon as the app declares the VIEW filter, even before that phone
 // has re-verified the link.
-export default function ManagementMobileCallbackPage() {
+export default async function ManagementMobileCallbackPage() {
+  const lang = callbackLang((await headers()).get('x-gymeg-lang'));
   return (
-    <main dir="rtl" lang="ar" style={{ fontFamily: 'sans-serif', padding: '2rem', textAlign: 'center' }}>
-      <h1>تسجيل الدخول يكتمل في التطبيق</h1>
-      <p>ارجع إلى تطبيق GymEG إدارة النادي لإكمال تسجيل الدخول.</p>
-      <OpenInApp />
-      <p>ولو التطبيق مش بيفتح، ادخل من التطبيق بالإيميل وكلمة المرور — الدخول ده شغال دايمًا.</p>
-      <p dir="ltr" lang="en">Sign-in complete. Please return to the GymEG Management app to finish signing in, or sign in there with your email and password.</p>
-    </main>
+    <CallbackNotice
+      lang={lang}
+      title={{ar: 'تسجيل الدخول يكتمل في التطبيق', en: 'Sign-in finishes in the app'}}
+      body={{ar: 'ارجع إلى تطبيق GymEG إدارة النادي لإكمال تسجيل الدخول.', en: 'Return to the GymEG Management app to finish signing in.'}}
+    >
+      <OpenInApp lang={lang} />
+      <p>
+        {lang === 'ar'
+          ? 'ولو التطبيق مش بيفتح، ادخل من التطبيق بالإيميل وكلمة المرور — الدخول ده شغال دايمًا.'
+          : 'If the app still does not open, sign in there with your email and password. That always works.'}
+      </p>
+    </CallbackNotice>
   );
 }
