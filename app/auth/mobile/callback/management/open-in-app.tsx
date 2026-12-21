@@ -18,7 +18,7 @@ const CALLBACK_PATH = '/auth/mobile/callback/management';
 const SITE_ORIGIN = 'https://gymeg.com';
 const FAILED_MARKER = '#app-not-installed';
 
-export default function OpenInApp() {
+export default function OpenInApp({lang}: {lang: 'ar' | 'en'}) {
   const openApp = useCallback(() => {
     const query = typeof window === 'undefined' ? '' : window.location.search;
     const origin = typeof window === 'undefined' ? SITE_ORIGIN : window.location.origin;
@@ -44,10 +44,28 @@ export default function OpenInApp() {
   // render for a line that is already true by the time the effect runs.
   return (
     <p>
-      <button type="button" onClick={openApp} style={{fontSize: '1rem', padding: '0.75rem 1.5rem', borderRadius: '0.75rem'}}>
-        افتح تطبيق GymEG إدارة النادي
+      <button
+        type="button"
+        onClick={openApp}
+        style={{
+          fontSize: '1rem',
+          fontWeight: 600,
+          padding: '0.75rem 1.5rem',
+          borderRadius: '0.75rem',
+          minHeight: '48px',
+          border: '2px solid currentColor',
+          background: 'transparent',
+          color: 'inherit',
+          cursor: 'pointer',
+        }}
+      >
+        {lang === 'ar' ? 'افتح تطبيق GymEG إدارة النادي' : 'Open the GymEG Management app'}
       </button>
-      <span style={{display: 'block', opacity: 0.7, marginTop: '0.75rem'}}>لو مفيش حاجة حصلت، التطبيق مش مسجّل على الرابط ده على الموبايل ده بعد — حدّث التطبيق من gymeg.com/downloads.</span>
+      <span style={{display: 'block', opacity: 0.7, marginTop: '0.75rem'}}>
+        {lang === 'ar'
+          ? 'لو مفيش حاجة حصلت، التطبيق مش مسجّل على الرابط ده على الموبايل ده بعد — حدّث التطبيق من gymeg.com/downloads.'
+          : 'If nothing happened, the app is not registered for this link on this phone yet. Update it from gymeg.com/downloads.'}
+      </span>
     </p>
   );
 }
