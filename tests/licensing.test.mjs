@@ -67,16 +67,43 @@ test('renewal stacks on the old end in grace and short lock, restarts after a lo
  assert.equal(inGrace.ends_at,'2026-03-01T00:00:00.000Z');
  assert.equal(inGrace.grace_until,'2026-03-04T00:00:00.000Z');
  assert.equal(inGrace.cancelled_at,null);
- // Locked 5 days: still stacks on the old end.
- assert.equal(licenseGrant(ended,'monthly','2026-02-06T00:00:00.000Z').ends_at,'2026-03-01T00:00:00.000Z');
+ // Locked 5 days: the term starts on approval day, so those five dead days are not charged.
+ // (This used to stack on the old end, which made a club locked for five days pay for them.)
+ assert.equal(licenseGrant(ended,'monthly','2026-02-06T00:00:00.000Z').ends_at,'2026-03-06T00:00:00.000Z');
  // Locked 10 days: starts on approval day, nobody pays for dead days.
  assert.equal(licenseGrant(ended,'monthly','2026-02-11T00:00:00.000Z').ends_at,'2026-03-11T00:00:00.000Z');
- // Trial converting inside its grace stacks on the trial end too.
+ // A trial that has already ended and is inside its grace converts from the day it converts:
+ // there is no trial time left to carry, and the dead grace day is not charged.
  const trial={...base,mode:'trial',ends_at:'2026-02-01T00:00:00.000Z'};
- assert.equal(licenseGrant(trial,'monthly','2026-02-02T00:00:00.000Z').ends_at,'2026-03-01T00:00:00.000Z');
+ assert.equal(licenseGrant(trial,'monthly','2026-02-02T00:00:00.000Z').ends_at,'2026-03-02T00:00:00.000Z');
  // Renewing a cancelled licence clears the cancellation.
  const cancelled={...base,cancelled_at:'2026-01-20T00:00:00.000Z'};
  const renewed=licenseGrant(cancelled,'monthly',now);
  assert.equal(renewed.cancelled_at,null);
  assert.equal(renewed.ends_at,'2026-03-28T12:30:00.000Z');
+});
+
+test('changing the term keeps the paid time: annual to monthly on day 14 keeps the 351 days',()=>{
+ // Pro annual 19,000 taken 1 Jan; switching to monthly on 15 Jan used to restart from 15 Jan and
+ // throw away 351 paid days (18,271.23 EGP of the annual price).
+ const annual={...base,plan_id:'pro',mode:'annual',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2027-01-01T00:00:00.000Z'};
+ const grant=licenseGrant(annual,'monthly','2026-01-15T00:00:00.000Z');
+ const daysLeft=Math.round((Date.parse('2027-01-01T00:00:00.000Z')-Date.parse('2026-01-15T00:00:00.000Z'))/86400000);
+ const gained=Math.round((Date.parse(grant.ends_at)-Date.parse('2026-02-15T00:00:00.000Z'))/86400000);
+ assert.equal(daysLeft,351);
+ assert.equal(gained,351);
+ // And the other way: monthly to annual on day 17 keeps the 13 days that were left.
+ const monthly={...base,plan_id:'pro',mode:'monthly',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-01-31T00:00:00.000Z'};
+ const up=licenseGrant(monthly,'annual','2026-01-18T00:00:00.000Z');
+ const upGained=Math.round((Date.parse(up.ends_at)-Date.parse('2027-01-18T00:00:00.000Z'))/86400000);
+ assert.equal(upGained,13);
+});
+
+test('paying during the trial keeps the trial days that are left',()=>{
+ // Trial ends 1 Feb; paying on 12 Jan used to restart the paid term from 12 Jan and lose 20 days.
+ const trial={...base,mode:'trial',status:'active',starts_at:'2026-01-02T00:00:00.000Z',ends_at:'2026-02-01T00:00:00.000Z'};
+ const grant=licenseGrant(trial,'monthly','2026-01-12T00:00:00.000Z');
+ const gained=Math.round((Date.parse(grant.ends_at)-Date.parse('2026-02-12T00:00:00.000Z'))/86400000);
+ assert.equal(gained,20);
+ assert.equal(grant.starts_at,'2026-01-12T00:00:00.000Z');
 });
