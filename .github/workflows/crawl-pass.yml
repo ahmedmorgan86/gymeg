@@ -1,0 +1,58 @@
+# One crawl pass. Both cadences call this file and each one carries its own page set, so a
+# schedule change can never leave a pass crawling the wrong set.
+#
+# This job used to compare github.event.schedule against a cron literal, and the literal had
+# already drifted from the schedule above it: the smoke cron was 17 */6 and the comparison still
+# asked for 17 */2, so the cheap set never ran once since the workflow was created. Every
+# scheduled run crawled all eight pages at both widths instead of two - about double the public
+# page loads and Supabase reads per day, while the egress bill was being cut.
+name: Crawl pass
+on:
+  workflow_call:
+    inputs:
+      pages:
+        description: 'Comma separated paths to crawl, for example /,/sign-in. Empty crawls every page.'
+        required: false
+        type: string
+        default: ''
+      label:
+        description: 'Which pass this is, for the artifact name: smoke or sweep.'
+        required: false
+        type: string
+        default: 'sweep'
+permissions:
+  contents: read
+jobs:
+  crawl:
+    name: harness / crawl
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tests/harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/harness/package-lock.json
+      - run: npm ci
+      # The runner's own Chrome, through the shared action; it falls back to installing
+      # Playwright's Chromium only when a runner has no Chrome.
+      - uses: ./.github/actions/playwright-browser
+        with:
+          working-directory: tests/harness
+      - name: Crawl
+        env:
+          CRAWL_PAGES: ${{ inputs.pages }}
+        run: |
+          echo "crawl pass: ${{ inputs.label }}, pages: ${CRAWL_PAGES:-every page}"
+          npm run crawl
+      - name: Upload the report and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crawl-report-${{ inputs.label }}
+          path: tests/harness/test-results/crawl
+          retention-days: 14
