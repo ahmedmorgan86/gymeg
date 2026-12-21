@@ -1,0 +1,94 @@
+# Install proof for the published Android release.
+#
+# Builds nothing. Downloads the three APKs from the public release for this tag,
+# checks them against the SHA256SUMS that release carries, installs each one on a
+# fresh Android emulator, opens it and records what the package manager and the
+# window manager say. It lives on a throwaway branch (proof/apk-install-*) because
+# its only job is to prove that the shipped bytes install and open.
+name: APK install proof
+
+on:
+  push:
+    branches:
+      - 'proof/apk-install-*'
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: android-1.1.31
+
+jobs:
+  install:
+    name: Install the published APKs and open them
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download the release assets and check their hashes
+        run: |
+          set -eu
+          mkdir -p apks
+          cd apks
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          for f in members-production-release.apk manager-production-release.apk support-production-release.apk SHA256SUMS; do
+            curl -fsSL -o "$f" "$base/$f"
+          done
+          ls -l
+          sha256sum -c SHA256SUMS
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and open each app on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            set -u
+            adb wait-for-device
+            for i in $(seq 1 120); do
+              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+              sleep 5
+            done
+            echo "boot_completed=$(adb shell getprop sys.boot_completed | tr -d '\r')"
+            echo "android=$(adb shell getprop ro.build.version.release | tr -d '\r') sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell input keyevent 82 || true
+            rc=0
+            probe () {
+              apk="$1"; pkg="$2"; label="$3"
+              echo "===== $label"
+              if ! adb install -r -g "apks/$apk"; then echo "RESULT $label: INSTALL FAILED"; return 1; fi
+              echo "installed: $(adb shell dumpsys package "$pkg" | grep -m1 versionName | tr -d '\r')"
+              echo "code: $(adb shell dumpsys package "$pkg" | grep -m1 versionCode | tr -d '\r')"
+              adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+              sleep 18
+              echo "foreground: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | tr -d '\r')"
+              if adb shell pidof "$pkg" >/dev/null 2>&1; then echo "process: alive"; else echo "process: NOT RUNNING"; rc=1; fi
+              adb exec-out screencap -p > "screen-$pkg.png"
+              adb shell am force-stop "$pkg"
+              sleep 3
+            }
+            probe members-production-release.apk com.pushtorq.members Members || rc=1
+            probe manager-production-release.apk com.pushtorq.management Manager || rc=1
+            probe support-production-release.apk com.gymos.support Support || rc=1
+            echo "packages: $(adb shell pm list packages | grep -E 'pushtorq|gymos' | tr -d '\r' | tr '\n' ' ')"
+            echo "RESULT: $rc"
+            exit $rc
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-install-proof
+          path: screen-*.png
+          if-no-files-found: warn
