@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Locator} from '@playwright/test';
+import zlib from 'node:zlib';
 
 // Contrast, measured on the page that is actually painted.
 //
@@ -143,6 +144,71 @@ function colourTokens(image: string): Rgb[] {
   return found;
 }
 
+// The background a person actually sees is the one on the screen, and the screen is the only thing
+// that knows about a gradient. Reading `backgroundColor` reported the footer links - dark lavender on
+// a footer painted linear-gradient(#171126, #0B0714) - as 1.39:1 on the page's white, and the sign-in
+// submit - #FBFAFF on linear-gradient(105deg, #7C3AED, #8B2FE0) - as 1.04:1. The browser paints
+// 12.35:1 and 5.51:1. So the background is read from the element's own pixels: the modal colour of
+// its box is what is behind the text, whatever rule produced it.
+function decodePng(buffer: Buffer): {width: number; height: number; channels: number; data: Buffer} {
+  let pos = 8, width = 0, height = 0, channels = 4;
+  const idat: Buffer[] = [];
+  while (pos < buffer.length) {
+    const length = buffer.readUInt32BE(pos);
+    const type = buffer.toString('ascii', pos + 4, pos + 8);
+    const chunk = buffer.subarray(pos + 8, pos + 8 + length);
+    if (type === 'IHDR') {
+      width = chunk.readUInt32BE(0);
+      height = chunk.readUInt32BE(4);
+      const colourType = chunk[9];
+      channels = colourType === 6 ? 4 : colourType === 2 ? 3 : 1;
+    } else if (type === 'IDAT') idat.push(chunk);
+    else if (type === 'IEND') break;
+    pos += 12 + length;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * channels;
+  const out = Buffer.alloc(width * height * channels);
+  let previous = Buffer.alloc(stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const current = Buffer.alloc(stride);
+    for (let x = 0; x < stride; x += 1) {
+      const a = x >= channels ? current[x - channels] : 0;
+      const b = previous[x];
+      const c = x >= channels ? previous[x - channels] : 0;
+      let value = line[x];
+      if (filter === 1) value += a;
+      else if (filter === 2) value += b;
+      else if (filter === 3) value += (a + b) >> 1;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        value += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      current[x] = value & 255;
+    }
+    current.copy(out, y * stride);
+    previous = current;
+  }
+  return {width, height, channels, data: out};
+}
+
+async function pixelBackground(locator: Locator): Promise<Rgb> {
+  const shot = await locator.screenshot({timeout: 15000});
+  const png = decodePng(shot);
+  const counts = new Map<number, number>();
+  for (let i = 0; i < png.width * png.height; i += 1) {
+    const o = i * png.channels;
+    const key = (png.data[o] << 16) | (png.data[o + 1] << 8) | png.data[o + 2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let bestKey = 0, bestCount = 0;
+  for (const [key, count] of counts) if (count > bestCount) { bestCount = count; bestKey = key; }
+  return {r: (bestKey >> 16) & 255, g: (bestKey >> 8) & 255, b: bestKey & 255, a: 1};
+}
+
 async function ratioOf(locator: Locator) {
   const [colour, fontSize, fontWeight] = await Promise.all([
     locator.evaluate((n) => getComputedStyle(n).color),
@@ -151,7 +217,14 @@ async function ratioOf(locator: Locator) {
   ]);
   const fg = parseColour(colour);
   if (!fg) throw new Error(`unreadable colour: ${colour}`);
-  const backgrounds = await paintedBackgrounds(locator);
+  // The pixels decide the background; paintedBackgrounds stays as the fallback for an element the
+  // screenshot cannot capture (off-screen, zero-size), where a computed answer beats no answer.
+  let backgrounds: Rgb[];
+  try {
+    backgrounds = [await pixelBackground(locator)];
+  } catch {
+    backgrounds = await paintedBackgrounds(locator);
+  }
   const weight = Number(fontWeight) || 400;
   // WCAG "large text": 18.66px bold, or 24px at any weight.
   const large = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700);
