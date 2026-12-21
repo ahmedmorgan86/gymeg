@@ -40,3 +40,10 @@ test('the button carries one styling layer, not two that fight',()=>{
   assert.doesNotMatch(login,/className=\{"primary "\+styles\.submit\}/,'the global primary class is gone from the submit');
   assert.match(login,/className=\{styles\.submit\}/,'the module class is the only class on the submit');
 });
+
+test('a reduced-motion reader gets no press scale, even with the !important that wins the cascade',()=>{
+  const block=css.match(/@media\(prefers-reduced-motion:reduce\)\{\.card \.submit\{[^}]*\}\.card \.submit:active:not\(:disabled\)\{([^}]*)\}/)?.[1]??'';
+  assert.match(block,/transform:none!important/,'the reduced-motion override carries !important');
+  const tokens=read('../app/buttons.css');
+  assert.match(tokens,/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.btn-primary:active:not\(:disabled\)[\s\S]*?transform: none !important/,'the token classes do the same');
+});

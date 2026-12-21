@@ -38,7 +38,7 @@
 .card .submit[aria-busy="true"]::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:btn-spin 700ms linear infinite}
 .card .submit:disabled{opacity:1;cursor:not-allowed;box-shadow:none;background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg))}
 .card .submit:disabled[aria-busy="true"]{background:var(--btn-bg);color:var(--btn-fg)}
-@media(prefers-reduced-motion:reduce){.card .submit{transition:none}.card .submit:active:not(:disabled){transform:none}.card .submit[aria-busy="true"]::after{animation-duration:2s}}
+@media(prefers-reduced-motion:reduce){.card .submit{transition:none}.card .submit:active:not(:disabled){transform:none!important}.card .submit[aria-busy="true"]::after{animation-duration:2s}}
 .divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}

@@ -117,7 +117,7 @@
   .btn-primary, .btn-secondary, .btn-destructive { transition: none; }
   .btn-primary:active:not(:disabled),
   .btn-secondary:active:not(:disabled),
-  .btn-destructive:active:not(:disabled) { transform: none; }
+  .btn-destructive:active:not(:disabled) { transform: none !important; }
   .btn-primary[aria-busy="true"]::after { animation-duration: 2s; }
 }
 
