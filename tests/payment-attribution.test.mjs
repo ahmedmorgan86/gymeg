@@ -61,3 +61,19 @@ test('the invoice payment path records the same two fields',()=>{
   assert.match(line,/createdBy:actor\|\|null/);
   assert.match(line,/at:now/);
 });
+
+test('the split is frozen when the money is taken, so a closed month cannot change',async ()=>{
+  const {paymentBreakdown}=await import('../app/lib/member-ledger.ts');
+  const s=emptyState();
+  s.branches=[{id:'main',name:'Main'}];
+  s.members=[{id:'m1',branch:'main',name:'Ahmed Morgan',phone:'01000000000',joined:'2026-01-01'}];
+  s.plans=[{id:'p1',name:'Monthly',days:30,visits:null,minor:50000,branch:'main',archived:false}];
+  // 10 November: 500 taken as advance (creditable, no invoice to settle).
+  let next=applyOperation(s,{branch:'main',type:'payment.add',id:'m1',minor:50000,method:'cash'},'2026-11-10T10:00:00Z','Sara Reception',randomUUID);
+  const advance=next.payments.at(-1);
+  assert.deepEqual(paymentBreakdown(next,advance),{membership:0,coaching:0,credit:50000},'November reads it as advance');
+  // December: the credit is spent on a renewal, which used to rewrite November's column.
+  next=applyOperation(next,{branch:'main',type:'plan.assign',id:'m1',plan:'p1',start:'2026-12-20',paid:0,method:'cash'},'2026-12-20T10:00:00Z','Sara Reception',randomUUID);
+  const before=paymentBreakdown(next,next.payments.find(p=>p.id===advance.id));
+  assert.deepEqual(before,{membership:0,coaching:0,credit:50000},'the November split is unchanged after the December renewal');
+});

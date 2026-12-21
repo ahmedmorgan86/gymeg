@@ -25,11 +25,24 @@ export function allocateAcrossInvoices(state:GymState,payment:Payment,amount:num
  }
  return planned-left;
 }
-export function settlePayment(state:GymState,payment:Payment){allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));}
+export function settlePayment(state:GymState,payment:Payment){allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));stampSplit(state,payment);}
 // Credit is allocated the same way cash is: across every open invoice of that member, oldest due
 // first, not only onto the invoice that happened to be created last.
 export function applyMemberCredit(state:GymState,invoice:Invoice){
  for(const payment of state.payments.filter(p=>p.member===invoice.member&&p.branch===invoice.branch&&p.creditable&&!p.voided).sort((a,b)=>a.day.localeCompare(b.day)))
   allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));
 }
-export function paymentBreakdown(state:GymState,payment:Payment){let coaching=0,allocated=0;for(const invoice of state.invoices??[]){if(invoice.voided)continue;for(const allocation of invoice.allocations.filter(a=>a.payment===payment.id)){allocated+=allocation.minor;if(invoice.category==='coaching')coaching+=allocation.minor;}}if(payment.category==='coaching'&&!allocated&&!payment.creditable)coaching=payment.minor;const credit=payment.creditable?Math.max(0,payment.minor-allocated):0;return{membership:payment.minor-coaching-credit,coaching,credit};}
+function computeSplit(state:GymState,payment:Payment){let coaching=0,allocated=0;for(const invoice of state.invoices??[]){if(invoice.voided)continue;for(const allocation of invoice.allocations.filter(a=>a.payment===payment.id)){allocated+=allocation.minor;if(invoice.category==='coaching')coaching+=allocation.minor;}}if(payment.category==='coaching'&&!allocated&&!payment.creditable)coaching=payment.minor;const credit=payment.creditable?Math.max(0,payment.minor-allocated):0;return{membership:payment.minor-coaching-credit,coaching,credit};}
+
+// A receipt's classification is fixed when the money is taken. Deriving it from today's allocations
+// meant a November payment recorded as advance read as membership revenue in November the moment it
+// was spent in December, so two exports of a closed month disagreed in a column that goes to an
+// accountant. A later allocation is a new movement, not a rewrite of the past.
+export function paymentBreakdown(state:GymState,payment:Payment){
+ if(payment.split)return{membership:payment.split.membership,coaching:payment.split.coaching,credit:payment.split.advance};
+ return computeSplit(state,payment);
+}
+/** Freeze the split on the row, once, right after the money is first settled. */
+export function stampSplit(state:GymState,payment:Payment){
+ if(!payment.split){const live=computeSplit(state,payment);payment.split={membership:live.membership,coaching:live.coaching,advance:live.credit};}
+}
