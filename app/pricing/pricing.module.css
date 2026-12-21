@@ -131,3 +131,15 @@
 .hero{background:radial-gradient(60% 90% at 50% 0,rgba(124,58,237,.28),transparent 70%)}
 .card{border-top:3px solid var(--gx-purple,#7C3AED)}
 .price strong{color:var(--gx-purple,#7C3AED)}
+
+/* The same breakpoint the public header uses (public-site.module.css): below it the inline nav is
+   hidden and PublicMobileNav's menu takes over, so the header keeps one way to navigate instead of
+   a wrapped row of six links above the hero. */
+@media(max-width:718px){
+  .header nav{display:none}
+  /* One row: brand, the two icon buttons and the menu. The wrapped second row the 900px rule
+     produced existed to hold the nav, and the nav is gone below 718px. */
+  .header{flex-wrap:nowrap;gap:10px;padding-block:10px}
+  .brand{min-width:0}
+  .brand small{display:none}
+}
