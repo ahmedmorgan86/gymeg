@@ -70,7 +70,15 @@ export async function POST(request: Request) {
     );
     const row = inserted.rows[0] as { hits: number; fresh: boolean } | undefined;
     if (!row) return reply({ ok: true, capped: true }, 204);
-    if (row.fresh) {
+    // A service worker that cannot update leaves people on an old build, so it is recorded and
+    // counted like anything else - but it is the browser's own retry loop rather than a page
+    // failure, so it does not ring the owner's phone. It stays on /platform/errors, and a run of
+    // them after a fix is still a signal someone can see.
+    // Only the transient one: a worker whose update fails because the browser's copy is in an
+    // invalid state is the browser retrying by itself. A worker that cannot register at all, or an
+    // update that fails for any other reason, is a real failure and still rings the owner.
+    const quiet = /Failed to update a ServiceWorker for scope .*The object is in an invalid state/i.test(parsed.message);
+    if (row.fresh && !quiet) {
       // One owner line per club per window, claimed by a colliding insert so two
       // simultaneous failures cannot both send.
       const claim = await client.query(
