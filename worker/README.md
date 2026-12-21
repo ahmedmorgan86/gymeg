@@ -1,7 +1,7 @@
 # The edge worker
 
-`gymeg-failover.js` is the script behind `gymeg.com`. **The Cloudflare copy is the
-source of truth until this file is deployed**; after that this file is.
+`gymeg-failover.js` is the script behind `gymeg.com`. This file is the source of truth; the
+copy at Cloudflare is only ever a deployed version of it.
 
 ## What it does
 
@@ -15,6 +15,12 @@ When the origin does not answer, it returns `public/maintenance.html` with statu
 that deployment still points at the pre-migration database, so a fallback there would
 serve a working-looking app on stale records.
 
+Every non-asset answer is marked uncacheable three ways (`Cache-Control: no-store,
+must-revalidate`, `CDN-Cache-Control: no-store`, `Cloudflare-CDN-Cache-Control: no-store`)
+because the edge otherwise keeps an HTML page for minutes after a deploy, and a stale
+`/pricing` is a stale price on a selling page. Hashed files under `/_next/static` and
+asset extensions stay cacheable for a year.
+
 ## The proof path
 
 A request carrying `x-maintenance-preview: <MAINTENANCE_PREVIEW_KEY>` is answered with
@@ -24,21 +30,42 @@ set, the branch cannot be reached.
 
 ## How it is deployed
 
-By the Cloudflare API, not wrangler and not from this repo's CI:
+`.github/workflows/worker-deploy.yml`, on every push to main, and only after the six
+checks the box's `/opt/gymeg-app/ci-gate.sh` requires have completed with success on that
+same commit: `verify`, `harness-gate`, `windows-devices`, `harness / browser`,
+`gate / public e2e`, `gate / screens`. A check that never registers is not green; a
+cancelled or skipped check is unproven and does not ship; still unsettled after an hour is
+refused. The worker serves every request to gymeg.com, so it passes the same gate the app
+does instead of going around it.
 
-```sh
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/gymeg-failover" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  -F "metadata={\"main_module\":\"gymeg-failover.js\",\"bindings\":[...]};type=application/json" \
-  -F "gymeg-failover.js=@worker/gymeg-failover.js;type=application/javascript+module"
-```
+The upload is one Cloudflare API call (`PUT /accounts/$ACCOUNT_ID/workers/scripts/gymeg-failover`)
+with the script and its bindings. Bindings are replaced wholesale by that call, so the
+workflow builds the full set: `MIRROR_KEY` always, `MAINTENANCE_PREVIEW_KEY` only when a
+value exists. Routes and the worker's name are configured on the Cloudflare side and are
+not touched by a deploy.
 
-Keep the existing bindings (`MIRROR_KEY`, and add `MAINTENANCE_PREVIEW_KEY` as a secret).
-The vault holds an API token named "Cloudflare API token gymeg-failover-worker"; whoever
-deploys reads it, and no agent reads secrets out of the vault.
+Secrets the workflow needs on the repository:
 
-## Checking it after a deploy
+| Secret | What it is |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | API token, scope: Account → Workers Scripts:Edit. No other permission is needed to deploy. |
+| `CLOUDFLARE_ACCOUNT_ID` | The account that owns the `gymeg-failover` worker. |
+| `GYMEG_MIRROR_KEY` | The `MIRROR_KEY` value Caddy accepts. A deploy with a wrong value makes every request 403. |
+| `GYMEG_MAINTENANCE_PREVIEW_KEY` | Optional. The maintenance page preview key. |
 
-- `curl -sD- https://gymeg.com/api/version` still answers `x-served-by: mirror`.
-- `curl -s -o /dev/null -w '%{http_code}' -H 'x-maintenance-preview: <key>' https://gymeg.com/` answers 503 and the page.
-- `curl -s https://gymeg.com/` still serves the site normally.
+After the upload the workflow proves the deploy by fetching `https://gymeg.com/api/version`
+and requiring the `cloudflare-cdn-cache-control: no-store` header the current script sends.
+The old script did not send it, so its presence is evidence that this upload is what answers
+gymeg.com, not a cached copy of the previous one. The job fails if the header does not appear.
+
+## Emergency deploy
+
+Run the workflow by hand from the Actions tab (`Edge worker deploy` → Run workflow) and fill
+in the reason. It skips the six-check wait and deploys anyway, printing the reason into the
+run summary. That is a production change to the component that serves every request: use it
+only when the worker itself is the outage, and say afterwards which checks were skipped and
+why. The worker unit test still runs and must pass - an emergency is about the checks, not
+about shipping untested code.
+
+Do not deploy the worker from a laptop any more. A hand deploy is invisible to the gate and
+to the run history, which is the hole this workflow exists to close.
