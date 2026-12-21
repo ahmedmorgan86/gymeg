@@ -96,3 +96,17 @@ That is why the write paths are proven over HTTP instead:
 revision, posts the same `member.save` operation the manager app posts, and reads the member
 back. It refuses to write unless the club name looks like a test club, and names every record
 `TEST-E2E Artemis <timestamp>`.
+
+## Why the Members screen says it cannot connect (settled 2026-12-21)
+
+The message about the membership service is not a DNS failure and not a missing route.
+`GET https://gymeg.com/api/member-portal` answers 401 `{"error":"auth"}` in about 0.26 s from
+outside, identically through the system resolver and through 8.8.8.8 and 1.1.1.1 (all three
+return the same two Cloudflare addresses, 104.21.15.78 and 172.67.161.243, and the TLS handshake
+completes in ~0.046 s either way). The app handles that 401 correctly: `app/member/member-app.tsx`
+line 113 maps `error === 'auth'` to an empty message and shows the sign-in screen. The message
+comes from the `catch` on line 115, which only runs when the request throws - and on the CI
+emulator it throws because the WebView there is 113.0.5672.136 while `AbortSignal.any` on line
+109 needs Chrome 116, so the call fails before any request leaves the device. That makes it a
+real defect for members on an older WebView, not an artefact of the harness: the screen blames
+the internet when the internet is fine.

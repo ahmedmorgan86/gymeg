@@ -1,0 +1,265 @@
+# Install proof for the APKs a release puts on the download page.
+#
+# The build agent can show that Gradle produced a file; it cannot show that the
+# file runs on a device. This job installs each APK on a KVM emulator, launches
+# it, and asks the device whether the process is alive, whether the resumed
+# activity belongs to the app, and whether the logcat slice carries a FATAL.
+# No model, no judgement calls: the device answers.
+on:
+  workflow_dispatch:
+    inputs:
+      negative_control:
+        description: Prove the check can fail (force-stop each app, expect red)
+        type: boolean
+        default: false
+      diagnose:
+        description: Also compare the Members network on default and pinned DNS
+        type: boolean
+        default: false
+      apks:
+        description: Glob for the APKs to prove
+        type: string
+        default: 'public/downloads/GymEG-*.apk'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-install-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    name: Install, launch and hold each APK (${{ matrix.profile }})
+    # A diagnose-only run proves nothing about the APKs and would take the
+    # emulator the network check needs.
+    if: ${{ !(inputs.diagnose == true || inputs.diagnose == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      # One emulator at a time: three at once timed out before boot.
+      max-parallel: 1
+      matrix:
+        include:
+          # The oldest WebView we care about: 113 is the version that exposed
+          # AbortSignal.any reaching a member. A modern-API mistake must fail
+          # here, not in someone's hands.
+          - profile: webview-113
+            api: 34
+            expect: '113'
+          # A current WebView, so a fix is proven on the environment most
+          # members actually have as well.
+          - profile: webview-current
+            api: 35
+            expect: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check hardware acceleration
+        run: |
+          echo "kvm: $(ls -l /dev/kvm 2>&1)"
+          test -e /dev/kvm || { echo "::error::No /dev/kvm on this runner"; exit 1; }
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMGR="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" --install 'platform-tools' 'platforms;android-36' 'emulator' > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Grant KVM access to the emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo gpasswd -a "$USER" kvm || true
+          sudo apt-get install -y libpulse0 > /dev/null
+
+      - name: Check the proof script before any emulator starts
+        run: |
+          sudo apt-get install -y shellcheck > /dev/null
+          bash -n tests/android-artemis/apk-proof.sh
+          # SC2154 is "referenced but not assigned": the exact shape that killed
+          # two runs tonight after a patch dropped a variable.
+          shellcheck --severity=warning --include=SC2154 tests/android-artemis/apk-proof.sh
+
+      - name: Install, launch and hold each APK
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APKS: ${{ inputs.apks || 'public/downloads/GymEG-*.apk' }}
+          EXPECT_WEBVIEW: ${{ matrix.expect }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            adb shell input keyevent 82 || true
+            bash tests/android-artemis/apk-proof.sh $APKS > apk-proof.txt 2>&1; code=$?; cat apk-proof.txt; exit $code
+
+      - name: Keep the proof and the screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-proof-${{ matrix.profile }}
+          path: |
+            apk-proof*.png
+            apk-logcat-*.txt
+            apk-proof.txt
+          if-no-files-found: error
+
+  # The proof of the proof: the same check, with each app pulled out from under
+  # it. The job is green only when the check goes red.
+  negative:
+    name: Negative control (${{ matrix.profile }})
+    if: ${{ inputs.negative_control == true || inputs.negative_control == 'true' }}
+    needs: proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - profile: webview-113
+            api: 34
+          - profile: webview-current
+            api: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMGR="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" --install 'platform-tools' 'platforms;android-36' 'emulator' > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Grant KVM access to the emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo gpasswd -a "$USER" kvm || true
+          sudo apt-get install -y libpulse0 > /dev/null
+
+      - name: Check the proof script before any emulator starts
+        run: |
+          sudo apt-get install -y shellcheck > /dev/null
+          bash -n tests/android-artemis/apk-proof.sh
+          # SC2154 is "referenced but not assigned": the exact shape that killed
+          # two runs tonight after a patch dropped a variable.
+          shellcheck --severity=warning --include=SC2154 tests/android-artemis/apk-proof.sh
+
+      - name: Run the proof against apps that were stopped underneath it
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          NEGATIVE_CONTROL: '1'
+          APKS: ${{ inputs.apks || 'public/downloads/GymEG-*.apk' }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            # The action feeds this script to /usr/bin/sh ONE LINE at a time, so
+            # variables do not survive from one line to the next and a multi-line
+            # if arrives as separate commands. Everything sharing `code` stays on
+            # a single line.
+            adb wait-for-device
+            code=0; bash tests/android-artemis/apk-proof.sh $APKS > apk-proof-negative.txt 2>&1 || code=$?; cat apk-proof-negative.txt; if [ "$code" -eq 0 ]; then echo "::error::the proof passed against stopped apps; it cannot be trusted"; exit 1; fi; echo "the proof went red against stopped apps, as it must (exit $code)"
+
+      - name: Keep the negative control
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-proof-negative-${{ matrix.profile }}
+          path: apk-proof-negative.txt
+          if-no-files-found: error
+
+  # Why a build says it cannot reach a service. Same APK, two runs side by side:
+  # the emulator's own resolver, and a pinned one. The job names the exact URL
+  # the app asked for, what that URL answers from inside the emulator, and
+  # whether the message survives a fixed resolver.
+  diagnose:
+    name: Members network on ${{ matrix.label }} DNS
+    # One emulator at a time: three at once timed out before boot.
+    if: ${{ inputs.diagnose == true || inputs.diagnose == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - label: default
+            options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none'
+          - label: pinned
+            options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -dns-server 8.8.8.8 -dns-server 1.1.1.1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMGR="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" --install 'platform-tools' 'platforms;android-36' 'emulator' > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Grant KVM access to the emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo gpasswd -a "$USER" kvm || true
+          sudo apt-get install -y libpulse0 > /dev/null
+
+      - name: Run the Members build and watch its network
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LABEL: ${{ matrix.label }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: ${{ matrix.options }}
+          script: |
+            set -uo pipefail
+            apk="$(ls public/downloads/GymEG-Members-Android-*.apk | head -1)"
+            echo "apk: $apk"
+            adb install -r -g "$apk"
+            adb shell wm dismiss-keyguard || true
+            adb logcat -c
+            adb shell am start -W -n com.pushtorq.members/.MainActivity
+            sleep 25
+            echo "--- resolver inside the emulator ---"
+            adb shell getprop | grep -i dns | head -5
+            echo "--- can the emulator reach the site? ---"
+            adb shell ping -c 2 gymeg.com 2>&1 | tail -3
+            echo "--- what the app asked for ---"
+            adb logcat -d 2>/dev/null | grep -aoE 'https?://[^ "]+gymeg[^ "]+' | sort | uniq -c | sort -rn | head -20
+            echo "--- network errors the webview recorded ---"
+            adb logcat -d 2>/dev/null | grep -aiE 'net::ERR_|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION|ERR_TIMED_OUT|ERR_ADDRESS_UNREACHABLE' | tail -20
+            echo "--- the same URL fetched from inside the emulator ---"
+            for u in https://gymeg.com/api/member-portal https://gymeg.com/member; do
+              echo "GET $u"
+              adb shell "toybox wget -S -O /dev/null '$u' 2>&1 | head -3" || echo "wget unavailable"
+            done
+            adb exec-out screencap -p > "members-$LABEL.png" || true
+            adb logcat -d > "members-$LABEL-logcat.txt" || true
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: members-diagnose-${{ matrix.label }}
+          path: |
+            members-*.png
+            members-*-logcat.txt
+          if-no-files-found: error
