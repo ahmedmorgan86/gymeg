@@ -33,7 +33,9 @@ export type StoredSummary={
   dues:Record<string,{sum:number|null;n:number;odd?:boolean}>;
 };
 type Row=Pick<GymState,'visits'|'payments'|'invoices'>;
-const dayBefore=(iso:string)=>new Date(Date.parse(iso.slice(0,10)+'T00:00:00.000Z')-86400000).toISOString().slice(0,10);
+// The horizon is a club day, not a UTC day: slicing the instant to UTC put it a day early between
+// midnight and 2am in Cairo, when the club is already on the next day and UTC is not.
+const dayBefore=(iso:string,timezone:string)=>dayAt(new Date(Date.parse(iso)-86400000).toISOString(),timezone);
 
 /** `asOf` is the compute clock (default: now). It only chooses the horizon; everything else is time-independent. */
 /** The console only ever shows a member the rows recorded at the MEMBER'S OWN branch (consoleIndex partitions visits, payments and invoices by branch === the member's
@@ -52,7 +54,7 @@ export function memberDues(full:GymState,m:Member):StoredSummary['dues']{
 }
 export function computeStoredSummary(full:GymState,m:Member,asOf:string=new Date().toISOString(),opts?:{allBranches?:boolean}):StoredSummary{
   const s=opts?.allBranches?{...full,members:[m],visits:full.visits.filter(v=>v.member===m.id),payments:full.payments.filter(p=>p.member===m.id),invoices:(full.invoices??[]).filter(i=>i.member===m.id)} as GymState:localView(full,m);
-  const horizon=dayBefore(asOf);
+  const horizon=dayBefore(asOf,s.settings.timezone);
   const visits=s.visits.filter(v=>v.member===m.id);
   const periods=membershipPeriods(m).filter(p=>!p.cancelled);
   const ids=new Set(periods.map(p=>p.id));

@@ -1,4 +1,5 @@
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
+import {isRealDay} from './real-day.ts';
 import {latinDigits,normalizeMemberPhone} from './member-phone-format.ts';
 import {isPhotoDataUrl} from './photo-data-url.ts';
 import {nextMembershipNumber} from './membership-number.ts';
@@ -40,7 +41,7 @@ export function emptyState():GymState{return{schema:1,settings:{name:"APEX FITNE
 export function dayAt(now:string,timezone:string){return new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));}
 export function addDays(day:string,n:number){return new Date(Date.parse(day+"T12:00:00Z")+n*86400000).toISOString().slice(0,10);}
 export function days(from:string,to:string){return Math.round((Date.parse(to+"T12:00:00Z")-Date.parse(from+"T12:00:00Z"))/86400000);}
-function validDay(v:unknown):v is string{return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v+"T12:00:00Z").toISOString().slice(0,10)===v;}
+function validDay(v:unknown):v is string{return isRealDay(v);}
 function text(v:unknown,max=150){if(typeof v!=="string"||!v.trim()||v.trim().length>max)throw new RuleError("invalid");return v.trim();}
 function amount(v:unknown){if(typeof v!=="number"||!Number.isSafeInteger(v)||v<=0||v>10_000_000_000)throw new RuleError("amount");return v;}
 export function evaluatePulse(s:GymState,day:string,branch:string):Insight[]{

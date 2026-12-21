@@ -1,4 +1,5 @@
 import {discountTotal,changeCard} from './member-console.ts';
+import {isRealDay} from './real-day.ts';
 import {assertCashOpen} from './finance-book.ts';
 import {membershipPeriods,membershipPeriod,syncMembership,shiftMembership} from './membership-periods.ts';
 import {invoiceOutstanding,allocatePayment,paymentAvailable,applyMemberCredit,memberCredit,settlePayment} from './member-ledger.ts';
@@ -14,7 +15,7 @@ export function normalize(s:GymState):GymState {s.cashClosures??=[];s.suppliers?
 const fail=(code='invalid'):never=>{throw new RuleError(code);};
 const str=(v:unknown,max=150)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max?v.trim():fail();
 const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max?v:fail('amount');
-const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v?v:fail('dates');
+const date=(v:unknown)=>isRealDay(v)?v:fail('dates');
 export function membershipIssue(s:GymState,m:Member,on:string):string|null{
  if(m.awaitingSubscription)return "inactive";const period=membershipPeriod(m,on);if(membershipPeriods(m).length&&!period)return "inactive";
  if(m.archived||m.joined>on||m.expires<on)return 'inactive';

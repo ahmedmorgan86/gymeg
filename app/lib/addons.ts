@@ -1,4 +1,5 @@
 import {RuleError,type GymState} from './domain.ts';
+import {isRealDay} from './real-day.ts';
 import {assertCashOpen} from './finance-book.ts';
 import {applyMemberCredit,settlePayment} from './member-ledger.ts';
 import type {Invoice} from './extensions.ts';
@@ -21,7 +22,7 @@ export const addonCategoryLabels:Record<AddonCategory,{ar:string;en:string}>={
 const fail=(code='invalid'):never=>{throw new RuleError(code);};
 const str=(v:unknown,max=150)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max?v.trim():fail();
 const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max?v:fail('amount');
-const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?v:fail('dates');
+const date=(v:unknown)=>isRealDay(v)?v:fail('dates');
 
 /** True when the operation belonged to the add-on catalogue. */
 export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,now:string,newId:()=>string,actor:string):boolean{

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {isRealDay} from './real-day';
 import {RuleError,type GymState,type Operation} from './domain.ts';
 
 export const audioPartMetaSchema = z.object({
@@ -40,9 +41,9 @@ export const announcementSchema = z.object({
   schedule: z.enum(['daily', 'weekly', 'once', 'interval']).optional(),
   days: z.array(z.number().int().min(0).max(6)).max(7).optional(),
   times: z.array(z.string().regex(/^\d{2}:\d{2}$/)).max(50).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: z.string().refine(isRealDay).optional(),
+  startDate: z.string().refine(isRealDay).optional(),
+  endDate: z.string().refine(isRealDay).optional(),
   interval: z.number().int().min(1).max(365).optional(),
 
   // Optional legacy fields for backward compatibility
