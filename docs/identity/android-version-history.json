@@ -16,6 +16,10 @@
     {
       "version": "1.1.30",
       "versionCode": 37
+    },
+    {
+      "version": "1.1.31",
+      "versionCode": 38
     }
   ],
   "management": [
@@ -34,6 +38,10 @@
     {
       "version": "1.1.28",
       "versionCode": 33
+    },
+    {
+      "version": "1.1.29",
+      "versionCode": 34
     }
   ],
   "support": [
@@ -52,6 +60,10 @@
     {
       "version": "1.0.28",
       "versionCode": 32
+    },
+    {
+      "version": "1.0.29",
+      "versionCode": 33
     }
   ]
 }
