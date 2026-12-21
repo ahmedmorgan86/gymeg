@@ -24,8 +24,12 @@ test('Rate-limit client IP ignores rotatable headers unless proxy trust is expli
   const headers={'x-vercel-forwarded-for':'1.2.3.4','x-forwarded-for':'5.6.7.8'};
   assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers})),'unknown');
   process.env.GYMEG_TRUST_PROXY_IP='1';
-  assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers})),'1.2.3.4');
-  assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers:{'x-forwarded-for':'9.9.9.9, 8.8.8.8'}})),'9.9.9.9');
+  // x-vercel-forwarded-for is client-settable on this deployment and is no longer read at all;
+  // the last x-forwarded-for hop is the only entry a proxy appended. Both expectations here used
+  // to assert the opposite, which is the defect this change closes.
+  assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers})),'5.6.7.8');
+  assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers:{'x-forwarded-for':'9.9.9.9, 8.8.8.8'}})),'8.8.8.8');
+  assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers:{'cf-connecting-ip':'7.7.7.7','x-forwarded-for':'9.9.9.9, 8.8.8.8'}})),'7.7.7.7');
   assert.equal(requestClientIp(new Request('https://gym.example/api/member-session',{headers:{'x-forwarded-for':'not-an-ip<script>'}})),'unknown');
  }finally{if(previous===undefined)delete process.env.GYMEG_TRUST_PROXY_IP;else process.env.GYMEG_TRUST_PROXY_IP=previous;}
 });
