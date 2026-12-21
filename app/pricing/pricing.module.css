@@ -15,7 +15,7 @@
 .secondary{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:11px;padding:13px 20px;font-weight:700;font-size:14px;color:var(--text)}
 .toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:5px;margin:26px auto 0;background:var(--surface)}
 .toggle button{padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
-.toggle button[aria-pressed=true]{background:color-mix(in srgb,var(--btn-bg) 16%,transparent);color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--btn-bg) 34%,transparent)}
+.toggle button[aria-pressed=true]{background:color-mix(in srgb,var(--text) 14%,transparent);color:var(--text);font-weight:800;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 34%,transparent)}
 .toggle em{font-style:normal;font-size:12px;font-weight:800;color:#34d399;margin-inline-start:8px;padding-inline-start:8px;border-inline-start:1px solid var(--line)}
 .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1080px;margin:30px auto 0;padding:0 clamp(16px,4vw,56px)}
 .card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:24px 22px;box-shadow:0 10px 30px color-mix(in srgb, var(--ink) 6.3%, transparent)}
@@ -68,7 +68,7 @@
 @media(max-width:620px){.matrix table{display:block;min-width:0;border:0;background:transparent;font-size:13px}.matrix thead{display:none}.matrix tbody,.matrix tbody tr{display:block}.matrix tbody tr{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:10px;padding:12px 14px}.matrix tbody th{display:block;padding:0 0 8px;border:0;text-align:start;white-space:normal;overflow-wrap:anywhere}.matrix tbody th small{max-width:none;white-space:normal;overflow-wrap:anywhere}.matrix td{display:flex;align-items:center;justify-content:space-between;gap:10px;width:auto;padding:7px 0;border-bottom:1px dashed var(--line);text-align:start}.matrix tbody tr td:last-child{border-bottom:0}.matrix td::before{content:attr(data-plan);font-weight:700;font-size:13px}.trust{grid-template-columns:1fr}.hero{padding-top:30px}.price strong{font-size:32px}}
 
 /* Hallmark audit: visible keyboard focus, plain labels, steady digits, balanced headlines, reduced motion. */
-.page a:focus-visible,.page button:focus-visible,.page summary:focus-visible{outline:3px solid #62dab8;outline-offset:3px;transition:none}
+.page a:focus-visible,.page button:focus-visible,.page summary:focus-visible{outline:2px solid var(--btn-focus,#7C3AED);outline-offset:2px;transition:none}
 .matrix thead th{letter-spacing:0;text-transform:none}.price strong{font-variant-numeric:tabular-nums}
 .page h1,.page h2{text-wrap:balance}
 @media(prefers-reduced-motion:reduce){.page *,.page *:before,.page *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -132,8 +132,19 @@
 .card{border-top:3px solid var(--gx-purple,#7C3AED)}
 .price strong{color:var(--gx-purple,#7C3AED)}
 
+/* The same breakpoint the public header uses (public-site.module.css): below it the inline nav is
+   hidden and PublicMobileNav's menu takes over, so the header keeps one way to navigate instead of
+   a wrapped row of six links above the hero. */
+@media(max-width:718px){
+  .header nav{display:none}
+  /* One row: brand, the two icon buttons and the menu. The wrapped second row the 900px rule
+     produced existed to hold the nav, and the nav is gone below 718px. */
+  .header{flex-wrap:nowrap;gap:10px;padding-block:10px}
+  .brand{min-width:0}
+  .brand small{display:none}
+}
+
 /* One primary button (app/buttons.css): the pricing page had no hover state at all. */
 .primary:hover{background:var(--btn-bg-hover)}
 .primary:active{transform:scale(.96)}
-.primary:focus-visible{outline:2px solid var(--btn-focus);outline-offset:2px;box-shadow:0 0 0 2px var(--btn-focus-inner),0 0 0 4px var(--btn-focus)}
 .cardAction:hover{border-color:var(--btn-bg)}
