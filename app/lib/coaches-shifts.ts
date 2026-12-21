@@ -1,5 +1,5 @@
 import {applyMemberCredit,memberCredit} from './member-ledger.ts';
-import {isRealDay} from './real-day';
+import {isRealDay} from './real-day.ts';
 import {trainingOperation} from './training.ts';
 import {z} from 'zod';
 import {RuleError,type GymState,type Member,type Operation} from './domain.ts';

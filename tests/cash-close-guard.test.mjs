@@ -13,6 +13,8 @@ const today='2026-12-21';
 function club(){
   const s=emptyState();
   s.branches=[{id:'main',name:'Main'}];
+  // The demo finance book refers to branches this test does not create; start it empty.
+  s.financeBook={expenses:[],purchases:[],supplierPayments:[],shifts:[],movements:[],cashMovements:[]};
   s.members=[{id:'m1',branch:'main',name:'Ahmed Morgan',phone:'01000000000',joined:'2026-01-01'}];
   s.plans=[{id:'p1',name:'Monthly',days:30,visits:null,minor:50000,branch:'main',archived:false}];
   s.addons=[{id:'a1',name:'Sauna',category:'extra',minor:10000,branch:'main',archived:false}];

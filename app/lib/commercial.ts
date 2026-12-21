@@ -1,5 +1,5 @@
 import {platformOwnerClub} from './platform-owner-access';
-import {isRealDay} from './real-day';
+import {isRealDay} from './real-day.ts';
 import {readClubPage,readOrderPage,readCommercialAuditPage} from './commercial-lists.ts';
 import {appendPlatformClubs} from './platform-directory';
 import {resolveSupport} from './platform-support';
