@@ -71,7 +71,7 @@
 .footerBrand strong{font-size:26px;line-height:1}
 .footerBrand p{max-width:340px;line-height:1.8;font-size:14px}
 .footerCta{display:grid;gap:2px;background:linear-gradient(135deg,#7C3AED,#9333EA);color:#F5F3FF!important;padding:12px 18px;border-radius:14px;font-weight:900;text-decoration:none;box-shadow:0 12px 32px rgba(124,58,237,.35)}
-.footerCta small{font-weight:700;opacity:.85}
+.footerCta small{font-weight:700}
 .footerCta:hover{filter:brightness(1.08)}
 .footer :global(.site-badge){margin:2px 0 0;font-size:12px;color:#8E84A8;text-decoration:none;border:0}
 .footer :global(.site-badge):hover{color:#C4A6FF;text-decoration:underline}
