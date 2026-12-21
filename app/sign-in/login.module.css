@@ -221,6 +221,7 @@
 .heroMark{display:inline-flex;align-items:center;gap:9px;font-family:Montserrat,sans-serif;font-weight:850;font-size:19px;letter-spacing:-.6px;line-height:1}
 .heroMark img{border-radius:11px;background:transparent}
 .heroWord{color:#fbfaff}
+.heroWord .torq{color:inherit}
 .heroKicker{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3px;color:#cdb6ff;margin:10px 0 0}
 .heroTitle{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:-1.2px;line-height:1.02;font-size:clamp(30px,8.4vw,44px);margin:6px 0 0;color:#fbfaff}
 .heroCopy{font-size:12.5px;line-height:1.7;color:#ded6ee;margin:8px 0 0;max-width:34ch}

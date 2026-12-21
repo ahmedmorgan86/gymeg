@@ -30,7 +30,7 @@
 .limits b{margin-inline-start:auto;color:var(--text);font-weight:800}
 .features{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
 .features li{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
-.features li[data-on=false]{color:var(--muted);opacity:.65}
+.features li[data-on=false]{color:var(--muted)}
 .features li svg{color:#34d399}
 .features li[data-on=false] svg{color:var(--muted)}
 .cardAction{margin-top:auto;display:flex;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;margin-top:22px}
@@ -82,7 +82,7 @@
 
 /* The yearly discount reads as a note next to the billing switch, so the switch itself stays a
    two-choice control instead of looking like three options. */
-.discountNote{display:inline-flex;align-items:center;gap:6px;margin:22px auto 0;padding:4px 12px;border:1px solid #34d39955;border-radius:999px;background:#34d39914;color:#34d399;font-size:12px;font-weight:800}
+.discountNote{display:inline-flex;align-items:center;gap:6px;margin:22px auto 0;padding:4px 12px;border:1px solid #34d39955;border-radius:999px;background:#34d39914;color:#0b7a5a;font-size:12px;font-weight:800}
 .toggle{margin-top:10px}
 
 @media(max-width:700px){
