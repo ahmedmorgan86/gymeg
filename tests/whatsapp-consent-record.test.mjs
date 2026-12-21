@@ -14,10 +14,14 @@ test('the consent sentence has one home, a version, and both languages', () => {
   const en = consentText('en', 'Ahmed', 'Club');
   assert.ok(ar.includes('أحمد') && ar.includes('نادي') && ar.includes('واتساب'));
   assert.ok(en.includes('Ahmed') && en.includes('Club') && en.includes('WhatsApp'));
-  // The page must render the shared sentence, not its own copy of it.
+  // The card the member sees must render the shared sentence, not its own copy of it. It lives in
+  // consent-card.tsx since 21 Dec, when the page was split so the browser suite could render the
+  // real card in every state without a token or a database.
+  const card = read('app/consent/[token]/consent-card.tsx');
+  assert.ok(card.includes('consentText('), 'the card renders the shared sentence');
+  assert.ok(!card.includes('do you want to receive WhatsApp messages from ${club}'), 'the card does not keep a second copy');
   const page = read('app/consent/[token]/page.tsx');
-  assert.ok(page.includes('consentText('), 'the page renders the shared sentence');
-  assert.ok(!page.includes('do you want to receive WhatsApp messages from ${club}'), 'the page does not keep a second copy');
+  assert.ok(!page.includes('consentText('), 'the page itself no longer carries the sentence');
 });
 
 test('every door records what was agreed to, not only that it was', () => {
