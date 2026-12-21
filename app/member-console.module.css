@@ -11,7 +11,10 @@
    Letting the card scroll away keeps the first row reachable under the header. */@media(max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.search label{flex-basis:100%}}@media(max-width:650px){.console{gap:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics button{padding:8px;min-height:48px}.metrics span{font-size:11px}.metrics b{font-size:18px}.head h1{font-size:19px}.identity{gap:12px;padding:10px}.identity h2{font-size:18px}.identity .photo,.identity .avatar{width:80px!important;height:80px!important}.dialog{padding:14px}.dialog>.head{top:-14px}.drawer{width:100vw;border-radius:0!important}.grid{grid-template-columns:1fr}.search button{flex:1;padding:9px!important;font-size:12px!important}.facts,.summaryFacts{gap:7px}.saveBar{bottom:-14px}.saveBar small{display:none}.console td,.console th{padding:8px}.rowActions{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.console *,.details *{scroll-behavior:auto;transition:none!important;animation:none!important}}@media print{.identity,.facts,.summaryFacts,.actions,.head{display:none}}
 
 .dialogControls{display:flex;gap:8px}.dialogControls button{font-size:12px}.expanded{width:min(1050px,100vw)}
-.search label{display:flex;flex-direction:column;gap:5px}.search input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface);color:var(--text)}.search input:focus{outline:2px solid var(--accent,var(--purple,var(--pt-primary)));outline-offset:2px}.actions :global(.button.primary){background:var(--accent,var(--purple,var(--pt-primary)));color:var(--club-accent-text,var(--paper));border-color:transparent}:global(body):has(.drawer) :global(.toast){z-index:450}
+.search label{display:flex;flex-direction:column;gap:5px}.search input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface);color:var(--text)}.search input:focus{outline:2px solid var(--accent,var(--purple,var(--pt-primary)));outline-offset:2px}/* The club accent is deliberate here: a club brands its own console, so this button
+   follows --accent and falls back to the one action colour. Expressed through the token
+   so there is still a single place to change the fallback. */
+.actions :global(.button.primary){background:var(--accent,var(--btn-bg));color:var(--btn-fg);border-color:transparent}:global(body):has(.drawer) :global(.toast){z-index:450}
 
 .form :global(#full-name-help){font-size:11px;color:var(--muted);margin:8px 0;line-height:1.8}
 /* Form controls follow the club theme in the console and its dialogs. */
@@ -66,10 +69,10 @@
 
 
 /* Member drawer actions: clear primary renewal/payment CTAs and consistent secondary controls. */
-.details>form>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:12px 20px;border:1px solid transparent;border-radius:14px;background:var(--accent,var(--purple,var(--pt-primary)));color:var(--club-accent-text,var(--paper));font:inherit;font-weight:800;line-height:1.5;box-shadow:0 6px 18px #7045db30;transition:filter .18s,transform .18s,box-shadow .18s}
-.details>form>button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 9px 22px #7045db40}
-.details>form>button:active:not(:disabled){transform:translateY(0);box-shadow:0 3px 10px #7045db28}
-.details>form>button:focus-visible,.details section button:not(.button):focus-visible{outline:3px solid color-mix(in srgb,var(--accent,var(--purple,var(--pt-primary))) 45%,transparent);outline-offset:3px}
+.details>form>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:12px 20px;border:1px solid transparent;border-radius:14px;background:var(--accent,var(--btn-bg));color:var(--btn-fg);font:inherit;font-weight:700;line-height:1.5;box-shadow:var(--btn-shadow);transition:filter .18s,transform .18s,box-shadow .18s}
+.details>form>button:hover:not(:disabled){background:color-mix(in srgb,var(--accent,var(--btn-bg)) 88%,var(--text,#242338));filter:none;transform:translateY(-1px);box-shadow:var(--btn-shadow)}
+.details>form>button:active:not(:disabled){transform:scale(.96);box-shadow:var(--btn-shadow)}
+.details>form>button:focus-visible,.details section button:not(.button):focus-visible{outline:2px solid var(--btn-focus,#7C3AED);outline-offset:2px}
 .details section button:not(.button){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;line-height:1.5;transition:background .18s,border-color .18s,transform .18s}
 .details section button:not(.button):hover:not(:disabled){border-color:var(--accent,var(--purple,var(--pt-primary)));background:var(--purple-soft);transform:translateY(-1px)}
 .details section button:not(.button):disabled,.details>form>button:disabled{opacity:.55;cursor:not-allowed}
