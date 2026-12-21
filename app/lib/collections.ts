@@ -1,4 +1,4 @@
-import type {GymState} from './domain';
+import type {GymState} from './domain.ts';
 import {paymentBreakdown} from './member-ledger.ts';
 
 // One definition of "what the club collected in a period", so the number on the home

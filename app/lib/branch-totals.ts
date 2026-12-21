@@ -1,5 +1,5 @@
-import type {GymState} from './domain';
-import {dayAt} from './domain';
+import type {GymState} from './domain.ts';
+import {dayAt} from './domain.ts';
 import {collectionsIn,MONEY_SCOPE} from './collections.ts';
 import {membershipIssue} from './extensions.ts';
 import {branchMembers,expiringSoonMembers,outstandingForScope,REAL_SCOPE} from './member-scope.ts';

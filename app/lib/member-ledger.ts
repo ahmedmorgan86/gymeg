@@ -1,5 +1,5 @@
-import type {GymState,Payment} from './domain';
-import type {Invoice} from './extensions';
+import type {GymState,Payment} from './domain.ts';
+import type {Invoice} from './extensions.ts';
 export function invoiceOutstanding(state:GymState,invoice:Invoice){return invoice.voided?0:invoice.total-invoice.allocations.filter(a=>state.payments.some(p=>p.id===a.payment&&!p.voided&&p.member===invoice.member&&p.branch===invoice.branch)).reduce((sum,a)=>sum+a.minor,0);}
 export function paymentAvailable(state:GymState,payment:Payment){if(payment.voided)return 0;return Math.max(0,payment.minor-(state.invoices??[]).filter(i=>!i.voided).reduce((sum,i)=>sum+i.allocations.filter(a=>a.payment===payment.id).reduce((n,a)=>n+a.minor,0),0));}
 export function memberCredit(state:GymState,member:string,branch:string){return state.payments.filter(p=>p.member===member&&p.branch===branch&&p.creditable).reduce((sum,p)=>sum+paymentAvailable(state,p),0);}
