@@ -8,13 +8,27 @@ import {paymentBreakdown} from './member-ledger.ts';
 // month, with 29,800 of shop sales invisible on the card.
 export type Collections={membership:number;coaching:number;advance:number;shop:number;total:number};
 
-export type CollectionsScope={branch?:string;members?:Set<string>};
+// Two scopes, named so a call site says which one it means.
+//   MONEY_SCOPE: demo is not money, an archived member's payment is - the club took that cash.
+//   COUNT_SCOPE: the member list a club reads excludes demo and archived members, so the count does too.
+// Passing the wrong one is how 200 of real cash disappeared from the branch summary while the count
+// and the money disagreed about who exists.
+export type CollectionsScope={branch?:string;demo?:'exclude'|'include';archived?:'exclude'|'include'};
+export const MONEY_SCOPE:CollectionsScope={demo:'exclude',archived:'include'};
+export const COUNT_SCOPE:CollectionsScope={demo:'exclude',archived:'exclude'};
 
-export function collectionsIn(state:GymState,inside:(day:string)=>boolean,shopDay:(at:string)=>string,scope?:CollectionsScope):Collections{
+export function collectionsIn(state:GymState,inside:(day:string)=>boolean,shopDay:(at:string)=>string,scope:CollectionsScope=MONEY_SCOPE):Collections{
   let membership=0,coaching=0,advance=0,shop=0;
-  for(const p of state.payments){if(p.voided||!inside(p.day))continue;if(scope?.branch&&p.branch!==scope.branch)continue;if(scope?.members&&!scope.members.has(p.member))continue;const split=paymentBreakdown(state,p);membership+=split.membership;coaching+=split.coaching;advance+=split.credit;}
+  const inScope=(id:string)=>{
+    const m=state.members.find(m=>m.id===id);
+    if(!m)return false;
+    if(scope.demo!=='include'&&m.demo)return false;
+    if(scope.archived!=='include'&&m.archived)return false;
+    return true;
+  };
+  for(const p of state.payments){if(p.voided||!inside(p.day))continue;if(scope.branch&&p.branch!==scope.branch)continue;if(!inScope(p.member))continue;const split=paymentBreakdown(state,p);membership+=split.membership;coaching+=split.coaching;advance+=split.credit;}
   for(const sale of state.shopSales??[]){
-    if(sale.voided)continue;if(scope?.branch&&sale.branch!==scope.branch)continue;
+    if(sale.voided)continue;if(scope.branch&&sale.branch!==scope.branch)continue;
     if(inside(shopDay(sale.at)))shop+=sale.total;
     for(const r of sale.returns??[])if(inside(shopDay(r.at)))shop-=r.quantity*sale.lines[r.line].price;
   }
