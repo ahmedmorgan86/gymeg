@@ -195,18 +195,36 @@ function decodePng(buffer: Buffer): {width: number; height: number; channels: nu
   return {width, height, channels, data: out};
 }
 
+// The background, measured with the text taken out of the way. The glyphs are the one thing that can
+// hide the paint: a screenshot of a small control is mostly letters, and the modal colour comes back
+// as the ink (the footer CTA measured rgb(245,243,255) on rgb(245,243,255)). So the element is made
+// transparent, one frame is allowed to pass, the box is captured, and the colour at its centre is
+// read. Nothing is guessed and no threshold decides anything: whatever the browser painted - a
+// gradient, an image, an inherited colour, a pseudo-element - is the pixel that comes back.
 async function pixelBackground(locator: Locator): Promise<Rgb> {
-  const shot = await locator.screenshot({timeout: 15000});
-  const png = decodePng(shot);
-  const counts = new Map<number, number>();
-  for (let i = 0; i < png.width * png.height; i += 1) {
-    const o = i * png.channels;
-    const key = (png.data[o] << 16) | (png.data[o + 1] << 8) | png.data[o + 2];
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+  const previous = await locator.evaluate((node) => {
+    const element = node as HTMLElement;
+    const before = element.getAttribute('style');
+    element.style.setProperty('color', 'transparent', 'important');
+    element.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+    return before;
+  });
+  await locator.page().waitForTimeout(50);
+  let shot: Buffer;
+  try {
+    shot = await locator.screenshot({timeout: 15000});
+  } finally {
+    await locator.evaluate((node, before) => {
+      const element = node as HTMLElement;
+      if (before === null) element.removeAttribute('style');
+      else element.setAttribute('style', before);
+    }, previous);
   }
-  let bestKey = 0, bestCount = 0;
-  for (const [key, count] of counts) if (count > bestCount) { bestCount = count; bestKey = key; }
-  return {r: (bestKey >> 16) & 255, g: (bestKey >> 8) & 255, b: bestKey & 255, a: 1};
+  const png = decodePng(shot);
+  const x = Math.floor(png.width / 2);
+  const y = Math.floor(png.height / 2);
+  const o = (y * png.width + x) * png.channels;
+  return {r: png.data[o], g: png.data[o + 1], b: png.data[o + 2], a: 1};
 }
 
 async function ratioOf(locator: Locator) {
@@ -221,16 +239,10 @@ async function ratioOf(locator: Locator) {
   // screenshot cannot capture (off-screen, zero-size), where a computed answer beats no answer.
   let backgrounds: Rgb[];
   try {
-    const pixel = await pixelBackground(locator);
-    // A background that is the text colour to the byte is not a background: the box was captured
-    // where the glyphs are, or the element was clipped out of its own screenshot. The footer CTA on
-    // /pricing came back rgb(245,243,255) on rgb(245,243,255) - the ink measured against itself -
-    // while the same element paints #F5F3FF on linear-gradient(135deg,#7C3AED,#9333EA) at 4.91:1 on
-    // the live build. When the two are that close the computed walk decides, and it reads the
-    // element's own gradient.
-    const same = Math.abs(pixel.r - fg.r) < 6 && Math.abs(pixel.g - fg.g) < 6 && Math.abs(pixel.b - fg.b) < 6;
-    backgrounds = same ? await paintedBackgrounds(locator) : [pixel];
+    backgrounds = [await pixelBackground(locator)];
   } catch {
+    // A control that cannot be captured (detached, zero-size) still gets an answer, and the answer
+    // says it came from the stylesheet.
     backgrounds = await paintedBackgrounds(locator);
   }
   const weight = Number(fontWeight) || 400;
@@ -342,3 +354,18 @@ for (const entry of PUBLIC_PAGES) {
     });
   }
 }
+
+// A gate that cannot fail on a planted defect is not a gate. This paints white text on a white box
+// and asserts the measurement reports it as unreadable, using the same helpers the real tests use.
+test('the measurement fails a planted white-on-white', async ({page}) => {
+  await page.setContent(`
+    <style>body{margin:0;background:#fff}
+      #bad{display:inline-block;padding:8px 16px;background:#fff;color:#fff;font:700 14px sans-serif}
+      #good{display:inline-block;padding:8px 16px;background:#7C3AED;color:#FBFAFF;font:700 14px sans-serif}
+    </style>
+    <div id="bad">غير مقروء</div><div id="good">مقروء</div>`);
+  const bad = await ratioOf(page.locator('#bad'));
+  const good = await ratioOf(page.locator('#good'));
+  expect(bad.ratio, `planted white-on-white measured ${bad.ratio}`).toBeLessThan(4.5);
+  expect(good.ratio, `planted readable control measured ${good.ratio}`).toBeGreaterThanOrEqual(4.5);
+});
