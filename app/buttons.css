@@ -2,6 +2,15 @@
    Every page reads these tokens (--btn-*) from its own class, so the look and the
    geometry cannot drift page to page; .btn-primary / .btn-secondary / .btn-destructive
    are the reference implementation for markup written from here on.
+
+   On the cascade, because it decides whether this file can be trusted: this is a token
+   file, not an override sheet. Every page consumes --btn-* inside its own class, which
+   is why importing it before gymeg-design.css in layout.tsx does not matter - no rule
+   here is expected to beat a module selector, and .btn-primary at (0,1,0) would lose to
+   any two-class scoped rule if it tried. An @layer would not change that either: an
+   unlayered module rule beats a layered sheet whatever the order, so a layer would only
+   hide the drift. The guarantee comes from the other side: every selector that paints a
+   primary button reads these tokens now, so there is nothing left to drift from.
    Ahmed, 21 December 2026: every primary button on the site is the obvious main action,
    one consistent style, not a different look per page.
    His rules: #7C3AED is the only action colour; 8pt spacing; 48px buttons with a 44px
