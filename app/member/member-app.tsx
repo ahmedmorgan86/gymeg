@@ -1,5 +1,6 @@
 "use client";
 import {egressHeaders} from '../lib/egress-client';
+import {reportClientError} from '../lib/error-reporter';
 import AutoPushRegistration from '../auto-push-registration';
 import {arabicCount,arabicForms} from '../lib/arabic-count';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
@@ -126,7 +127,9 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
       // must not reach the error reporter as one.
       const existing=await navigator.serviceWorker.getRegistration('/member').catch(()=>null);
       const reg=existing&&existing.active&&existing.active.scriptURL.endsWith('/member-sw.js')
-        ? await existing.update().then(()=>existing).catch(()=>existing)
+        // A rejected update is not a success: the member is left on the old build, so the failure
+        // is recorded on the error board instead of being folded into the registration.
+        ? await existing.update().then(()=>existing).catch((failure:unknown)=>{reportClientError('Service worker update failed: '+(failure instanceof Error?failure.message:String(failure)),failure instanceof Error?failure.stack:'');return existing;})
         : await navigator.serviceWorker.register('/member-sw.js',{scope:'/member',updateViaCache:'none'});
       // A deploy replaces the chunks this page was built from. The new worker takes over at
       // once (member-sw.js calls skipWaiting on install), but the page keeps running the old

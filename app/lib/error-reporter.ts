@@ -14,6 +14,15 @@ type Reason = { message?: string; stack?: string } | string | undefined;
 
 const text = (value: unknown, max: number) => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]+/g, ' ').trim().slice(0, max);
 
+// A failure that code catches on purpose is still a failure the board should see. installErrorReporter
+// owns the dedupe and the per-session cap, so caught failures go through the same sink instead of
+// being sent twice or not at all.
+let sink: ((kind: 'error' | 'rejection', message: unknown, stack: unknown) => void) | null = null;
+
+export function reportClientError(message: unknown, stack?: unknown) {
+  sink?.('error', message, stack);
+}
+
 export function installErrorReporter(): () => void {
   if (typeof window === 'undefined') return () => {};
   const sent = new Set<string>();
@@ -45,6 +54,8 @@ export function installErrorReporter(): () => void {
       /* a reporter that throws is worse than no reporter */
     }
   };
+
+  sink = report;
 
   const onError = (event: ErrorEvent) => {
     const file = String(event?.filename ?? '');
