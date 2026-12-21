@@ -178,7 +178,10 @@ test('text scaling inside the member header cannot grow the bar', () => {
 test('the staff topbar keeps one row and one centre on a phone', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   const block = css.match(/@media\(max-width:480px\)\{\.topbar\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(block, /height:56px;min-height:56px;max-height:56px/, 'the staff bar has a fixed height, not a minimum');
+  // The bar is 48px on a phone, the same height the member shell uses, so the two shells do
+  // not shift when a person moves between them. The point of the assertion is the fixed
+  // height, not the number: 56 was the old band.
+  assert.match(block, /height:48px;min-height:48px;max-height:48px/, 'the staff bar has a fixed height, not a minimum');
   assert.match(block, /flex-wrap:nowrap/, 'the tools must not wrap to a second row');
   assert.match(block, /align-items:center/, 'every item shares one vertical centre');
   assert.ok(!/\.topbar\{[^}]*flex-wrap:wrap/.test(css), 'no rule may wrap the staff bar again');

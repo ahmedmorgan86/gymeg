@@ -1,0 +1,89 @@
+name: Screens
+
+# A UI change needs to be looked at, and branch previews are off on this project. This job builds
+# the pull request's own tree and captures the routes it names, so the screens exist as a workflow
+# artifact for any hour of the day and without a preview deployment.
+#
+# The pull request says which routes to look at with a line in its body:
+#   screens: /sign-in,/member,/pricing
+# Without that line the public routes are captured.
+on:
+  pull_request:
+  # A merged main sha has to carry this check too: the deploy gate reads the checks attached to
+  # the commit it is about to ship, and a check that only exists on a pull request is absent on
+  # every commit that actually ships.
+  push:
+    branches: [main]
+  # Manual fallback: pull_request events stopped creating runs for new pull requests on
+  # 2026-12-19 (CodeQL still ran, and workflow_dispatch started immediately), so every gate
+  # needs a way to be started by hand until that is fixed upstream. See docs/OPS-NOTES-AR.md.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    name: gate / screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      SCREENS_OUT: tests/e2e/screens
+      # The sign-in screen renders its phone tab only when this is 1 at build time, and a
+      # capture of the screen without that tab cannot show a change to it (19 December 2026).
+      NEXT_PUBLIC_GYMOS_PHONE_OTP: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install the browser suite
+        run: npm ci --prefix tests/e2e
+      - uses: ./.github/actions/playwright-browser
+      - name: Build the app the way production does
+        run: npm run build
+      - name: Serve the build
+        env:
+          # The panel fixture renders made-up members and writes nothing; without it the
+          # console screens named in a pull request body answer 404.
+          GYMOS_PANEL_FIXTURE: '1'
+        run: |
+          nohup npm start > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          echo '::error::the app did not answer on 127.0.0.1:3000'; tail -40 /tmp/app.log; exit 1
+      # The regression this exists for: /api/member-photo answered 500 for every id because a
+      # refactor dropped the end of its handler, and no test had ever called it. Every route is
+      # asked for an answer here, so a handler that returns undefined fails the pull request.
+      - name: Every API route answers, and none answers 500
+        env:
+          SMOKE_BASE: http://127.0.0.1:3000
+        run: node tests/api-smoke.mjs
+      - name: Capture the routes this pull request names
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          SCREENS_BASE: http://127.0.0.1:3000
+        run: |
+          ROUTES=$(printf '%s' "$PR_BODY" | sed -n 's/^[[:space:]]*screens:[[:space:]]*//p' | head -1)
+          if [ -z "$ROUTES" ]; then ROUTES='/pricing,/sign-in,/member'; fi
+          echo "capturing: $ROUTES"
+          SCREENS_ROUTES="$ROUTES" node tests/e2e/screens.mjs
+      - name: Keep the screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.event.pull_request.number || github.run_id }}
+          path: tests/e2e/screens
+          if-no-files-found: warn
+      - name: Say where they are
+        if: always()
+        run: echo "Screens are attached to this run as the artifact 'screens-${{ github.event.pull_request.number || github.run_id }}'." >> "$GITHUB_STEP_SUMMARY"

@@ -33,3 +33,13 @@ DROP POLICY IF EXISTS invitation_read ON gymos.gym_invites;
 DROP POLICY IF EXISTS invitation_write ON gymos.gym_invites;
 CREATE POLICY invitation_read ON gymos.gym_invites FOR SELECT TO gymos_app USING(owner_id=current_setting('app.gym_owner',true) OR token_hash=current_setting('app.invite_token',true));
 CREATE POLICY invitation_write ON gymos.gym_invites FOR ALL TO gymos_app USING(owner_id=current_setting('app.gym_owner',true)) WITH CHECK(owner_id=current_setting('app.gym_owner',true));
+
+-- One row per "this club's subscription ended" alert that reached the platform owner, keyed
+-- by the club and the exact end date so a reactivation and a second expiry alert again.
+CREATE TABLE IF NOT EXISTS gymos.subscription_end_alerts (
+  tenant_id uuid NOT NULL,
+  ends_at timestamptz NOT NULL,
+  alerted_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, ends_at)
+);
+GRANT SELECT, INSERT ON gymos.subscription_end_alerts TO gymos_app;

@@ -41,6 +41,22 @@ A thread's `needs_human` flag stays set until a person deals with it: a later co
 does not clear it (`needs_human = needs_human OR excluded.needs_human`). A rule that answers does
 clear it, because that thread is no longer waiting on a person.
 
+## The club switch comes first (16 Dec 2026)
+
+`settings.whatsappInboundReplies` is checked before either reply is queued, and it is off unless
+the club turns it on in the WhatsApp panel. Off means nothing automatic leaves the app: no welcome
+for a greeting, no rule reply. The inbound is still stored, classified, flagged for a person and
+alerted on, so silence never hides a message; it only withholds the send. Both withheld cases log
+`router.skip … skip=replies_off`. The router and the rules are untouched, so turning the switch on
+restores the behaviour above. The club asked for this on 16 Dec 2026 after a sender whose message
+had nothing to do with the gym got an answer: until the club has a number dedicated to messages,
+nobody is answered automatically.
+
+A rule also has to name the classes it answers. `ruleAcceptsIntent` returns false for a rule with
+no `intents`; before 16 Dec 2026 an empty list meant every class, which let a rule written before
+the router answer a message it was never written for. Rules created before the column existed
+carry all four classes from the migration default.
+
 ## The cooldown is per rule, not per thread
 
 A rule's cooldown protects one rule on one thread: the same rule does not answer the same thread

@@ -1,4 +1,5 @@
 import {RuleError,dayAt,days,type GymState,type Member,type Operation} from './domain.ts';
+import {branchMembers} from './member-scope.ts';
 import {membershipPeriod} from './membership-periods.ts';
 import {membershipIssue,outstanding} from './extensions.ts';
 import {visitStillPresent} from './presence-rule.ts';
@@ -36,5 +37,5 @@ export function saveMemberDetails(m:Member,op:Operation,today:string){m.name=ful
 export function consoleIndex(s:GymState,branch:string,now:string){
  const group=<T extends {member:string}>(rows:T[])=>{const map=new Map<string,T[]>();for(const row of rows){const list=map.get(row.member)??[];list.push(row);map.set(row.member,list);}return map;};
  const visits=group(s.visits.filter(v=>v.branch===branch)),payments=group(s.payments.filter(v=>v.branch===branch)),invoices=group((s.invoices??[]).filter(v=>v.branch===branch));
- return s.members.filter(m=>m.branch===branch&&!m.archived).map(m=>{const local={...s,members:[m],visits:visits.get(m.id)??[],payments:payments.get(m.id)??[],invoices:invoices.get(m.id)??[]};const summary=memberSummary(local,m,now);return {m,summary,search:consoleSearch(local,m,now,summary)};});
+ return branchMembers(s,branch,{demo:true}).map(m=>{const local={...s,members:[m],visits:visits.get(m.id)??[],payments:payments.get(m.id)??[],invoices:invoices.get(m.id)??[]};const summary=memberSummary(local,m,now);return {m,summary,search:consoleSearch(local,m,now,summary)};});
 }

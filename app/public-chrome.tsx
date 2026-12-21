@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import SiteBadge from './site-badge';
+import PublicThemeSync from './public-theme-sync';
 import styles from './public-chrome.module.css';
+import {WHATSAPP_NUMBER} from './whatsapp-contact';
 
 // The header and footer the public pages share outside the home page. Plain markup with no state,
 // so a server page and a client page can both use them, in either language.
@@ -19,6 +21,7 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
   ];
   return (
     <header className={styles.header}>
+      <PublicThemeSync/>
       <Link className={styles.brand} href={en ? '/en/about' : '/'}>
         <span>GymEG<small>{t(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT')}</small></span>
       </Link>
@@ -39,14 +42,41 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
 export function PublicFooter({en}: {en: boolean}) {
   return (
     <footer className={styles.footer}>
-      <div>
-        <SiteBadge />
+      <div className={styles.footerTop}>
+        <div className={styles.footerBrand}>
+          <strong>GymEG</strong>
+          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في Standard وPro.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
+          <Link className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
+            {t(en, 'ابدأ 30 يوم مجانًا', 'Start 30 days free')}
+            <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
+          </Link>
+          <SiteBadge />
+        </div>
+        <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
+          <div><h3>{t(en, 'المنتج', 'Product')}</h3>
+            <Link href={en ? '/en/features' : '/features'}>{t(en, 'المميزات', 'Features')}</Link>
+            <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
+            <Link href={en ? '/en/downloads' : '/downloads'}>{t(en, 'تحميل التطبيقات', 'Downloads')}</Link>
+            <Link href={en ? '/en/faq' : '/faq'}>{t(en, 'الأسئلة الشائعة', 'FAQ')}</Link>
+          </div>
+          <div><h3>{t(en, 'الدخول', 'Sign in')}</h3>
+            <Link href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'إدارة النادي', 'Club management')}</Link>
+            <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
+            <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
+          </div>
+          <div><h3>{t(en, 'تواصل', 'Contact')}</h3>
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t(en, 'واتساب', 'WhatsApp')}</a>
+            <a href="https://www.facebook.com/1456163137578933" target="_blank" rel="noopener noreferrer">{t(en, 'فيسبوك', 'Facebook')}</a>
+          </div>
+          <div><h3>{t(en, 'قانوني', 'Legal')}</h3>
+            <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
+            <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
+          </div>
+        </nav>
       </div>
-      <div>
-        <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
-        <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
-        <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
-        <span>© {new Date().getUTCFullYear()} GymEG</span>
+      <div className={styles.footerBar}>
+        <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
+        <span>{t(en, 'صنع لأندية مصر', 'Made for clubs in Egypt')}</span>
       </div>
     </footer>
   );

@@ -11,7 +11,7 @@
   padding: 10px 14px 10px 10px;
   border: 1px solid var(--line, #e3e1ec);
   border-radius: 999px;
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   box-shadow: 0 10px 28px rgba(24, 18, 46, 0.16);
   font-family: 'Cairo', sans-serif;
@@ -53,7 +53,7 @@
   max-height: min(72vh, 620px);
   display: flex;
   flex-direction: column;
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   border: 1px solid var(--line, #e3e1ec);
   border-radius: 18px;
@@ -105,7 +105,7 @@
   height: 30px;
   border-radius: 9px;
   border: 1px solid var(--line, #e3e1ec);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--muted, #6c6b80);
   font-size: 14px;
   line-height: 1;
@@ -270,7 +270,7 @@
   padding: 9px 12px;
   border-radius: 11px;
   border: 1px solid var(--line, #e3e1ec);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   font-family: inherit;
   font-size: 13px;
@@ -282,7 +282,7 @@
   border-radius: 11px;
   border: 0;
   background: var(--pt-primary, #7c3aed);
-  color: #fff;
+  color: var(--paper);
   font-size: 18px;
   cursor: pointer;
 }
@@ -295,9 +295,12 @@
 @media (max-width: 720px) {
   .panel {
     inset-inline: 0;
-    inset-block-end: 0;
+    /* A phone keyboard does not always shrink the layout viewport (iOS leaves it alone and overlays the
+       page), so the sheet is lifted by whatever the keyboard covers, measured from visualViewport. Without
+       it the composer, the field the owner is typing into, sat under the keyboard (2026-12-17). */
+    inset-block-end: var(--assistant-keyboard, 0px);
     width: 100%;
-    max-height: 82dvh;
+    max-height: calc(82dvh - var(--assistant-keyboard, 0px));
     border-radius: 18px 18px 0 0;
     border-block-end: 0;
   }
@@ -351,7 +354,7 @@
   border: 0;
   border-radius: 18px;
   background: var(--accent, #6658ee);
-  color: #fff; /* replaced at runtime by the contrast-chosen ink */
+  color: var(--paper); /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
   font-family: 'Cairo', sans-serif;
   font-size: 14px;
@@ -362,7 +365,7 @@
   white-space: nowrap;
 }
 .launcher:hover { filter: brightness(1.05); }
-.launcher:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.launcher:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 
 /* On a phone the floating entry point hugs the bottom edge, so it keeps only the real safe
    area below it. This sits after the base rule because the base margin was moving it up. */
@@ -373,6 +376,14 @@
   }
 }
 
+/* 641 and up the workspace has its app bar, and the assistant lives in it as a button: a
+   launcher floating over a data table covers the column the user is reading, and a corner
+   swap only moves that collision onto a different column (2026-12-17). The floating entry
+   point stays on phones, where it is measured clear of the page. */
+@media (min-width: 641px) {
+  .launcherWrap { display: none; }
+}
+
 .launcherLabel { display: none; }
 
 /* At 640 and below the launcher is a small circle stuck to the side of the screen, with a
@@ -381,7 +392,9 @@
 @media (max-width: 640px) {
   .launcherWrap {
     position: fixed;
-    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px));
+    /* The member app pins a bottom navigation bar to the same corner. Its screens set --assistant-lift so the
+       launcher sits above that bar instead of on top of its buttons (2026-12-17). */
+    inset-block-end: calc(14px + env(safe-area-inset-bottom, 0px) + var(--assistant-lift, 0px));
     inset-inline-end: 10px;
     z-index: 70;
     margin: 0;
@@ -398,7 +411,7 @@
     padding: 3px 8px;
     border-radius: 999px;
     border: 1px solid var(--line, #e7ebf4);
-    background: var(--surface, #fff);
+    background: var(--surface, var(--paper));
     color: var(--text, #172540);
     font-family: 'Cairo', sans-serif;
     font-size: 10px;
@@ -428,3 +441,15 @@
   }
 }
 
+
+/* Internal polish: assistant panel in the purple system. */
+.panel{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 38%,var(--line,#e3e1ec));border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.5)}
+.head{border-block-end:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 26%,var(--line,#e3e1ec))}
+.chips button{border-radius:999px;border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 36%,var(--line,#e3e1ec));transition:background .16s ease,border-color .16s ease}
+.chips button:hover{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 14%,transparent);border-color:var(--gx-purple-bright,#A855F7)}
+.composer{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 26%,var(--line,#e3e1ec))}
+.composer textarea:focus,.composer input:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
+.empty{border:1.5px dashed color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line,#e3e1ec));border-radius:20px;text-align:center;padding:24px 18px}
+.launcher{box-shadow:0 12px 36px rgba(124,58,237,.5)}
+.panel button:focus-visible,.launcher:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.chips button{transition:none}}

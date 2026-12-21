@@ -5,8 +5,11 @@ import config from '../next.config.ts';
 
 test('All routes receive baseline defense-in-depth security headers',async()=>{
  const rules=await config.headers();
- const global=rules.find(rule=>rule.source==='/:path*');
+ // The global rule now excludes the one path that is allowed to be framed by us, so it is found by
+ // the header it carries rather than by a literal source of '/:path*'.
+ const global=rules.find(rule=>rule.headers.some(h=>h.key==='X-Frame-Options'&&h.value==='DENY'));
  assert.ok(global,'global header rule is required');
+ assert.notEqual(global.source,'/:path*','the global rule no longer matches every path blindly');
  const headers=Object.fromEntries(global.headers.map(h=>[h.key,h.value]));
  assert.equal(headers['X-Content-Type-Options'],'nosniff');
  assert.equal(headers['X-Frame-Options'],'DENY');

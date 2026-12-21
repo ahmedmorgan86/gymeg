@@ -4,7 +4,7 @@ import {aeoPages} from './lib/aeo-pages.ts';
 import {publicGuideSlugs} from './lib/guide-visibility.ts';
 import {aeoOwner,guideOwner,lastModifiedForPage,ownerDates} from './lib/content-dates.ts';
 // Each public page declares its Arabic/English pair; the features page has its own pair.
-const languagePair:Record<string,[string,string]>={'/':['/','/en/about'],'/en/about':['/','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/en/terms'],'/en/terms':['/terms','/en/terms'],'/privacy':['/privacy','/en/privacy'],'/en/privacy':['/privacy','/en/privacy']};
+const languagePair:Record<string,[string,string]>={'/':['/','/en/about'],'/en/about':['/','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/en/downloads':['/#downloads','/en/downloads'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/en/terms'],'/en/terms':['/terms','/en/terms'],'/privacy':['/privacy','/en/privacy'],'/en/privacy':['/privacy','/en/privacy']};
 export default function sitemap():MetadataRoute.Sitemap{
   if(!indexingAllowed())return[];
   const origin=siteOrigin();
@@ -22,5 +22,11 @@ export default function sitemap():MetadataRoute.Sitemap{
     const ar=origin+'/guides/'+slug,en=ar+'?lang=en',alternates={languages:{ar,en,'x-default':ar}};
     return [{url:ar,lastModified:ownerDates[guideOwner]??publicContentUpdated,alternates},{url:en,lastModified:ownerDates[guideOwner]??publicContentUpdated,alternates}];
   });
-  return [...pages,...answers,...guides];
+  // The Windows install page is help content a user looks for at the moment Windows warns them,
+  // and it exists in both languages on one route, so it is listed once per language with the
+  // other as its alternate.
+  const install=origin+'/windows-install',installEn=install+'?lang=en';
+  const installAlternates={languages:{ar:install,en:installEn,'x-default':install}};
+  const installPages=[{url:install,lastModified:publicContentUpdated,alternates:installAlternates},{url:installEn,lastModified:publicContentUpdated,alternates:installAlternates}];
+  return [...pages,...answers,...guides,...installPages];
 }

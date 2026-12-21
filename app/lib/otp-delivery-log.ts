@@ -51,6 +51,33 @@ export function publicSendResponse(_outcome: DeliveryOutcome | null): { ok: true
  */
 export const SEND_REPLY_TOTAL_MS = 3000;
 
+/**
+ * Whether the club channel itself can send at all.
+ *
+ * `noChannel` says the number belongs to a club that has no WhatsApp and no SMS
+ * connection: it is a fact about the club, not about the person asking, so it
+ * can be said out loud without turning the form into a way to ask whether a
+ * number is registered. `unknownAccount` and `failed` stay hidden for that
+ * reason. The state is remembered for a few minutes so the next person is told
+ * before they are promised anything.
+ */
+const CHANNEL_BLOCK_MS = 5 * 60 * 1000;
+let channelBlockedUntil = 0;
+
+export function recordChannelOutcome(outcome: DeliveryOutcome | null, now = Date.now()): void {
+  if (outcome === 'noChannel') channelBlockedUntil = now + CHANNEL_BLOCK_MS;
+  else if (outcome === 'delivered') channelBlockedUntil = 0;
+}
+
+export function channelBlocked(now = Date.now()): boolean {
+  return channelBlockedUntil > now;
+}
+
+/** Test seam: forget the remembered channel state. */
+export function resetChannelState(): void {
+  channelBlockedUntil = 0;
+}
+
 const keyFor = (phone: string) => `otp:delivery:${createHash('sha256').update(phone).digest('hex')}`;
 
 export async function recordDeliveryOutcome(phone: string, outcome: DeliveryOutcome, now = Date.now()): Promise<void> {

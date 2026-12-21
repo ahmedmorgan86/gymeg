@@ -3,12 +3,18 @@
 // and one shared description told a search engine that all four are the same page, so each
 // one now carries its own pair in its own language. The wording stays factual and comes from
 // the guide's own contents.
+import { windowsInstallerName, windowsSourceVersion } from './windows-release';
+
 export type GuideMeta = {ar: {title: string; description: string}; en: {title: string; description: string}};
+
+/** The installer the Windows guide talks about, named from the same constant the download and the
+ *  update manifest use, so a version bump cannot leave the guide naming an older file. */
+const windowsInstaller = windowsInstallerName(windowsSourceVersion);
 
 export const guideMeta: Record<string, GuideMeta> = {
   windows: {
-    ar: {title: 'دليل تطبيق Windows | تثبيت GymEG على الكمبيوتر', description: 'خطوات تشغيل GymEG-Setup-1.1.31.exe، تسجيل الدخول، واسم النافذة وحالة التوقيع.'},
-    en: {title: 'Windows desktop guide | Installing GymEG on your PC', description: 'Running GymEG-Setup-1.1.31.exe, signing in, the window name and the signature state.'},
+    ar: {title: 'دليل تطبيق Windows | تثبيت GymEG على الكمبيوتر', description: `خطوات تشغيل ${windowsInstaller}، تسجيل الدخول، واسم النافذة وحالة التوقيع.`},
+    en: {title: 'Windows desktop guide | Installing GymEG on your PC', description: `Running ${windowsInstaller}, signing in, the window name and the signature state.`},
   },
   manager: {
     ar: {title: 'دليل مدير النادي | الإعداد والباقات والحضور', description: 'دليل التشغيل والإعداد والباقات والحضور ومدة البقاء والإشعارات والنسخ الاحتياطي.'},

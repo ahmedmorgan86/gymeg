@@ -31,6 +31,10 @@ for (const lang of ['ar', 'en'] as const) {
 
     await page.goto(`/panel-fixture?lang=${lang}&theme=${theme}&tab=notifications`, {waitUntil: 'domcontentloaded'});
 
+    // Member consent has its own tab, visible whatever the club's plan: open it the way a manager
+    // does, by its hook rather than by its words.
+    await page.getByTestId('tab-optin').click();
+
     const button = page.getByRole('button', {name: LABEL[lang]}).first();
     await expect(button, 'the consent link button is on a member row').toBeVisible();
     await button.click();

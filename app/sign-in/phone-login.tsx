@@ -45,14 +45,24 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   async function send(event?: FormEvent) {
     event?.preventDefault();
     if (busy || seconds > 0) return;
+    // noValidate: the browser bubble speaks the device language and covers the
+    // next label, so this form answers in the app's own language.
+    if (!phone.trim()) {
+      setError(t('اكتب رقم الموبايل. أرقام فقط مثل 01012345678.', 'Enter the mobile number, digits only, such as 01012345678.'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const { status, data } = await call({ action: 'send', phone });
+      if (status === 200 && (data as { channel?: string }).channel === 'none') {
+        setError(t('مش قادرين نبعت كود دلوقتي: مفيش خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
+        return;
+      }
       if (status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('لو الرقم ده متسجل عندنا، كود من 6 أرقام بيوصلك على واتساب خلال دقيقة. لو مجاش، سجّل بالبريد وكلمة المرور.', 'If this number is registered with us, a 6-digit code arrives on WhatsApp within a minute. If it does not, sign in with email and password.'));
+        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.'));
       } else {
         setError(message(status, data.error));
       }
@@ -66,6 +76,10 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   async function verify(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    if (code.length < 6) {
+      setError(t('الكود 6 أرقام. اكتبه كامل.', 'The code is 6 digits. Enter all of them.'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -84,7 +98,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
 
   if (stage === 'phone') {
     return (
-      <form onSubmit={send}>
+      <form onSubmit={send} noValidate>
         <label>
           {t('رقم الموبايل', 'Mobile number')}
           <input
@@ -99,7 +113,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
             placeholder="01xxxxxxxxx"
           />
         </label>
-        <p>{t('هنبعت كود من 6 أرقام على واتساب النادي، ولو مفيش على SMS.', 'We send a 6-digit code on the club WhatsApp, or by SMS if WhatsApp is not connected.')}</p>
+        <p>{t('الدخول بالكود متاح لأرقام الحسابات اللي ليها حساب دخول في النظام (المالك أو الموظفين)، والكود بيوصل على واتساب النادي أو SMS. رقم عضو النادي لوحده مش كفاية — الأعضاء بيدخلوا من بوابة الأعضاء. أو ادخل بالبريد وكلمة المرور.', 'Code login works for numbers on an existing sign-in account (owner or staff), and the code arrives on the club WhatsApp or by SMS. A member record on its own is not enough - members sign in from the member portal. Or use email and password.')}</p>
         {error && <p role="alert">{error}</p>}
         <button className={'primary ' + styles.submit} disabled={busy}>
           {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}
@@ -109,7 +123,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
   }
 
   return (
-    <form onSubmit={verify}>
+    <form onSubmit={verify} noValidate>
       <label>
         {t('الكود', 'Code')}
         <input
@@ -120,7 +134,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
           dir="ltr"
           required
           maxLength={6}
-          placeholder="••••••"
+          placeholder="123456"
         />
       </label>
       {notice && <p role="status" className={styles.confirmation}>{notice}</p>}

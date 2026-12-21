@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName} from '../app/lib/windows-release.ts';
 const digest='a'.repeat(64);
-const release=(overrides={})=>({draft:false,tag_name:`windows-${windowsSourceVersion}`,assets:[{name:windowsInstallerName(windowsSourceVersion),state:'uploaded',size:73001580,digest:`sha256:${digest}`,browser_download_url:windowsCurrent}],...overrides});
+const release=(overrides={})=>({draft:false,published_at:'2026-12-16T01:28:54Z',tag_name:`windows-${windowsSourceVersion}`,assets:[{name:windowsInstallerName(windowsSourceVersion),state:'uploaded',size:73001580,digest:`sha256:${digest}`,browser_download_url:windowsCurrent}],...overrides});
 test('the version label always matches the installer the download link serves',()=>{
  assert.equal(windowsVersion,windowsSourceVersion);
  assert.ok(windowsCurrent.endsWith(`/windows-${windowsVersion}/${windowsInstallerName(windowsVersion)}`));
@@ -14,7 +14,7 @@ test('the release manifest carries the published installer version, URL, size an
  const info=await windowsReleaseInfo(async()=>Response.json(release()));
  // The manifest's url is our own origin (it streams the asset), while the release record it is
  // derived from is still the GitHub asset. 15 Dec 2026: delivery moved off github.com.
- assert.deepEqual(info,{version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:73001580});
+ assert.deepEqual(info,{version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:73001580,publishedAt:'2026-12-16T01:28:54Z'});
 });
 test('the manifest is refused when the release, the asset or its digest is incomplete',async()=>{
  const cases=[

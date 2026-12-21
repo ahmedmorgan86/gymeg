@@ -1,0 +1,16 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await p.getByRole('button',{name:'دخول لوحة النادي'}).first().click();
+await p.waitForTimeout(4500);
+const t=await p.evaluate(()=>{const m=document.body.innerText.match(/تجربة مجانية[^\n]{0,90}/);return m?m[0]:'NONE';});
+console.log('WARN', JSON.stringify(t));
+await b.close();

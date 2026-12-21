@@ -39,3 +39,5 @@ entry cannot outlive the bug.
 Adding a check: add the page to `PUBLIC_PAGES` in `specs/lib/visit.ts` and the button to the
 `CASES` table in `specs/cta-targets.spec.ts`. Keep the failure message naming the page and
 the label, because that name is what the person reading a red check sees first.
+
+<!-- Canary: the pull request path, walked end to end on a comment-only change. -->

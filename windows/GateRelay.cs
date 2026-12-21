@@ -12,7 +12,12 @@ namespace GymOS.Windows;
 /// Dispatches turnstile / door relay open pulses strictly to private LAN or loopback endpoints.
 /// </summary>
 public static class GateRelay {
-  private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMilliseconds(3000) };
+  // Fifteen seconds, not three. The device smoke test asks the mock relay for a 1.5-2 second
+  // pulse and then waits for the answer, so the old 3 second ceiling was barely above the work
+  // it was timing and went red on a cold runner with a plain TaskCanceledException (PR #774's
+  // head, step 4). The relay itself is a local request; nothing here waits on a remote service,
+  // so the ceiling exists only to stop a hung call, not to police latency.
+  private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
   private static readonly string[] BlockedHeaders = { "host", "content-length", "transfer-encoding", "connection" };
 
   public static bool IsPrivateLanHost(string host) {
@@ -79,7 +84,10 @@ public static class GateRelay {
       return (false, "Only private LAN host:port endpoints are allowed");
     }
     using var client = new TcpClient();
-    await client.ConnectAsync(host, port).WaitAsync(TimeSpan.FromMilliseconds(3000));
+    // Same reasoning as the request timeout above: ten seconds to open a socket to a host that
+    // has already been validated as LAN-only, which on a cold Windows runner can take a second
+    // or two before the first connection succeeds.
+    await client.ConnectAsync(host, port).WaitAsync(TimeSpan.FromSeconds(10));
     var cmd = Encoding.ASCII.GetBytes($"OPEN:{clampedMs}\n");
     await client.GetStream().WriteAsync(cmd);
     return (true, $"TCP {host}:{port}");

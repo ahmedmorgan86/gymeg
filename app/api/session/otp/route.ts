@@ -10,7 +10,7 @@ import { sameOrigin } from '../../../lib/server-workspace';
 import { consumeAuthRateLimit } from '../../../lib/auth-rate-limit';
 import { normalizeOtpPhone } from '../../../lib/phone-otp';
 import { maskPhone } from '../../../lib/phone-otp';
-import { publicSendResponse, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
+import { channelBlocked, publicSendResponse, recordChannelOutcome, waitForDeliveryOutcome } from '../../../lib/otp-delivery-log';
 import { recordAttempt } from '../../../lib/otp-attempts';
 
 export const dynamic = 'force-dynamic';
@@ -82,6 +82,9 @@ export async function POST(request: Request) {
           return;
         }
         const outcome = await waitForDeliveryOutcome(phone, 5000);
+        // A club with no channel is a fact about the club, so it is remembered
+        // and told to the next person up front; the per-number outcomes are not.
+        recordChannelOutcome(outcome);
         if (outcome && outcome !== 'delivered') {
           console.warn('[gymeg-otp] send not delivered', { phone: maskPhone(phone), reason: outcome });
         }
@@ -90,8 +93,11 @@ export async function POST(request: Request) {
         console.warn('[gymeg-otp] send threw', { phone: maskPhone(phone), error: String(error) });
       });
     // One answer for every case: no account, no channel, provider failure and a
-    // delivered code all look the same from outside, on the same clock.
-    return reply(publicSendResponse(null), 200);
+    // delivered code all look the same from outside, on the same clock. The one
+    // exception is a club that has no channel at all, which says nothing about
+    // this number and is said plainly so nobody waits for a code that cannot come.
+    const blocked = channelBlocked();
+    return reply({ ...publicSendResponse(null), ...(blocked ? { channel: 'none' as const } : {}) }, 200);
   }
 
   const token = typeof body.token === 'string' ? body.token.trim() : '';

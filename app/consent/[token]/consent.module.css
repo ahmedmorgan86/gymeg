@@ -12,7 +12,7 @@
 .card {
   width: 100%;
   max-width: 520px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid #efeff5;
   border-radius: 18px;
   padding: 28px 24px;
@@ -56,12 +56,12 @@
 .yes {
   border: 0;
   background: #242338;
-  color: #fff;
+  color: var(--paper);
 }
 
 .no {
   border: 1px solid #efeff5;
-  background: #fff;
+  background: var(--paper);
   color: #242338;
 }
 
@@ -98,3 +98,18 @@
   outline: 3px solid #4b4a6a;
   outline-offset: 2px;
 }
+
+/* Internal polish: member consent page joins the purple system. */
+.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.3),transparent 60%),var(--gx-night,#07090D);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.card{background:linear-gradient(160deg,rgba(124,58,237,.16),transparent 55%),var(--gx-panel,#171126);border:1px solid rgba(168,85,247,.38);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.55)}
+.card h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.small{color:var(--gx-sub,#B2A9C5)}
+.yes,.no{border-radius:14px;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
+.yes{background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7));color:var(--on-accent);box-shadow:0 12px 36px rgba(124,58,237,.45)}
+.yes:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.no{border:1px solid rgba(168,85,247,.45);background:transparent;color:var(--gx-ink,#F5F3FF)}
+.no:hover:not(:disabled){border-color:var(--gx-purple-bright,#A855F7);background:rgba(124,58,237,.14)}
+.done{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);border-radius:14px}
+.failed{color:#FCA5A5}
+.yes:focus-visible,.no:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.yes,.no{transition:none}.yes:hover:not(:disabled){transform:none}}

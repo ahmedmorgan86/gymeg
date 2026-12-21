@@ -1,0 +1,11 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://ahmedmorgandev.vercel.app/',{waitUntil:'networkidle',timeout:60000});
+const before=await p.evaluate(()=>{const els=[...document.querySelectorAll('.reveal,[data-reveal]')];return {count:els.length,visible:els.filter(e=>getComputedStyle(e).opacity!=='0').length,first:(els[0]?.className||'')};});
+await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight/2));
+await p.waitForTimeout(1200);
+const after=await p.evaluate(()=>{const els=[...document.querySelectorAll('.reveal,[data-reveal]')];return {count:els.length,visible:els.filter(e=>getComputedStyle(e).opacity!=='0').length};});
+console.log('REVEAL before',JSON.stringify(before),'after',JSON.stringify(after));
+await p.screenshot({path:'/downloads/portfolio-reveal.png'});
+await b.close();

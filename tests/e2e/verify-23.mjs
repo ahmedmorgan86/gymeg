@@ -1,0 +1,25 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:1000}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+const signin=await p.evaluate(()=>({heads:[...document.querySelectorAll('h1,h2')].filter(e=>e.offsetParent).map(e=>(e.textContent||'').trim().slice(0,40)),portal:[...document.querySelectorAll('a,button')].map(e=>(e.textContent||'').trim()).filter(t=>/بوابة الأعضاء|Member portal/.test(t)).slice(0,2),menus:document.querySelectorAll('details.mobileNav').length}));
+console.log('SIGNIN', JSON.stringify(signin).slice(0,300));
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(3000);
+await p.getByRole('button',{name:'دخول لوحة النادي'}).first().click();
+await p.waitForTimeout(4500);
+await p.evaluate(()=>document.querySelectorAll('details.nav-group').forEach(d=>d.open=true));
+await p.evaluate(()=>{const b=[...document.querySelectorAll('details.nav-group button[aria-label]')].find(x=>/الحضور/.test(x.getAttribute('aria-label')||''));if(b)b.click();});
+await p.waitForTimeout(4000);
+const att=await p.evaluate(()=>{
+  const t=document.body.innerText.replace(/\s+/g,' ');
+  return {tabs:[...document.querySelectorAll('button')].map(e=>(e.textContent||'').trim()).filter(x=>/يدوي|تسجيل|حضور/.test(x)&&x.length<22).slice(0,6),slice:t.slice(0,200)};
+});
+console.log('ATTENDANCE', JSON.stringify(att).slice(0,400));
+await p.screenshot({path:'/downloads/v4-attendance-1280.png'});
+await b.close();

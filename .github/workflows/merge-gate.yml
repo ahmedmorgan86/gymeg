@@ -9,6 +9,11 @@ name: Merge gate
 # E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD as repository secrets to turn that job on.
 on:
   pull_request:
+  # Every push that can reach production has to be able to register the gate checks, otherwise
+  # the deploy gate can only see the checks that happen to run on push, and a commit that never
+  # triggered these passes on four checks instead of six (2026-12-21).
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       filter:
@@ -30,6 +35,10 @@ concurrency:
 jobs:
   review-checklist:
     name: gate / review checklist
+    # A review list lives on a pull request. The nightly and manual runs have no PR body, so
+    # this job could only ever fail there, and a failed check on the branch head blocks the
+    # deploy gate for that commit. It is skipped instead, which the gate reads as neutral.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -122,6 +131,15 @@ jobs:
           E2E_BASE_URL: https://gymeg.com
           E2E_REQUIRE_CLEAN_CONSOLE: '1'
         run: npm run test:public
+        working-directory: tests/e2e
+      # The signed-in half of the route smoke: the unsigned script in the screens job stops at
+      # 401, and this is where a handler that falls off the end of its function actually shows.
+      - name: No API route answers 500 for a signed-in club
+        env:
+          E2E_BASE_URL: https://gymeg.com
+          E2E_DEMO_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
+          E2E_DEMO_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
+        run: npx playwright test -c playwright.config.ts specs/api-smoke.spec.ts
         working-directory: tests/e2e
       - name: Walk the app screens on the live site
         env:

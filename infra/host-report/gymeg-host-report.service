@@ -1,0 +1,8 @@
+[Unit]
+Description=Post host disk and memory to the edge watchdog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gymeg-host-report.sh

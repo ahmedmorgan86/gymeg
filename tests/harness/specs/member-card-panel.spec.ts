@@ -10,8 +10,8 @@ import {test, expect, type Page} from '@playwright/test';
 const servers: {rtl: string; ltr: string} = JSON.parse(readFileSync('test-results/servers.json', 'utf8'));
 
 const CASES = [
-  {lang: 'ar' as const, url: servers.rtl, tab: /إدارة الأعضاء/, details: /عرض التفاصيل/, cards: /الكروت والباركود/, head: /الموظف والسبب/},
-  {lang: 'en' as const, url: servers.ltr, tab: /Member management/, details: /View details/, cards: /Cards & Barcode/, head: /Employee and reason/},
+  {lang: 'ar' as const, url: servers.rtl, tab: /إدارة الأعضاء/, details: /عرض التفاصيل/, cards: /الكروت والباركود/, head: /الموظف والسبب/, search: /الاسم أو الهاتف/},
+  {lang: 'en' as const, url: servers.ltr, tab: /Member management/, details: /View details/, cards: /Cards & Barcode/, head: /Employee and reason/, search: /Name or phone/},
 ];
 
 async function openCards(page: Page, c: (typeof CASES)[number], theme: string, name?: string) {
@@ -20,6 +20,16 @@ async function openCards(page: Page, c: (typeof CASES)[number], theme: string, n
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: c.tab}).first().click();
   await page.locator('#console-members-table').waitFor();
+  // The table sorts by the displayed name, so the first row is a different person in each language. Filter
+  // to the member we mean instead of trusting the sort order (2026-12-17: in English the first row was a
+  // member with no card history at all).
+  if (name) {
+    // The console's search field, by its placeholder: the input is not inside the table container, which is
+    // what a selector inside it timed out on (2026-12-17).
+    const search = page.getByPlaceholder(c.search);
+    await search.fill(name);
+    await page.waitForTimeout(600);
+  }
   await page.getByRole('button', {name: c.details}).first().click();
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: c.cards}).first().click();
@@ -30,10 +40,19 @@ for (const c of CASES) {
   for (const theme of ['pushtorq-dark', 'pushtorq-light']) {
     test(`card history panel geometry and contrast (${c.lang} ${theme})`, async ({page}) => {
       await page.setViewportSize({width: 1280, height: 900});
-      await openCards(page, c, theme);
+      // Open a member who has card history, not whoever sorts first: the table sorts by the displayed
+      // name, so the first row is a different person in Arabic and in English, and in English it was a
+      // member with no cards at all ("no card history table", 2026-12-17).
+      await openCards(page, c, theme, c.lang === 'ar' ? 'دينا حسن حسين عبد الرحمن التجريبية' : 'Dina Hassan Hussein Abdelrahman AlTajribeya');
 
       const m = await page.evaluate((head: string) => {
-        const table = [...document.querySelectorAll('table')].find((t) => new RegExp(head).test(t.innerText));
+        // The heading cell wraps to three lines at this width ("EMPLOYEE / AND / REASON"), so the
+        // table's innerText carries newlines inside the phrase and a plain space-separated match
+        // reported "no card history table" on a panel that was showing one (2026-12-17, harness
+        // screenshot). Match on the words, not on where the line breaks fell.
+        const flat = (v: string) => v.replace(/\s+/g, ' ').trim();
+        const re = new RegExp(head.replace(/ /g, '\\s+'), 'i');
+        const table = [...document.querySelectorAll('table')].find((t) => re.test(flat(t.innerText)));
         if (!table) return {error: 'no card history table'};
         const wrap = table.closest('[role=region]') || table.parentElement;
         const th = table.querySelector('thead th');

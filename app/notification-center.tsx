@@ -1,6 +1,6 @@
 "use client";
-import {useEffect,useEffectEvent,useRef,useState} from 'react';
-import {mergeRead,parseRead,seenIds,panelView,type NoticeFilter} from './lib/notification-read-state';
+import {useEffect,useRef,useState} from 'react';
+import {mergeRead,parseRead,panelView,type NoticeFilter} from './lib/notification-read-state';
 import {Bell,X} from 'lucide-react';
 import {usePreference} from './use-preference';
 import {useAutoPushRegistration} from './auto-push-registration';
@@ -65,6 +65,17 @@ export default function NotificationCenter({
 
  const view=panelView(notices,read,filter as NoticeFilter);
  const unread=view.total;
+ // The phone top bar holds seven 44px targets and no more, so below 430px the bell is not
+ // drawn there: the account menu opens this panel and the avatar carries the count. The
+ // panel, its filters and its read state are unchanged.
+ useEffect(()=>{
+  const openIt=()=>setOpen(true);
+  window.addEventListener('gymos:notifications-open',openIt);
+  return()=>window.removeEventListener('gymos:notifications-open',openIt);
+ },[]);
+ useEffect(()=>{
+  window.dispatchEvent(new window.CustomEvent('gymos:notifications-unread',{detail:unread}));
+ },[unread]);
  const mark=(ids:string[])=>{
   if(!ids.length)return;
   const next=mergeRead(read,ids);
@@ -87,17 +98,10 @@ export default function NotificationCenter({
    .catch(()=>{});
   return()=>{live=false;};
  },[branch]);
- // Opening is what clears the badge, not closing: whatever is on screen at that moment is
- // marked read, and anything that arrives while the panel is open is marked as it lands.
- // A panel opened before the club data has loaded therefore cannot swallow the read.
- const markSeen=useEffectEvent((ids:string[])=>mark(ids));
- useEffect(()=>{
-  if(!open)return;
-  const ids=seenIds(notices);
-  if(!ids.length)return;
-  const timer=setTimeout(()=>markSeen(ids),0);
-  return()=>clearTimeout(timer);
- },[open,notices.length]);
+ // Opening the panel marks nothing. The badge counted 27 unread, the panel opened, and the badge read
+ // 0 while every row still sat there unread - the count was reporting that the panel had been opened,
+ // not that anything had been read. Reading is the two explicit actions the panel already offers:
+ // «تحديد كمقروء» on a row and «قراءة الكل» in the header.
 
  const centerRef=useRef<HTMLDivElement|null>(null);
  useEffect(()=>{

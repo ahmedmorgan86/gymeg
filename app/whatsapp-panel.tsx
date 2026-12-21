@@ -82,9 +82,18 @@ type Data = {
   outbox: { id: string; member_id: string; status: string; error: string; updated_at: string }[];
   inbox?: InboxItem[];
   autoReplies?: AutoReplyRow[];
+  auditLogs?: { id: string; actor: string; action: string; detail: string; created_at: string }[];
+  // The cursor for the next page of each list, and whether there is one. A club with more
+  // conversations, sends or audit rows than one page can reach the rest.
+  inboxMore?: boolean;
+  inboxNext?: string | null;
+  outboxMore?: boolean;
+  outboxNext?: string | null;
+  auditMore?: boolean;
+  auditNext?: string | null;
 };
 
-type Tab = 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
+type Tab = 'optin' | 'connection' | 'inbox' | 'notifications' | 'autoreplies' | 'logs' | 'settings';
 
 export function AutomaticWhatsAppPanel({
   state,
@@ -108,6 +117,12 @@ export function AutomaticWhatsAppPanel({
   const [data, setData] = useState<Data | null>(null);
   const [optInFilter, setOptInFilter] = useState('all');
   const [consentLink, setConsentLink] = useState<{id: string; name: string; url: string; qr: string} | null>(null);
+  // The batch of consent requests: the members who never answered, in one bounded call. The
+  // links are handed out at reception (printed, copied or shown as a QR), never sent over
+  // WhatsApp, because a message is exactly what the consent is asking permission for.
+  const [consentBatch, setConsentBatch] = useState<{requested: number; waiting: number; remainingToday: number; links: {id: string; name: string; url: string}[]} | null>(null);
+  const [consentBatchBusy, setConsentBatchBusy] = useState(false);
+  const [consentBatchError, setConsentBatchError] = useState('');
   const [linkBusy, setLinkBusy] = useState(false);
 
   // The manager's side of the one-tap link: ask the server for it (it mints one the first
@@ -151,6 +166,10 @@ export function AutomaticWhatsAppPanel({
   const [inboxSearch, setInboxSearch] = useState('');
   const [selectedInbox, setSelectedInbox] = useState<InboxItem | null>(null);
   const [messages, setMessages] = useState<InboxMsg[]>([]);
+  const [morePages, setMorePages] = useState<{ inbox: string | null; outbox: string | null; audit: string | null }>({ inbox: null, outbox: null, audit: null });
+  // The newest page is what opens; this is the cursor for the messages above it, so a long
+  // conversation is read from its last message backwards instead of showing its first hundred.
+  const [olderMessages, setOlderMessages] = useState<{ more: boolean; before: string | null }>({ more: false, before: null });
   const [replyText, setReplyText] = useState('');
   const t = (a: string, e: string) => (ar ? a : e);
   const { confirm, dialog } = useConfirmDialog();
@@ -159,13 +178,40 @@ export function AutomaticWhatsAppPanel({
 
   const [handshakeSince, setHandshakeSince] = useState(0);
 
+  // The status poll and the manual refresh both call load(). Without a sequence the slower response
+  // wins and the panel shows older connection state than the request that answered last
+  // (slow-first-response race, read 2026-12-17). Only the newest request may write.
+  const loadSeq = useRef(0);
   async function load() {
+    const seq = ++loadSeq.current;
     const r = await fetch(url, { headers, cache: 'no-store' });
     if (!r.ok) throw Error();
     const next: NonNullable<typeof data> = await r.json();
+    if (seq !== loadSeq.current) return;
     const active = ['STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING'].includes(next.wppConnection?.status ?? '');
     setHandshakeSince(previous => active ? (previous || Date.now()) : 0);
     setData(next);
+    setMorePages({ inbox: next.inboxNext ?? null, outbox: next.outboxNext ?? null, audit: next.auditNext ?? null });
+  }
+
+  async function loadMore(kind: 'inbox' | 'outbox' | 'audit') {
+    const cursor = morePages[kind];
+    if (!cursor || busy) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`${url}&${kind}Before=${encodeURIComponent(cursor)}`, { headers, cache: 'no-store' });
+      if (!r.ok) return;
+      const page = (await r.json()) as Data;
+      setData(previous => {
+        if (!previous) return previous;
+        if (kind === 'inbox') return { ...previous, inbox: [...(previous.inbox ?? []), ...(page.inbox ?? [])] };
+        if (kind === 'outbox') return { ...previous, outbox: [...previous.outbox, ...page.outbox] };
+        return { ...previous, auditLogs: [...(previous.auditLogs ?? []), ...(page.auditLogs ?? [])] };
+      });
+      setMorePages(previous => ({ ...previous, [kind]: (kind === 'inbox' ? page.inboxNext : kind === 'outbox' ? page.outboxNext : page.auditNext) ?? null }));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const refresh = useEffectEvent(() => {
@@ -302,8 +348,23 @@ export function AutomaticWhatsAppPanel({
     setData(previous => previous ? {...previous, inbox: clearInboxUnread(previous.inbox ?? [], conv.id)} : previous);
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ action: 'inbox.messages', inboxId: conv.id }) });
     if (res.ok) {
-      const d = (await res.json()) as { messages?: InboxMsg[] };
+      const d = (await res.json()) as { messages?: InboxMsg[]; more?: boolean; before?: string | null };
       setMessages(d.messages ?? []);
+      setOlderMessages({ more: d.more ?? false, before: d.before ?? null });
+    }
+  }
+
+  async function loadOlderMessages() {
+    if (!selectedInbox || !olderMessages.before || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ action: 'inbox.messages', inboxId: selectedInbox.id, before: olderMessages.before }) });
+      if (!res.ok) return;
+      const d = (await res.json()) as { messages?: InboxMsg[]; more?: boolean; before?: string | null };
+      setMessages(previous => [...(d.messages ?? []), ...previous]);
+      setOlderMessages({ more: d.more ?? false, before: d.before ?? null });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -320,6 +381,10 @@ export function AutomaticWhatsAppPanel({
   // Automated WhatsApp (templates + auto-replies) is a plan feature. Every tab stays
   // visible; the automation tabs explain the upgrade instead of running.
   const tabs: [Tab, string][] = [
+    // Member consent is not a paid feature and not a messaging feature: it is the legal precondition
+    // for any WhatsApp message, so it sits on its own tab and is visible to every club whatever its
+    // plan. The automation around it stays behind the plan flag.
+    ['optin', t('موافقات الأعضاء', 'Member opt-in')],
     ['connection', t('الاتصال', 'Connection')],
     ['inbox', t('المحادثات', 'Inbox')],
     ['notifications', t('الإشعارات', 'Notifications')],
@@ -327,6 +392,20 @@ export function AutomaticWhatsAppPanel({
     ['logs', t('سجل الرسائل', 'Message log')],
     ['settings', t('الإعدادات', 'Settings')],
   ];
+
+  async function requestConsentBatch() {
+    setConsentBatchBusy(true); setConsentBatchError('');
+    try {
+      const r = await fetch('/api/whatsapp-consent-requests', {method: 'POST', headers: {'content-type': 'application/json'}, cache: 'no-store', body: JSON.stringify({branch, limit: 20})});
+      const data = await r.json();
+      if (!r.ok) throw new Error(String(data?.error ?? 'failed'));
+      setConsentBatch(data);
+    } catch (error) {
+      setConsentBatchError(String(error instanceof Error ? error.message : error));
+    } finally {
+      setConsentBatchBusy(false);
+    }
+  }
 
   return (
     <section className="feature-panel">
@@ -341,12 +420,111 @@ export function AutomaticWhatsAppPanel({
 
       <nav className="tabs standalone" aria-label={t('أقسام واتساب', 'WhatsApp sections')}>
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
+          <button key={id} type="button" data-testid={'tab-' + id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
       </nav>
 
+      {tab === 'optin' && (
+        <>
+          <section className="card">
+            <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
+            {(() => {
+              const groups = optInGroups(state, branch);
+              const { agreed, staffYes, staffNo, refused, never: neverAsked, live } = groups;
+              const shown = optInShown(groups, optInFilter as OptInFilter);
+              return (
+                <>
+                  <p role="status" className="preference-note">
+                    {t(
+                      `من ${live.length} عضو: ${agreed.length} وافق العضو نفسه · ${staffYes.length} موافقة سجّلها النادي · ${staffNo.length} رفض سجّله النادي · ${refused.length} رفض العضو نفسه · ${neverAsked.length} لم يُسأل بعد. الرسائل التلقائية لا تذهب إلا لمن قال نعم؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
+                      `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
+                    )}
+                  </p>
+                  <div className="consent-batch">
+                    <button type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onClick={() => void requestConsentBatch()}>
+                      {consentBatchBusy ? t('جارٍ التحضير…', 'Preparing…') : t(`ابعت طلب الموافقة (${Math.min(20, neverAsked.length)})`, `Send consent requests (${Math.min(20, neverAsked.length)})`)}
+                    </button>
+                    <p className="small">{t('الطلب بيطلع لينكات موقّعة لللي لسه مردّش، بيتسلّموا في الاستقبال أو على الشاشة — مش رسالة واتساب، لأن الرسالة نفسها هي اللي بناخد إذن عليها.', 'The batch produces signed links for the members who have not answered, to hand over at reception — not a WhatsApp message, since the message is what the consent is for.')}</p>
+                    {consentBatchError && <p className="operation-notice" role="alert">{t(`تعذر تجهيز الطلبات: ${consentBatchError}`, `Could not prepare the requests: ${consentBatchError}`)}</p>}
+                    {consentBatch && (
+                      <div className="consent-batch-list">
+                        <p role="status">{t(`اتجهّز ${consentBatch.requested} لينك · باقي النهارده ${consentBatch.remainingToday} · لسه مردّش ${consentBatch.waiting}`, `${consentBatch.requested} links ready · ${consentBatch.remainingToday} left today · ${consentBatch.waiting} have not answered`)}</p>
+                        <ul>{consentBatch.links.map((l) => <li key={l.id}><b>{l.name}</b><code dir="ltr">{l.url}</code></li>)}</ul>
+                      </div>
+                    )}
+                  </div>
+                  <label>{t('اعرض', 'Show')}
+                    <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
+                      <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
+                      <option value="agreed">{t(`وافق العضو (${agreed.length})`, `Agreed by the member (${agreed.length})`)}</option>
+                      <option value="staffYes">{t(`موافقة سجّلها النادي (${staffYes.length})`, `Yes recorded by staff (${staffYes.length})`)}</option>
+                      <option value="staffNo">{t(`رفض سجّله النادي (${staffNo.length})`, `No recorded by staff (${staffNo.length})`)}</option>
+                      <option value="refused">{t(`رفض العضو (${refused.length})`, `Refused by the member (${refused.length})`)}</option>
+                      <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
+                    </select>
+                  </label>
+                  {shown.map((m) => (
+                    <div className="optin-entry" key={m.id}>
+                    <label className="preference-row optin-row">
+                <span>{m.name} · <bdi>{m.phone}</bdi></span>
+                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
+                  <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
+                  <option value="ar">العربية</option>
+                  <option value="en">English</option>
+                </select>
+                <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
+                {m.whatsapp?.at && (
+                  <small className="member-whatsapp-audit">
+                    {optInStateOf(m) === 'agreed'
+                      ? t('قال نعم', 'said yes')
+                      : optInStateOf(m) === 'refused'
+                        ? t('قال لا', 'said no')
+                        : optInStateOf(m) === 'staffYes'
+                          ? t('نعم سجّلها النادي', 'yes recorded by staff')
+                          : t('لا سجّلها النادي', 'no recorded by staff')}
+                    {' · '}
+                    <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi>
+                  </small>
+                )}
+                {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
+              </label>
+              <button type="button" className="secondary optin-link-button" disabled={linkBusy} onClick={() => void openConsentLink(m)}>
+                {t('لينك موافقة', 'Consent link')}
+              </button>
+                    </div>
+                  ))}
+                  {consentLink && (
+                    <div className="consent-link-card">
+                      <h3>{t(`لينك موافقة ${consentLink.name}`, `${consentLink.name}: consent link`)}</h3>
+                      <p role="note" className="preference-note">
+                        {t(
+                          'افتح اللينك على جهاز العضو، أو خليه يمسح الكود. الضغطة بتتسجل باسم العضو نفسه، وأي لينك قديم بيبطّل لما تعمل واحد جديد.',
+                          "Open the link on the member's own device, or let them scan the code. The tap is recorded as the member's own answer, and an older link stops working when you issue a new one."
+                        )}
+                      </p>
+                      <p className="consent-link-url"><bdi dir="ltr">{consentLink.url}</bdi></p>
+                      {consentLink.qr && <img src={consentLink.qr} alt={t('كود QR للينك الموافقة', 'QR code for the consent link')} width={168} height={168} />}
+                      <div className="consent-link-actions">
+                        <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(consentLink.url)}>
+                          {t('انسخ اللينك', 'Copy the link')}
+                        </button>
+                        <button type="button" className="secondary danger" disabled={linkBusy} onClick={() => void revokeConsentLink()}>
+                          {t('إلغاء اللينك', 'Revoke the link')}
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setConsentLink(null)}>
+                          {t('إغلاق', 'Close')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </section>
+        </>
+      )}
       {tab === 'connection' && (
         <>
           {activeProvider === 'wppconnect' && (
@@ -534,6 +712,11 @@ export function AutomaticWhatsAppPanel({
                   {c.unread_count > 0 && <small>({c.unread_count})</small>}
                 </button>
               ))}
+              {morePages.inbox && (
+                <button type="button" className="text-button" disabled={busy} onClick={() => void loadMore('inbox')}>
+                  {t('محادثات أقدم', 'Older conversations')}
+                </button>
+              )}
             </div>
             <div>
               {selectedInbox ? (
@@ -543,6 +726,11 @@ export function AutomaticWhatsAppPanel({
                     {selectedInbox.member_id && <small>{t('مربوط بملف عضو', 'Linked member')}</small>}
                   </div>
                   <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 10, padding: 10, marginBottom: 8 }}>
+                    {olderMessages.more && (
+                      <button type="button" className="text-button" disabled={busy} onClick={() => void loadOlderMessages()}>
+                        {t('رسائل أقدم', 'Older messages')}
+                      </button>
+                    )}
                     {messages.map((m) => (
                       <p key={m.id} style={{ textAlign: m.direction === 'outbound' ? 'end' : 'start', margin: '6px 0' }}>
                         <span>{m.body}</span>
@@ -630,86 +818,31 @@ export function AutomaticWhatsAppPanel({
             ))}
           </section>
           <section className="card">
-            <h2>{t('موافقات الأعضاء', 'Member opt-in')}</h2>
-            {(() => {
-              const groups = optInGroups(state, branch);
-              const { agreed, staffYes, staffNo, refused, never: neverAsked, live } = groups;
-              const shown = optInShown(groups, optInFilter as OptInFilter);
-              return (
-                <>
-                  <p role="status" className="preference-note">
-                    {t(
-                      `من ${live.length} عضو: ${agreed.length} وافق العضو نفسه · ${staffYes.length} موافقة سجّلها النادي · ${staffNo.length} رفض سجّله النادي · ${refused.length} رفض العضو نفسه · ${neverAsked.length} لم يُسأل بعد. الرسائل التلقائية لا تذهب إلا لمن قال نعم؛ العضو الذي لم يرد لا يُعتبر موافقًا.`,
-                      `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
-                    )}
-                  </p>
-                  <label>{t('اعرض', 'Show')}
-                    <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
-                      <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>
-                      <option value="agreed">{t(`وافق العضو (${agreed.length})`, `Agreed by the member (${agreed.length})`)}</option>
-                      <option value="staffYes">{t(`موافقة سجّلها النادي (${staffYes.length})`, `Yes recorded by staff (${staffYes.length})`)}</option>
-                      <option value="staffNo">{t(`رفض سجّله النادي (${staffNo.length})`, `No recorded by staff (${staffNo.length})`)}</option>
-                      <option value="refused">{t(`رفض العضو (${refused.length})`, `Refused by the member (${refused.length})`)}</option>
-                      <option value="never">{t(`لم يُسأل (${neverAsked.length})`, `Not asked (${neverAsked.length})`)}</option>
-                    </select>
-                  </label>
-                  {shown.map((m) => (
-                    <div className="optin-entry" key={m.id}>
-                    <label className="preference-row optin-row">
-                <span>{m.name} · <bdi>{m.phone}</bdi></span>
-                <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
-                  <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
-                  <option value="ar">العربية</option>
-                  <option value="en">English</option>
-                </select>
-                <input type="checkbox" checked={m.whatsapp?.enabled ?? false} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.consent', id: m.id, enabled: e.target.checked })} />
-                {m.whatsapp?.at && (
-                  <small className="member-whatsapp-audit">
-                    {optInStateOf(m) === 'agreed'
-                      ? t('قال نعم', 'said yes')
-                      : optInStateOf(m) === 'refused'
-                        ? t('قال لا', 'said no')
-                        : optInStateOf(m) === 'staffYes'
-                          ? t('نعم سجّلها النادي', 'yes recorded by staff')
-                          : t('لا سجّلها النادي', 'no recorded by staff')}
-                    {' · '}
-                    <bdi dir="ltr">{displayDate(m.whatsapp.at.slice(0, 10))}</bdi>
-                  </small>
-                )}
-                {!m.whatsapp && <small className="member-whatsapp-audit">{t('لم يُسأل بعد', 'not asked yet')}</small>}
+            <h2>{t('الردود التلقائية على الوارد', 'Automatic replies to incoming messages')}</h2>
+            <p role="note" className="preference-note">
+              {t(
+                'مقفول افتراضيًا: التطبيق لا يرد على أي رسالة واردة. الرسائل تظهر في صندوق الوارد مع تنبيه للموظفين، لكن لا يُرسل رد تلقائي لأي رقم، ولا رسالة ترحيب. افتحه فقط عندما يكون للجيم رقم مخصص للرسائل.',
+                'Off by default: the app answers nobody. Incoming messages still arrive in the inbox with a staff alert, but no automatic reply and no welcome message is sent to any number. Turn it on only when the gym has a number dedicated to messages.',
+              )}
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void mutate({
+                  type: 'settings.save',
+                  name: state.settings.name,
+                  currency: state.settings.currency,
+                  whatsappInboundReplies: f.get('inboundReplies') === 'on',
+                });
+              }}
+            >
+              <label className="checkbox">
+                <input name="inboundReplies" type="checkbox" defaultChecked={state.settings.whatsappInboundReplies === true} disabled={busy} />
+                {t('الرد تلقائيًا على الرسائل الواردة', 'Reply automatically to incoming messages')}
               </label>
-              <button type="button" className="secondary optin-link-button" disabled={linkBusy} onClick={() => void openConsentLink(m)}>
-                {t('لينك موافقة', 'Consent link')}
-              </button>
-                    </div>
-                  ))}
-                  {consentLink && (
-                    <div className="consent-link-card">
-                      <h3>{t(`لينك موافقة ${consentLink.name}`, `${consentLink.name}: consent link`)}</h3>
-                      <p role="note" className="preference-note">
-                        {t(
-                          'افتح اللينك على جهاز العضو، أو خليه يمسح الكود. الضغطة بتتسجل باسم العضو نفسه، وأي لينك قديم بيبطّل لما تعمل واحد جديد.',
-                          "Open the link on the member's own device, or let them scan the code. The tap is recorded as the member's own answer, and an older link stops working when you issue a new one."
-                        )}
-                      </p>
-                      <p className="consent-link-url"><bdi dir="ltr">{consentLink.url}</bdi></p>
-                      {consentLink.qr && <img src={consentLink.qr} alt={t('كود QR للينك الموافقة', 'QR code for the consent link')} width={168} height={168} />}
-                      <div className="consent-link-actions">
-                        <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(consentLink.url)}>
-                          {t('انسخ اللينك', 'Copy the link')}
-                        </button>
-                        <button type="button" className="secondary danger" disabled={linkBusy} onClick={() => void revokeConsentLink()}>
-                          {t('إلغاء اللينك', 'Revoke the link')}
-                        </button>
-                        <button type="button" className="secondary" onClick={() => setConsentLink(null)}>
-                          {t('إغلاق', 'Close')}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
+              <button className="button primary" disabled={busy}>{t('حفظ إعداد الرد على الوارد', 'Save incoming-reply setting')}</button>
+            </form>
           </section>
           <section className="card">
             <h2>{t('ساعات الإرسال التلقائي', 'Automated sending hours')}</h2>
@@ -802,6 +935,11 @@ export function AutomaticWhatsAppPanel({
           {data?.outbox.map((j) => (
             <p key={j.id}>{state.members.find((m) => m.id === j.member_id)?.name ?? j.member_id} · {statusLabel(j.status,ar)} · {j.error ?? ''}</p>
           ))}
+          {morePages.outbox && (
+            <button type="button" className="text-button" disabled={busy} onClick={() => void loadMore('outbox')}>
+              {t('رسائل أقدم في السجل', 'Older messages in the log')}
+            </button>
+          )}
         </section>
       )}
 
@@ -844,15 +982,15 @@ export function AutomaticWhatsAppPanel({
 }
 
 export default function WhatsAppPanel(props: Parameters<typeof AutomaticWhatsAppPanel>[0]) {
-  const [advanced, setAdvanced] = useState(false);
+  // Member consent used to sit inside a collapsed disclosure labelled "advanced integration", so a
+  // manager never reached it — and consent is the legal precondition for any message, not an
+  // advanced feature. The panel now renders its sections directly, opening on the consent tab, and
+  // the manual send panel stays above them.
   if (!['owner', 'manager'].includes(props.role)) return <p>{props.ar ? 'للمالك والمدير فقط' : 'Owners and managers only'}</p>;
   return (
     <>
       <ManualWhatsApp state={props.state} owner={props.owner} branch={props.branch} ar={props.ar} mutate={props.mutate} />
-      <details className="card" onToggle={(e) => setAdvanced(e.currentTarget.open)}>
-        <summary>{props.ar ? 'تكامل واتساب الآلي (WPPConnect / Meta) — متقدم' : 'Automated WhatsApp integration (WPPConnect / Meta)'}</summary>
-        {advanced && <AutomaticWhatsAppPanel {...props} />}
-      </details>
+      <AutomaticWhatsAppPanel {...props} initialTab="optin" />
     </>
   );
 }

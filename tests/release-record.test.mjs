@@ -62,13 +62,16 @@ test('a record whose commit is gone still fails when a file drifted', () => {
   try { execFileSync('git', ['cat-file', '-e', gone.sourceCommit + '^{commit}'], { cwd: repo }); } catch { reachable = false; }
   assert.equal(reachable, false, 'the stand-in commit is deliberately absent');
   const dir = sourceDirs.members;
+  // Compare against the files at the real source commit: today's tree may
+  // legitimately carry a pending theme/version bump ahead of the published
+  // build, and that must not make the published record look drifted.
   const drifted = Object.entries(gone.sourceHashes).filter(([path, hash]) => {
-    const bytes = readFileSync(new URL(`../${dir}/${path}`, import.meta.url));
+    const bytes = execFileSync('git', ['show', `${release.sourceCommit}:${dir}/${path}`], { cwd: repo, maxBuffer: 64 * 1024 * 1024 });
     return digest(bytes) !== hash;
   });
-  assert.deepEqual(drifted, [], 'every recorded hash matches the file in the tree');
+  assert.deepEqual(drifted, [], 'every recorded hash matches the file at the source commit');
   const tampered = Object.entries(gone.sourceHashes).filter(([path]) => {
-    const bytes = readFileSync(new URL(`../${dir}/${path}`, import.meta.url));
+    const bytes = execFileSync('git', ['show', `${release.sourceCommit}:${dir}/${path}`], { cwd: repo, maxBuffer: 64 * 1024 * 1024 });
     return digest(bytes) !== 'f'.repeat(64);
   });
   assert.ok(tampered.length > 0, 'a wrong hash is reported');

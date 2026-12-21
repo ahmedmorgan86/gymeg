@@ -26,6 +26,8 @@ export type RouterDecision = {
   greeting: boolean;
   scores: Record<RouterIntent, number>;
   matched: string[];
+  /** Why this message is for a person and not for a rule. Empty when a rule may answer. */
+  handoff: string[];
 };
 
 type Signals = Array<[signal: string, weight: number]>;
@@ -98,7 +100,6 @@ const SIGNALS: Record<'sales' | 'support' | 'booking', Signals> = {
     ['مشكلتي', 2],
     ['مشكله', 2],
     ['مشاكل', 2],
-    ['باسورد', 3],
     ['نسيت', 2],
     ['خطا', 2],
     ['بطيء', 2],
@@ -112,7 +113,6 @@ const SIGNALS: Record<'sales' | 'support' | 'booking', Signals> = {
     ['error', 3],
     ['bug', 3],
     ['crash', 3],
-    ['password', 3],
     ['problem', 2],
     ['issue', 2],
     ['support', 2],
@@ -160,6 +160,40 @@ const SIGNALS: Record<'sales' | 'support' | 'booking', Signals> = {
  * answered with a price. It goes to a person like any other message the router cannot place.
  */
 const DECLINE = /(مش عايز|مش عاوزه|مش مهتم|مش عايزه|لا شكرا|بلاش|الغاء|الغي|ألغى|توقف|stop)/i;
+
+/**
+ * Messages that are not about the club at all, and must never be answered by a template.
+ *
+ * A real member wrote "ممكن تبعتلي باسورد شاهد" to the club line on 16 Dec: شاهد is a streaming
+ * service, and the message was a personal request to Ahmed, not a support question. The support
+ * list carried "باسورد" as evidence, so the router scored it support 0.78 and sent a GymEG
+ * template. Credential words are not support evidence; they are a reason to fetch a person.
+ *
+ * Three groups, each a reason on its own: another service's account, money, and a request to be
+ * sent a password or a code. A forgotten password ("نسيت الباسورد ومش قادر ادخل") is still an app
+ * problem, so a credential word only hands off when it comes with a request to send one.
+ */
+const CREDENTIAL_WORDS = ['باسورد','باسوورد','كلمه السر','كلمه سر','password','passcode','otp','كود التحقق','verification code'];
+const REQUEST_WORDS = ['ابعتلي','تبعتلي','بعتلي','هاتلي','هات','ارسللي','ممكن','عايز','عايزه','محتاج','قولي'];
+const OTHER_SERVICE_WORDS = ['نتفليكس','netflix','شاهد vip','spotify','سبوتيفاي','يوتيوب بريميوم','youtube premium','ديزني','disney plus'];
+const MONEY_WORDS = ['سلفني','قرض','تحويل فلوس','فودافون كاش','انستاباي','instapay','حساب البنك','فيزا','credit card'];
+
+/** The phrases in `words` that the text carries, for the audit line. Never the message itself. */
+function phraseHits(text: string, words: string[]): string[] {
+  return words.filter((word) => signalHits(text, word));
+}
+
+/** Why a message is for a person rather than a rule. Empty when the router may answer. */
+export function handoffSignals(raw: string): string[] {
+  const text = normalizeInboundText(raw);
+  if (!text) return [];
+  const hits: string[] = [];
+  hits.push(...phraseHits(text, OTHER_SERVICE_WORDS));
+  hits.push(...phraseHits(text, MONEY_WORDS));
+  const credentials = phraseHits(text, CREDENTIAL_WORDS);
+  if (credentials.length && phraseHits(text, REQUEST_WORDS).length) hits.push(...credentials);
+  return hits;
+}
 
 /**
  * Greeting vocabulary, and the words that may travel with it. "السلام عليكم" is the first message
@@ -261,19 +295,25 @@ export function routeInbound(raw: string): RouterDecision {
   const secondScore = ranked[1][1];
   // No evidence, or two classes with the same evidence: nobody wins, a person reads it.
   const intent: RouterIntent = topScore > 0 && topScore > secondScore ? topIntent : 'other';
-  const toHuman = intent === 'other' || confidence < HUMAN_THRESHOLD;
+  // A message that is not about the club at all goes to a person whatever it scored: a class it
+  // happens to share vocabulary with is not evidence that a rule should answer it.
+  const handoff = handoffSignals(raw);
+  const toHuman = handoff.length > 0 || intent === 'other' || confidence < HUMAN_THRESHOLD;
   // A greeting is only ever the carve-out main asked for: nothing matched, so confidence is 0.
-  const greeting = toHuman && confidence === 0 && isGreeting(raw);
+  const greeting = handoff.length === 0 && toHuman && confidence === 0 && isGreeting(raw);
 
-  return { intent, confidence, path: toHuman ? 'human' : intent, toHuman, greeting, scores, matched };
+  return { intent, confidence, path: toHuman ? 'human' : intent, toHuman, greeting, scores, matched, handoff };
 }
 
 /**
- * A stored rule answers only the classes it was written for. An empty or missing list means all
- * of them, which is what every rule written before the router existed carries.
+ * A rule answers only the classes it was written for. A rule that does not say which classes it
+ * answers answers none of them: the old default (an empty or missing list meaning every class)
+ * let a rule written before the router answer a message it was never written for. A rule that
+ * wants every class now has to say so, and the migration that added the column already gives
+ * existing rules all four.
  */
 export function ruleAcceptsIntent(intents: unknown, intent: RouterIntent): boolean {
-  if (!Array.isArray(intents) || intents.length === 0) return true;
+  if (!Array.isArray(intents) || intents.length === 0) return false;
   return intents.includes(intent);
 }
 
@@ -302,7 +342,9 @@ export function pickWelcomeReply(
 
 /** One audit-log detail line. Never carries the message body. */
 export function describeDecision(decision: RouterDecision): string {
-  return `intent=${decision.intent} confidence=${decision.confidence.toFixed(2)} path=${decision.path}`;
+  const base = `intent=${decision.intent} confidence=${decision.confidence.toFixed(2)} path=${decision.path}`;
+  // The matched phrase is a keyword from a fixed list, never the message itself.
+  return decision.handoff?.length ? `${base} handoff=${decision.handoff.join(',')}` : base;
 }
 
 /**
@@ -314,7 +356,7 @@ export function describeDecision(decision: RouterDecision): string {
 export function describeSkip(
   decision: RouterDecision,
   skips: Array<{ ruleId: string; reason: string }>,
-  reason?: 'opt_out'
+  reason?: 'opt_out' | 'replies_off'
 ): string {
   const base = describeDecision(decision);
   if (reason) return `${base} skip=${reason}`;

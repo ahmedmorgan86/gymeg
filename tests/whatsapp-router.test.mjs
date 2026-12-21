@@ -144,9 +144,13 @@ test('confidence is zero without evidence, high with agreeing evidence, and neve
 });
 
 test('a stored rule answers only the classes it was written for',()=>{
-  assert.equal(ruleAcceptsIntent(undefined,'support'),true);
-  assert.equal(ruleAcceptsIntent([],'support'),true);
-  assert.equal(ruleAcceptsIntent(null,'sales'),true);
+  // Changed 16 Dec 2026: a rule that names no class now answers none. It used to answer every
+  // class, which let a rule written before the router answer a message it was never written for.
+  // Rules written before this carry all four classes from the migration default, so they keep
+  // answering; a rule has to name its classes to answer at all.
+  assert.equal(ruleAcceptsIntent(undefined,'support'),false);
+  assert.equal(ruleAcceptsIntent([],'support'),false);
+  assert.equal(ruleAcceptsIntent(null,'sales'),false);
   assert.equal(ruleAcceptsIntent(['sales'],'sales'),true);
   assert.equal(ruleAcceptsIntent(['sales'],'support'),false);
   assert.equal(ruleAcceptsIntent(['sales','booking'],'booking'),true);
@@ -176,7 +180,12 @@ test('the webhook classifies before it answers, and a handoff skips the auto-rep
   assert.match(routeSource,/if \(!optedOut && decision\.toHuman\) \{[\s\S]{0,4000}router\.handoff/);
   assert.match(routeSource,/else if \(!optedOut\) \{/);
   // A greeting is answered with the club's welcome text before the handoff, and nothing else is.
-  assert.match(routeSource,/if \(decision\.greeting\) \{[\s\S]{0,1200}pickWelcomeReply\(/);
+  // Since 16 Dec 2026 the club switch is checked on the same line: with it off the greeting is
+  // logged as skipped and no welcome is queued.
+  assert.match(routeSource,/if \(decision\.greeting && inboundReplies\) \{[\s\S]{0,1200}pickWelcomeReply\(/);
+  assert.match(routeSource,/else if \(decision\.greeting\) \{[\s\S]{0,400}skip=replies_off|describeSkip\(decision, \[\], 'replies_off'\)/);
+  assert.match(routeSource,/else if \(!optedOut && !inboundReplies\) \{/);
+  assert.match(routeSource,/inboundReplies = state\.settings\.whatsappInboundReplies === true/);
   assert.match(routeSource,/\.filter\(\(rule\) => ruleAcceptsIntent\(/);
 
   // The class is stored with the message and on the thread, and a thread that needed a person
@@ -211,4 +220,46 @@ test('a queued reply wakes the worker instead of waiting for the next poll',()=>
   const commit=routeSource.indexOf("await client.query('COMMIT');\n      // Tell the worker");
   assert.ok(welcome>0&&autoReply>welcome,'both the welcome and the rule path set it');
   assert.ok(commit>autoReply,'the wake runs after the commit');
+});
+
+test('a message that is not about the club goes to a person, whatever it scores',()=>{
+  // Live on 16 Dec 05:51Z: a member wrote this to the club line. شاهد is a streaming service and
+  // the request was personal; the support list carried "باسورد" as evidence, so it scored support
+  // 0.78 and got a GymEG template.
+  const credential=routeInbound('ممكن تبعتلي باسورد شاهد');
+  assert.equal(credential.toHuman,true);
+  assert.equal(credential.path,'human');
+  assert.ok(credential.handoff.includes('باسورد'),`handoff ${JSON.stringify(credential.handoff)}`);
+
+  // The first message of that conversation: a name, nothing to classify.
+  const name=routeInbound('احمد');
+  assert.equal(name.intent,'other');
+  assert.equal(name.confidence,0);
+  assert.equal(name.toHuman,true);
+
+  // Another service's account, and money, are each a reason on their own.
+  assert.equal(routeInbound('عندك نتفليكس؟').toHuman,true);
+  assert.equal(routeInbound('ممكن تبعتلي فلوس').toHuman,true);
+  assert.equal(routeInbound('عايز احول فودافون كاش').toHuman,true);
+
+  // The handoff reason reaches the audit line as a keyword, never the message.
+  const detail=describeDecision(credential);
+  assert.match(detail,/path=human/);
+  assert.match(detail,/handoff=باسورد/);
+  assert.doesNotMatch(detail,/شاهد/,'the matched phrase list is a keyword, not the text');
+});
+
+test('club questions keep their class, and a forgotten password is still an app problem',()=>{
+  const cases=[
+    ['بكام الاشتراك الشهري','sales'],
+    ['التطبيق مش بيفتح عندي','support'],
+    ['عايز احجز حصة بكرة','booking'],
+    ['نسيت الباسورد ومش قادر ادخل','support'],
+  ];
+  for(const [text,intent] of cases){
+    const decision=routeInbound(text);
+    assert.equal(decision.intent,intent,`${text} → ${decision.intent}`);
+    assert.equal(decision.toHuman,false,`${text} should be answerable`);
+    assert.deepEqual(decision.handoff,[],`${text} has no handoff reason`);
+  }
 });

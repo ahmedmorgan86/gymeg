@@ -19,10 +19,25 @@ const mockPool = {
 // The mock pool is a test convenience only; it must never be reachable from a
 // production process, even if GYMOS_ALLOW_DB_MOCK leaks into a production env.
 const mockAllowed=()=>process.env.NODE_ENV!=='production'&&(process.env.NODE_ENV==='test'||process.env.GYMOS_ALLOW_DB_MOCK==='1');
+/**
+ * Loopback and RFC1918 addresses. A self-hosted database on the same box reaches the app over
+ * the docker bridge (172.17.0.0/16) or over loopback, so the allowance has to cover those and
+ * nothing wider: a public address never qualifies, whatever the flag says.
+ */
+export function isLoopbackOrPrivateHost(host:string){
+ const h=host.trim().toLowerCase().replace(/^\[|\]$/g,'');
+ if(h==='localhost'||h==='::1')return true;
+ const m=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+ if(!m)return false;
+ const parts=[Number(m[1]),Number(m[2]),Number(m[3]),Number(m[4])];
+ if(parts.some(part=>part>255))return false;
+ const [a,b]=parts;
+ return a===127||a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168);
+}
 export function databaseSecurityConfig(rawUrl:string,nodeEnv=process.env.NODE_ENV){
   const url=new URL(rawUrl);
-  const isLocal=url.hostname==='localhost'||url.hostname==='127.0.0.1';
-  if(isLocal&&nodeEnv==='production'&&process.env.GYMOS_ALLOW_LOCAL_DB!=='1')throw new Error('Production must use a managed TLS database, not localhost');
+  const isLocal=isLoopbackOrPrivateHost(url.hostname);
+  if(isLocal&&nodeEnv==='production'&&process.env.GYMOS_ALLOW_LOCAL_DB!=='1')throw new Error('Production must use a managed TLS database, not a loopback or private address');
   // pg re-parses the connection string AFTER merging our config object, so any
   // ssl-related query parameter (sslmode/ssl/sslrootcert/...) replaces the hardened
   // ssl object below with a bare `{}` — system root CAs only. The database certificate

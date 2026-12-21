@@ -139,7 +139,15 @@ export async function GET(request: Request) {
         WHERE provider = 'wppconnect' AND created_at > now() - interval '30 days'
         GROUP BY 1 ORDER BY 1
       `)).rows;
-      receipts = {outbox: outboxReceipts, messages: messageStatuses};
+      // Whether any ack has landed in the last day at all. The breakdown above counts rows,
+      // not movement: a single delivered row from three weeks ago would read the same as
+      // acks arriving today. This is the number that moves the moment the path works.
+      const acks = (await client.query(`
+        SELECT count(*)::int AS acks_24h, max(delivery_updated_at) AS newest_ack
+        FROM gymos.whatsapp_outbox
+        WHERE delivery_status IS NOT NULL AND delivery_updated_at > now() - interval '24 hours'
+      `)).rows[0];
+      receipts = {outbox: outboxReceipts, messages: messageStatuses, acks};
     } catch {
       receipts = {error: 'unavailable'};
     }

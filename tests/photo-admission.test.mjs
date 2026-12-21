@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {readFileSync} from 'node:fs';
-import {PHOTO_OPERATION_TYPES, restoreBudgetFor, webpOperationOk, webpStateOk, webpPhotoEntryOk, operationBudget} from '../app/lib/photo-admission.ts';
+import {PHOTO_OPERATION_TYPES, RESTORE_MEMBER_PHOTO_SIDE, restoreBudgetFor, webpOperationOk, webpStateOk, webpPhotoEntryOk, operationBudget} from '../app/lib/photo-admission.ts';
 import {MEMBER_PHOTO_SIZE} from '../app/lib/member-photo-input.ts';
 import {PRODUCT_PHOTO_SIDE} from '../app/lib/shop.ts';
 import {CLUB_IMAGE_SIDE} from '../app/lib/club-design.ts';
@@ -88,7 +88,7 @@ test('guard: every operation case in domain.ts/shop.ts that handles a photo or d
 
 test('restore budget is derived from the content, not a constant', () => {
   const b = restoreBudgetFor({members: Array.from({length: 10}, () => ({})), products: [{}]});
-  assert.equal(b.decodes, 13); assert.equal(b.pixels, 10 * MEMBER_PHOTO_SIZE ** 2 + PRODUCT_PHOTO_SIDE ** 2 + 2 * CLUB_IMAGE_SIDE ** 2);
+  assert.equal(b.decodes, 13); assert.equal(b.pixels, 10 * RESTORE_MEMBER_PHOTO_SIDE ** 2 + PRODUCT_PHOTO_SIDE ** 2 + 2 * CLUB_IMAGE_SIDE ** 2); // a stored portrait is measured by the RESTORE slot (4096), not the 512 write-time slot
   assert.equal(restoreBudgetFor({}).decodes, 2);
 });
 

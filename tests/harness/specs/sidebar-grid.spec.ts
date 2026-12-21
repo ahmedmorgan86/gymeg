@@ -208,6 +208,23 @@ for (const cell of CELLS) {
     }
     if (cell.viewport) await page.setViewportSize(cell.viewport);
     await open(page, cell);
+    if (drawerCell) {
+      // Before anything clicks it: is the menu button there, visible, where, and what is on top of
+      // it? A click that times out says only "not actionable", which is why this prints the numbers
+      // the decision needs instead of leaving a 45-second silence in the log.
+      const menuButton = page.locator('.mobile-menu');
+      const menuCount = await menuButton.count();
+      const menuVisible = menuCount > 0 ? await menuButton.first().isVisible() : false;
+      const menuBox = menuVisible ? await menuButton.first().boundingBox() : null;
+      const onTop = menuBox
+        ? await page.evaluate(({ x, y }) => {
+            const el = document.elementFromPoint(x, y);
+            return el ? el.tagName + '.' + (el.getAttribute('class') ?? '') : 'nothing';
+          }, { x: menuBox.x + menuBox.width / 2, y: menuBox.y + menuBox.height / 2 })
+        : 'no box';
+      console.log(`menu button (${cell.name}): count=${menuCount} visible=${menuVisible} box=${JSON.stringify(menuBox)} onTop=${onTop}`);
+      expect(menuVisible, `the menu button must be visible at this width (count=${menuCount}, box=${JSON.stringify(menuBox)}, onTop=${onTop})`).toBe(true);
+    }
     await apply(page, cell);
 
     if (cell.name === 'drawer-ar-open') {

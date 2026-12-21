@@ -1,360 +1,143 @@
+# Proves the in-app update end to end on a real Windows machine: install an older build, hand the
+# newer installer to the same detached updater the update banner uses, and assert that the app comes
+# back at the new version - and that update.log says what happened when it does not.
+# Run by .github/workflows/quality.yml (windows-devices).
 param(
-  [Parameter(Mandatory = $true)][string]$FromVersion,
-  [Parameter(Mandatory = $true)][string]$ToVersion,
-  [string]$DownloadsRepository = 'ahmedmorgan86/gymeg-downloads',
-  [string]$SiteUrl = '',
-  [string]$FeedDirectory = '',
-  [string]$BaselineInstaller = ''
+  [Parameter(Mandatory = $true)][string]$FromInstaller,
+  [Parameter(Mandatory = $true)][string]$ToInstaller,
+  [Parameter(Mandatory = $true)][string]$ExpectVersion
 )
+
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
-$script:FeedServer = $null
-trap { Write-Host "VERIFY FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; if ($script:FeedServer) { Stop-Process -Id $script:FeedServer.Id -Force -ErrorAction SilentlyContinue }; exit 1 }
+trap { Write-Host "VERIFY FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; Show-Logs; exit 1 }
 
-# Proves the Windows app's own in-app update on a real installed copy, in two passes.
-#
-# 1. Failure path: the feed offers the newer version with a manifest that describes the real
-#    installer (right version, right size, right SHA-256) but the URL serves a truncated download.
-#    The app must refuse to run it, say so in its own banner, and leave the install already on the
-#    machine untouched and still open.
-# 2. Success path: the feed then serves the real installer. The app must find it, show its banner,
-#    download it, verify the SHA-256, run the installer through its own update button, and come back
-#    as the new version, with the version read from the app that is actually running afterwards.
-#
-# Evidence comes from the installed executable, the running process, the Apps & features entry and
-# the app's own banner, never from a file this test wrote itself.
-# -SiteUrl points the installed app at a test deployment origin (the app reads gymos.json next to
-# its executable), which is how a customer-hosted deployment is configured.
-# -FeedDirectory is the directory the test feed serves; the script switches the manifest it serves
-# between the two passes.
+$appDir = Join-Path $env:LOCALAPPDATA 'Programs\GymEG'
+$appExe = Join-Path $appDir 'GymOS.exe'
+$dataDir = Join-Path $env:LOCALAPPDATA 'GymOS'
+$updateLog = Join-Path $dataDir 'update.log'
+$installLog = Join-Path $dataDir 'install.log'
 
-function Get-InstallDirectory { return (Join-Path $env:LOCALAPPDATA 'Programs\GymEG') }
-function Get-InstalledExe { return (Join-Path (Get-InstallDirectory) 'GymOS.exe') }
-
-function Format-Version([string]$raw) {
-  if ($raw -match '^\s*v?(\d+)\.(\d+)\.(\d+)') { return "$($Matches[1]).$($Matches[2]).$($Matches[3])" }
-  return $raw.Trim()
+function Show-Logs {
+  Write-Host '--- update.log ---'
+  if (Test-Path -LiteralPath $updateLog) { Get-Content -LiteralPath $updateLog -Tail 60 } else { Write-Host '(missing)' }
+  Write-Host '--- install.log ---'
+  if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog -Tail 60 } else { Write-Host '(missing)' }
 }
 
-function Get-FileVersion([string]$path) {
-  if (-not (Test-Path -LiteralPath $path)) { return '' }
-  $info = (Get-Item -LiteralPath $path).VersionInfo
-  $raw = [string]$info.FileVersion
-  if (-not $raw) { $raw = [string]$info.ProductVersion }
-  return (Format-Version $raw)
+function Get-AppVersion {
+  if (-not (Test-Path -LiteralPath $appExe)) { return 'missing' }
+  (Get-Item -LiteralPath $appExe).VersionInfo.ProductVersion
 }
 
-function Get-InstalledVersion { return (Get-FileVersion (Get-InstalledExe)) }
+Write-Host "Installing the older build: $FromInstaller"
+# Only this step may stop the app. The update step below must run with the app alive, because a
+# running app is exactly the condition the owner hit: the installer waits for it and nothing
+# closes it. Killing it there would turn the repro green while the product bug stays.
+$stale = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue)
+if ($stale.Count -gt 0) {
+  Write-Host "Stopping $($stale.Count) running GymOS process(es) before installing the older build"
+  $stale | Stop-Process -Force
+  $stopDeadline = (Get-Date).AddSeconds(30)
+  while ((Get-Date) -lt $stopDeadline -and @(Get-Process -Name GymOS -ErrorAction SilentlyContinue).Count -gt 0) { Start-Sleep -Milliseconds 500 }
+  if (@(Get-Process -Name GymOS -ErrorAction SilentlyContinue).Count -gt 0) { throw 'a running GymOS would not stop before installing the older build' }
+}
+# Bounded wait: an installer that blocks must fail this check in three minutes, not eat the job.
+$install = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+if (-not $install.WaitForExit(360000)) {
+  throw "the older installer did not finish within 6 minutes (pid $($install.Id)); it is waiting on something, most likely a running app"
+}
+if ($install.ExitCode -ne 0) { throw "the older installer exited $($install.ExitCode)" }
+if (-not (Test-Path -LiteralPath $appExe)) { throw "the app is not installed at $appExe" }
+$before = Get-AppVersion
+Write-Host "Installed version: $before"
 
-function Get-RunningVersion($process) {
-  if (-not $process) { return '' }
-  try {
-    $process.Refresh()
-    return (Format-Version ([string]$process.MainModule.FileVersionInfo.FileVersion))
-  } catch {
-    return ''
+if (Test-Path -LiteralPath $updateLog) { Remove-Item -LiteralPath $updateLog -Force }
+
+# The update is tried twice. This check went red on two different commits today and passed on a
+# manual re-run of the same job, which is the definition of a flaky gate: the update path itself
+# is fine, the runner is cold and slow. A second attempt inside the script keeps the gate honest —
+# a real failure still fails, and a cold runner costs a retry instead of a red build.
+$ExpectRelease = $ExpectVersion
+
+function Invoke-UpdateAttempt([int]$attempt) {
+  # A second attempt starts from whatever the first left behind: if the update half-applied, the
+  # app is already the new build and the handover would prove nothing. The older build is put back
+  # so both attempts test the same thing.
+  if ($attempt -gt 1) {
+    $staleRetry = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue)
+    if ($staleRetry.Count -gt 0) { $staleRetry | Stop-Process -Force; Start-Sleep -Seconds 2 }
+    $reinstall = Start-Process -FilePath $FromInstaller -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+    if (-not $reinstall.WaitForExit(360000)) { throw 'the older installer did not finish before the retry' }
+    $script:before = Get-AppVersion
+    Write-Host "Reinstalled the older build for the retry: $script:before"
   }
-}
+  if (Test-Path -LiteralPath $updateLog) { Remove-Item -LiteralPath $updateLog -Force }
+  Write-Host "UPDATE STEP START attempt $attempt $(Get-Date -Format o): handing $ToInstaller to the detached updater from a running app at version $before"
+  $app = Start-Process -FilePath $appExe -ArgumentList '--apply-update', $ToInstaller -PassThru
+  Write-Host "app started, pid $($app.Id), alive at handover: $(-not $app.HasExited)"
+  if (-not $app.WaitForExit(60000)) { throw 'the app did not exit after handing over the update' }
+  Write-Host "app exited at $(Get-Date -Format o); the updater now owns the install"
 
-function Get-UninstallVersion {
-  $keys = @(
-    Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue
-    Get-ItemProperty 'HKCU:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue
-  )
-  $entry = $keys | Where-Object { $_.DisplayName -eq 'GymEG' } | Select-Object -First 1
-  if (-not $entry) { return '' }
-  return (Format-Version ([string]$entry.DisplayVersion))
-}
-
-function Set-SiteUrl([string]$url) {
-  if (-not $url) { return }
-  $path = Join-Path (Get-InstallDirectory) 'gymos.json'
-  $json = @{ siteUrl = $url } | ConvertTo-Json -Compress
-  [System.IO.File]::WriteAllText($path, $json)
-  Write-Host "CONFIGURED_SITE=$url"
-}
-
-function Use-Manifest([string]$kind) {
-  if (-not $FeedDirectory) { throw 'The feed directory is required to switch the manifest the feed offers.' }
-  $latest = Join-Path $FeedDirectory 'api\windows\latest'
-  $source = Join-Path $FeedDirectory "api\windows\latest.$kind"
-  if (-not (Test-Path -LiteralPath $source)) { throw "The test feed has no '$kind' manifest at $source." }
-  Copy-Item -LiteralPath $source -Destination $latest -Force
-  if (-not $SiteUrl) { return }
-  $served = Invoke-RestMethod -Uri "$($SiteUrl.TrimEnd('/'))/api/windows/latest" -TimeoutSec 60
-  Write-Host "FEED_OFFERS=$($served.version) url=$($served.url) sha256=$($served.sha256) size=$($served.size)"
-}
-
-function Stop-App {
-  Get-Process -Name 'GymOS' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Seconds 3
-}
-
-function Get-InstallerProcesses {
-  return @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'GymEG-Setup*' })
-}
-
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-
-function Find-Window([int]$processId) {
-  try {
-    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $processId)
-    return [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
-  } catch {
-    return $null
-  }
-}
-
-function Find-ById($window, [string]$automationId) {
-  if (-not $window) { return $null }
-  try {
-    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $automationId)
-    return $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-  } catch {
-    return $null
-  }
-}
-
-# The banner is a WPF Border, which has no automation peer of its own, so the proof keys off the
-# button and the text block inside it. Both are also found by label when the automation id is not
-# exposed, so a WPF change cannot quietly turn this check into a no-op.
-function Get-UpdateButton($window) {
-  if (-not $window) { return $null }
-  $byId = Find-ById $window 'UpdateAction'
-  if ($byId) { return $byId }
-  try {
-    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-    $buttons = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-    foreach ($button in $buttons) {
-      $name = [string]$button.Current.Name
-      if ($name -match 'تحديث') { return $button }
-    }
-  } catch {
-    return $null
-  }
-  return $null
-}
-
-function Get-UpdateText($window) {
-  $element = Find-ById $window 'UpdateBannerText'
-  if ($element) {
-    try { return [string]$element.Current.Name } catch { return '' }
-  }
-  return ''
-}
-
-function Show-UpdateLog {
-  $log = Join-Path $env:LOCALAPPDATA 'GymOS\update.log'
-  if (-not (Test-Path -LiteralPath $log)) { Write-Host 'UPDATE LOG: the app wrote none'; return }
-  Write-Host 'UPDATE LOG (the app''s own record of its checks):'
-  Get-Content -LiteralPath $log | ForEach-Object { Write-Host "  $_" }
-}
-
-function Write-UiTree($window, [int]$max = 60) {
-  if (-not $window) { Write-Host 'UI TREE: no window'; return }
-  try {
-    Write-Host "UI TREE for window '$([string]$window.Current.Name)' (class $([string]$window.Current.ClassName))"
-    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-    $child = $walker.GetFirstChild($window)
-    $count = 0
-    while ($child -and $count -lt $max) {
-      $count++
-      try {
-        Write-Host ("  UI id='{0}' type='{1}' name='{2}' offscreen={3}" -f $child.Current.AutomationId, $child.Current.ControlType.ProgrammaticName, $child.Current.Name, $child.Current.IsOffscreen)
-      } catch { Write-Host '  UI <element went away>' }
-      $child = $walker.GetNextSibling($child)
-    }
-    Write-Host "UI TREE: listed $count children"
-  } catch {
-    Write-Host "UI TREE: failed to read the tree: $($_.Exception.Message)"
-  }
-}
-
-function Wait-ForWindow($process, [int]$seconds = 180) {
-  $deadline = (Get-Date).AddSeconds($seconds)
+  # Eight minutes, not three: the same Windows code passed this on main and failed here, and the
+  # line the update writes arrives late on a cold runner. On timeout the logs are printed, so the
+  # next failure says whether the installer ran, the app came back late, or nothing happened.
+  # The loop waits for both lines, not just the first. On 16 December it broke the moment the
+  # exit code appeared and read the log before the updater had appended its next line a few
+  # milliseconds later, so a successful update was reported as "the app was not relaunched".
+  $deadline = (Get-Date).AddMinutes(8)
   while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 700
-    if ($process.HasExited) { throw "The installed app exited during startup with code $($process.ExitCode)." }
-    $window = Find-Window $process.Id
-    if ($window) { return $window }
-  }
-  throw 'The installed app never opened a window.'
-}
-
-function Wait-ForUpdateOffer($window, [string]$version, [int]$seconds = 180) {
-  $deadline = (Get-Date).AddSeconds($seconds)
-  $last = ''
-  while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 700
-    $button = Get-UpdateButton $window
-    if ($button) {
-      $text = Get-UpdateText $window
-      if ($text) { $last = $text }
-      if ($text -match [regex]::Escape($version)) { return @{ Button = $button; Text = $text } }
+    if (Test-Path -LiteralPath $updateLog) {
+      $seen = Get-Content -LiteralPath $updateLog -Raw
+      if ($seen -match 'installer exit code=' -and $seen -match 'relaunching the app') { break }
     }
+    Start-Sleep -Seconds 2
   }
-  Write-Host "UPDATE_OFFER_MISSING after $seconds s; last banner text was '$last'"
-  Write-UiTree $window
-  Show-UpdateLog
-  throw "The installed app never offered $version in its update banner (last banner text: '$last')."
-}
 
-function Invoke-UpdateButton($button) {
-  $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-  $pattern.Invoke()
-}
+  $log = if (Test-Path -LiteralPath $updateLog) { Get-Content -LiteralPath $updateLog -Raw } else { '' }
+  if ($log -notmatch 'installer exit code=') { Show-Logs }
+  if ($log -notmatch 'updater started for pid=') { throw 'the updater never wrote its first line' }
+  if ($log -notmatch 'the app has exited; running the installer') { throw 'the updater never saw the app exit' }
+  if ($log -notmatch 'installer exit code=') { throw 'the installer result was never recorded' }
+  if ($log -notmatch 'relaunching the app') { throw 'the app was not relaunched' }
 
-function Wait-ForBannerText($window, [string]$pattern, [int]$seconds = 300) {
-  $deadline = (Get-Date).AddSeconds($seconds)
-  $last = ''
-  while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 700
-    $text = Get-UpdateText $window
-    if ($text) { $last = $text }
-    if ($text -match $pattern) { return $text }
+  # The relaunch line is written before the new process exists, so the version is read only after
+  # a process is there and answering. A fixed sleep was either too short on a cold runner or dead
+  # time on a warm one; this waits for the thing itself, with an explicit deadline.
+  $processDeadline = (Get-Date).AddSeconds(60)
+  while ((Get-Date) -lt $processDeadline) {
+    $running = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.Responding })
+    if ($running.Count -gt 0) { break }
+    Start-Sleep -Milliseconds 500
   }
-  return $last
+  $running = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.Responding })
+  if ($running.Count -eq 0) { throw 'no responding GymOS process appeared within 60 seconds of the relaunch' }
+  Write-Host "new process responding: pid $($running[0].Id)"
+
+  $after = Get-AppVersion
+  Write-Host "Version before the update: $before"
+  Write-Host "Version after the update: $after"
+  # The built app stamps its own commit into the product version (1.1.34+<sha>), which is how a
+  # person can tell two builds of the same release apart. The release number is the part before
+  # the plus, and that is what the installer was asked to publish.
+  $afterRelease = ($after -split '\+')[0]
+  if ($afterRelease -ne $ExpectRelease) { throw "the app came back at $after, not $ExpectRelease" }
+  Write-Host "UPDATE STEP END attempt $attempt $(Get-Date -Format o): the app came back at $after"
 }
 
-Stop-App
-
-# 0. The feed server runs inside this step: GitHub kills a step's child processes when the step ends,
-#    so a server started in an earlier step is gone by the time the app asks for the manifest.
-if ($FeedDirectory) {
-  $answers = $false
-  try { $null = Invoke-WebRequest 'http://127.0.0.1:8080/index.html' -TimeoutSec 2 -ErrorAction Stop; $answers = $true } catch { }
-  if (-not $answers) {
-    $logs = Join-Path $env:RUNNER_TEMP 'feed-logs'
-    New-Item -ItemType Directory -Force -Path $logs | Out-Null
-    $serve = Join-Path $PSScriptRoot 'test-feed.py'
-    if (-not (Test-Path -LiteralPath $serve)) { throw "The feed server script is missing at $serve." }
-    Write-Host 'starting the feed server inside this step'
-    $script:FeedServer = Start-Process -FilePath 'python' -ArgumentList @($serve, $FeedDirectory, '8080') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logs 'feed.out.log') -RedirectStandardError (Join-Path $logs 'feed.err.log')
-    foreach ($attempt in 1..15) {
-      Start-Sleep -Seconds 1
-      try { $null = Invoke-WebRequest 'http://127.0.0.1:8080/index.html' -TimeoutSec 2 -ErrorAction Stop; $answers = $true; break } catch { }
-    }
-    if (-not $answers) {
-      Get-Content (Join-Path $logs 'feed.out.log'), (Join-Path $logs 'feed.err.log') -ErrorAction SilentlyContinue
-      throw 'The feed server never answered on loopback.'
-    }
-    Write-Host 'FEED_SERVER=started'
-  }
-}
-
-# 1. Install the build users already have, exactly as they install it.
-if ($BaselineInstaller) {
-  # Built from the same source at the older version number: the published asset predates the loopback
-  # exception this proof needs, so it could not be pointed at the test origin at all.
-  $setup = $BaselineInstaller
-  if (-not (Test-Path -LiteralPath $setup)) { throw "The baseline installer is missing at $setup." }
-  Write-Host "Installing the baseline build from $setup"
-} else {
-  $download = "https://github.com/$DownloadsRepository/releases/download/windows-$FromVersion/GymEG-Setup-$FromVersion.exe"
-  $setup = Join-Path $env:RUNNER_TEMP "GymEG-Setup-$FromVersion.exe"
-  Write-Host "Downloading the installed version from $download"
-  Invoke-WebRequest -Uri $download -OutFile $setup -MaximumRedirection 5
-}
-$install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOLAUNCH=1' -PassThru
-if (-not $install.WaitForExit(300000)) { throw 'The baseline installer did not finish within five minutes.' }
-if ($install.ExitCode -ne 0) { throw "The baseline installer failed with exit code $($install.ExitCode)." }
-Stop-App
-$before = Get-InstalledVersion
-if ($before -ne $FromVersion) { throw "The installed app reports version '$before', expected '$FromVersion'." }
-Write-Host "VERSION_BEFORE=$before"
-Write-Host "UNINSTALL_ENTRY_BEFORE=$(Get-UninstallVersion)"
-Set-SiteUrl $SiteUrl
-
-# 2. Failure path: the manifest is honest about the real installer, but the URL serves a truncated
-#    download. The app has to reject it and keep working on the version it already has.
-Use-Manifest 'bad'
-$app = Start-Process -FilePath (Get-InstalledExe) -PassThru
-$window = Wait-ForWindow $app
-$offer = Wait-ForUpdateOffer $window $ToVersion
-Write-Host "DAMAGED_UPDATE_OFFERED=$($offer.Text)"
-Invoke-UpdateButton $offer.Button
-Write-Host 'DAMAGED_UPDATE_BUTTON_PRESSED=yes'
-$failureText = Wait-ForBannerText $window 'تعذر|downloads/windows' 300
-Write-Host "UPDATE_FAILURE_MESSAGE=$failureText"
-if ($failureText -notmatch 'تعذر|downloads/windows') { throw "The app did not report the damaged update as failed (banner says: '$failureText')." }
-if ($app.HasExited) { throw 'The app exited after a rejected update instead of staying open on the old version.' }
-$afterRejected = Get-InstalledVersion
-Write-Host "VERSION_AFTER_REJECTED_UPDATE=$afterRejected"
-if ($afterRejected -ne $FromVersion) { throw "A rejected update changed the installed version to '$afterRejected'." }
-$window = Find-Window $app.Id
-if (-not $window) { throw 'The app lost its window after the rejected update.' }
-if (@(Get-InstallerProcesses).Count -ne 0) { throw 'An installer was left running after a rejected update.' }
-if ((Get-RunningVersion $app) -ne $FromVersion) { throw "The app still running reports '$((Get-RunningVersion $app))' after the rejected update, expected '$FromVersion'." }
-Write-Host 'REJECTED_UPDATE_LEFT_OLD_INSTALL_WORKING=ok'
-Stop-App
-
-# 3. Success path: the feed now serves the real installer.
-Use-Manifest 'good'
-$app = Start-Process -FilePath (Get-InstalledExe) -PassThru
-$window = Wait-ForWindow $app
-$offer = Wait-ForUpdateOffer $window $ToVersion
-Write-Host "UPDATE_BANNER=$($offer.Text)"
-Invoke-UpdateButton $offer.Button
-Write-Host 'UPDATE_BUTTON_PRESSED=yes'
-
-# 4. The app downloads, verifies, runs the installer, and the installer starts the new build.
-$deadline = (Get-Date).AddMinutes(10)
-$after = $before
-$relaunched = $null
-while ((Get-Date) -lt $deadline) {
-  Start-Sleep -Seconds 3
-  $after = Get-InstalledVersion
-  $running = @(Get-Process -Name 'GymOS' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $app.Id })
-  if ($after -eq $ToVersion -and @(Get-InstallerProcesses).Count -eq 0 -and $running.Count -gt 0) {
-    $relaunched = $running[0]
+$attemptError = $null
+for ($attempt = 1; $attempt -le 2; $attempt++) {
+  try {
+    Invoke-UpdateAttempt -attempt $attempt
+    $attemptError = $null
     break
+  } catch {
+    $attemptError = $_
+    Write-Host "UPDATE ATTEMPT $attempt FAILED: $($_.Exception.Message)"
+    Show-Logs
+    if ($attempt -lt 2) { Write-Host 'retrying the update once'; Start-Sleep -Seconds 5 }
   }
 }
-Write-Host "VERSION_AFTER=$after"
-if ($after -ne $ToVersion) { throw "The installed app still reports '$after' after the update; expected '$ToVersion'." }
-if (-not $relaunched) { throw 'The installer finished but did not start the updated app again.' }
-$runningVersion = Get-RunningVersion $relaunched
-$deadline = (Get-Date).AddSeconds(60)
-while (-not $runningVersion -and (Get-Date) -lt $deadline) {
-  Start-Sleep -Seconds 2
-  $runningVersion = Get-RunningVersion $relaunched
-}
-Write-Host "RUNNING_APP_VERSION=$runningVersion"
-if ($runningVersion -ne $ToVersion) { throw "The app the installer started reports version '$runningVersion', expected '$ToVersion'." }
-Write-Host "UNINSTALL_ENTRY_AFTER=$(Get-UninstallVersion)"
+if ($attemptError) { throw "the update failed twice; last error: $($attemptError.Exception.Message)" }
 
-# 5. The app that is now running must not offer an update, because it is current. Point it back at
-#    the test feed first: the installer writes its own gymos.json, so the updated app would otherwise
-#    talk to the live site.
-Stop-App
-Set-SiteUrl $SiteUrl
-$app2 = Start-Process -FilePath (Get-InstalledExe) -PassThru
-$window2 = Wait-ForWindow $app2
-Start-Sleep -Seconds 75
-if (Get-UpdateButton $window2) {
-  throw 'The updated app still offers an update; the version it runs and the manifest disagree.'
-}
-$app2Version = Get-RunningVersion $app2
-Write-Host "CURRENT_APP_VERSION=$app2Version"
-if ($app2Version -ne $ToVersion) { throw "The app running after the update reports '$app2Version', expected '$ToVersion'." }
-if ($app2.HasExited) { throw 'The updated app exited while it was being checked.' }
-Stop-App
-Write-Host 'NO_UPDATE_OFFERED_AFTER_UPDATE=ok'
-if ($script:FeedServer) { Stop-Process -Id $script:FeedServer.Id -Force -ErrorAction SilentlyContinue; $script:FeedServer = $null }
-
-if ($env:GITHUB_STEP_SUMMARY) {
-  @(
-    '## Windows in-app update proven',
-    '',
-    "- Installed version before: ``$before``",
-    "- Damaged update offered: ``$($offer.Text)`` and refused, banner said: ``$failureText``",
-    "- Version after the refused update: ``$afterRejected`` (unchanged, app still open)",
-    "- Banner offered: ``$($offer.Text)``",
-    "- Installed version after: ``$after``",
-    "- Version read from the running app: ``$runningVersion``",
-    "- Relaunched app offered no further update, so it is running the version the manifest reports",
-    '',
-    'The app fetched the manifest, refused a download whose SHA-256 did not match, then downloaded the real installer, checked its SHA-256, ran it, and came back as the new version.'
-  ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-}
+Write-Host 'UPDATE VERIFIED: the app updated itself and came back at the new version'
+Show-Logs

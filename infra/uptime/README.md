@@ -8,9 +8,14 @@ Two checks watch the site. Both alert the owner's own phone only.
    with the repository secret `GYMEG_CRON_TOKEN`.
 2. `uptime-watch.mjs` runs on the WhatsApp host every 5 minutes. It covers the
    case where the site cannot answer at all, because it sends through the local
-   WPPConnect session instead of the site. Two bad checks in a row (down or
-   slower than 5 seconds) send one message; repeats wait 30 minutes; a single
-   "back up" message follows recovery.
+   WPPConnect session instead of the site. It checks five real pages -
+   `/api/health`, `/`, `/sign-in`, `/downloads` and `/guides/windows` - because a
+   monitor watching one endpoint cannot see an origin that is half up: on 16 Dec
+   five paths answered 502 for a couple of minutes while `/api/health` stayed 200.
+   A page below 400 is up; a redirect counts as up. Two bad checks in a row (a page
+   failing, or the slowest page slower than 5 seconds) send one message naming the
+   failing paths; repeats wait 30 minutes; a single "back up" message follows
+   recovery.
 
 Both paths are limited to the owner's number `201097905455`, fixed in code, and
 both are throttled, so an outage cannot turn into a stream of messages.

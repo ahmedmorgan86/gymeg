@@ -13,6 +13,11 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.gif': 'image/gif', '.json': 'application/json',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon',
+  // The workspace registers /sw.js for push alerts. Without this it went back as
+  // application/octet-stream, which the browser refuses to run as a script.
+  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 // The app loads Cairo through next/font, which does not exist outside Next. Declaring the

@@ -9,10 +9,10 @@ test('The public pricing page carries the published prices, limits and features'
   const standard=fallbackPlans.find(plan=>plan.id==='standard');
   const pro=fallbackPlans.find(plan=>plan.id==='pro');
   assert.ok(basic&&standard&&pro,'the three plans must exist');
-  assert.deepEqual([basic.monthlyMinor,standard.monthlyMinor,pro.monthlyMinor],[50000,80000,140000]);
-  assert.deepEqual([basic.annualMinor,standard.annualMinor,pro.annualMinor],[500000,800000,1400000]);
+  assert.deepEqual([basic.monthlyMinor,standard.monthlyMinor,pro.monthlyMinor],[50000,95000,190000]);
+  assert.deepEqual([basic.annualMinor,standard.annualMinor,pro.annualMinor],[500000,950000,1900000]);
   assert.deepEqual([basic.limits,standard.limits,pro.limits],[{branches:1,members:150,staff:5},{branches:2,members:500,staff:20},{branches:100,members:10000,staff:1000}]);
-  for(const plan of fallbackPlans)assert.equal(plan.features.sms,true,`SMS must be in ${plan.id}`);
+  for(const plan of fallbackPlans){assert.equal(plan.features.sms,true,`SMS must be in ${plan.id}`);assert.equal(plan.extraBranchMinor,40000,`a branch past the plan must cost 400 a month on ${plan.id}`);}
   assert.equal(basic.features.pulse,false);
   assert.equal(basic.features.gates,false);
   assert.equal(standard.features.pulse,true);

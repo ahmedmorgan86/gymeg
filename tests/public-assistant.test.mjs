@@ -28,7 +28,10 @@ test('the public assistant caps each visitor address and says so at the cap', ()
 
 test('the public assistant redacts the visitor message and uses the public prompt', () => {
   assert.match(route, /const message = redactText\(parsed\.data\.message\)/, 'message must be redacted');
-  assert.match(route, /buildPublicSystemPrompt\(lang, await publishedPlans\(\)\)/, 'public prompt, not the console guide');
+  // Updated 2026-12-17: the route now reads the catalogue into `plans` once, so the same rows feed the
+  // prompt and the figure check that verifies the answer. The catalogue still comes from the pricing page.
+  assert.match(route, /const plans = await publishedPlans\(\)/, 'the catalogue is read once per request');
+  assert.match(route, /buildPublicSystemPrompt\(lang, plans\)/, 'public prompt, not the console guide');
 });
 
 test('the public prompt quotes published prices but never invents one', () => {
@@ -79,7 +82,8 @@ test('with no catalogue the prompt forbids a figure instead of guessing', async 
 });
 
 test('the route reads the catalogue the pricing page reads, per request', () => {
-  assert.match(route, /buildPublicSystemPrompt\(lang, await publishedPlans\(\)\)/, 'the catalogue reaches the prompt');
+  assert.match(route, /const plans = await publishedPlans\(\)/, 'the catalogue reaches the prompt');
+  assert.match(route, /buildPublicSystemPrompt\(lang, plans\)/, 'the catalogue reaches the prompt');
   assert.match(route, /import \{ publishedPlans \} from '\.\.\/\.\.\/lib\/public-plans'/, 'the same source the pricing page uses');
 });
 

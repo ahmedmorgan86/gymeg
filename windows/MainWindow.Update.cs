@@ -4,10 +4,11 @@ using System.Windows;
 
 namespace GymOS.Windows;
 
-// In-app update surface: one banner under the title bar, an update button, and a "later" button.
-// The app never installs anything the user did not ask for. The footer carries the version and the
-// state of the last check, so a machine that is not being offered an update still says so instead
-// of staying silent.
+// The update surface is a small pill in the bottom corner of the shell, not a bar across the window.
+// It appears only when a newer version exists, says which version, and starts the update when
+// clicked. The automatic check on launch stays exactly as it was. The manual check and the
+// last-check state left the shell with the footer and return in the account menu in a later release;
+// this file does not pretend they are still here.
 public partial class MainWindow {
  System.Windows.Threading.DispatcherTimer? UpdateTimer;
  System.Windows.Threading.DispatcherTimer? RetryTimer;
@@ -16,86 +17,79 @@ public partial class MainWindow {
  bool UpdateBusy;
 
  internal void InitUpdates(){
-  VersionText.Text="GymEG "+AppInfo.Version;
-  CheckStateText.Text="لسه ما اتحققش";
   var firstCheck=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(20)};
-  firstCheck.Tick+=(_,_)=>{firstCheck.Stop();_ = CheckForUpdateAsync(false);};
+  firstCheck.Tick+=(_,_)=>{firstCheck.Stop();_ = CheckForUpdateAsync();};
   firstCheck.Start();
   UpdateTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromHours(6)};
-  UpdateTimer.Tick+=(_,_)=>_ = CheckForUpdateAsync(false);
+  UpdateTimer.Tick+=(_,_)=>_ = CheckForUpdateAsync();
   UpdateTimer.Start();
  }
 
- void ManualCheck(object sender,RoutedEventArgs e)=>_ = CheckForUpdateAsync(true);
-
- async Task CheckForUpdateAsync(bool manual){
+ async Task CheckForUpdateAsync(){
   if(UpdateBusy)return;
   UpdateBusy=true;
-  CheckNowButton.IsEnabled=false;
-  if(manual){
-   CheckStateText.Text="جارٍ التحقق…";
-   ShowBanner("جارٍ التحقق من التحديث…",null);
-  }
   var check=await UpdateService.CheckAsync(Site);
   UpdateBusy=false;
-  CheckNowButton.IsEnabled=true;
-  var stamp=DateTime.Now.ToString("HH:mm");
   if(check.Manifest!=null){
    FailedChecks=0;
    RetryTimer?.Stop();
    Offered=check.Manifest;
-   CheckStateText.Text="تحديث متاح ("+check.Manifest.Version+")";
-   ShowBanner("فيه تحديث جديد ("+check.Manifest.Version+"). اضغط «تحديث الآن» والتطبيق يحدّث نفسه.",check.Manifest);
+   ShowPill("تحديث "+check.Manifest.Version,check.Manifest);
    return;
   }
   if(check.State=="current"){
    FailedChecks=0;
    RetryTimer?.Stop();
    Offered=null;
-   CheckStateText.Text="محدّث · آخر تحقق "+stamp;
-   if(manual)ShowBanner("أنت على أحدث إصدار ("+AppInfo.Version+").",null);
-   else if(UpdateAction.Tag==null)UpdateBanner.Visibility=Visibility.Collapsed;
+   HidePill();
    return;
   }
-  // The check itself failed. Say so, and try again shortly instead of waiting six hours.
+  // The check itself failed. Nothing is drawn in the shell for that, and it is recorded so the
+  // reason is not lost just because the surface is small.
   FailedChecks++;
   var minutes=FailedChecks<3?10:60;
-  CheckStateText.Text="تعذر التحقق · إعادة المحاولة "+DateTime.Now.AddMinutes(minutes).ToString("HH:mm");
-  if(manual)ShowBanner("تعذر التحقق من التحديث ("+check.Detail+"). هيعيد المحاولة لوحده، أو اضغط «تحقق» تاني.",null);
+  UpdateService.Log($"check failed ({check.Detail}); retrying in {minutes} minutes");
   ScheduleRetry(minutes);
  }
 
  void ScheduleRetry(int minutes){
   RetryTimer?.Stop();
   RetryTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMinutes(minutes)};
-  RetryTimer.Tick+=(_,_)=>{RetryTimer?.Stop();_ = CheckForUpdateAsync(false);};
+  RetryTimer.Tick+=(_,_)=>{RetryTimer?.Stop();_ = CheckForUpdateAsync();};
   RetryTimer.Start();
  }
 
- void ShowBanner(string text,UpdateService.Manifest? manifest){
-  UpdateBannerText.Text=text;
-  UpdateAction.Tag=manifest;
-  UpdateAction.Visibility=manifest==null?Visibility.Collapsed:Visibility.Visible;
-  UpdateBanner.Visibility=Visibility.Visible;
+ void ShowPill(string text,UpdateService.Manifest? manifest){
+  UpdatePillText.Text=text;
+  UpdatePillButton.Tag=manifest;
+  UpdatePill.Visibility=Visibility.Visible;
  }
 
- void DismissUpdate(object sender,RoutedEventArgs e){UpdateBanner.Visibility=Visibility.Collapsed;}
+ void HidePill(){
+  UpdatePillButton.Tag=null;
+  UpdatePill.Visibility=Visibility.Collapsed;
+ }
 
  async void StartUpdate(object sender,RoutedEventArgs e){
-  if(UpdateBusy||UpdateAction.Tag is not UpdateService.Manifest manifest)return;
-  UpdateBusy=true;UpdateAction.IsEnabled=false;
-  UpdateBanner.Visibility=Visibility.Visible;
-  UpdateBannerText.Text="جارٍ تنزيل التحديث…";
+  if(UpdateBusy||UpdatePillButton.Tag is not UpdateService.Manifest manifest)return;
+  UpdateBusy=true;UpdatePillButton.IsEnabled=false;
+  UpdatePillText.Text="جارٍ تنزيل التحديث…";
   try{
-   var path=await UpdateService.DownloadAsync(manifest,UpdateService.DownloadDirectory(),progress=>Dispatcher.Invoke(()=>UpdateBannerText.Text="جارٍ تنزيل التحديث… "+(int)Math.Round(progress*100)+"%"));
-   UpdateBannerText.Text="جارٍ تثبيت التحديث…";
-   UpdateService.LaunchInstaller(path);
+   var path=await UpdateService.DownloadAsync(manifest,UpdateService.DownloadDirectory(),progress=>Dispatcher.Invoke(()=>UpdatePillText.Text="جارٍ تنزيل التحديث… "+(int)Math.Round(progress*100)+"%"));
+   UpdatePillText.Text="جارٍ تثبيت التحديث…";
+   // The updater starts the installer after this process has actually exited, then brings the app
+   // back. The app no longer launches the installer and dies in the same breath.
+   UpdateService.StartDetachedUpdater(path);
    ForceExit=true;Close();
   }catch(Exception ex){
    UpdateService.Log("update failed: "+ex.GetType().Name+": "+ex.Message);
    UpdateBusy=false;
-   UpdateAction.IsEnabled=true;
-   UpdateBannerText.Text="تعذر التحديث التلقائي. نزّل النسخة الجديدة من gymeg.com/downloads/windows";
+   UpdatePillButton.IsEnabled=true;
+   var reason=ex.GetType().Name+": "+ex.Message;
+   if(reason.Length>140)reason=reason.Substring(0,140)+"…";
+   // The reason goes on the pill as well as in the log: a surface that only says "failed" is what
+   // made the last install failure impossible to diagnose from his machine.
+   UpdatePillText.Text="تعذر التحديث ("+reason+") · نزّل النسخة من gymeg.com/downloads/windows";
   }
  }
 }

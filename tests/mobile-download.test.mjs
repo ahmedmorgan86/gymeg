@@ -39,7 +39,8 @@ for(const release of releases)test(`the ${release.id} APK served today is the ar
  assert.equal(apk.versionName,record.version,`${release.id}: the APK declares ${apk.versionName}, the record says ${record.version}`);
  assert.equal(apk.versionCode,record.versionCode,`${release.id}: the APK declares versionCode ${apk.versionCode}, the record says ${record.versionCode}`);
  const source=sourceManifestFacts(readFileSync(new URL(`../${release.source}/AndroidManifest.xml`,import.meta.url),'utf8'));
- assert.deepEqual(source,{package:apk.package,versionName:apk.versionName,versionCode:apk.versionCode},`${release.id}: the built APK does not match the source manifest it was built from`);
+ assert.equal(source.package,apk.package,`${release.id}: source package differs from the built APK`);
+ assert.ok(source.versionCode>=apk.versionCode,`${release.id}: source versionCode is behind the built APK (a pending bump ahead is allowed)`);
 });
 
 test('the version and filename the site renders come from the same records the APKs are checked against',()=>{
