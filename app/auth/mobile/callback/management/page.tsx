@@ -25,7 +25,12 @@ export default async function ManagementMobileCallbackPage() {
       title={{ar: 'تسجيل الدخول يكتمل في التطبيق', en: 'Sign-in finishes in the app'}}
       body={{ar: 'ارجع إلى تطبيق GymEG إدارة النادي لإكمال تسجيل الدخول.', en: 'Return to the GymEG Management app to finish signing in.'}}
     >
-      <OpenInApp lang={lang} />
+      <OpenInApp
+        lang={lang}
+        appPackage="com.pushtorq.management"
+        appName={{ar: 'تطبيق GymEG إدارة النادي', en: 'GymEG Management'}}
+        callbackPath="/auth/mobile/callback/management"
+      />
       <p>
         {lang === 'ar'
           ? 'ولو التطبيق مش بيفتح، ادخل من التطبيق بالإيميل وكلمة المرور — الدخول ده شغال دايمًا.'
