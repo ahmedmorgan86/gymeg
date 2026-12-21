@@ -81,10 +81,10 @@ export function otpSendNotice(lang: OtpLang, channel?: string | null): string {
   const kind = String(channel ?? '').toLowerCase();
   if (lang === 'ar') {
     const line = kind === 'sms' ? 'SMS النادي' : kind === 'whatsapp' ? 'واتساب النادي' : 'قناة النادي (واتساب أو SMS)';
-    return `طلبنا كود للرقم ده على ${line}. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.`;
+    return `لو الرقم ده متسجل عندنا، طلبنا كود للرقم ده على ${line}. لو مجاش، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.`;
   }
   const line = kind === 'sms' ? 'the club SMS line' : kind === 'whatsapp' ? 'the club WhatsApp' : 'the club line (WhatsApp or SMS)';
-  return `We requested a code for this number on ${line}. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.`;
+  return `If this number is registered with us, we requested a code for it on ${line}. If it does not arrive, the number is not on a sign-in account - sign in with email and password.`;
 }
 
 /** How long the screen waits before it stops spinning and says the server did not answer. */
