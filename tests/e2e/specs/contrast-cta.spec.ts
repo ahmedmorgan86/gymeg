@@ -85,22 +85,35 @@ async function paintedBackgrounds(locator: Locator): Promise<Rgb[]> {
     }
     return chain.join('|');
   }).then((chain: string) => {
-    const entries = chain.split('|');
-    const layers: Rgb[] = [];
-    let ownStops: Rgb[] = [];
-    entries.forEach((entry, index) => {
+    const entries = chain.split('|').map((entry) => {
       const [colour, image] = entry.split(' @@ ');
-      const parsed = parseColour(colour);
-      if (parsed && parsed.a > 0) layers.push(parsed);
-      if (index === 0 && image) ownStops = colourTokens(image);
+      return {colour: parseColour(colour), image: image ?? ''};
     });
-    // Paint back to front: start from the page's own canvas.
+    // The gradient that matters is not always the element's own. The footer links on /pricing and
+    // /features sit on a <footer> painted with linear-gradient(#171126, #0B0714) and a transparent
+    // background-color; reading only the element's own image reported them at 1.39:1 on the page's
+    // white, while the browser paints 12.35:1. So the innermost gradient anywhere in the chain is
+    // the paint, and everything outside it is what that gradient is drawn on.
+    const gradientAt = entries.findIndex((entry) => entry.image && colourTokens(entry.image).length > 0);
+    const stop = gradientAt === -1 ? entries.length : gradientAt;
+    // Paint back to front, starting from the page's own canvas.
     let base: Rgb = {r: 255, g: 255, b: 255, a: 1};
-    for (const layer of layers.reverse()) base = over(layer, base);
+    for (let i = entries.length - 1; i > stop; i -= 1) {
+      const colour = entries[i].colour;
+      if (colour && colour.a > 0) base = over(colour, base);
+    }
     // A gradient paints several colours, so the element has several backgrounds. Each stop is
     // composited over what is beneath it, and the caller measures against the worst one: a
     // gradient that fails at one end is a control that is unreadable at one end.
-    return ownStops.length ? ownStops.map((stop) => over(stop, base)) : [base];
+    let backgrounds: Rgb[] = gradientAt === -1
+      ? [base]
+      : colourTokens(entries[gradientAt].image).map((s) => over(s, base));
+    // Anything translucent between that paint and the text sits on top of it.
+    for (let i = stop - 1; i >= 0; i -= 1) {
+      const colour = entries[i].colour;
+      if (colour && colour.a > 0 && colour.a < 1) backgrounds = backgrounds.map((b) => over(colour, b));
+    }
+    return backgrounds;
   });
 }
 
