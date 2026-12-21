@@ -1,6 +1,7 @@
 import type { Metadata,Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./buttons.css";
 import "./gymeg-design.css";
 import UpdatePrompt from "./update-prompt";
 import ErrorReporter from "./error-reporter";

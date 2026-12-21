@@ -131,7 +131,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
         </label>
         <p>{t('الدخول بالكود متاح لأرقام الحسابات اللي ليها حساب دخول في النظام (المالك أو الموظفين)، والكود بيوصل على واتساب النادي أو SMS. رقم عضو النادي لوحده مش كفاية — الأعضاء بيدخلوا من بوابة الأعضاء. أو ادخل بالبريد وكلمة المرور.', 'Code login works for numbers on an existing sign-in account (owner or staff), and the code arrives on the club WhatsApp or by SMS. A member record on its own is not enough - members sign in from the member portal. Or use email and password.')}</p>
         {error && <p role="alert">{error}</p>}
-        <button className={'primary ' + styles.submit} disabled={busy}>
+        <button className={styles.submit} disabled={busy} aria-busy={busy}>
           {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}
         </button>
       </form>
@@ -155,7 +155,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       </label>
       {notice && <p role="status" className={styles.confirmation}>{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      <button className={'primary ' + styles.submit} disabled={busy || code.length < 6}>
+      <button className={styles.submit} disabled={busy || code.length < 6} aria-busy={busy}>
         {busy ? t('جارٍ التحقق…', 'Checking…') : t('دخول', 'Sign in')}
       </button>
       <button type="button" className={styles.passwordToggle} disabled={busy || seconds > 0} onClick={() => void send()}>

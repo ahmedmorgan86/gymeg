@@ -48,11 +48,18 @@ function ratio(fg, bg) {
 // Both CTAs: the section line's button, and the bar that follows the reader down the page.
 const CTAS = ['.tryLine .tryLineButton', '.trialBar .trialBarLink'];
 
+// The fill these CTAs paint is the shared button token (app/buttons.css) rather than the site
+// pair spelled out per page, so the assertion follows the token instead of the literal name.
+// It stays strict in the direction that matters: the button token must BE the site's primary
+// pair, so a fill that drifts from --pt-primary/--on-accent cannot pass by being renamed.
 test('the section CTA and the trial bar state their own pair instead of inheriting one', () => {
+  const buttons = readFileSync(new URL('../app/buttons.css', import.meta.url), 'utf8');
+  assert.match(buttons, /--btn-bg:\s*(var\(--pt-primary(\s*,[^)]*)?\)|#7C3AED)/i, 'the button fill must be the site primary');
+  assert.match(buttons, /--btn-fg:\s*(var\(--on-accent(\s*,[^)]*)?\)|#FBFAFF)/i, 'the button label must be the site on-accent');
   for (const selector of CTAS) {
     const rule = declarations(features, selector);
-    assert.equal(rule.get('background'), 'var(--pt-primary)', `${selector} must paint the fill itself`);
-    assert.equal(rule.get('color'), 'var(--on-accent)', `${selector} must set its label colour; inheriting it is the defect`);
+    assert.equal(rule.get('background'), 'var(--btn-bg)', `${selector} must paint the fill itself`);
+    assert.equal(rule.get('color'), 'var(--btn-fg)', `${selector} must set its label colour; inheriting it is the defect`);
   }
 });
 
