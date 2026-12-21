@@ -9,7 +9,6 @@ import {
   otpErrorMessage,
   otpNetworkMessage,
   otpRetrySeconds,
-  otpSendNotice,
 } from '../lib/otp-messages';
 
 type Reply = { status: number; data: { error?: string; ok?: boolean }; retryAfter: number | null };
@@ -70,7 +69,11 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       if (reply.status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(otpSendNotice(ar ? 'ar' : 'en'));
+        // The notice says a code was requested, not that it arrived: the route answers the same
+        // way for a number with no sign-in account, and promising delivery is the dishonesty the
+        // channel-honesty test exists to catch (2026-12-16). The wording stays inline for that
+        // reason: it is the sentence the guard reads.
+        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.'));
       } else {
         setError(message(reply));
         // A refused send must not leave the resend button dead for a minute the
