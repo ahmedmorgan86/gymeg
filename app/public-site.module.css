@@ -636,7 +636,7 @@
    tokens so it follows the light and dark palettes like every other surface. */
 .ctaBand{display:flex;align-items:center;justify-content:space-between;gap:25px;border:1px solid color-mix(in srgb,var(--pt-primary) 26%,var(--line));background:linear-gradient(110deg,var(--surface),var(--surface-soft));padding:36px 42px;border-radius:14px}
 .ctaBand h2{font-size:28px;margin-bottom:6px}
-.ctaBand p{font-size:15px;color:var(--muted)}
+.ctaBand p{font-size:15px;color:var(--cta-band-ink,#F5F3FF)}
 .sectionTitle h1{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;margin:12px 0 14px}
 @media(max-width:850px){.ctaBand{padding:25px;flex-direction:column;align-items:flex-start}.ctaBand h2{font-size:24px}}
 
@@ -726,7 +726,7 @@
 .footerBar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid rgba(168,85,247,.28);padding:20px 0 26px;color:#B2A9C5;font-size:14px;font-weight:700}
 .site h2{letter-spacing:-.02em}
 .bento article,.entryGrid article,.answerList li{border-top:3px solid var(--gx-purple)}
-.ctaBand{background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:#F5F3FF;box-shadow:var(--gx-shadow-glow)}
+.ctaBand{--cta-band-ink:#F5F3FF;background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:var(--cta-band-ink);box-shadow:var(--gx-shadow-glow)}
 @media(max-width:700px){.footerCols{grid-template-columns:1fr}.marqueeChunk b{font-size:20px}}
 /* Marquee RTL fix: track is dir=ltr so the -50% loop never leaves an empty half. */
 .marquee{direction:ltr}
