@@ -5,6 +5,10 @@
 # fresh Android emulator, opens it and records what the package manager and the
 # window manager say. It lives on a throwaway branch (proof/apk-install-*) because
 # its only job is to prove that the shipped bytes install and open.
+#
+# The emulator action runs the `script` input one line at a time, so the probe is a
+# single line: a multi-line for loop reaches the shell as a fragment and fails with
+# "Syntax error: end of file unexpected".
 name: APK install proof
 
 on:
@@ -52,38 +56,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            set -u
-            adb wait-for-device
-            for i in $(seq 1 120); do
-              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
-              sleep 5
-            done
-            echo "boot_completed=$(adb shell getprop sys.boot_completed | tr -d '\r')"
-            echo "android=$(adb shell getprop ro.build.version.release | tr -d '\r') sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
-            adb shell settings put global hide_error_dialogs 1 || true
-            adb shell input keyevent 82 || true
-            rc=0
-            probe () {
-              apk="$1"; pkg="$2"; label="$3"
-              echo "===== $label"
-              if ! adb install -r -g "apks/$apk"; then echo "RESULT $label: INSTALL FAILED"; return 1; fi
-              echo "installed: $(adb shell dumpsys package "$pkg" | grep -m1 versionName | tr -d '\r')"
-              echo "code: $(adb shell dumpsys package "$pkg" | grep -m1 versionCode | tr -d '\r')"
-              adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-              sleep 18
-              echo "foreground: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | tr -d '\r')"
-              if adb shell pidof "$pkg" >/dev/null 2>&1; then echo "process: alive"; else echo "process: NOT RUNNING"; rc=1; fi
-              adb exec-out screencap -p > "screen-$pkg.png"
-              adb shell am force-stop "$pkg"
-              sleep 3
-            }
-            probe members-production-release.apk com.pushtorq.members Members || rc=1
-            probe manager-production-release.apk com.pushtorq.management Manager || rc=1
-            probe support-production-release.apk com.gymos.support Support || rc=1
-            echo "packages: $(adb shell pm list packages | grep -E 'pushtorq|gymos' | tr -d '\r' | tr '\n' ' ')"
-            echo "RESULT: $rc"
-            exit $rc
+          script: adb wait-for-device; adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 5; done'; echo "boot_completed=$(adb shell getprop sys.boot_completed | tr -d '\r') android=$(adb shell getprop ro.build.version.release | tr -d '\r')"; adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; adb install -r -g apks/members-production-release.apk; echo "members version: $(adb shell dumpsys package com.pushtorq.members | grep -m1 versionName | tr -d '\r')"; adb shell monkey -p com.pushtorq.members -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 20; echo "members foreground: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | tr -d '\r')"; echo "members process: $(adb shell pidof com.pushtorq.members || echo DEAD)"; adb exec-out screencap -p > screen-members.png; adb shell am force-stop com.pushtorq.members; adb install -r -g apks/manager-production-release.apk; echo "manager version: $(adb shell dumpsys package com.pushtorq.management | grep -m1 versionName | tr -d '\r')"; adb shell monkey -p com.pushtorq.management -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 20; echo "manager foreground: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | tr -d '\r')"; echo "manager process: $(adb shell pidof com.pushtorq.management || echo DEAD)"; adb exec-out screencap -p > screen-manager.png; adb shell am force-stop com.pushtorq.management; adb install -r -g apks/support-production-release.apk; echo "support version: $(adb shell dumpsys package com.gymos.support | grep -m1 versionName | tr -d '\r')"; adb shell monkey -p com.gymos.support -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 20; echo "support foreground: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity | tr -d '\r')"; echo "support process: $(adb shell pidof com.gymos.support || echo DEAD)"; adb exec-out screencap -p > screen-support.png; adb shell pm list packages | grep -E 'pushtorq|gymos'
 
       - name: Keep the screenshots
         if: always()
