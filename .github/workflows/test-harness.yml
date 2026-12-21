@@ -20,7 +20,7 @@ on:
 # "harness / browser cancelled" — a check that never finishes is a deploy that never moves. On main
 # the run always completes; pull requests keep saving minutes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
