@@ -53,6 +53,7 @@ jobs:
         run: npm ci --prefix tests/e2e
       - uses: ./.github/actions/playwright-browser
       - name: Build the app the way production does
+        id: build
         run: npm run build
       - name: Serve the build
         env:
@@ -88,7 +89,28 @@ jobs:
         with:
           name: screens-${{ github.event.pull_request.number || github.run_id }}
           path: tests/e2e/screens
-          if-no-files-found: warn
-      - name: Say where they are
+          # Nothing to upload is not itself a finding: the step below says why in words, so a
+          # missing artefact is never read as the cause. On 21 December a failed build left
+          # "No files were found with the provided path: tests/e2e/screens" as the last line of a
+          # red job, and it was read as the failure while the two type errors above it were the
+          # real cause.
+          if-no-files-found: ignore
+      - name: Say whether the captures happened, and why not
         if: always()
-        run: echo "Screens are attached to this run as the artifact 'screens-${{ github.event.pull_request.number || github.run_id }}'." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          ARTIFACT="screens-${{ github.event.pull_request.number || github.run_id }}"
+          if [ -d tests/e2e/screens ] && [ -n "$(ls -A tests/e2e/screens 2>/dev/null)" ]; then
+            COUNT=$(find tests/e2e/screens -type f | wc -l | tr -d ' ')
+            echo "Captured $COUNT screens, attached to this run as the artifact '$ARTIFACT'." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "### No captures were taken" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD_OUTCOME" != "success" ]; then
+            echo "The build did not succeed (outcome: ${BUILD_OUTCOME:-unknown}), so the capture step never ran and there are no screenshots to look at." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The build succeeded but the capture step produced no files." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "This run says nothing about whether the UI is correct - read the failing step above." >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=No captures::No screenshots were produced, so nothing here is a UI difference; see the summary for why."
