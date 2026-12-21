@@ -42,3 +42,5 @@ test('app versions are bumped in manifest, gradle and history together', () => {
 });
 
 // Rerun trigger: verify flaked on pre-existing lint annotations.
+
+// Pending bump guards updated across release tests.
