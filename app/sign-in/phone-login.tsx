@@ -60,6 +60,13 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setError('');
     try {
       const reply = await call({ action: 'send', phone });
+      // Main's guard: a 200 with no delivery channel means the club has neither WhatsApp nor
+      // SMS connected, so "we sent a code" would be a lie. It stays in front of the success
+      // path, and the notice below is the one this branch introduced for that path.
+      if (reply.status === 200 && (reply.data as { channel?: string }).channel === 'none') {
+        setError(t('مش قادرين نبعت كود دلوقتي: مفيش خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
+        return;
+      }
       if (reply.status === 200) {
         setStage('code');
         setSeconds(60);
