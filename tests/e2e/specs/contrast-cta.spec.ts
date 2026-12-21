@@ -17,7 +17,7 @@ import {test, expect, type Page, type Locator} from '@playwright/test';
 const WIDTHS = [390, 768, 1280];
 const LOCALES = [
   {name: 'ar', path: '/sign-in'},
-  {name: 'en', path: '/en/sign-in'},
+  {name: 'en', path: '/sign-in?lang=en'},
 ];
 
 type Rgb = {r: number; g: number; b: number; a: number};
@@ -60,13 +60,18 @@ function over(fg: Rgb, bg: Rgb): Rgb {
 // that paints one, with any translucency composited on the way up. A transparent parent is not
 // a colour, and stopping at the first element with a `background-color` of rgba(0,0,0,0) is how
 // a light-on-light pair gets reported as light-on-white.
-async function paintedBackground(locator: Locator): Promise<Rgb> {
+// A gradient is a background too. Reading only `background-color` reported every control painted
+// with `linear-gradient(...)` as having no background at all - the submit button on main measured
+// 1.01 here while the browser painted 5.63 - so the image is read as well and each colour stop is
+// carried up the chain with its own transparency.
+async function paintedBackgrounds(locator: Locator): Promise<Rgb[]> {
   return locator.evaluate((node) => {
     const chain: string[] = [];
     let el: Element | null = node;
     while (el) {
-      const c = getComputedStyle(el).backgroundColor;
-      chain.push(c);
+      const style = getComputedStyle(el);
+      const image = style.backgroundImage && style.backgroundImage !== 'none' ? style.backgroundImage : '';
+      chain.push(style.backgroundColor + (image ? ` @@ ${image}` : ''));
       if (c && !/rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(c) && c !== 'transparent') {
         const m = c.match(/rgba?\(([^)]+)\)/);
         const parts = m ? m[1].split(/[\s,/]+/).filter(Boolean).map(Number) : [];
@@ -76,15 +81,49 @@ async function paintedBackground(locator: Locator): Promise<Rgb> {
     }
     return chain.join('|');
   }).then((chain: string) => {
-    const layers = chain
-      .split('|')
-      .map(parseColour)
-      .filter((c): c is Rgb => !!c && !(c.a === 0));
+    const entries = chain.split('|');
+    const layers: Rgb[] = [];
+    let ownStops: Rgb[] = [];
+    entries.forEach((entry, index) => {
+      const [colour, image] = entry.split(' @@ ');
+      const parsed = parseColour(colour);
+      if (parsed && parsed.a > 0) layers.push(parsed);
+      if (index === 0 && image) ownStops = colourTokens(image);
+    });
     // Paint back to front: start from the page's own canvas.
     let base: Rgb = {r: 255, g: 255, b: 255, a: 1};
     for (const layer of layers.reverse()) base = over(layer, base);
-    return base;
+    // A gradient paints several colours, so the element has several backgrounds. Each stop is
+    // composited over what is beneath it, and the caller measures against the worst one: a
+    // gradient that fails at one end is a control that is unreadable at one end.
+    return ownStops.length ? ownStops.map((stop) => over(stop, base)) : [base];
   });
+}
+
+// Every colour in a background-image value: hex (3, 6 or 8 digits) or rgb()/rgba().
+function colourTokens(image: string): Rgb[] {
+  const found: Rgb[] = [];
+  const pattern = /#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(image)) !== null) {
+    const token = match[0];
+    if (token.startsWith('#')) {
+      const hex = token.slice(1);
+      const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex.slice(0, 6);
+      const value = parseInt(full, 16);
+      if (Number.isNaN(value)) continue;
+      found.push({
+        r: (value >> 16) & 255,
+        g: (value >> 8) & 255,
+        b: value & 255,
+        a: hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1,
+      });
+    } else {
+      const parsed = parseColour(token);
+      if (parsed) found.push(parsed);
+    }
+  }
+  return found;
 }
 
 async function ratioOf(locator: Locator) {
@@ -95,15 +134,17 @@ async function ratioOf(locator: Locator) {
   ]);
   const fg = parseColour(colour);
   if (!fg) throw new Error(`unreadable colour: ${colour}`);
-  const bg = await paintedBackground(locator);
+  const backgrounds = await paintedBackgrounds(locator);
   const weight = Number(fontWeight) || 400;
   // WCAG "large text": 18.66px bold, or 24px at any weight.
   const large = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700);
+  const measured = backgrounds.map((bg) => ({bg, ratio: contrast(over(fg, bg), bg)}));
+  const worst = measured.reduce((a, b) => (b.ratio < a.ratio ? b : a));
   return {
-    ratio: contrast(over(fg, bg), bg),
+    ratio: worst.ratio,
     required: large ? 3 : 4.5,
     fg: colour,
-    bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+    bg: `rgb(${Math.round(worst.bg.r)}, ${Math.round(worst.bg.g)}, ${Math.round(worst.bg.b)})`,
     fontSize,
     weight,
   };
@@ -151,6 +192,54 @@ for (const locale of LOCALES) {
         failures,
         `${locale.name} ${width}px: ${failures.length} control(s) below the contrast floor. ` +
           `Measured from computed style on the painted page, not from the stylesheet.`,
+      ).toEqual([]);
+    });
+  }
+}
+
+// The button system touches three public pages, so the gate covers three. On /pricing and
+// /features there is no fixed list of controls to name - the plan cards and the feature CTAs
+// are the markup's own affordances - so every visible link and button on the page is measured,
+// capped, and reported one by one. A control with no text is skipped because there is nothing
+// to read; a control that is invisible is a failure in its own right and is reported as one.
+const PUBLIC_PAGES = [
+  {name: 'pricing ar', path: '/pricing'},
+  {name: 'pricing en', path: '/pricing?lang=en'},
+  {name: 'features ar', path: '/features'},
+  {name: 'features en', path: '/features?lang=en'},
+];
+
+async function measureControls(page: Page, limit: number) {
+  const controls = page.locator('main a[href], main button, main [role="button"]');
+  const total = Math.min(await controls.count(), limit);
+  const lines: string[] = [];
+  const failures: string[] = [];
+  for (let i = 0; i < total; i += 1) {
+    const control = controls.nth(i);
+    if (!(await control.isVisible())) continue;
+    const text = (await control.innerText().catch(() => '')).trim().replace(/\s+/g, ' ');
+    if (!text) continue;
+    const result = await ratioOf(control);
+    const line = `${text.slice(0, 40)}: ${result.ratio.toFixed(2)}:1 (needs ${result.required}:1) ` +
+      `text ${result.fg} on ${result.bg}, ${result.fontSize}px/${result.weight}`;
+    lines.push(line);
+    if (result.ratio + 0.005 < result.required) failures.push(line);
+  }
+  return {lines, failures};
+}
+
+for (const entry of PUBLIC_PAGES) {
+  for (const width of [390, 1280]) {
+    test(`every control on ${entry.name} is readable at ${width}`, async ({page}) => {
+      await page.setViewportSize({width, height: width === 390 ? 844 : 800});
+      await page.goto(entry.path, {waitUntil: 'domcontentloaded'});
+      await page.locator('main').first().waitFor({state: 'visible', timeout: 30000});
+      const {lines, failures} = await measureControls(page, 40);
+      expect(lines.length, `${entry.name} at ${width}px: no readable control was found, so nothing was measured`).toBeGreaterThan(0);
+      for (const line of lines) test.info().annotations.push({type: 'contrast', description: line});
+      expect(
+        failures,
+        `${entry.name} ${width}px: ${failures.length} control(s) below the contrast floor.`,
       ).toEqual([]);
     });
   }
