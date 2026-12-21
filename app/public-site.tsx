@@ -1,7 +1,7 @@
 "use client";
 import Image from 'next/image';
 import {usePublicTheme} from './use-public-theme';
-import {planPriceText as P} from './lib/plan-catalogue.ts';
+import {planPriceText as P,cataloguePrices} from './lib/plan-catalogue.ts';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
 import PublicAssistantEmbed from './public-assistant-embed';
 import {PublicFooter} from './public-chrome';
@@ -46,11 +46,11 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
  const root=useRef<HTMLElement>(null);const t=(ar:string,english:string)=>en?english:ar;
   // The one place the hero's price line is written: the wording can change here and the guard
   // that it keeps its units still holds, because the guard names this constant, not the sentence.
- const heroPriceLine=t('الباقات تبدأ من 500 جنيه في الشهر، من غير عقد ولا مكالمة مبيعات.','Plans start at EGP 500 a month. No contract, no sales call.');
+ const heroPriceLine=t(`الباقات تبدأ من ${P.basic.m} جنيه في الشهر، من غير عقد ولا مكالمة مبيعات.`,`Plans start at EGP ${P.basic.m} a month. No contract, no sales call.`);
  const money=(minor:number)=>Math.round(minor/100).toLocaleString('en-US');
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const [calcMembers,setCalcMembers]=useState(250);const [calcPrice,setCalcPrice]=useState(600);const [calcLost,setCalcLost]=useState(8);
- const calcMonthlyLost=Math.round(calcMembers*(calcLost/100)*calcPrice);const calcPlan=calcMembers<=150?{id:'basic',price:500}:calcMembers<=500?{id:'standard',price:950}:{id:'pro',price:1900};
+ const calcMonthlyLost=Math.round(calcMembers*(calcLost/100)*calcPrice);const calcPlan=calcMembers<=150?{id:'basic',price:cataloguePrices.basic.monthlyMinor/100}:calcMembers<=500?{id:'standard',price:cataloguePrices.standard.monthlyMinor/100}:{id:'pro',price:cataloguePrices.pro.monthlyMinor/100};
  const featureName:Record<PlanFeature,{ar:string;en:string}>={sms:{ar:'رسائل SMS',en:'SMS messages'},pulse:{ar:'متابعة الأعضاء — Pulse',en:'Member follow-up — Pulse'},whatsappAutomation:{ar:'واتساب تلقائي',en:'Automated WhatsApp'},gates:{ar:'البوابات',en:'Gates'}};
  // The price answer is built from the published catalogue, not typed by hand, so it cannot drift from /pricing.
  const priceAnswer:string=plans.length?keepUnits(t(
@@ -94,7 +94,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
    <svg className={styles.crPulse} viewBox="0 0 560 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 L120 18 L140 6 L160 30 L180 18 L320 18 L340 4 L362 32 L382 18 L560 18"/></svg>
   </div><div className={styles.heroPhone}><Image src="/images/member-app-home.webp" width={390} height={844} sizes="180px" alt={t('تطبيق العضو في وضع المعاينة: كارت العضوية والحضور','Member app in preview mode: membership pass and attendance')}/></div><span className={styles.visualTag}><Monitor size={17}/>{t('إدارة النادي','Club management')}<span/> <Smartphone size={17}/>{t('تطبيق الأعضاء','Member app')}</span></div>
   </section>
-  <div className={styles.statStrip}><ul>{[[t('3','3'),t('تطبيقات: ويندوز، إدارة أندرويد، وتطبيق الأعضاء','apps: Windows, Android management, and the member app')],[t('عربي + EN','AR + EN'),t('لغتان كاملتان في الواجهة والفواتير والتقارير','Two full languages across the interface, invoices and reports')],[t('يوميًا','Daily'),t('نسخة مشفّرة كاملة من قاعدة البيانات','A full encrypted backup of the database')],[t('30','30'),t('يومًا مجانًا بلا كارت، وبعدها من 500 ج.م','days free with no card, then from 500 EGP')]].map(([value,label])=><li key={value+label}><b>{value}</b><span>{label}</span></li>)}</ul></div>
+  <div className={styles.statStrip}><ul>{[[t('3','3'),t('تطبيقات: ويندوز، إدارة أندرويد، وتطبيق الأعضاء','apps: Windows, Android management, and the member app')],[t('عربي + EN','AR + EN'),t('لغتان كاملتان في الواجهة والفواتير والتقارير','Two full languages across the interface, invoices and reports')],[t('يوميًا','Daily'),t('نسخة مشفّرة كاملة من قاعدة البيانات','A full encrypted backup of the database')],[t('30','30'),t(`يومًا مجانًا بلا كارت، وبعدها من ${P.basic.m} ج.م`,`days free with no card, then from ${P.basic.m} EGP`)]].map(([value,label])=><li key={value+label}><b>{value}</b><span>{label}</span></li>)}</ul></div>
   </div>
 
   <div className={styles.marquee} dir="ltr" aria-hidden="true">

@@ -15,12 +15,12 @@ test('the hero note is one short price line, not the whole plan table', () => {
   // The line is written once, as heroPriceLine, and the hero renders that constant through
   // keepUnits. The guard reads the constant rather than matching the JSX around it, so the
   // wording can change without breaking a test about the contract.
-  const note = site.match(/const heroPriceLine=t\('([^']+)','([^']+)'\)/);
+  const note = site.match(/const heroPriceLine=t\(`([^`]+)`,`([^`]+)`\)/);
   assert.ok(note, 'the hero price line is written once, as heroPriceLine');
   assert.match(site, /<p className=\{styles\.priceLine\}[^>]*>\{keepUnits\(heroPriceLine\)\}<\/p>/, 'the hero renders the price line through keepUnits');
   const [ar, en] = [note[1], note[2]];
-  assert.match(ar, /500/, 'the Arabic line names the starting price');
-  assert.match(en, /500/, 'the English line names the starting price');
+  assert.match(ar, /\$\{P\.basic\.m\}/, 'the Arabic line names the catalogue starting price');
+  assert.match(en, /\$\{P\.basic\.m\}/, 'the English line names the catalogue starting price');
   assert.doesNotMatch(ar, /Standard|Pro/, 'the plan split is not repeated in the hero');
   assert.doesNotMatch(en, /Standard|Pro/, 'the plan split is not repeated in the hero');
   assert.ok(ar.length < 90 && en.length < 90, 'the line stays short enough to read on a phone');
