@@ -4,7 +4,7 @@
 // with both statics removed, which is the failing device.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {abortGuard} from '../app/lib/abort-guard.ts';
+import {abortGuard,timeoutSignal} from '../app/lib/abort-guard.ts';
 
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 
@@ -74,4 +74,13 @@ test('a browser that has the modern statics keeps using them',async()=>{
   const guard=abortGuard(5000,new AbortController().signal);
   assert.equal(typeof guard.signal.aborted,'boolean');
   guard.release();
+});
+
+test('without AbortSignal.timeout the plain timeout signal still aborts',async()=>{
+  await withoutModernStatics(async()=>{
+    const signal=timeoutSignal(20);
+    assert.equal(signal.aborted,false);
+    await sleep(60);
+    assert.equal(signal.aborted,true,'the nine member-app sites keep their timeout');
+  });
 });

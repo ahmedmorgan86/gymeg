@@ -34,3 +34,15 @@ export function abortGuard(ms: number, outer?: AbortSignal | null): AbortGuard {
     },
   };
 }
+
+/** A signal that aborts after ms, on browsers with no AbortSignal.timeout (Chrome 103).
+ *  The timer is deliberately not cleared when the request settles: it fires at most ms later and
+ *  aborts a signal nobody is listening to, which is cheaper than a finally in nine call sites.
+ *  Where there is also an outer signal to cancel from, use abortGuard. */
+export function timeoutSignal(ms: number): AbortSignal {
+  const statics = AbortSignal as unknown as SignalStatics;
+  if (typeof statics.timeout === 'function') return statics.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}

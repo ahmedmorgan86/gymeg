@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {timeoutSignal} from "../lib/abort-guard";
 import {ArrowUpRight} from 'lucide-react';
 
 /**
@@ -78,7 +79,7 @@ export default function MemberCodeLogin({ ar, onSignedIn }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, ...(account ? { account } : {}) }),
-        signal: AbortSignal.timeout(20000),
+        signal: timeoutSignal(20000),
       });
       const d = (await r.json()) as { ok?: boolean; channel?: string; chooseAccount?: { id: string; name: string }[]; error?: string };
       if (d.chooseAccount) {
@@ -113,7 +114,7 @@ export default function MemberCodeLogin({ ar, onSignedIn }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, code }),
-        signal: AbortSignal.timeout(20000),
+        signal: timeoutSignal(20000),
       });
       if (r.ok) {
         onSignedIn();

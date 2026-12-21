@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import {timeoutSignal} from "../lib/abort-guard";
 import type { PaymentProvider } from '../lib/payment-gateway';
 
 type PlanItem = { id: string; name: string; days: number; minor: number };
@@ -44,7 +45,7 @@ export default function MemberOnlineCheckout({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ planId, provider, club: clubId }),
-        signal: AbortSignal.timeout(15000),
+        signal: timeoutSignal(15000),
       });
       const d = (await r.json()) as {
         ok?: boolean;
