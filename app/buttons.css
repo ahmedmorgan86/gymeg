@@ -76,7 +76,7 @@
 
 .btn-destructive {
   background: var(--btn-danger);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: none;
 }
 .btn-destructive:hover:not(:disabled) { background: var(--btn-danger-hover); }
