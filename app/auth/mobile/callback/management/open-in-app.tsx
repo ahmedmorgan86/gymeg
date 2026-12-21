@@ -12,14 +12,17 @@ import {useCallback, useEffect} from 'react';
 // app while still looking right in a screenshot, so the button also carries the intent URL it
 // will fire as data-intent-url, which is what the render check asserts per page.
 //
-// The intent carries a fallback URL. Without one, a phone that does not have the package
-// installed gets a Chrome error page ("This site can't be reached") instead of this page - and
-// that phone is exactly the one this page exists for. Chrome sends an unresolvable intent to
-// S.browser_fallback_url, which is this page with the FAILED_MARKER hash. The marker matters:
-// the page retries the intent on arrival, so falling back to the plain URL would loop. With the
-// marker the page renders once, explains what to do, and leaves the button as a deliberate retry.
-const SITE_ORIGIN = 'https://gymeg.com';
-const FAILED_MARKER = '#app-not-installed';
+// The intent carries a fallback URL, and it points at the downloads page rather than back at this
+// one. Without a fallback, an intent naming a package that is not installed does nothing at all on
+// Android: no store, no page, no change, and the person is left looking at a button that did not
+// respond. With it, a tap always does something - the app opens when it is there, and the page that
+// explains how to get it opens when it is not. The fallback is not this page on purpose: this page
+// retries the intent on arrival, so falling back to itself would loop.
+const DOWNLOADS_URL = 'https://gymeg.com/downloads';
+
+function intentUrlFor(callbackPath: string, appPackage: string, query: string) {
+  return `intent://gymeg.com${callbackPath}${query}#Intent;scheme=https;package=${appPackage};S.browser_fallback_url=${encodeURIComponent(DOWNLOADS_URL)};end`;
+}
 
 type AppName = {ar: string; en: string};
 
@@ -34,24 +37,16 @@ export default function OpenInApp({
   appName: AppName;
   callbackPath: string;
 }) {
-  const intentPrefix = `intent://gymeg.com${callbackPath}#Intent;scheme=https;package=${appPackage}`;
   const openApp = useCallback(() => {
     const query = typeof window === 'undefined' ? '' : window.location.search;
-    const origin = typeof window === 'undefined' ? SITE_ORIGIN : window.location.origin;
-    const fallback = encodeURIComponent(`${origin}${callbackPath}${FAILED_MARKER}`);
     try {
-      window.location.replace(
-        `intent://gymeg.com${callbackPath}${query}#Intent;scheme=https;package=${appPackage};S.browser_fallback_url=${fallback};end`,
-      );
+      window.location.replace(intentUrlFor(callbackPath, appPackage, query));
     } catch {
       // A browser that does not understand intent:// leaves the page where it is.
     }
   }, [appPackage, callbackPath]);
   // Once, on arrival: a second automatic attempt would fight someone who came back to read it.
-  // Skipped when Chrome has already bounced us back here from a failed intent, which is the
-  // difference between landing on this page and looping on it.
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === FAILED_MARKER) return;
     openApp();
   }, [openApp]);
   // The line under the button is always rendered, not held behind a "we tried" flag: the handoff
@@ -63,7 +58,7 @@ export default function OpenInApp({
       <button
         type="button"
         onClick={openApp}
-        data-intent-url={intentPrefix}
+        data-intent-url={intentUrlFor(callbackPath, appPackage, '')}
         data-app-package={appPackage}
         data-callback-path={callbackPath}
         style={{
