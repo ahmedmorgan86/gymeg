@@ -137,7 +137,7 @@
 }
 
 .primary:hover:not(:disabled) {
-  background: #7045db;
+  background:var(--btn-bg-hover);
 }
 
 .secondary {
@@ -157,17 +157,7 @@
   box-shadow: 0 4px 11px #8258ef26;
 }
 
-.startButton:disabled {
-  /* globals dims every disabled button to .45 opacity, which reads as a stray label. The colours
-     come from the theme tokens so a disabled button looks inert in the light theme and in the
-     dark one, instead of turning into a bright plate on a dark page. */
-  opacity: 1;
-  border-color: var(--line, #efeff5);
-  background: var(--surface-soft, #fafbfe);
-  color: var(--muted, #9393a5);
-  box-shadow: none;
-  cursor: not-allowed;
-}
+.startButton:disabled {background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg));cursor:not-allowed}
 
 .startReason {
   font-size: 12px;
