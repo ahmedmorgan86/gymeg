@@ -24,6 +24,10 @@
 
 النسخة التجريبية 30 يومًا كاملة، بلا كارت، ثم تختار باقة.
 
+## حدود تصدير التقارير
+
+التصدير له حدود ثابتة لكل طلب: الطلب الواحد يغطي **366 يومًا** كحد أقصى، وأكثر من **50,000** حدث مؤرشف يُرفض بـ`narrowPeriod` مع `maxEvents: 50000`، ومخرجات HTML/PDF تحمل **10,000** صف تفصيلي كحد أقصى وإلا يُرفض الطلب بـ`useExcelOrNarrowPeriodForPDF` مع `maxRows: 10000`. عند وجود تاريخ طويل يجب تقسيم الفترات الطويلة إلى فترات أقصر، وتصدير كل فترة على حدة، وملف xlsx هو الطريق عندما تكون الصفوف كثيرة. لا يوجد رفع للحدود بالتكرار.
+
 ## الباقات والأسعار
 
 كما هي منشورة على [gymeg.com/pricing](https://gymeg.com/pricing):
@@ -54,6 +58,8 @@
 
 One platform for running more than one club, in Arabic and English, right-to-left, on the web, on Windows desktop, and in a member app.
 
+Colour, spacing, radius and type values, and the file each one was read from, are recorded in [DESIGN.md](DESIGN.md).
+
 ## Who it is for
 
 Gym owners, managers, reception staff and trainers in Egypt. One account, and every club has its own data and its own permissions.
@@ -75,6 +81,16 @@ These are the sections that actually appear in the club workspace on [gymeg.com]
 - **Owner dashboard**: clubs, licences and support requests.
 
 The trial is 30 days, no card, then you choose a plan.
+
+## Report export limits
+
+A report export has fixed caps per request:
+
+- One request covers at most **366 days**; a longer range is refused with `periodUpToOneYear` and `cap:{maxDays:366}`.
+- More than **50,000** archived events is refused with `narrowPeriod` and `cap:{maxEvents:50000}`.
+- The HTML/PDF output carries at most **10,000** detail rows; above that the request is refused with `useExcelOrNarrowPeriodForPDF` and `cap:{maxRows:10000}`.
+
+When the history is long, split by period: export a year at a time and narrow it further if a year is still above the event cap, or export the xlsx workbook instead of the PDF. No cap is raised by repeating the request; the way past a cap is a shorter period or the workbook.
 
 ## Plans and prices
 
