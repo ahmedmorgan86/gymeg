@@ -1,0 +1,127 @@
+/* The button token set, and the canonical classes for new markup.
+   Every page reads these tokens (--btn-*) from its own class, so the look and the
+   geometry cannot drift page to page; .btn-primary / .btn-secondary / .btn-destructive
+   are the reference implementation for markup written from here on.
+
+   On the cascade, because it decides whether this file can be trusted: this is a token
+   file, not an override sheet. Every page consumes --btn-* inside its own class, which
+   is why importing it before gymeg-design.css in layout.tsx does not matter - no rule
+   here is expected to beat a module selector, and .btn-primary at (0,1,0) would lose to
+   any two-class scoped rule if it tried. An @layer would not change that either: an
+   unlayered module rule beats a layered sheet whatever the order, so a layer would only
+   hide the drift. The guarantee comes from the other side: every selector that paints a
+   primary button reads these tokens now, so there is nothing left to drift from.
+   Ahmed, 21 December 2026: every primary button on the site is the obvious main action,
+   one consistent style, not a different look per page.
+   His rules: #7C3AED is the only action colour; 8pt spacing; 48px buttons with a 44px
+   touch floor; Cairo; a visible focus ring; press to .96 on a short ease-out; reduced
+   motion respected; no pure colours.
+   Before this file the site had nine primary-button looks, four focus-ring colours and
+   five primaries with no hover state at all (measured live, 21 December). */
+
+:root {
+  --btn-h: 48px;
+  --btn-pad: 0 24px;
+  --btn-r: 12px;
+  --btn-bg: #7C3AED;
+  --btn-bg-hover: #6D28D9;
+  --btn-bg-active: #5B21B6;
+  --btn-fg: #FBFAFF;
+  --btn-shadow: 0 4px 14px rgba(124, 58, 237, 0.18);
+  --btn-focus: #7C3AED;
+  --btn-secondary-line: color-mix(in srgb, var(--text, #242338) 26%, transparent);
+  --btn-danger: #EF4444;
+  --btn-danger-hover: #DC2626;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-destructive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--btn-h);
+  padding: var(--btn-pad);
+  border: 1px solid transparent;
+  border-radius: var(--btn-r);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out,
+    box-shadow 140ms ease-out, transform 140ms ease-out;
+}
+
+.btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: var(--btn-shadow);
+}
+.btn-primary:hover:not(:disabled) { background: var(--btn-bg-hover); }
+.btn-primary:active:not(:disabled) { background: var(--btn-bg-active); transform: scale(0.96); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text, #242338);
+  border-color: var(--btn-secondary-line);
+  box-shadow: none;
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--btn-bg); color: var(--btn-bg); }
+.btn-secondary:active:not(:disabled) { transform: scale(0.96); }
+
+.btn-destructive {
+  background: var(--btn-danger);
+  color: #fff;
+  box-shadow: none;
+}
+.btn-destructive:hover:not(:disabled) { background: var(--btn-danger-hover); }
+.btn-destructive:active:not(:disabled) { transform: scale(0.96); }
+
+/* The focus ring itself lives in one place, app/globals.css (button, a and summary), and
+   uses --btn-focus. Nothing here draws a second one. */
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-destructive:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  box-shadow: none;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--btn-bg) 18%, var(--surface, #FCFCFE));
+  color: color-mix(in srgb, var(--text, #242338) 62%, var(--btn-bg));
+}
+
+/* Loading: the label stays, a spinner joins it, the width does not jump. */
+.btn-primary[aria-busy="true"] { cursor: progress; }
+.btn-primary[aria-busy="true"]::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: btn-spin 700ms linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, .btn-secondary, .btn-destructive { transition: none; }
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-destructive:active:not(:disabled) { transform: none; }
+  .btn-primary[aria-busy="true"]::after { animation-duration: 2s; }
+}
+
+/* The ring and the secondary line have to read on a dark page too. Both themes the site
+   actually uses are named here, once, instead of per page. */
+.theme-dark,
+.site[data-public-theme="dark"],
+[data-color-mode="dark"] {
+  --btn-focus: #C4B5FD;
+  --btn-secondary-line: color-mix(in srgb, var(--text, #F5F3FF) 30%, transparent);
+}
