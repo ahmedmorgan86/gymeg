@@ -47,9 +47,18 @@ test('the public answer stays identical for every per-number outcome', () => {
 test('the screen asks before it promises, and says plainly when it cannot send', async () => {
   const {readFile} = await import('node:fs/promises');
   const client = await readFile(new URL('../app/sign-in/phone-login.tsx', import.meta.url), 'utf8');
+  const messages = await readFile(new URL('../app/lib/otp-messages.ts', import.meta.url), 'utf8');
+  // The words the screen shows, wherever they are written: the notice moved into the message
+  // module on 2026-12-21, so the guard reads both files instead of only the component.
+  const shown = client + '\n' + messages;
   const route = await readFile(new URL('../app/api/session/otp/route.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(client, /كود من 6 أرقام بيوصلك/, 'the old promise is gone');
-  assert.match(client, /طلبنا كود للرقم ده/, 'the screen says a code was requested, not that it arrived');
+  assert.match(shown, /طلبنا كود للرقم ده/, 'the screen says a code was requested, not that it arrived');
+  // Added 2026-12-21, from the review: the notice named WhatsApp even for a club whose only
+  // channel is SMS, and promised a delivery time the outbox-and-worker path cannot keep.
+  assert.match(messages, /واتساب النادي/, 'the notice names the club WhatsApp');
+  assert.match(messages, /SMS النادي/, 'and the SMS line, for a club without WhatsApp');
+  assert.doesNotMatch(messages, /بيوصلك|arrives on WhatsApp|reaches you/, 'it does not promise delivery');
   assert.match(client, /مش قادرين نبعت كود دلوقتي/, 'a club with no line says so');
   // Superseded 2026-12-16: the screen used to say the code reaches "registered member numbers".
   // That was backwards. deliverOtp resolves the club from the requesting user's tenant

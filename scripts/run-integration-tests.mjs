@@ -22,6 +22,7 @@ const testSuites = [
   { name: 'Backup restore authorization and provenance', file: 'tests/backup-api.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Member app integration boundaries', file: 'tests/member-api.integration.mjs', loader: './tests/member-api-loader.mjs' },
   { name: 'Phone sign-in boundaries', file: 'tests/member-session.integration.mjs', loader: './tests/member-session-loader.mjs' },
+  { name: 'Phone sign-in: one answer per send, the real wait on a limit, expired code and bad number named', file: 'tests/otp-route.integration.mjs', loader: './tests/otp-route-loader.mjs' },
   { name: 'Engagement, SMS and device security boundaries', file: 'tests/engagement-api.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Club payment details: owner-only save and read, per-club isolation', file: 'tests/payment-settings-role.integration.mjs', loader: './tests/role-api-loader.mjs' },
   { name: 'Finance, HR and manual WhatsApp role boundaries', file: 'tests/business-gap-api.integration.mjs', loader: './tests/role-api-loader.mjs' },

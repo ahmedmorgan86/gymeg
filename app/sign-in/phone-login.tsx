@@ -4,8 +4,15 @@
 // stay on the same screen and are never hidden behind this.
 import { useEffect, useState, type FormEvent } from 'react';
 import styles from './login.module.css';
+import {
+  OTP_REQUEST_TIMEOUT_MS,
+  otpErrorMessage,
+  otpNetworkMessage,
+  otpRetrySeconds,
+  otpSendNotice,
+} from '../lib/otp-messages';
 
-type Reply = { status: number; data: { error?: string; ok?: boolean } };
+type Reply = { status: number; data: { error?: string; ok?: boolean; channel?: string }; retryAfter: number | null };
 
 export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; returnTo?: string }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -23,23 +30,21 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     return () => clearTimeout(id);
   }, [seconds]);
 
+  // The request carries a deadline: without one a stalled connection leaves the
+  // button spinning with no answer at all. Every path out of here sets words.
   async function call(payload: unknown): Promise<Reply> {
     const response = await fetch('/api/session/otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(OTP_REQUEST_TIMEOUT_MS),
     });
     const data = (await response.json().catch(() => ({}))) as { error?: string; ok?: boolean };
-    return { status: response.status, data };
+    return { status: response.status, data, retryAfter: otpRetrySeconds(response.headers.get('retry-after')) };
   }
 
-  function message(status: number, code?: string): string {
-    if (status === 429 || code === 'rate_limit') return t('محاولات كتير. استنى دقيقة وجرب تاني.', 'Too many attempts. Wait a minute and try again.');
-    if (status === 503 || code === 'connection' || code === 'notSupported' || code === 'notEnabled')
-      return t('الدخول بالكود غير متاح دلوقتي. استخدم البريد وكلمة المرور.', 'Code login is unavailable right now. Use email and password.');
-    if (code === 'invalid_phone') return t('رقم الموبايل غير صحيح. اكتبه بالشكل 01xxxxxxxxx.', 'That phone number is not valid. Use 01xxxxxxxxx.');
-    if (code === 'invalid_code') return t('الكود غلط أو انتهت صلاحيته. اطلب كود جديد.', 'The code is wrong or expired. Ask for a new one.');
-    return t('تعذر إتمام العملية. جرب تاني.', 'That did not work. Try again.');
+  function message(reply: Reply): string {
+    return otpErrorMessage({ status: reply.status, code: reply.data.error, retryAfterSeconds: reply.retryAfter }, ar ? 'ar' : 'en');
   }
 
   async function send(event?: FormEvent) {
@@ -54,20 +59,31 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setBusy(true);
     setError('');
     try {
-      const { status, data } = await call({ action: 'send', phone });
-      if (status === 200 && (data as { channel?: string }).channel === 'none') {
+      const reply = await call({ action: 'send', phone });
+      // Main's guard: a 200 with no delivery channel means the club has neither WhatsApp nor
+      // SMS connected, so "we sent a code" would be a lie. It stays in front of the success
+      // path, and the notice below is the one this branch introduced for that path.
+      if (reply.status === 200 && (reply.data as { channel?: string }).channel === 'none') {
         setError(t('مش قادرين نبعت كود دلوقتي: مفيش خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
         return;
       }
-      if (status === 200) {
+      if (reply.status === 200) {
         setStage('code');
         setSeconds(60);
-        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.'));
+        // The notice is built from the channel the route queued on, so a club on SMS is not told
+        // to look on WhatsApp, and it says a code was requested - not that it arrived, and not
+        // when (the message waits in an outbox for a worker). See otpSendNotice.
+        setNotice(otpSendNotice(ar ? 'ar' : 'en', reply.data.channel));
       } else {
-        setError(message(status, data.error));
+        setError(message(reply));
+        // A refused send must not leave the resend button dead for a minute the server
+        // never asked for: hold it for exactly the wait the server did ask for, however long
+        // that is. Capping it at fifteen minutes reopened the button early and the next tap
+        // was refused again (review, 2026-12-21).
+        if (reply.retryAfter) setSeconds(reply.retryAfter);
       }
     } catch {
-      setError(t('تعذر الاتصال بالخادم.', 'Unable to connect.'));
+      setError(otpNetworkMessage(ar ? 'ar' : 'en'));
     } finally {
       setBusy(false);
     }
@@ -83,14 +99,14 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
     setBusy(true);
     setError('');
     try {
-      const { status, data } = await call({ action: 'verify', phone, token: code });
-      if (status === 200) {
+      const reply = await call({ action: 'verify', phone, token: code });
+      if (reply.status === 200) {
         location.assign(new URL(returnTo, location.origin).href);
         return;
       }
-      setError(message(status, data.error));
+      setError(message(reply));
     } catch {
-      setError(t('تعذر الاتصال بالخادم.', 'Unable to connect.'));
+      setError(otpNetworkMessage(ar ? 'ar' : 'en'));
     } finally {
       setBusy(false);
     }
