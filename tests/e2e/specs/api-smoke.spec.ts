@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {readdirSync, statSync} from 'node:fs';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 // The signed-in half of the route smoke. The unsigned script (tests/api-smoke.mjs) runs against
 // the pull request build and stops at 401 on anything behind a session; this one signs in as the
@@ -31,7 +32,9 @@ function routes(dir: string, out: string[] = []): string[] {
 
 test('no API route answers 500 for a signed-in club', async ({page}) => {
   test.skip(!process.env.E2E_DEMO_EMAIL || !process.env.E2E_DEMO_PASSWORD, 'no demo account configured');
-  test.setTimeout(20 * 60);
+  // 20 minutes, in milliseconds. This read 20 * 60, which is 1200 ms, so the whole signed-in
+  // sweep gave itself 1.2 seconds and failed on any sign-in that took longer than that.
+  test.setTimeout(20 * 60 * 1000);
 
   await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
   await page.locator('input[name=email]').first().fill(process.env.E2E_DEMO_EMAIL!);
@@ -44,7 +47,11 @@ test('no API route answers 500 for a signed-in club', async ({page}) => {
   const memberId: string | null = (packet?.state?.members ?? []).find((m: {photo?: string}) => m.photo)?.id ?? packet?.state?.members?.[0]?.id ?? null;
   expect(tenant, 'the signed-in club has to have a tenant id').toBeTruthy();
 
-  const list = routes('app/api').sort();
+  // Resolved from this file, not the working directory: the live job runs Playwright from
+  // tests/e2e, where a bare 'app/api' does not exist, so the sweep threw ENOENT before it made a
+  // single request. The job only runs on the nightly schedule and manual dispatch, which is why a
+  // pull request never saw it.
+  const list = routes(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app', 'api')).sort();
   const broken: string[] = [];
   for (const route of list) {
     for (const method of ['GET', 'POST'] as const) {

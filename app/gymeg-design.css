@@ -27,3 +27,159 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .panel-rows>article{padding:12px 0;border-bottom:1px solid var(--line)}
 .panel-rows>article:last-of-type{border-bottom:0}
 .sub-panel{margin-top:18px;border-top:2px solid var(--purple,#8b5cf6);padding-top:14px}
+
+/* Redesign batch 1 (2026-12-20): "Club Control Room" design tokens.
+   Purple is the hero brand color; cyan is a rationed accent, volt is
+   marketing-only. Fonts reuse what the repo already ships (Cairo for
+   Arabic headings/UI, Montserrat for Latin display, Inter for Latin UI);
+   IBM Plex Sans Arabic is NOT in the repo, so tables keep Cairo with
+   tabular numbers until a subset font is added deliberately. */
+:root{
+ --gx-purple:#7C3AED;--gx-purple-bright:#A855F7;--gx-purple-deep:#5B21B6;
+ --gx-violet-soft:#C4A6FF;--gx-cyan:#22D3EE;--gx-volt:#C6F135;
+ --gx-night:#07090D;--gx-night-2:#0D0918;--gx-surface:#0E1219;--gx-panel:#171126;
+ --gx-ink:#F5F3FF;--gx-sub:#B2A9C5;--gx-line:rgba(255,255,255,.09);
+ --gx-grad:linear-gradient(120deg,var(--gx-purple),var(--gx-purple-bright) 55%,var(--gx-cyan));
+ --gx-grad-soft:linear-gradient(135deg,#2B1B4F,#171126 60%,#0D0918);
+ --gx-font-display:Cairo,Montserrat,sans-serif;
+ --gx-font-ui:Cairo,Inter,sans-serif;
+ --gx-space-1:8px;--gx-space-2:16px;--gx-space-3:24px;--gx-space-4:40px;--gx-space-5:64px;--gx-space-6:96px;
+ --gx-radius-card:20px;--gx-radius-ctl:14px;--gx-radius-pill:999px;
+ --gx-shadow-card:0 24px 56px rgba(6,3,26,.55);
+ --gx-shadow-glow:0 12px 36px rgba(124,58,237,.45);
+ --gx-dur-fast:160ms;--gx-dur-mid:320ms;--gx-dur-slow:640ms;
+ --gx-ease:cubic-bezier(.2,.7,.2,1);
+}
+@media(prefers-reduced-motion:reduce){:root{--gx-dur-fast:0ms;--gx-dur-mid:0ms;--gx-dur-slow:0ms}}
+
+/* Redesign batch 2 (2026-12-20): club workspace shell + Today control room.
+   Everything below rides the --gx-* tokens from batch 1 and the existing
+   --bg/--surface/--text vars, so club presets, light mode and custom club
+   designs keep working; purple leads, cyan stays rationed. */
+.app-shell{font-family:var(--gx-font-ui)}
+.app-shell .sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--gx-purple) 14%,var(--surface)),var(--surface) 42%);border-inline-end:1px solid color-mix(in srgb,var(--gx-purple) 28%,var(--line))}
+.app-shell .sidebar nav button{transition:background var(--gx-dur-fast) var(--gx-ease),color var(--gx-dur-fast) var(--gx-ease),transform var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .sidebar nav button:hover{background:color-mix(in srgb,var(--gx-purple) 16%,transparent);color:var(--text)}
+.app-shell .sidebar nav button.active{background:linear-gradient(110deg,var(--gx-purple),var(--gx-purple-bright));color:var(--on-accent);box-shadow:var(--gx-shadow-glow)}
+.app-shell .sidebar nav button:focus-visible,.app-shell .button:focus-visible,.app-shell .daily-action:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
+.app-shell .topbar{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 22%,var(--line))}
+.app-shell .card,.app-shell .stat-card{border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 18%,var(--line));box-shadow:var(--gx-shadow-card);transition:transform var(--gx-dur-mid) var(--gx-ease),border-color var(--gx-dur-mid) var(--gx-ease),box-shadow var(--gx-dur-mid) var(--gx-ease)}
+@media(hover:hover) and (pointer:fine){.app-shell .stat-card:hover,.app-shell .daily-action:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--gx-purple) 45%,var(--line))}}
+.app-shell .button,.app-shell .primary,.app-shell .secondary{border-radius:var(--gx-radius-ctl);transition:transform var(--gx-dur-fast) var(--gx-ease),box-shadow var(--gx-dur-fast) var(--gx-ease),background var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .button.primary,.app-shell .primary{background:linear-gradient(110deg,var(--gx-purple),var(--gx-purple-bright));box-shadow:var(--gx-shadow-glow)}
+.app-shell .button.primary:hover,.app-shell .primary:hover{transform:translateY(-1px)}
+.app-shell .button.secondary:hover,.app-shell .secondary:hover{border-color:color-mix(in srgb,var(--gx-purple) 55%,var(--line));background:color-mix(in srgb,var(--gx-purple) 12%,var(--surface-soft))}
+.app-shell .table-scroll table{font-variant-numeric:tabular-nums}
+.app-shell .table-scroll th{background:color-mix(in srgb,var(--gx-purple) 12%,var(--surface));color:var(--muted)}
+.app-shell .table-scroll tbody tr{transition:background var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .table-scroll tbody tr:hover{background:color-mix(in srgb,var(--gx-purple) 9%,transparent)}
+.app-shell input:focus,.app-shell select:focus,.app-shell textarea:focus{border-color:var(--gx-purple-bright)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple) 30%,transparent)}
+.app-shell .eyebrow,.app-shell .nav-label{color:var(--gx-purple-bright);letter-spacing:.08em}
+.app-shell .daily-home .card,.app-shell .gx-today{animation:gx-reveal var(--gx-dur-slow) var(--gx-ease) both}
+.app-shell .daily-action{border-radius:var(--gx-radius-ctl);transition:transform var(--gx-dur-fast) var(--gx-ease),border-color var(--gx-dur-fast) var(--gx-ease),background var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .daily-action:hover{border-color:color-mix(in srgb,var(--gx-purple) 50%,var(--line));background:color-mix(in srgb,var(--gx-purple) 10%,transparent)}
+.app-shell .branch-row{border-radius:var(--gx-radius-ctl)}
+.app-shell .branch-figures dd,.app-shell .stat-card strong{font-variant-numeric:tabular-nums}
+@keyframes gx-reveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Today: club control room */
+.gx-today{position:relative;overflow:hidden;border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 38%,var(--line));background:var(--gx-grad-soft);color:var(--gx-ink);padding:var(--gx-space-3);margin-bottom:var(--gx-space-3);box-shadow:var(--gx-shadow-card)}
+.gx-today:before{content:"";position:absolute;inset:-40% -10% auto;height:70%;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--gx-purple) 45%,transparent),transparent 65%);pointer-events:none}
+.gx-today-head{position:relative;display:flex;flex-wrap:wrap;gap:var(--gx-space-1) var(--gx-space-3);align-items:baseline;justify-content:space-between}
+.gx-eyebrow{font-family:var(--gx-font-display);font-weight:800;font-size:13px;letter-spacing:.12em;color:var(--gx-violet-soft)}
+.gx-today-line{margin:0;color:var(--gx-sub);font-size:15px}
+.gx-pulse{position:relative;display:block;width:100%;height:40px;margin:var(--gx-space-2) 0}
+.gx-pulse path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gx-pulse-track{stroke:color-mix(in srgb,var(--gx-purple) 28%,transparent);stroke-width:2}
+.gx-pulse-live{stroke:url(#gx-pulse-grad);stroke-width:2.5;stroke-dasharray:180 900;animation:gx-pulse-move 3.2s linear infinite}
+@keyframes gx-pulse-move{from{stroke-dashoffset:1080}to{stroke-dashoffset:0}}
+.gx-kpis{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gx-space-2)}
+.gx-kpi{border:1px solid var(--gx-line);border-radius:var(--gx-radius-card);background:color-mix(in srgb,var(--gx-night) 42%,transparent);padding:var(--gx-space-2);display:grid;gap:4px}
+.gx-kpi span{color:var(--gx-sub);font-size:13px;font-weight:700}
+.gx-kpi strong{font-family:var(--gx-font-display);font-size:clamp(30px,4.5vw,46px);line-height:1.1;color:var(--gx-ink);font-variant-numeric:tabular-nums}
+.gx-kpi small{color:var(--gx-sub);font-size:12px}
+.gx-kpi-alert strong{color:var(--gx-violet-soft)}
+.gx-rings{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gx-space-2);margin-top:var(--gx-space-2)}
+.gx-ring-wrap{position:relative;display:grid;justify-items:center;gap:2px;text-align:center;border:1px solid var(--gx-line);border-radius:var(--gx-radius-card);background:color-mix(in srgb,var(--gx-night) 42%,transparent);padding:var(--gx-space-2)}
+.gx-ring{width:96px;height:96px;transform:rotate(-90deg)}
+.gx-ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.gx-ring-track{stroke:color-mix(in srgb,var(--gx-purple) 22%,transparent)}
+.gx-ring-value{transition:stroke-dashoffset var(--gx-dur-slow) var(--gx-ease)}
+.gx-ring-centre{position:absolute;top:var(--gx-space-2);height:96px;display:grid;place-items:center;font-family:var(--gx-font-display);font-size:20px;color:var(--gx-ink);font-variant-numeric:tabular-nums}
+.gx-ring-label{font-weight:800;color:var(--gx-ink)}
+.gx-ring-detail{color:var(--gx-sub);font-size:12px;max-width:26ch}
+.gx-count{font-variant-numeric:tabular-nums}
+.gx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){.gx-kpis,.gx-rings{grid-template-columns:1fr}.gx-kpi strong{font-size:34px}}
+@media(prefers-reduced-motion:reduce){.app-shell .daily-home .card,.app-shell .gx-today{animation:none}.gx-pulse-live{animation:none;stroke-dasharray:none}.gx-ring-value{transition:none}.app-shell .card,.app-shell .stat-card,.app-shell .button,.app-shell .daily-action,.app-shell .sidebar nav button{transition:none}}
+
+/* Internal polish (2026-12-20): every internal/sub page rides the same
+   Club Control Room system as Today. This layer only restyles shared
+   primitives (section heads, cards, tables, tabs, forms, modals, empty
+   states) inside the internal shells, so all workspace sections, the
+   platform/commercial boards and the member app inherit it without
+   touching business logic. Light mode and club presets keep working:
+   surfaces/text come from --surface/--text/--line, purple is the accent. */
+.app-shell .main-content,.commercial-shell{font-family:var(--gx-font-ui)}
+.app-shell .section-head{position:relative;padding-bottom:var(--gx-space-2);margin-bottom:var(--gx-space-3);border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 26%,var(--line))}
+.app-shell .section-head:after{content:"";position:absolute;inset-inline-start:0;bottom:-1px;width:120px;height:3px;border-radius:var(--gx-radius-pill);background:var(--gx-grad)}
+.app-shell .section-head .eyebrow{display:inline-flex;padding:3px 12px;border:1px solid color-mix(in srgb,var(--gx-purple) 45%,var(--line));border-radius:var(--gx-radius-pill);background:color-mix(in srgb,var(--gx-purple) 14%,transparent);color:var(--gx-purple-bright);font-weight:800;font-size:12px}
+.app-shell .section-head h1{font-family:var(--gx-font-display);font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:8px 0 4px}
+.app-shell .section-head p{color:var(--muted);max-width:72ch;line-height:1.8}
+.app-shell .head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.app-shell .card-head h2,.app-shell .card-head h3,.app-shell .feature-panel h2,.app-shell .feature-panel h3{font-family:var(--gx-font-display);letter-spacing:-.01em}
+.app-shell .card-head p,.app-shell .form-note{color:var(--muted);line-height:1.8}
+.app-shell .feature-panel,.app-shell .table-card,.app-shell .queue-review{border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 20%,var(--line));box-shadow:var(--gx-shadow-card)}
+.app-shell .tabs{gap:8px;flex-wrap:wrap}
+.app-shell .tabs button,.app-shell .tabs a{border-radius:var(--gx-radius-pill);border:1px solid color-mix(in srgb,var(--gx-purple) 30%,var(--line));transition:background var(--gx-dur-fast) var(--gx-ease),color var(--gx-dur-fast) var(--gx-ease),border-color var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .tabs button:hover,.app-shell .tabs a:hover{border-color:color-mix(in srgb,var(--gx-purple) 60%,var(--line));background:color-mix(in srgb,var(--gx-purple) 10%,transparent)}
+.app-shell .tabs button.active,.app-shell .tabs button[aria-selected=true],.app-shell .tabs a.active{background:linear-gradient(110deg,var(--gx-purple),var(--gx-purple-bright));color:var(--on-accent);border-color:transparent;box-shadow:var(--gx-shadow-glow)}
+.app-shell .pill{border:1px solid color-mix(in srgb,var(--gx-purple) 38%,var(--line));background:color-mix(in srgb,var(--gx-purple) 12%,transparent);color:var(--text);border-radius:var(--gx-radius-pill)}
+.app-shell .badge{border-radius:var(--gx-radius-pill);font-weight:700}
+.app-shell .empty-state,.app-shell .empty{border:1.5px dashed color-mix(in srgb,var(--gx-purple) 42%,var(--line));border-radius:var(--gx-radius-card);background:color-mix(in srgb,var(--gx-purple) 6%,transparent);color:var(--muted);text-align:center;padding:28px 20px;line-height:1.9}
+.app-shell .table-scroll{border:1px solid color-mix(in srgb,var(--gx-purple) 20%,var(--line));border-radius:var(--gx-radius-card)}
+.app-shell .table-scroll th{position:sticky;top:0;z-index:1;font-size:12.5px;letter-spacing:.02em}
+.app-shell .table-scroll td{font-variant-numeric:tabular-nums}
+.app-shell .table-scroll tbody tr:nth-child(even){background:color-mix(in srgb,var(--gx-purple) 4%,transparent)}
+.app-shell label{font-weight:600}
+.app-shell fieldset{border:1px solid color-mix(in srgb,var(--gx-purple) 22%,var(--line));border-radius:var(--gx-radius-card)}
+.app-shell legend{font-family:var(--gx-font-display);font-weight:800;padding-inline:8px}
+.app-shell .icon-button{border-radius:var(--gx-radius-ctl);transition:background var(--gx-dur-fast) var(--gx-ease),color var(--gx-dur-fast) var(--gx-ease)}
+.app-shell .icon-button:hover{background:color-mix(in srgb,var(--gx-purple) 16%,transparent);color:var(--gx-purple-bright)}
+.app-shell button:focus-visible,.app-shell a:focus-visible,.app-shell summary:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
+.app-shell .danger-button{border-radius:var(--gx-radius-ctl)}
+.app-shell details>summary{cursor:pointer}
+.app-shell details>summary:hover{color:var(--gx-purple-bright)}
+.modal{border-radius:var(--gx-radius-card);border:1px solid color-mix(in srgb,var(--gx-purple) 38%,var(--line));box-shadow:var(--gx-shadow-card),var(--gx-shadow-glow)}
+.modal-top h2,.modal-top h3{font-family:var(--gx-font-display)}
+.modal-subtitle{color:var(--muted)}
+.modal-actions{gap:10px;flex-wrap:wrap}
+.app-shell .activity-row{border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 14%,var(--line))}
+.app-shell .activity-row:hover{background:color-mix(in srgb,var(--gx-purple) 7%,transparent)}
+.app-shell .settings-grid>.card,.app-shell .reports-page .card{border-top:3px solid color-mix(in srgb,var(--gx-purple) 65%,transparent)}
+.commercial-shell .card,.commercial-shell article{border-radius:var(--gx-radius-card);border-color:color-mix(in srgb,var(--gx-purple) 22%,var(--line))}
+.commercial-shell h1,.commercial-shell h2{font-family:var(--gx-font-display)}
+.commercial-shell table{font-variant-numeric:tabular-nums}
+.commercial-shell th{background:color-mix(in srgb,var(--gx-purple) 14%,var(--surface));color:var(--muted)}
+.commercial-shell tbody tr:hover{background:color-mix(in srgb,var(--gx-purple) 8%,transparent)}
+.commercial-shell .button,.commercial-shell button{border-radius:var(--gx-radius-ctl)}
+.commercial-shell button:focus-visible,.commercial-shell a:focus-visible{outline:2px solid var(--gx-purple-bright);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.app-shell .tabs button,.app-shell .tabs a,.app-shell .icon-button{transition:none}}
+
+/* Arabic script must never be letter-spaced (breaks joining); tracking is Latin-only. */
+[dir="rtl"] *{letter-spacing:0!important}
+[dir="rtl"] [dir="ltr"],[dir="rtl"] [lang="en"]{letter-spacing:inherit}
+
+/* ChatGPT review fixes (2026-12-21): purple is intent/action, cyan is
+   live information only. Small purple text on navy fails contrast
+   (#7C3AED on #0D0918 = 3.45:1), so text uses #A78BFA on dark and
+   #6D28D9 on light. White on cyan fails (1.81:1): cyan text on navy,
+   or dark text on cyan. Money never counts up. */
+:root{--gx-purple-text:#A78BFA;--gx-cyan-text:#22D3EE;--gx-on-cyan:#062A33}
+:where([data-color-mode=light],.app-shell:not(.theme-dark)){--gx-purple-text:#6D28D9;--gx-cyan-text:#0E7490}
+.app-shell .text-button,.app-shell a:not(.button),.commercial-shell a:not(.button){color:var(--gx-purple-text)}
+.app-shell .sidebar nav button.active{color:var(--on-accent)}
+.app-shell .tabs button.active,.app-shell .tabs button[aria-selected=true]{color:var(--on-accent)}
+.text-button:hover{color:var(--gx-purple-text);text-decoration:underline}
+.stat-card>strong,.table-scroll td,.commercial-shell table{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.app-shell *,.commercial-shell *{animation-duration:.01ms!important;transition-duration:.01ms!important}}

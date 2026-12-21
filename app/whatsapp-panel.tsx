@@ -117,6 +117,12 @@ export function AutomaticWhatsAppPanel({
   const [data, setData] = useState<Data | null>(null);
   const [optInFilter, setOptInFilter] = useState('all');
   const [consentLink, setConsentLink] = useState<{id: string; name: string; url: string; qr: string} | null>(null);
+  // The batch of consent requests: the members who never answered, in one bounded call. The
+  // links are handed out at reception (printed, copied or shown as a QR), never sent over
+  // WhatsApp, because a message is exactly what the consent is asking permission for.
+  const [consentBatch, setConsentBatch] = useState<{requested: number; waiting: number; remainingToday: number; links: {id: string; name: string; url: string}[]} | null>(null);
+  const [consentBatchBusy, setConsentBatchBusy] = useState(false);
+  const [consentBatchError, setConsentBatchError] = useState('');
   const [linkBusy, setLinkBusy] = useState(false);
 
   // The manager's side of the one-tap link: ask the server for it (it mints one the first
@@ -387,6 +393,20 @@ export function AutomaticWhatsAppPanel({
     ['settings', t('الإعدادات', 'Settings')],
   ];
 
+  async function requestConsentBatch() {
+    setConsentBatchBusy(true); setConsentBatchError('');
+    try {
+      const r = await fetch('/api/whatsapp-consent-requests', {method: 'POST', headers: {'content-type': 'application/json'}, cache: 'no-store', body: JSON.stringify({branch, limit: 20})});
+      const data = await r.json();
+      if (!r.ok) throw new Error(String(data?.error ?? 'failed'));
+      setConsentBatch(data);
+    } catch (error) {
+      setConsentBatchError(String(error instanceof Error ? error.message : error));
+    } finally {
+      setConsentBatchBusy(false);
+    }
+  }
+
   return (
     <section className="feature-panel">
       <h1>{t('واتساب النادي', 'Club WhatsApp')}</h1>
@@ -422,6 +442,19 @@ export function AutomaticWhatsAppPanel({
                       `Of ${live.length} members: ${agreed.length} agreed by the member · ${staffYes.length} yes recorded by staff · ${staffNo.length} no recorded by staff · ${refused.length} refused by the member · ${neverAsked.length} not asked yet. Automated messages only go to a yes; a member who never answered is not counted as one.`,
                     )}
                   </p>
+                  <div className="consent-batch">
+                    <button type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onClick={() => void requestConsentBatch()}>
+                      {consentBatchBusy ? t('جارٍ التحضير…', 'Preparing…') : t(`ابعت طلب الموافقة (${Math.min(20, neverAsked.length)})`, `Send consent requests (${Math.min(20, neverAsked.length)})`)}
+                    </button>
+                    <p className="small">{t('الطلب بيطلع لينكات موقّعة لللي لسه مردّش، بيتسلّموا في الاستقبال أو على الشاشة — مش رسالة واتساب، لأن الرسالة نفسها هي اللي بناخد إذن عليها.', 'The batch produces signed links for the members who have not answered, to hand over at reception — not a WhatsApp message, since the message is what the consent is for.')}</p>
+                    {consentBatchError && <p className="operation-notice" role="alert">{t(`تعذر تجهيز الطلبات: ${consentBatchError}`, `Could not prepare the requests: ${consentBatchError}`)}</p>}
+                    {consentBatch && (
+                      <div className="consent-batch-list">
+                        <p role="status">{t(`اتجهّز ${consentBatch.requested} لينك · باقي النهارده ${consentBatch.remainingToday} · لسه مردّش ${consentBatch.waiting}`, `${consentBatch.requested} links ready · ${consentBatch.remainingToday} left today · ${consentBatch.waiting} have not answered`)}</p>
+                        <ul>{consentBatch.links.map((l) => <li key={l.id}><b>{l.name}</b><code dir="ltr">{l.url}</code></li>)}</ul>
+                      </div>
+                    )}
+                  </div>
                   <label>{t('اعرض', 'Show')}
                     <select aria-label={t('تصفية الأعضاء حسب الموافقة', 'Filter members by opt-in')} value={optInFilter} onChange={(e) => setOptInFilter(e.target.value)}>
                       <option value="all">{t(`الكل (${live.length})`, `All (${live.length})`)}</option>

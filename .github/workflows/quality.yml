@@ -208,7 +208,11 @@ jobs:
           name: windows-shell-screenshot
           path: ${{ env.RUNNER_TEMP }}/windows-shell.png
           retention-days: 7
+      # This step hung on the runner for 45 minutes and the job was killed with no log, which is
+      # worse than a step that fails for a visible reason: nothing to read, and the whole gate
+      # waits. Ten minutes is far more than the repro needs.
       - name: Prove the in-app update replaces the app and records what happened
+        timeout-minutes: 10
         shell: pwsh
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw

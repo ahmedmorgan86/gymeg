@@ -1,7 +1,9 @@
 name: Licence expiry reminders
+# The daily run is NOT scheduled here. It fires from a systemd timer on the box, which already
+# holds the CRON_SECRET the route checks - see infra/licence-reminders/. Two schedulers would send
+# a reminder twice, and the claim table would hide that rather than show it. This workflow stays as
+# the manual path: dispatch it to prove the route answers, which is what caught the 403 on 17 Dec.
 on:
-  schedule:
-    - cron: '15 6 * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -18,5 +20,24 @@ jobs:
         run: |
           set -euo pipefail
           code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 90 -H "Authorization: Bearer $CRON_TOKEN" https://gymeg.com/api/cron/licence-reminders)
-          echo "status $code"; cat /tmp/out.json
-          [ "$code" = 200 ]
+          echo "status $code"; cat /tmp/out.json; echo
+          # A 200 is not proof that the reminder ran. On 18 December this job reported success while
+          # the body was the maintenance page (served with 200), so the run counted as green and
+          # nothing was reminded. The check is the route's own summary: JSON with the counts it
+          # returns, including the end-of-subscription block. A page, an empty body or any other
+          # shape fails here, and so does a run where any reminder failed to send.
+          [ "$code" = "200" ] || { echo "::error::the reminder route answered $code"; exit 1; }
+          node -e '
+            const fs=require("fs");
+            let body;
+            try{body=JSON.parse(fs.readFileSync("/tmp/out.json","utf8"))}catch{
+              console.error("::error::the reminder route answered something that is not JSON - a maintenance page or a redirect is not a run");
+              process.exit(1);
+            }
+            for(const k of ["checked","due","sent","failed"]){
+              if(typeof body[k]!=="number"){console.error("::error::the reminder answer has no "+k+": "+JSON.stringify(body).slice(0,200));process.exit(1)}
+            }
+            if(!body.ended||typeof body.ended.due!=="number"){console.error("::error::the reminder answer has no ended block: "+JSON.stringify(body).slice(0,200));process.exit(1)}
+            console.log("checked="+body.checked+" due="+body.due+" sent="+body.sent+" failed="+body.failed+" endedDue="+body.ended.due+" endedSent="+body.ended.sent);
+            if(body.failed>0){console.error("::error::"+body.failed+" reminder(s) failed to send");process.exit(1)}
+          '

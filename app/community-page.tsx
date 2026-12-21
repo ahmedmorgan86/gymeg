@@ -1,5 +1,6 @@
 'use client';
 import TaskPanels from './task-panels';
+import {branchMembers,REAL_SCOPE} from './lib/member-scope';
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent} from 'react';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import {emptyCommunity} from './lib/community';
@@ -40,7 +41,7 @@ export default function CommunityPage({
 
   const t=(a:string,b:string)=>ar?a:b;
   const c=state.community??emptyCommunity();
-  const members=state.members.filter(x=>x.branch===branch&&!x.demo&&!x.archived);
+  const members=branchMembers(state,branch,REAL_SCOPE);
   const branchMessages=c.messages.filter(x=>x.branch===branch);
   const seenKey=threadSeenKey(owner,actor,branch);
   const seenStore=()=>typeof window==='undefined'?null:window.localStorage;

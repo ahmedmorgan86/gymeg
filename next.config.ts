@@ -21,9 +21,9 @@ const securityHeaders=[
 // that replaced it, so an old link can never hand someone an outdated installer.
 function staleDownloads(){
  const retired:{app:string;versions:string[];current:string}[]=[
-  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27'],current:'1.1.28'},
-  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25'],current:'1.1.26'},
-  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25'],current:'1.0.26'},
+  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27','1.1.28','1.1.29'],current:'1.1.30'},
+  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25','1.1.26','1.1.27'],current:'1.1.28'},
+  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25','1.0.26','1.0.27'],current:'1.0.28'},
  ];
  return retired.flatMap(({app,versions,current})=>versions.map(version=>({
   source:`/downloads/GymEG-${app}-Android-${version}.apk`,
@@ -49,7 +49,7 @@ const embedVersion=(()=>{
  }
 })();
 
-const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,NEXT_PUBLIC_EMBED_VERSION:embedVersion},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},
+const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,NEXT_PUBLIC_EMBED_VERSION:embedVersion},images:{dangerouslyAllowSVG:true,contentDispositionType:'inline',contentSecurityPolicy:"default-src 'none'; style-src 'unsafe-inline'; sandbox;",localPatterns:[{pathname:'/images/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261029-gymeg-r2'},{pathname:'/icons/**',search:'?v=20261030-role-icons'},{pathname:'/**',search:''},{pathname:'/images/**',search:'?v=20261027'},{pathname:'/images/**',search:'?v=20261028-gymeg'},{pathname:'/images/**',search:'?v=20261029-gymeg'},{pathname:'/icons/**',search:'?v=20261027'},{pathname:'/icons/**',search:'?v=20261028-gymeg'},{pathname:'/icons/**',search:'?v=20261029-gymeg'}]},async redirects(){return[{source:'/about',destination:'/',permanent:true},{source:'/en/demo',destination:'/demo?lang=en',permanent:true},
  // /compare and /guides only ever had child pages, so a guessed address used to 404.
  // Temporary redirects: a real index may exist later.
  {source:'/sign-up',destination:'/sign-in?register=1',permanent:false},{source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},

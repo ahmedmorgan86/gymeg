@@ -441,3 +441,15 @@
   }
 }
 
+
+/* Internal polish: assistant panel in the purple system. */
+.panel{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 38%,var(--line,#e3e1ec));border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.5)}
+.head{border-block-end:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 26%,var(--line,#e3e1ec))}
+.chips button{border-radius:999px;border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 36%,var(--line,#e3e1ec));transition:background .16s ease,border-color .16s ease}
+.chips button:hover{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 14%,transparent);border-color:var(--gx-purple-bright,#A855F7)}
+.composer{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 26%,var(--line,#e3e1ec))}
+.composer textarea:focus,.composer input:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
+.empty{border:1.5px dashed color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line,#e3e1ec));border-radius:20px;text-align:center;padding:24px 18px}
+.launcher{box-shadow:0 12px 36px rgba(124,58,237,.5)}
+.panel button:focus-visible,.launcher:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.chips button{transition:none}}

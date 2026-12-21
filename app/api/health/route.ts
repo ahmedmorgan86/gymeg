@@ -2,6 +2,7 @@ import { getPool } from '../../lib/database.ts';
 import { withShadow } from '../../lib/shadow-route.ts';
 import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore-db.ts';
 import { dbSize } from '../../lib/db-size.ts';
+import { readDiskSpace } from '../../lib/disk-space.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
 import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
 import { recordHealth } from '../../lib/service-incidents.ts';
@@ -84,21 +85,55 @@ async function health() {
     //                                    raise an alert.
     // Missing table, missing row or a bad value all mean "unknown", never fatal, the
     // same way the size signal is not fatal.
+    // The seven-table incremental pusher is deliberately stopped (2026-12-19, after a
+    // performance incident). While it is off, its age grows forever and says nothing
+    // about the standby, so publishing it invites a monitor to page on a job that was
+    // turned off on purpose. MIRROR_PUSH_ENABLED=false therefore publishes
+    // mirror_fast_push_enabled:false and omits both ages; the uptime workflow treats a
+    // missing age as unknown, never as an outage. Flip it to true when the timer is
+    // re-armed. Freshness of the standby is measured from the 6-hourly full copy.
+    const mirrorPushEnabled = (process.env.MIRROR_PUSH_ENABLED ?? 'false') !== 'false';
     let mirrorPushAge: number | null = null;
     let mirrorNewestAge: number | null = null;
+    if (mirrorPushEnabled) {
+      try {
+        const m = await getPool().query(
+          `SELECT floor(extract(epoch FROM (now() - pushed_at)) / 60)::int AS push_age,
+                  CASE WHEN newest_row_at IS NULL THEN NULL
+                       ELSE floor(extract(epoch FROM (now() - newest_row_at)) / 60)::int END AS newest_age
+             FROM gymos.mirror_push_status WHERE id = 1`
+        );
+        const pushAge = m.rows[0]?.push_age;
+        const newestAge = m.rows[0]?.newest_age;
+        if (typeof pushAge === 'number' && Number.isFinite(pushAge)) mirrorPushAge = pushAge;
+        if (typeof newestAge === 'number' && Number.isFinite(newestAge)) mirrorNewestAge = newestAge;
+      } catch (e) {
+        console.error('mirror_lag', e);
+      }
+    }
+    // How old the last successful FULL copy is, which is the number that says whether the
+    // standby is current. The six-hourly copy upserts one row into gymos.mirror_copy_status
+    // after it finishes; before that table exists, or if the row is missing, the age is
+    // unknown and published as null. A null is never an outage, and a failure to read it
+    // never fails the endpoint.
+    let mirrorCopyAge: number | null = null;
     try {
-      const m = await getPool().query(
-        `SELECT floor(extract(epoch FROM (now() - pushed_at)) / 60)::int AS push_age,
-                CASE WHEN newest_row_at IS NULL THEN NULL
-                     ELSE floor(extract(epoch FROM (now() - newest_row_at)) / 60)::int END AS newest_age
-           FROM gymos.mirror_push_status WHERE id = 1`
+      const c = await getPool().query(
+        `SELECT floor(extract(epoch FROM (now() - finished_at)) / 60)::int AS copy_age
+           FROM gymos.mirror_copy_status WHERE id = 1`
       );
-      const pushAge = m.rows[0]?.push_age;
-      const newestAge = m.rows[0]?.newest_age;
-      if (typeof pushAge === 'number' && Number.isFinite(pushAge)) mirrorPushAge = pushAge;
-      if (typeof newestAge === 'number' && Number.isFinite(newestAge)) mirrorNewestAge = newestAge;
+      const copyAge = c.rows[0]?.copy_age;
+      if (typeof copyAge === 'number' && Number.isFinite(copyAge)) mirrorCopyAge = copyAge;
     } catch (e) {
-      console.error('mirror_lag', e);
+      console.error('mirror_copy_age', e);
+    }
+    // What actually stops this database is the disk filling up, so the disk is the
+    // number that warns. Unreadable is "unknown", never fatal, the same way the size is.
+    let disk: Awaited<ReturnType<typeof readDiskSpace>> = null;
+    try {
+      disk = await readDiskSpace();
+    } catch (e) {
+      console.error('disk_space', e);
     }
     let whatsapp: Awaited<ReturnType<typeof whatsappBlock>> | undefined;
     try {
@@ -109,7 +144,7 @@ async function health() {
     // The first healthy answer closes whatever the uptime checks opened, so an
     // incident's end is the moment the site came back.
     await recordHealth('ok');
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), ...(size ? { database: size } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), mirror_fast_push_enabled: mirrorPushEnabled, mirror_copy_age_minutes: mirrorCopyAge, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');

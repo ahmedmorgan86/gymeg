@@ -36,10 +36,14 @@ export default function AssistantPanel({
   onNavigate,
   canManage = false,
   isAdmin = false,
+  floating = true,
 }: {
   ar: boolean;
   section: string;
-  onNavigate: (id: string) => void;
+  /** The workspace opens the assistant from its top bar, so it draws no floating launcher
+   *  there: a launcher over the table covered a row action (measured 19 Dec, both widths). */
+  floating?: boolean;
+  onNavigate: (id: string, modal?: string) => void;
   /** Whether this role can change club data; gates the chips that need it. */
   canManage?: boolean;
   /** Owner-level screens; gates the chips only an owner can act on. */
@@ -81,8 +85,8 @@ export default function AssistantPanel({
    * The panel closes as it navigates, so the page it named is the one on screen
    * instead of changing underneath a panel that stayed on top.
    */
-  const openSection = (id: string) => {
-    onNavigate(id);
+  const openSection = (id: string, modal?: string) => {
+    onNavigate(id, modal);
     setOpen(false);
   };
 
@@ -92,18 +96,21 @@ export default function AssistantPanel({
    * named screen is open on screen and there is nothing to tap. A destination the
    * member is already on needs no move, and a second question cancels a pending one.
    */
-  const takeToSection = (id: string) => {
+  const takeToSection = (id: string, modal?: string) => {
     if (autoOpen.current) clearTimeout(autoOpen.current);
     if (id === section) {
       autoOpen.current = null;
       setOpening(null);
+      // Already on the screen the answer names: no move is needed, but a form the answer asked
+      // for still has to open - the member asked to add someone, not to be shown the room again.
+      if (modal) onNavigate(id, modal);
       return;
     }
     setOpening(id);
     autoOpen.current = setTimeout(() => {
       autoOpen.current = null;
       setOpening(null);
-      openSection(id);
+      openSection(id, modal);
     }, AUTO_OPEN_DELAY_MS);
   };
 
@@ -250,7 +257,7 @@ export default function AssistantPanel({
       });
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
-        action?: { type: string; section: string } | null;
+        action?: { type: string; section: string; modal?: string } | null;
         source?: 'model' | 'guide';
         error?: string;
       };
@@ -265,7 +272,20 @@ export default function AssistantPanel({
           },
         ]);
         const target = data.action?.type === 'open' ? data.action.section : undefined;
-        if (target) takeToSection(target);
+        // A capped or busy model still answered from the screen guide. Say why in one quiet line
+        // and keep the answer and its control: the owner called the old red dead-end line
+        // "كله مشاكل و مش تفاعلي" (10 Dec).
+        const degraded = response.headers.get('x-assistant-degraded');
+        if (degraded) {
+          setNote({
+            text:
+              degraded === 'busy'
+                ? t('المساعد مشغول دلوقتي، فجاوبتك من دليل الشاشة.', 'The assistant is busy, so this came from the screen guide.')
+                : t('وصلت للحد اليومي لأسئلة المساعد، فجاوبتك من دليل الشاشة.', 'You reached the daily assistant limit, so this came from the screen guide.'),
+            action: target ?? (guideFor(section) ? section : undefined),
+          });
+        }
+        if (target) takeToSection(target, data.action?.modal);
       } else if (response.status === 429) {
         setNote({
           text: t(
@@ -308,6 +328,7 @@ export default function AssistantPanel({
   }
 
   if (!open) {
+    if (!floating) return null;
     return (
       <div className={styles.launcherWrap}>
         <span className={styles.launcherLabel} aria-hidden="true">{t('مساعد GymEG', 'GymEG assistant')}</span>

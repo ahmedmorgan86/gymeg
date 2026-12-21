@@ -49,6 +49,10 @@
        the content: 92vw on a phone, 360px on a wide screen, and the page keeps
        scrolling underneath it. */
     '.gymeg-embed{position:fixed;right:16px;bottom:16px;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}',
+    /* A phone has no room for a floating button: it lands on top of whatever text is at the
+       bottom-right of the screen. The site puts the assistant in the header and under the hero
+       buttons there instead, and opens this same panel from those two places. */
+    '@media (max-width:850px){.gymeg-embed__button,.gymeg-embed__caption{display:none!important}}',
     '.gymeg-embed__caption{display:none;margin:0 0 6px;font-size:11px;font-weight:700;color:#3f3f46;background:#fff;border:1px solid #e4e4e7;border-radius:999px;padding:3px 9px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
     /* A phone has no room for the caption: it is the wide part of the widget, so it sat over a
        pricing card's text. At this width both buttons are icon-only (the WhatsApp button drops
@@ -187,6 +191,9 @@
   }
 
   button.addEventListener('click', function () { toggle(true); });
+  // The site's own controls (header icon, hero button) open the panel on a phone, where the
+  // floating button is hidden. Nothing else about the widget changes.
+  window.gymegAssistantOpen = function () { toggle(true); };
   close.addEventListener('click', function () { toggle(false); });
   var onKeydown = function (event) {
     if (event.key === 'Escape' && panel.getAttribute('data-open') === '1') toggle(false);

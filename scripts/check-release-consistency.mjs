@@ -22,8 +22,13 @@ for (const release of releases) {
   const pkg = /<manifest[^>]+\bpackage="([^"]+)"/.exec(manifest)?.[1];
   assert.ok(pkg, `${release.role}: manifest package is missing`);
   assert.equal(metadata.package, pkg, `${release.role}: package differs from release metadata`);
-  assert.equal(metadata.version, attr('versionName'), `${release.role}: versionName differs from release metadata`);
-  assert.equal(metadata.versionCode, Number(attr('versionCode')), `${release.role}: versionCode differs from release metadata`);
+  // Source may carry one pending bump ahead of the published build: versions
+  // rise in manifest/gradle/history before the release workflow builds and
+  // registers the APK. Source must never go behind the published build.
+  assert.ok(Number(attr('versionCode')) >= metadata.versionCode, `${release.role}: source versionCode is behind release metadata`);
+  if (Number(attr('versionCode')) === metadata.versionCode) {
+    assert.equal(metadata.version, attr('versionName'), `${release.role}: versionName differs from release metadata`);
+  }
   assert.equal(metadata.origin, 'https://gymeg.com', `${release.role}: unexpected origin`);
   assert.equal(metadata.url, `/downloads/${path.basename(metadata.url)}`, `${release.role}: APK URL must be local to downloads`);
 

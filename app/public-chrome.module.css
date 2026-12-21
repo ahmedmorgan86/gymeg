@@ -22,3 +22,64 @@
  .footer{padding-bottom:104px}
  .footer a{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* GymEG design v2 (19 Dec 2026): the same palette and Cairo rhythm as the landing, so the
+   answer pages, the demo, the 404 and the maintenance screen stop carrying a second, cooler
+   navy. Values copied from the owner's reference file.
+
+   One source for the theme: <html data-theme> is written by PublicThemeSync from the
+   reader's stored choice (gymos.public-theme), and the system preference is only the
+   default while nothing is stored. The media query stays as the pre-hydration default so
+   the first paint is never wrong for a reader who has not chosen. */
+.page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;
+  font-family:Cairo,system-ui,sans-serif;font-weight:600;letter-spacing:-.15px;background:var(--pc-surface);color:var(--pc-ink);color-scheme:dark}
+.header{background:var(--pc-surface);border-bottom:1px solid var(--pc-line)}
+.footer{background:var(--pc-panel);border-top:1px solid var(--pc-line)}
+.nav a:hover,.footer a:hover{color:var(--pc-accent)}
+@media (prefers-color-scheme: light){
+  .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
+}
+:global(html[data-theme="light"]) .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
+:global(html[data-theme="dark"]) .page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;color-scheme:dark}
+
+/* Redesign polish: real dark-night footer with purple accents and columns. */
+.footer{max-width:none;margin:0;padding:0;background:linear-gradient(180deg,#171126,#0B0714);color:#EDE9FE;border-top:1px solid rgba(168,85,247,.4);display:block;font-size:14px}
+.footerTop{max-width:1180px;margin:0 auto;padding:clamp(36px,5vw,60px) 22px 30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:36px}
+.footerBrand{display:grid;gap:10px;align-content:start}
+.footerBrand strong{font-size:28px;color:#F5F3FF}
+.footerBrand p{margin:0;color:#B2A9C5;line-height:1.9;max-width:420px}
+.footerBrand span{color:#C6F135;font-weight:800}
+.footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.footerCols div{display:grid;gap:8px;align-content:start}
+.footerCols h3{margin:0 0 4px;font-size:16px;color:#C4A6FF}
+.footerCols a{color:#EDE9FE;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.footerCols a:hover{color:#C6F135}
+.footerBar{max-width:1180px;margin:0 auto;padding:18px 22px 24px;border-top:1px solid rgba(168,85,247,.28);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#B2A9C5;font-weight:700}
+.header{border-bottom:1px solid rgba(168,85,247,.35)}
+.nav a[aria-current="page"]{color:var(--pc-accent)}
+@media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}}
+
+.footerCols{grid-template-columns:repeat(4,minmax(0,1fr))}
+[dir="rtl"] .footer,[dir="rtl"] .header{letter-spacing:0}
+@media(max-width:760px){.footerCols{grid-template-columns:1fr 1fr}.footerBar{padding-bottom:104px}}
+
+/* Premium compact footer: contained grid, no void, balanced columns. */
+.footer{background:linear-gradient(180deg,#171126,#0B0714)}
+.footer div{display:block}
+.footerTop{max-width:1180px;margin:0 auto;padding:44px 22px 32px;display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(0,2.2fr);gap:48px;align-items:start}
+.footerBrand{display:grid;gap:12px;align-content:start;justify-items:start}
+.footerBrand strong{font-size:26px;line-height:1}
+.footerBrand p{max-width:340px;line-height:1.8;font-size:14px}
+.footerCta{display:grid;gap:2px;background:linear-gradient(135deg,#7C3AED,#9333EA);color:#F5F3FF!important;padding:12px 18px;border-radius:14px;font-weight:900;text-decoration:none;box-shadow:0 12px 32px rgba(124,58,237,.35)}
+.footerCta small{font-weight:700;opacity:.85}
+.footerCta:hover{filter:brightness(1.08)}
+.footer :global(.site-badge){margin:2px 0 0;font-size:12px;color:#8E84A8;text-decoration:none;border:0;outline:0}
+.footer :global(.site-badge):hover{color:#C4A6FF;text-decoration:underline}
+.footerCols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.footerCols div{display:grid;gap:4px;align-content:start}
+.footerCols h3{font-size:14px;margin:0 0 8px;color:#C4A6FF}
+.footerCols a{min-height:36px;font-size:14px;color:#D8D0EA}
+.footerCols a:hover{color:#F5F3FF}
+.footerBar{max-width:1180px;margin:0 auto;padding:16px 22px 20px;font-size:13px}
+@media(max-width:860px){.footerTop{grid-template-columns:1fr;gap:32px;padding:36px 20px 28px}.footerCols{grid-template-columns:1fr 1fr;gap:24px}}
+@media(max-width:480px){.footerCols{grid-template-columns:1fr 1fr}.footerBar{padding-bottom:104px;flex-direction:column;gap:6px}}

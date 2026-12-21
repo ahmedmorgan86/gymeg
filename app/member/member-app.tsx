@@ -15,6 +15,7 @@ import {UserRound,Activity,CalendarDays,Dumbbell,WalletCards,QrCode,ArrowUpRight
 import type {memberView} from '../lib/member-view';
 import {trainingText} from '../lib/training';
 import {useNetworkStatus,usePreference} from '../use-preference';
+import {browserRealtimeClient} from '../lib/realtime-client';
 import MemberDashboard from './member-dashboard';
 import MemberConsistency from './member-consistency';
 import MemberPresence from './member-presence';
@@ -88,6 +89,7 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  useEffect(()=>{tabRef.current=tab;},[tab]);
  const threadSeenKey=data?'gymos.member-thread-seen.v1.'+data.member.phone:'';
  const reportedSeen=useRef('');
+ const workerWatch=useRef(false),workerReloading=useRef(false);
  // The read position belongs to the member, not to the device: it is stored on the member
  // record, so a phone that never opened the thread still shows what is waiting and every
  // device agrees. The copy here only covers a write that has not landed yet.
@@ -115,7 +117,23 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  async function phoneSignIn(phone:string,pin:string,account=''){sequence.current++;refreshing.current?.abort();refreshing.current=null;setBusy(true);setLoginMessage('');setPinError('');setMessage('');try{const r=await fetch('/api/member-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,pin,...(account?{account}:{})}),signal:AbortSignal.timeout(20000)}),d=await r.json();if(!r.ok){if(!account){setChoices([]);setSelectedBranch('');}// A 503 is the service being down, never a wrong PIN: telling someone their PIN is wrong
     // during an outage sends them to change a code that was correct.
     const rejected=r.status===429?t('محاولات كثيرة؛ انتظر 15 دقيقة.','Too many attempts; wait 15 minutes.'):r.status===503||d.error==='unavailable'?t('الدخول مش متاح دلوقتي. الرقم السري ماتغيرش ولا اترفض. جرّب تاني بعد شوية.','Sign-in is unavailable right now. Your PIN was not rejected or changed. Try again in a moment.'):t('راجع رقم الموبايل والرقم السري وحالة عضويتك.','Check your mobile number, PIN and membership status.');setLoginMessage('');setPinError(rejected);return;}if(d.chooseAccount){setChoices(d.chooseAccount);setSelectedBranch('');setPinError('');setLoginMessage(t('رقمك مسجل في أكثر من نادٍ. اختر ناديك لإكمال الدخول.','Your number is registered at more than one club. Choose your club to continue.'));return;}setChoices([]);setSelectedBranch('');await load();}catch{setLoginMessage(t('تعذر الاتصال. أعد المحاولة.','Connection failed. Please retry.'));}finally{setBusy(false);}}
- const init=useEffectEvent(async()=>{if(preview)return;if(!staffMode){if(location.hash){const value=new URLSearchParams(location.hash.slice(1)).get('phone');history.replaceState(null,'',location.pathname+location.search);if(value)setPhone(value);}void navigator.serviceWorker?.register('/member-sw.js',{scope:'/member'}).catch(()=>{});}await load();});
+ const init=useEffectEvent(async()=>{if(preview)return;if(!staffMode){if(location.hash){const value=new URLSearchParams(location.hash.slice(1)).get('phone');history.replaceState(null,'',location.pathname+location.search);if(value)setPhone(value);}void (async()=>{try{
+      const reg=await navigator.serviceWorker.register('/member-sw.js',{scope:'/member'});
+      // A deploy replaces the chunks this page was built from. The new worker takes over at
+      // once (member-sw.js calls skipWaiting on install), but the page keeps running the old
+      // ones and a member with an old session sits on the preparing skeleton for good, with
+      // no error anywhere. Reload once, and only once, when control changes hands.
+      if(!workerWatch.current){
+        workerWatch.current=true;
+        // A first visit is not an update: the worker this page just registered claims the page and
+        // fires controllerchange, and reloading there would make every first open load twice (the
+        // e2e run caught exactly that, as a navigation mid-test). Only a page that already had a
+        // worker can be stuck on an old build, so only that page reloads.
+        const hadWorker=Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadWorker)return;if(!workerReloading.current){workerReloading.current=true;location.reload();}});
+      }
+      reg.addEventListener('updatefound',()=>{const installing=reg.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='installed'&&navigator.serviceWorker.controller)void reg.waiting?.postMessage({type:'SKIP_WAITING'});});});
+    }catch{}})();}await load();});
 // Nothing may leave a member on the preparing skeleton for good. If the first load has produced
  // nothing by the time its own request timeout has passed twice over, say so and let them act.
  useEffect(()=>{if(!loading)return;const id=setTimeout(()=>{setLoading(false);setLoginMessage(ar?'تعذر تجهيز التطبيق في الوقت المتوقع. تحقق من الاتصال ثم اضغط دخول للمحاولة مرة أخرى.':'The app took longer than expected to prepare. Check your connection, then sign in to try again.');},22000);return()=>clearTimeout(id);},[loading,ar]);
@@ -194,11 +212,27 @@ const poll=useEffectEvent(async()=>{
   window.addEventListener('orientationchange',sync);
   return()=>{window.removeEventListener('resize',sync);window.removeEventListener('orientationchange',sync);};
  },[tab,hasData]);
- // Poll cadence: visible 15 s; hidden with notifications on 60 s (a returning tab polls at once).
- useEffect(()=>{if(preview||!selectedClub)return;const onFocus=()=>{if(document.visibilityState==='visible')poll();};// Egress: the portal answer is the whole member view (~82 KB compressed), so the poll is a
-// minute apart and stops entirely while the app is in the background. Returning to the tab,
-// the Refresh button and any action still fetch at once, so nothing a member sees is older.
-const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll();},60000);window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);document.addEventListener('visibilitychange',onFocus);return()=>{clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);document.removeEventListener('visibilitychange',onFocus);};},[preview,selectedClub]);
+ // Poll cadence: the club's realtime channel is the path, the poll is only the fallback.
+ // The server broadcasts every saved change to club:<tenant>:workspace, so a subscribed tab
+ // needs no timer at all; when the socket is down the poll is five minutes apart. Neither runs
+ // while the app is in the background — coming back to the tab, the Refresh button and any
+ // action still fetch at once. Egress: the portal answer is the whole member view (~82 KB
+ // compressed), so a 60 s timer cost one open member about 5 MB an hour for nothing.
+ useEffect(()=>{
+  if(preview||!selectedClub)return;
+  const onFocus=()=>{if(document.visibilityState==='visible')poll();};
+  const tenant=String(selectedClub).replace(/^tenant:/,'');
+  const client=browserRealtimeClient();
+  let live=false;
+  const channel=client&&tenant?client.channel('club:'+tenant+':workspace'):null;
+  if(channel){
+   channel.on('broadcast',{event:'workspace.updated'},()=>{if(document.visibilityState==='visible')poll();});
+   channel.subscribe(status=>{live=status==='SUBSCRIBED';});
+  }
+  const timer=setInterval(()=>{if(live||document.visibilityState!=='visible')return;poll();},300000);
+  window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);document.addEventListener('visibilitychange',onFocus);
+  return()=>{clearInterval(timer);channel?.unsubscribe();window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);document.removeEventListener('visibilitychange',onFocus);};
+ },[preview,selectedClub]);
  async function signOut(){setBusy(true);try{const r=await fetch('/api/member-session',{method:'DELETE'});if(!r.ok)throw Error();if(typeof localStorage!=='undefined'){try{localStorage.removeItem('gymos.member-last-view');}catch{}}sequence.current++;refreshing.current?.abort();refreshing.current=null;seenMessageIds.current=null;setMustChangePin(false);setShowPinForm(false);setData(null);setShowPass(false);setMessage('');setLoginMessage('');}catch{setMessage(t('تعذر تسجيل الخروج. أعد المحاولة.','Sign-out failed. Please retry.'));}finally{setBusy(false);}}
  function pinChanged(){refreshing.current?.abort();refreshing.current=null;sequence.current++;setMustChangePin(false);setShowPinForm(false);void load();}
  const money=(minor:number)=>new Intl.NumberFormat(ar?'ar-EG-u-nu-latn':'en-GB',{style:'currency',currency:data?.gym.currency??'EGP'}).format(minor/100);
@@ -219,7 +253,7 @@ const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll
   {!preview&&!loading&&!data&&!mustChangePin&&<section className="card member-login"><span className="member-login-icon"><QrCode size={32}/></span><h2>{staffMode?t('الدخول الإداري مطلوب','Staff access required'):t('تسجيل الدخول','Sign in')}</h2><p>{staffMode?t('سجل الدخول بحساب إدارة النادي لعرض العضو.','Sign in with your staff account to view this member.'):t('ادخل برقم موبايلك وكود يوصلك على واتساب النادي.','Sign in with your mobile number and a code that arrives on the club WhatsApp.')}</p>
    {staffMode?<>{message&&!data&&<p role="alert" className="member-login-error">{message}</p>}<Link className="button primary" href="/sign-in">{t('دخول إدارة النادي','Staff sign-in')}</Link></>:<><MemberCodeLogin ar={ar} onSignedIn={()=>{void load();}}/>
    {loginMessage&&<p role="alert" className="member-login-error">{loginMessage}</p>}
-   <details className="member-pin-fallback"><summary>{t('أو استخدم رقم العضوية والرقم السري','Or use your membership number and PIN')}</summary>
+   <details className="member-pin-fallback"><summary>{t('أو الدخول برقم الموبايل والرقم السري','Or sign in with your mobile number and PIN')}</summary>
    <form method="post" onSubmit={e=>{e.preventDefault();void phoneSignIn(phone,pin,selectedBranch);}}>
     <label>{t('رقم الموبايل','Mobile number')}<input name="phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={e=>{setPhone(e.target.value);setChoices([]);setSelectedBranch('');setLoginMessage('');setPinError('');}} maxLength={50} placeholder="01… / +20…" required/></label>
     <PinBoxes ar={ar} label={t('الرقم السري / كلمة المرور','PIN / Password')} autoComplete="current-password" disabled={busy} error={pinError} onChange={value=>{setPin(value);if(value)setPinError('');}}/><small className="member-login-hint">{t('6 أرقام · يختلف عن رقم الكارت','6 digits · different from your card number')}</small>
@@ -239,7 +273,7 @@ const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;poll
    <section className="member-hero"><div className="member-hero-label"><span className="member-status"><ShieldCheck size={15}/>{data.membership.issue===null?t('العضوية سارية','MEMBERSHIP ACTIVE'):data.membership.issue==='frozen'?t('العضوية مجمدة','MEMBERSHIP FROZEN'):data.membership.issue==='quota'?t('اكتملت الزيارات المتاحة','VISIT LIMIT REACHED'):t('راجع حالة الاشتراك','CHECK MEMBERSHIP')}</span><span>GymEG</span></div><p className="member-greeting">{t('أهلًا بك،','Welcome back,')}</p><div className="member-identity">{data.member.photo&&<Image src={data.member.photo} width={64} height={64} unoptimized alt={t('صورتك الشخصية','Your profile photo')}/>}<h2>{trainingText(data.member.name,ar)}</h2></div><p className="member-branch">{trainingText(data.branch?.name??'',ar)}</p><div className="member-hero-bottom"><div><small>{t('الاشتراك حتى','VALID THROUGH')}</small><b dir="ltr">{data.member.awaitingSubscription?t('بانتظار باقة','Awaiting package'):displayDate(data.member.expires)}</b></div><button className="member-pass-button" aria-expanded={showPass} onClick={()=>{setShowPass(!showPass);if(!showPass)requestAnimationFrame(()=>pass.current?.scrollIntoView({block:"start",behavior:"instant"}));}}><QrCode size={22}/>{showPass?t('إخفاء الكارت','Hide pass'):t('كارت الدخول','Open my pass')}<ArrowUpRight size={19}/></button></div></section>
    {!preview&&!staffMode&&<MemberAssistant data={data} ar={ar}/>}
    <div className="member-overview"><div><span className="member-stat-icon"><Users size={21}/></span><div><small>{t('تقدير المتواجدين بفرعك','ESTIMATED IN YOUR BRANCH')}</small><strong><CountUp value={data.occupancy}/><small>{t('شخص',data.occupancy===1?'person':'people')}</small></strong></div></div><div><span className="member-stat-icon"><CalendarDays size={21}/></span><div><small>{t('زيارات مسجلة','RECORDED VISITS')}</small><strong>{ar?arabicCount(data.visits.length,arabicForms.visit):<>{data.visits.length}<small>{data.visits.length===1?'visit':'visits'}</small></>}</strong></div></div></div>
-   <p className="member-live-note"><span/>{preview?t('أعداد توضيحية في المعاينة','Illustrative counts in this preview'):t(`تحديث كل دقيقة · يُحتسب العضو حاضراً حتى ${arabicCount(data.autoExitMinutes??120,arabicForms.minute)} من آخر دخول أو حتى تسجيل خروجه`,`Updates every minute · a member counts as present until checked out or ${data.autoExitMinutes??120} minutes after check-in`)}</p>
+   <p className="member-live-note"><span/>{preview?t('أعداد توضيحية في المعاينة','Illustrative counts in this preview'):t(`تحديث لحظي · يُحتسب العضو حاضراً حتى ${arabicCount(data.autoExitMinutes??120,arabicForms.minute)} من آخر دخول أو حتى تسجيل خروجه`,`Updates live · a member counts as present until checked out or ${data.autoExitMinutes??120} minutes after check-in`)}</p>
    <MemberDashboard data={data} ar={ar} onPass={()=>{setShowPass(true);requestAnimationFrame(()=>pass.current?.scrollIntoView({block:'start',behavior:'instant'}));}} onNavigate={navigate}/>
    {!preview&&<div className="member-sync-status"><small>{t('آخر تحديث','Last updated')}: {dateTime(data.occupancyAsOf)}</small><button className="text-button" disabled={busy} onClick={()=>void load(data.selected)}><RefreshCw size={15}/>{t('تحديث','Refresh')}</button></div>}
    {showPass&&<section ref={pass} className="card member-pass-panel"><h2>{t('كارت الدخول الخاص بك','Your entry pass')}</h2>{data.member.card?<MemberDigitalPass key={data.member.card} member={data.member} gym={data.gym.name} logo={data.gym.logo} branch={data.branch?.name??''} ar={ar} theme={data.gym.theme} design={data.gym.design}/>:<p>{t('اطلب إصدار كارت من إدارة النادي.','Ask the club to issue your pass.')}</p>}</section>}

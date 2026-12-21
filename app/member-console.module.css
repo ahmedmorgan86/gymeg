@@ -135,3 +135,30 @@
 .deleteVisit{margin-inline-start:10px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:calc(11px * var(--reading-scale,1));cursor:pointer}
 .deleteVisit:hover{color:#f4f4f6;border-color:#e5484d;background:rgba(229,72,77,.16)}
 .deleteVisit:focus-visible{outline:2px solid #e5484d;outline-offset:2px}
+
+/* Internal polish: members console (list, details drawer, dialogs, forms)
+   in the purple control-room system; scope labels and logic untouched. */
+.console{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.head h1,.head h2,.modeTitle{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.metrics>article,.metrics>div{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line));border-top:3px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 65%,transparent);border-radius:20px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 5%,transparent)}
+.metrics strong,.facts dd,.summaryFacts dd{font-variant-numeric:tabular-nums}
+.tabs button,.detailTabs button,.quickFilters button{border-radius:999px;border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line));transition:background .16s ease,border-color .16s ease}
+.tabs button:hover,.detailTabs button:hover,.quickFilters button:hover{border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 60%,var(--line));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
+.tabs .active,.tabs button[aria-selected=true],.detailTabs .activeTab,.quickFilters .activeFilters{background:linear-gradient(110deg,var(--gx-purple,#7C3AED),var(--gx-purple-bright,#A855F7));color:var(--on-accent);border-color:transparent;box-shadow:var(--gx-shadow-glow,0 12px 36px rgba(124,58,237,.45))}
+.tableCard{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 20%,var(--line));border-radius:20px;overflow:hidden}
+.responsiveTable th{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 12%,var(--surface));color:var(--muted)}
+.responsiveTable tbody tr{transition:background .16s ease}
+.responsiveTable tbody tr:hover{background:color-mix(in srgb,var(--gx-purple,#7C3AED) 8%,transparent)}
+.rowActions button,.rowMenu button,.pager button,.sortButton{border-radius:14px}
+.rowActions button:hover,.pager button:hover{border-color:color-mix(in srgb,var(--gx-purple,#7C3AED) 55%,var(--line));background:color-mix(in srgb,var(--gx-purple,#7C3AED) 10%,transparent)}
+.rowMenuList{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 32%,var(--line));border-radius:14px;box-shadow:0 24px 56px rgba(6,3,26,.45)}
+.dialog,.drawer{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 38%,var(--line));border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.55)}
+.backdrop{background:rgba(9,7,17,.72);backdrop-filter:blur(5px)}
+.form fieldset,.details fieldset{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line));border-radius:20px}
+.form legend,.details legend{font-family:var(--gx-font-display,Cairo,sans-serif);font-weight:800}
+.formExtra{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 22%,var(--line));border-radius:14px}
+.saveBar{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 32%,var(--line))}
+.empty{border:1.5px dashed color-mix(in srgb,var(--gx-purple,#7C3AED) 42%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 6%,transparent);color:var(--muted);text-align:center;padding:28px 20px}
+.renewPreview{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 32%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 8%,transparent)}
+.console button:focus-visible,.console a:focus-visible,.console summary:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tabs button,.detailTabs button,.quickFilters button,.responsiveTable tbody tr{transition:none}}

@@ -30,7 +30,7 @@ function buildCsp(nonce:string,frameAncestors:string){
     // The bundled music library is stored on Supabase and reached through the /music/defaults
     // redirect, so the media request itself lands on the storage host. Without it here the
     // browser refuses every default track with "Media load rejected by URL safety check".
-    "media-src 'self' blob: data: https://*.supabase.co",
+    "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
     `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co${dev?" ws: http://localhost:* http://127.0.0.1:*":""}`,
     `frame-ancestors ${frameAncestors}`,

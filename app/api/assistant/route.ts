@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { context } from '../../lib/server-workspace';
 import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
-import { SECTION_IDS } from '../../lib/assistant-guide';
+import { SECTION_IDS, replaceSectionIds } from '../../lib/assistant-guide';
 import { askAssistant, type AssistantLang } from '../../lib/assistant';
-import { claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
+import { asksToAddMember, claimsNavigation, guideAnswer, matchSection, sectionNamedIn, stripPromise } from '../../lib/assistant-fallback';
 import { quotaOutcome } from '../../lib/assistant-quota';
 import { guardFigureReply } from '../../lib/assistant-numbers';
 import { recordAssistantQuestion } from '../../lib/assistant-questions';
@@ -28,6 +28,43 @@ const bodySchema = z
     lang: z.enum(['ar', 'en']).default('ar'),
   })
   .strict();
+
+/**
+ * The action the panel runs after the answer. A screen is the destination; when the question
+ * asked for a member to be added, the form opens on that screen too, so the member lands on the
+ * job they asked for instead of hunting for the button.
+ */
+function assistantAction(section: string | undefined, message: string) {
+  if (!section) return null;
+  const modal = section === 'memberConsole' && asksToAddMember(message) ? 'member' : undefined;
+  return modal ? { type: 'open' as const, section, modal } : { type: 'open' as const, section };
+}
+
+/**
+ * A capped or rate-limited question is not a dead end. The member still gets the screen guide's
+ * answer and the panel still gets a screen to open; the reason travels in a header so the panel can
+ * say it plainly instead of showing the red line the owner called "كله مشاكل و مش تفاعلي" (10 Dec).
+ */
+function degradedAnswer(
+  message: string,
+  lang: AssistantLang,
+  section: string | undefined,
+  reason: 'person' | 'club' | 'busy',
+  retryAfter: number | undefined,
+  tenantId: string,
+) {
+  const fallback = guideAnswer(message, lang, section);
+  void recordAssistantQuestion(tenantId, fallback.section ?? null, lang);
+  const response = NextResponse.json({
+    reply: replaceSectionIds(fallback.reply, lang),
+    action: assistantAction(fallback.section, message),
+    source: 'guide',
+  });
+  response.headers.set('x-assistant-degraded', reason);
+  if (reason === 'person' || reason === 'club') response.headers.set('x-assistant-quota', reason);
+  if (retryAfter) response.headers.set('Retry-After', String(retryAfter));
+  return response;
+}
 
 export async function POST(request: Request) {
   if (process.env.GYMOS_ASSISTANT !== '1') {
@@ -73,11 +110,8 @@ export async function POST(request: Request) {
   );
   const person = quotaOutcome(perUser);
   if (person.state === 'limit') {
-    console.warn('[assistant] daily cap reached for this person');
-    const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
-    response.headers.set('Retry-After', String(person.retryAfter));
-    response.headers.set('x-assistant-quota', 'person');
-    return response;
+    console.warn('[assistant] daily cap reached for this person; answering from the guide');
+    return degradedAnswer(parsed.data.message, lang, parsed.data.section, 'person', person.retryAfter, ctx.tenantId);
   }
   const counter = quotaOutcome(quota);
   if (counter.state === 'outage') {
@@ -88,18 +122,16 @@ export async function POST(request: Request) {
     const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
     void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     const response = NextResponse.json({
-      reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      reply: replaceSectionIds(fallback.reply, lang),
+      action: assistantAction(fallback.section, parsed.data.message),
       source: 'guide',
     });
     response.headers.set('x-assistant-quota', 'outage');
     return response;
   }
   if (counter.state === 'limit') {
-    console.warn('[assistant] daily cap reached for this club');
-    const response = NextResponse.json({ error: 'dailyLimit' }, { status: 429 });
-    response.headers.set('Retry-After', String(counter.retryAfter));
-    return response;
+    console.warn('[assistant] daily cap reached for this club; answering from the guide');
+    return degradedAnswer(parsed.data.message, lang, parsed.data.section, 'club', counter.retryAfter, ctx.tenantId);
   }
 
   const result = await askAssistant({
@@ -116,16 +148,15 @@ export async function POST(request: Request) {
   // guessed at.
   if (!result.ok) {
     if (result.reason === 'busy') {
-      const response = NextResponse.json({ error: 'busy' }, { status: 429 });
-      response.headers.set('Retry-After', '60');
-      return response;
+      console.warn('[assistant] model busy; answering from the guide');
+      return degradedAnswer(parsed.data.message, lang, parsed.data.section, 'busy', 60, ctx.tenantId);
     }
     const fallback = guideAnswer(parsed.data.message, lang, parsed.data.section);
     console.warn(`[assistant] model failed (${result.reason}); answered from the guide (${fallback.section ?? 'no section'})`);
     void recordAssistantQuestion(ctx.tenantId, fallback.section ?? null, lang);
     return NextResponse.json({
       reply: fallback.reply,
-      action: fallback.section ? { type: 'open', section: fallback.section } : null,
+      action: assistantAction(fallback.section, parsed.data.message),
       source: 'guide',
     });
   }
@@ -174,8 +205,10 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    reply,
-    action: section ? { type: 'open', section } : null,
+    // The id never reaches the member: the panel opens the screen itself, and the answer speaks
+    // the screen's own name.
+    reply: replaceSectionIds(reply, lang),
+    action: assistantAction(section, parsed.data.message),
     source,
   });
 }

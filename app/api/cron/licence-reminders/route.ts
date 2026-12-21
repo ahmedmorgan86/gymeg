@@ -4,7 +4,7 @@ import {sendCommunityPush} from '../../../lib/web-push';
 import {dayAt} from '../../../lib/domain';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
 import {cronAuthorized} from '../../../lib/cron-auth';
-import {endedClubMessage,endedOwnerMessage,planLabel,reminderStep,reminderText} from '../../../lib/licence-reminders';
+import {endedAlertKind,endedClubMessage,endedOwnerMessage,graceClubMessage,graceOwnerMessage,graceUntilOf,ownerReminderMessage,planLabel,reminderStep,reminderText} from '../../../lib/licence-reminders';
 import {notifyOwnerTelegramText} from '../../../lib/owner-telegram';
 
 export const maxDuration=60;
@@ -18,7 +18,8 @@ const BUDGET_MS=45000;
  * details.
  *
  * A step is claimed in gymos.licence_reminders only after a send actually reached
- * a device, and a step that is already claimed for today is never a candidate
+ * a device - or after the platform owner's own message listing it was accepted by
+ * Telegram - and a step that is already claimed for today is never a candidate
  * again. Those two rules together are what make the run safe to repeat: a club
  * whose read throws, or whose send reaches nobody, keeps its reminder for the next
  * run, and a second run the same day moves on to the clubs the first run could not
@@ -81,7 +82,9 @@ async function runDue(){
  // is picked up by the next run; the per-day push tag stops a double delivery in
  // the window before the claim is written.
  const startedAt=Date.now();
- let sent=0,claimed=0,undelivered=0,failed=0,skipped=0,processed=0;
+ let sent=0,claimed=0,undelivered=0,failed=0,skipped=0,processed=0,ownerTold=0;
+ const reminded:{name:string;step:7|3|1;endsAt:string;reached:number}[]=[];
+ const unreached:{tenant:string;step:7|3|1}[]=[];
  const claimClient=await getPool().connect();
  try{
   for(const item of due){
@@ -101,9 +104,11 @@ async function runDue(){
     continue;
    }
    sent+=delivered;
+   reminded.push({name:item.name,step:item.step,endsAt:item.ends_at,reached:delivered});
    if(delivered<=0){
     undelivered++;
-    console.warn(`[licence-reminders] ${item.tenant} step ${item.step} reached no device, left unclaimed`);
+    unreached.push({tenant:item.tenant,step:item.step});
+    console.warn(`[licence-reminders] ${item.tenant} step ${item.step} reached no device`);
     continue;
    }
    await claimClient.query(
@@ -112,14 +117,38 @@ async function runDue(){
    );
    claimed++;
   }
+  // He reads his phone, not a claim table. One message per run names every club whose term is
+  // running out and says whether that club's own devices actually got the reminder - the fact
+  // the table never carried. A club that reached no device is claimed only when this message was
+  // accepted, which is the same rule the reminders and the ended alerts use: an alert nobody
+  // received is never recorded as sent, so the next run tries that club again.
+  if(reminded.length){
+   const told=await notifyOwnerTelegramText(ownerReminderMessage(reminded));
+   if(told){
+    ownerTold=reminded.length;
+    for(const row of unreached){
+     await claimClient.query(
+      'INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1,$2,$3::date) ON CONFLICT DO NOTHING',
+      [row.tenant,row.step,today]
+     );
+     claimed++;
+    }
+   }else if(unreached.length){
+    console.warn(`[licence-reminders] owner message not accepted, ${unreached.length} club(s) left unclaimed`);
+   }
+  }
  }finally{claimClient.release();}
- return {today,checked,due:due.length,already,sent,claimed,undelivered,failed,skipped};
+ return {today,checked,due:due.length,already,sent,claimed,undelivered,failed,skipped,ownerTold};
 }
 
 /**
- * When a subscription has actually ended, the platform owner is told once - not once a
- * day. The claim is keyed by the club and the exact end date, so reactivating a club and
- * letting it run out again alerts again, while a second run on the same expiry stays quiet.
+ * When a subscription term ends, the platform owner is told once per state - not once a
+ * day. Grace and locked are separate alerts with separate claims: the term ending starts
+ * the 3-day grace while the club keeps working, so that alert says grace started and how
+ * long is left, and the "account locked" alert is owed only once grace is over (or at
+ * once for a cancelled licence, which gets no grace). The claim is keyed by the club, the
+ * exact end date and the kind, so reactivating a club and letting it run out again alerts
+ * again, while a second run on the same state stays quiet.
  *
  * The alert is only claimed after the message was accepted by Telegram: a run that could
  * not reach him leaves the row unclaimed for the next run, which is the same rule the
@@ -129,18 +158,24 @@ async function runDue(){
 // The club id is text in gymos.tenants and uuid in this claim table, so the id is cast on the
 // way in and on the way back out. Postgres has no uuid = text operator, and a missing cast here
 // took the whole route down with a 500 - reminders included - the first time it ran for real.
-type Ended={tenant_id:string;owner:string;name:string;mode:string;ends_at:string;plan_name:string|null};
+type Ended={tenant_id:string;owner:string;name:string;mode:string;ends_at:string;grace_until:string|null;cancelled_at:string|null;plan_name:string|null;claimed_kinds:string[]|null;instapay:string;wallet:string};
 
 async function alertEndedSubscriptions(){
  const rows=await endedSubscriptions();
  const startedAt=Date.now();
- let sent=0,failed=0,skipped=0;
+ let sent=0,failed=0,skipped=0,already=0;
  const client=await getPool().connect();
  try{
   for(const row of rows){
    if(Date.now()-startedAt>20000){skipped++;continue;}
+   const nowMs=Date.now();
+   const kind=endedAlertKind(row,nowMs);
+   if(!kind||(row.claimed_kinds??[]).includes(kind)){already++;continue;}
    const plan=planLabel(row.mode,row.plan_name);
-   const ok=await notifyOwnerTelegramText(endedOwnerMessage(row.name,plan,row.ends_at));
+   const graceUntil=graceUntilOf(row);
+   const ownerText=kind==='grace'?graceOwnerMessage(row.name,plan,row.ends_at,graceUntil,nowMs):endedOwnerMessage(row.name,plan,row.ends_at);
+   const clubText=kind==='grace'?graceClubMessage(row.name,plan,row.ends_at,graceUntil,nowMs,{instapay:row.instapay,wallet:row.wallet}):endedClubMessage(row.name,plan,row.ends_at);
+   const ok=await notifyOwnerTelegramText(ownerText);
    if(!ok){failed++;console.warn(`[licence-reminders] ended alert for ${row.tenant_id} not accepted by Telegram, left unclaimed`);continue;}
    // The club hears the same news on the channel its own devices already use for the 7/3/1
    // reminders. It never names the platform panel: that screen is his, not theirs. A club with
@@ -150,21 +185,21 @@ async function alertEndedSubscriptions(){
    try{
     const {state}=await readSpaceCore(row.owner);
     for(const branch of state.branches){
-     const result=await sendCommunityPush(row.owner,branch.id,'staff',null,'/clubs',`licence-ended-${row.ends_at.slice(0,10)}`,{title:state.settings.name||'GymEG',body:endedClubMessage(row.name,plan,row.ends_at)});
+     const result=await sendCommunityPush(row.owner,branch.id,'staff',null,'/clubs',`licence-${kind}-${row.ends_at.slice(0,10)}`,{title:state.settings.name||'GymEG',body:clubText});
      clubReached+=Number(result?.sent??0);
     }
    }catch(error){
     console.warn(`[licence-reminders] club message for ${row.tenant_id} not sent: ${error instanceof Error?error.message:'unknown'}`);
    }
    await client.query(
-    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at) VALUES($1,$2) ON CONFLICT DO NOTHING',
-    [row.tenant_id,row.ends_at]
+    'INSERT INTO gymos.subscription_end_alerts(tenant_id,ends_at,kind) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+    [row.tenant_id,row.ends_at,kind]
    );
-   console.log(`[licence-reminders] ended alert sent for ${row.tenant_id} (${row.ends_at.slice(0,10)}), club push reached ${clubReached} device(s)`);
+   console.log(`[licence-reminders] ${kind} alert sent for ${row.tenant_id} (${row.ends_at.slice(0,10)}), club push reached ${clubReached} device(s)`);
    sent++;
   }
  }finally{client.release();}
- return {due:rows.length,sent,failed,skipped};
+ return {due:rows.length,sent,failed,skipped,already};
 }
 
 async function endedSubscriptions(){
@@ -177,14 +212,21 @@ async function endedSubscriptions(){
   await client.query('BEGIN');
   await client.query("SELECT set_config('app.platform','1',true)");
   const rows=(await client.query(
-   `SELECT t.id AS tenant_id,t.storage_key AS owner,t.name,l.mode,l.ends_at::text AS ends_at,p.name AS plan_name
+   `SELECT t.id AS tenant_id,t.storage_key AS owner,t.name,l.mode,l.ends_at::text AS ends_at,
+           l.grace_until::text AS grace_until,l.cancelled_at::text AS cancelled_at,p.name AS plan_name,
+           (SELECT array_agg(a.kind) FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at) AS claimed_kinds,
+           COALESCE((SELECT payload->>'instapayAddress' FROM gymos.platform_settings LIMIT 1),'') AS instapay,
+           COALESCE((SELECT payload->>'walletNumber' FROM gymos.platform_settings LIMIT 1),'') AS wallet
       FROM gymos.tenant_licenses l JOIN gymos.tenants t ON t.id=l.tenant_id
       LEFT JOIN gymos.commercial_plans p ON p.id=l.plan_id
      WHERE l.status='active' AND l.mode IN ('trial','monthly','annual')
        AND l.ends_at IS NOT NULL AND l.ends_at <= now()
        AND t.name NOT LIKE '[deleted]%'
-       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at)
-     ORDER BY l.ends_at
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at AND a.kind='locked'
+                        AND (l.cancelled_at IS NOT NULL OR COALESCE(l.grace_until,l.ends_at+interval '3 days') <= now()))
+       AND NOT EXISTS (SELECT 1 FROM gymos.subscription_end_alerts a WHERE a.tenant_id=t.id AND a.ends_at=l.ends_at AND a.kind='grace'
+                        AND l.cancelled_at IS NULL AND COALESCE(l.grace_until,l.ends_at+interval '3 days') > now())
+     ORDER BY (CASE WHEN l.cancelled_at IS NULL AND COALESCE(l.grace_until,l.ends_at+interval '3 days') > now() THEN 0 ELSE 1 END), l.ends_at
      LIMIT 15`
   )).rows as Ended[];
   await client.query('COMMIT');

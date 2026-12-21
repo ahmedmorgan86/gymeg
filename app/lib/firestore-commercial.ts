@@ -2,12 +2,14 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { getFirestoreDb } from './firestore-db.ts';
 import { emptyState } from './domain';
-import { CommercialError, licenseGrant, limits, priceMinor, type License } from './licensing';
+import { CommercialError, graceUntilFor, licenseGrant, limits, priceMinor, type License } from './licensing';
 import { OWNER_FREE_LIMITS, OWNER_FREE_PLAN } from './platform-owner-license';
 import type { ChatGPTUser } from '../chatgpt-auth';
 import type { CommercialClub, CommercialDirectory, Order, Plan } from './commercial-types';
 import { clubMembershipGrantsStaff, type ClubMembershipFields } from './club-staff.ts';
 import { isClubDayNotAfterToday } from './club-day';
+import { activationKind, listedOrderAmount, type SubscriptionEvent } from './subscription-events';
+import { quoteSubscription } from './plan-quote';
 
 const DEFAULT_LIMITS = { branches: 5, members: 1000, staff: 20 };
 const text = (value: unknown, max = 120) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new CommercialError('invalid'); return value.trim(); };
@@ -43,6 +45,8 @@ export async function firestoreClubAuthority(userId: string): Promise<boolean> {
 }
 const auditRef = () => database().collection('commercial_audit').doc();
 const audit = (actor: string, tenant: string | null, action: string, details: unknown = {}) => ({ actor, tenant_id: tenant, action, details, at: new Date().toISOString() });
+const eventRef = () => database().collection('subscription_events').doc();
+const subscriptionEvent = (actor: string, event: SubscriptionEvent) => ({ tenant_id: event.tenantId, kind: event.kind, plan_id: event.planId ?? null, mode: event.mode ?? null, amount_minor: event.amountMinor ?? null, currency: event.currency ?? null, ends_at: event.endsAt ?? null, actor, note: event.note ? String(event.note).slice(0, 500) : null, created_at: new Date().toISOString() });
 const defaultLicense = (id: string): License => ({ tenant_id: id, plan_id: 'custom', mode: 'monthly', status: 'pending', starts_at: null, ends_at: null, maintenance_until: null, limits: DEFAULT_LIMITS, revision: 0 });
 
 export async function firebasePlatform(user: ChatGPTUser) {
@@ -122,6 +126,7 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
       };
       await deleteMatches('tenant_memberships', 'tenant_id', id);
       await deleteMatches('activation_requests', 'tenant_id', id);
+      await deleteMatches('subscription_events', 'tenant_id', id);
       await deleteMatches('support_requests', 'tenant_id', id);
       for (const col of ['gym_entities', 'gym_photos', 'gym_workspace_deltas', 'workspace_outbox', 'gym_recovery', 'gym_access', 'member_faces']) {
         await deleteMatches(col, 'owner_id', storageKey);
@@ -153,7 +158,7 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
     }
     if (action === 'suspend' || action === 'resume') {
       const id = text(body.tenant), ref = licenseRef(id), note = text(body.note, 1000);
-      await db.runTransaction(async tx => { const previous = await tx.get(ref), license = previous.data() as License | undefined; if (!license || license.revision !== body.revision) throw new CommercialError('conflict', 409); tx.update(ref, { status: action === 'suspend' ? 'suspended' : 'active', revision: license.revision + 1, updated_at: new Date().toISOString() }); tx.create(auditRef(), audit(user.userId, id, `license.${action}`, { note })); });
+      await db.runTransaction(async tx => { const previous = await tx.get(ref), license = previous.data() as License | undefined; if (!license || license.revision !== body.revision) throw new CommercialError('conflict', 409); tx.update(ref, { status: action === 'suspend' ? 'suspended' : 'active', revision: license.revision + 1, updated_at: new Date().toISOString() }); tx.create(auditRef(), audit(user.userId, id, `license.${action}`, { note })); tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: id, kind: action === 'suspend' ? 'suspended' : 'resumed', note })); });
       return { ok: true };
     }
     const ref = db.collection('activation_requests').doc(text(body.id)), review = text(body.note, 1000);
@@ -183,6 +188,14 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
         if (slot.data()?.order_id === order.id) tx.delete(openSlot);
       }
       tx.create(auditRef(), audit(user.userId, order.tenant_id, `order.${action}`, { id: order.id }));
+      if (action === 'approve') {
+        const current = licenseDoc?.data() as License | undefined;
+        const grant = current ? licenseGrant(current, order.mode, new Date().toISOString()) : null;
+        tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: order.tenant_id, kind: 'payment_approved', planId: order.plan_id, mode: order.mode, amountMinor: Number(order.paid_minor), currency: order.currency, endsAt: grant?.ends_at ?? null }));
+        tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: order.tenant_id, kind: activationKind(current?.mode), planId: order.plan_id, mode: order.mode, amountMinor: Number(order.paid_minor), currency: order.currency, endsAt: grant?.ends_at ?? null }));
+      } else if (action === 'reject') {
+        tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: order.tenant_id, kind: 'payment_rejected', planId: order.plan_id, mode: order.mode, amountMinor: order.paid_minor == null ? null : Number(order.paid_minor), currency: order.currency, note: review }));
+      }
     });
     return { ok: true };
   }
@@ -244,6 +257,18 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
     });
     return { ok: true };
   }
+  if (action === 'license.cancel' || action === 'license.uncancel') {
+    return db.runTransaction(async tx => {
+      const snap = await tx.get(licenseRef(club.id));
+      const license = snap.data() as License | undefined;
+      if (!license || license.mode === 'perpetual' || license.status !== 'active' || !license.ends_at) throw new CommercialError('cancelUnavailable', 409);
+      const cancel = action === 'license.cancel';
+      const cancelled_at = cancel ? (license.cancelled_at ?? new Date().toISOString()) : null;
+      tx.update(licenseRef(club.id), { cancelled_at, cancel_reason: cancel ? (typeof body.reason === 'string' ? body.reason.slice(0, 500) : null) : null, grace_until: cancel ? null : graceUntilFor(license.ends_at), revision: license.revision + 1, updated_at: new Date().toISOString() });
+      tx.create(auditRef(), audit(user.userId, club.id, cancel ? 'license.cancelled' : 'license.uncancelled', { endsAt: license.ends_at })); if (cancel) tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: club.id, kind: 'cancelled', endsAt: license.ends_at, note: typeof body.reason === 'string' ? body.reason.slice(0, 500) : null }));
+      return { ok: true, cancelledAt: cancelled_at, endsAt: license.ends_at, id: club.id };
+    });
+  }
   if (action === 'trial.start') {
     const claim = db.collection('trial_claims').doc(user.userId);
     return db.runTransaction(async tx => {
@@ -254,7 +279,7 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
       const grant = licenseGrant(license, 'trial', new Date().toISOString());
       tx.create(claim, { owner_id: user.userId, tenant_id: club.id, at: new Date().toISOString() });
       tx.update(licenseRef(club.id), { ...grant, status: 'active', mode: 'trial', revision: license.revision + 1 });
-      tx.create(auditRef(), audit(user.userId, club.id, 'trial.started'));
+      tx.create(auditRef(), audit(user.userId, club.id, 'trial.started')); tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: club.id, kind: 'trial_started', mode: 'trial', endsAt: grant.ends_at }));
       return { ok: true, startsAt: grant.starts_at, endsAt: grant.ends_at, id: club.id };
     });
   }
@@ -264,16 +289,26 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
     if (mode === 'maintenance' && club.license.mode !== 'perpetual') throw new CommercialError('maintenanceRequiresPerpetual');
     const orderId = randomUUID();
     const slot = db.collection('open_orders').doc(club.id);
-    await db.runTransaction(async tx => {
+    const requestedPlan = mode === 'maintenance' ? '' : text(body.planId);
+    const extraBranches = Math.min(50, Math.max(0, Math.floor(Number(body.extraBranches ?? 0) || 0)));
+    const result = await db.runTransaction(async tx => {
       if ((await tx.get(slot)).exists) throw new CommercialError('openRequest', 409);
+      const planDoc = requestedPlan ? await tx.get(db.collection('commercial_plans').doc(requestedPlan)) : null;
+      const plan = planDoc?.data();
+      if (requestedPlan && (!planDoc?.exists || plan?.published !== true)) throw new CommercialError('invalid');
+      const planLimits = plan ? limits(plan.limits) : club.license.limits;
+      const quote = quoteSubscription({ monthlyMinor: Number(plan?.monthly_minor ?? 0), annualMinor: Number(plan?.annual_minor ?? 0), extraBranchMinor: Number(plan?.extra_branch_minor ?? 0), includedBranches: Number(planLimits.branches ?? 0) }, mode === 'annual' ? 'annual' : 'monthly', Number(planLimits.branches ?? 0) + extraBranches);
+      const amount = plan ? listedOrderAmount(String(plan.id ?? requestedPlan), String(mode), quote.totalMinor) : null;
       tx.create(slot, { tenant_id: club.id, order_id: orderId });
-      tx.create(db.collection('activation_requests').doc(orderId), { id: orderId, tenant_id: club.id, user_id: user.userId, plan_id: club.license.plan_id, mode, status: 'quote_requested', expected_minor: null, paid_minor: null, currency: 'EGP', entitlements: club.license.limits, created_at: new Date().toISOString() });
+      tx.create(db.collection('activation_requests').doc(orderId), { id: orderId, tenant_id: club.id, user_id: user.userId, plan_id: plan ? String(plan.id ?? requestedPlan) : club.license.plan_id, mode, status: amount === null ? 'quote_requested' : 'awaiting_payment', expected_minor: amount, paid_minor: null, currency: String(plan?.currency ?? 'EGP'), entitlements: { ...planLimits, extraBranches, extraBranchMinor: Number(plan?.extra_branch_minor ?? 0), quoteMinor: quote.totalMinor, quoteExtrasMinor: quote.extrasMinor }, provider: 'manual', provider_ref: null, created_at: new Date().toISOString() });
+      tx.create(auditRef(), audit(user.userId, club.id, 'order.created', { id: orderId, extraBranches, listed: amount !== null }));
+      return { ok: true, id: orderId, extraBranches, quoteMinor: quote.totalMinor, expectedMinor: amount, status: amount === null ? 'quote_requested' : 'awaiting_payment' };
     });
-    return { ok: true };
+    return result;
   }
   if (action === 'transfer' || action === 'cancel') {
     const orderId = text(body.id), ref = db.collection('activation_requests').doc(orderId);
-    await db.runTransaction(async tx => {
+    return db.runTransaction(async tx => {
       const snap = await tx.get(ref), order = snap.data();
       if (!order || order.tenant_id !== club.id) throw new CommercialError('notFound', 404);
       const slot = db.collection('open_orders').doc(club.id), active = await tx.get(slot);
@@ -282,11 +317,15 @@ export async function firebaseAction(user: ChatGPTUser, body: Record<string, unk
         if (order.status !== 'awaiting_payment') throw new CommercialError('conflict', 409);
         const day = text(body.day, 10);
         if (!isClubDayNotAfterToday(day)) throw new CommercialError('date');
-        tx.update(ref, { transfer_ref: text(body.reference, 200).normalize('NFKC').replace(/\s+/g, '').toUpperCase(), transfer_day: day, paid_minor: priceMinor(body.amount), note: String(body.note ?? '').slice(0, 1000), status: 'pending_review' });
+        const paid = priceMinor(body.amount);
+        tx.update(ref, { transfer_ref: text(body.reference, 200).normalize('NFKC').replace(/\s+/g, '').toUpperCase(), transfer_day: day, paid_minor: paid, note: String(body.note ?? '').slice(0, 1000), status: 'pending_review' });
+        tx.create(auditRef(), audit(user.userId, club.id, 'order.transfer', { id: orderId }));
+        tx.create(eventRef(), subscriptionEvent(user.userId, { tenantId: club.id, kind: 'payment_submitted', planId: order.plan_id, mode: order.mode, amountMinor: paid, currency: order.currency }));
+        return { ok: true, reviewAlert: { club: club.name, plan: order.plan_id, mode: order.mode, amountMinor: paid, currency: order.currency, orderId } };
       }
       tx.create(auditRef(), audit(user.userId, club.id, `order.${action}`, { id: orderId }));
+      return { ok: true };
     });
-    return { ok: true };
   }
   throw new CommercialError('invalid');
 }

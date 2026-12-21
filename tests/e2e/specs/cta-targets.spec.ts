@@ -34,13 +34,42 @@ const path = (href: string, base: string) => {
 // Opening it is what a visitor does, so the test does the same instead of failing on a
 // link that is one tap away.
 async function openHeaderMenu(page: Page) {
+  // A route that is still painting its skeleton has not answered the question yet, and the
+  // skeleton is not a header without links. Wait for the page's own header furniture to be on
+  // screen first - the nav or the phone menu, whichever this width uses - and fail loudly and
+  // quickly if it never arrives. The check below is unchanged: once a header is on screen, a
+  // header with no reachable link and no menu button still fails.
+  try {
+    // Visible, not merely present: at a phone width the desktop nav is still in the DOM with
+    // display:none, and waiting on the first match would wait on the copy nobody can see.
+    await page.locator('header nav:visible, header details:visible').first().waitFor({state: 'visible', timeout: 15000});
+  } catch {
+    throw new Error('no visible <header> nav or menu within 15s, so the header could not be judged');
+  }
   const desktopNav = page.locator('header nav').first();
   if (await desktopNav.count() && await desktopNav.isVisible()) return;
+  // A header may also keep its links and let them wrap onto more rows instead of hiding them
+  // behind a menu - the pricing page does exactly that, and it navigates fine. What has to be
+  // true is that a visible element reaches the page; which of the two shapes the header chose
+  // is not this test's business.
+  const links = page.locator('header a[href$="/features"], header a[href$="/pricing"]');
+  for (let i = 0; i < await links.count(); i += 1) {
+    if (await links.nth(i).isVisible()) return;
+  }
   const menu = page.locator('header details summary').first();
-  // A missing button is a real regression, not a reason to carry on: without it a visitor
-  // at this width has no way to reach /pricing or /features at all.
   if (!(await menu.count())) {
-    throw new Error('the header has no visible nav and no menu button, so nothing at this width can reach /pricing or /features');
+    // Say what the header actually was, once, instead of only that it was wrong: the failing page
+    // is intermittent and the shape of the header at that moment is the whole question.
+    const shape = await page.evaluate(() => Array.from(document.querySelectorAll('header')).map((h) => ({
+      navs: Array.from(h.querySelectorAll('nav')).map((n) => ({visible: Boolean(n.getBoundingClientRect().width), links: Array.from(n.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'))})),
+      details: Array.from(h.querySelectorAll('details')).map((d) => ({visible: Boolean(d.getBoundingClientRect().width), summary: Boolean(d.querySelector('summary'))})),
+    })));
+    console.log('header shape at failure: ' + JSON.stringify(shape));
+  }
+  // Neither a visible link nor a menu button is a real regression, not a reason to carry on:
+  // without one a visitor at this width has no way to reach /pricing or /features at all.
+  if (!(await menu.count())) {
+    throw new Error('no visible header link reaches /features or /pricing and there is no menu button, so nothing at this width can reach them');
   }
   await menu.click();
 }

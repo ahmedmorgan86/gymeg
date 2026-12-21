@@ -20,7 +20,7 @@ const r=await p.evaluate(()=>{
   for(const el of document.querySelectorAll('a,span,button,p,small')){
     const t=(el.textContent||'').trim();
     if(!t||t.length>60)continue;
-    if(!/تفعيل الحضور دون اتصال|Updates every minute|Open my pass/.test(t))continue;
+    if(!/تفعيل الحضور دون اتصال|Updates live|Open my pass/.test(t))continue;
     const cs=getComputedStyle(el);const fg=parse(cs.color);const bg=bgOf(el);
     if(!fg)continue;
     out.push({t:t.slice(0,28),fg:cs.color,bg:`rgb(${bg.join(',')})`,ratio:Math.round(ratio(fg,bg)*100)/100,fs:cs.fontSize,cls:(el.className||'').toString().slice(0,26)});

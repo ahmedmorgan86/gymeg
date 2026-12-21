@@ -21,7 +21,7 @@
 .entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
 .entryTabs button{line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-muted);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entryTabs button:hover{color:var(--pt-text)}
-.entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#A855F7);color:var(--on-accent);box-shadow:0 4px 16px #7c3aed33}
+.entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#8B2FE0);color:var(--on-accent);box-shadow:0 4px 16px #7c3aed33}
 .card form{margin:14px 0 0;gap:12px;display:grid}
 .card form p{font-size:12px;line-height:1.5;margin:0;color:var(--pt-muted)}
 .card label{line-height:1.3;font-size:12px;font-weight:600;color:var(--pt-text);gap:8px;display:flex;flex-direction:column}
@@ -31,7 +31,7 @@
 .card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
 .passwordToggle{padding:0;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
 .passwordToggle:hover{color:var(--pt-electric)}
-.card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;background:linear-gradient(105deg,#7C3AED,#A855F7);border-radius:12px;box-shadow:0 6px 24px #7c3aed2e;border:0;color:var(--on-accent);cursor:pointer}
+.card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;background:linear-gradient(105deg,#7C3AED,#8B2FE0);border-radius:12px;box-shadow:0 6px 24px #7c3aed2e;border:0;color:var(--on-accent);cursor:pointer}
 .card .submit:disabled{opacity:.7;cursor:default}
 .divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -194,3 +194,120 @@
 .siteHeader{width:100%;max-width:1120px;margin:0 auto;padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .siteBrand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--pt-text)}
 .siteTools{display:flex;align-items:center;gap:8px}
+
+/* ---- The split sign-in (2026-12-19) -------------------------------------------------------
+   The form keeps every door it had; the left half is a dark panel carrying the product's own
+   logo and one line, with the club photo the owner supplied. On a phone the panel shrinks to a
+   short banner so the whole page still fits one screen, and the photo is cropped to the face
+   and chest rather than the whole body. */
+@media(min-width:900px){
+  .card{width:min(1140px,100%);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);padding:0;overflow:hidden;border-radius:26px}
+  .formCol{padding:26px 34px 22px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .hero{position:relative;order:0;min-height:100%;border-radius:0;overflow:hidden;background:#141018}
+  .formCol .brand{display:none}
+  .shell[data-color-mode=light] .card{background:var(--pt-panel)}
+}
+.hero{position:relative;order:-1;overflow:hidden;border-radius:22px 22px 0 0;background:#141018;isolation:isolate;min-height:210px;display:flex;align-items:flex-end}
+.heroShot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;z-index:-2}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(10,8,16,.94) 12%,rgba(10,8,16,.62) 46%,rgba(10,8,16,.12) 78%)}
+.heroBody{position:relative;padding:16px 20px 18px;color:#fbfaff;min-width:0}
+.heroMark{display:inline-flex;align-items:center;gap:9px;font-family:Montserrat,sans-serif;font-weight:850;font-size:19px;letter-spacing:-.6px;line-height:1}
+.heroMark img{border-radius:11px;background:transparent}
+.heroWord{color:#fbfaff}
+.heroKicker{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3px;color:#cdb6ff;margin:10px 0 0}
+.heroTitle{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:-1.2px;line-height:1.02;font-size:clamp(30px,8.4vw,44px);margin:6px 0 0;color:#fbfaff}
+.heroCopy{font-size:12.5px;line-height:1.7;color:#ded6ee;margin:8px 0 0;max-width:34ch}
+.heroFoot{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3.2px;color:#b9a6e6;margin:10px 0 0}
+@media(min-width:900px){
+  .hero{min-height:100%;border-radius:0;align-items:flex-end}
+  .heroBody{padding:34px 32px 34px}
+  .heroKicker{font-size:10px;margin-top:16px}
+  .heroTitle{font-size:clamp(40px,4.4vw,60px);margin-top:10px}
+  .heroCopy{font-size:14px;margin-top:12px;max-width:30ch}
+  .heroFoot{margin-top:16px}
+}
+@media(max-width:899px){
+  .card{padding:0;overflow:hidden;border-radius:20px}
+  .formCol{padding:16px 20px 18px}
+  .shell{padding:0;justify-content:flex-start}
+  .shell>footer{padding:10px 0 14px}
+}
+
+/* The phone banner is supposed to leave the sign-in screen inside one viewport, and the crawl
+   gate checks exactly that (fitsViewport). On 20 December a fresh visitor at 390 measured 880
+   against an 844 screen. Hiding the banner's sentence was not enough: the banner's own
+   min-height of 210 was what held it open, with about 155px of content inside. At 430 and below
+   the banner is 174px, which is 36px less, so the screen lands at 844 with its words intact. */
+@media(max-width:430px){
+  .hero{min-height:174px}
+  /* 174 alone was not enough: the banner's own content measured 201 (mark 40, kicker 15,
+     title 33, sentence 21, closing line 15, plus 34 of padding). The closing line is decoration
+     and the padding can be tighter on a phone, which leaves the banner at its 174 floor and the
+     screen at 844. The sentence stays: it is the only line that says something. */
+  .heroBody{padding:10px 20px}
+  .heroFoot{display:none}
+}
+
+/* Redesign polish: real product screenshots, purple glow, club pulse. */
+.hero{background:linear-gradient(165deg,#2B1B4F,#120B26 60%,#07090D)!important}
+.heroShots{position:relative;display:grid;gap:14px;padding:26px 26px 0}
+.heroShots .heroShot{width:100%;height:auto;border-radius:18px;border:1px solid rgba(168,85,247,.5);box-shadow:0 24px 70px rgba(124,58,237,.45)}
+.heroPhone{position:absolute;inset-inline-end:34px;bottom:-6px;width:104px;height:auto;border-radius:18px;border:1px solid rgba(168,85,247,.55);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.heroPulse{width:100%;height:28px}
+.heroPulse path{fill:none;stroke:#22D3EE;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:700;stroke-dashoffset:700;animation:loginPulse 2.2s ease .4s forwards}
+@keyframes loginPulse{to{stroke-dashoffset:0}}
+.card{border:1px solid rgba(168,85,247,.4)!important;box-shadow:0 24px 80px rgba(124,58,237,.28)}
+@media(prefers-reduced-motion:reduce){.heroPulse path{animation:none;stroke-dashoffset:0}}
+
+/* Specialist review: hero cascade — shots stack above body, never absolute over it. */
+.hero{flex-direction:column;align-items:stretch;justify-content:flex-end}
+.heroShots .heroShot{position:static;z-index:auto;inset:auto;object-fit:contain}
+.heroShots{flex:0 1 auto;min-height:0}
+@media(max-width:899px){.heroShots{display:none}}
+
+/* Premium login (owner review 2026-12-20): balanced split, normal headline,
+   large uncropped product visual, spacious form, no slogans, no void. */
+.shell{padding:32px 24px}
+.card{border-radius:28px}
+.hero{background:radial-gradient(120% 90% at 85% 0,rgba(124,58,237,.5),transparent 55%),linear-gradient(165deg,#241445,#120B26 62%,#0A0714)!important;justify-content:flex-start}
+.hero:after{display:none}
+.heroBody{padding:36px 36px 8px}
+.heroTitle{font-family:inherit;font-weight:800;letter-spacing:0;line-height:1.35;font-size:clamp(26px,2.6vw,34px);margin:18px 0 0;max-width:16ch}
+.heroCopy{font-size:14px;line-height:1.9;color:#D8CCF2;margin:10px 0 0;max-width:42ch}
+.heroChips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:18px 0 0;padding:0}
+.heroChips li{font-size:12px;font-weight:600;color:#EDE7FF;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.4);border-radius:999px;padding:6px 12px}
+.heroShots{position:relative;margin:auto 0 0;padding:28px 36px 36px}
+.heroShots .heroShot{width:100%;height:auto;object-fit:contain;border-radius:16px;border:1px solid rgba(196,167,255,.45);box-shadow:0 28px 70px rgba(0,0,0,.5)}
+.heroPhone{position:absolute;inset-inline-end:52px;bottom:52px;width:92px;height:auto;border-radius:16px;border:1px solid rgba(196,167,255,.6);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+@media(min-width:900px){
+  .card{width:min(1120px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+  .formCol{padding:36px 40px 30px;justify-content:center}
+  .formCol .brand{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;margin:0 0 18px;text-align:start}
+  .formCol .brand>img{width:40px;height:40px}
+  .formCol .wordmark{font-size:22px!important}
+  .card h1{text-align:start;font-size:26px;margin:0 0 8px}
+  .card h1+p{text-align:start;font-size:13.5px;line-height:1.9;max-width:none;margin:0}
+  .entryTabs{margin-top:22px;padding:5px;border-radius:14px}
+  .entryTabs button{padding:12px 8px;font-size:13px;border-radius:10px}
+  .register{min-height:52px;margin-top:14px;border-radius:14px}
+  .divider{margin:18px 0 14px}
+  .card form{gap:16px;margin:0}
+  .card label{font-size:13px;gap:8px}
+  .card input{min-height:52px;padding:10px 14px;border-radius:14px;font-size:15px}
+  .card .submit{min-height:54px;border-radius:14px;font-size:15px;margin-top:4px}
+  .links{margin-top:18px;font-size:12.5px}
+  .legal{margin-top:10px}
+  .topBar{margin-bottom:14px}
+}
+@media(max-width:899px){
+  .shell{padding:18px 14px;justify-content:center}
+  .card{width:min(480px,100%);border-radius:24px}
+  .hero{display:none}
+  .formCol{padding:24px 22px 22px;display:flex;flex-direction:column}
+  .formCol .brand{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:10px;margin:6px 0 14px}
+  .formCol .brand>img{width:42px;height:42px}
+  .card h1{font-size:23px}
+  .card input{min-height:52px;font-size:16px}
+  .card .submit,.register{min-height:52px}
+  .memberStrip{padding:0 12px}
+}

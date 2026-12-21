@@ -9,6 +9,11 @@ name: Merge gate
 # E2E_DEMO_EMAIL and E2E_DEMO_PASSWORD as repository secrets to turn that job on.
 on:
   pull_request:
+  # Every push that can reach production has to be able to register the gate checks, otherwise
+  # the deploy gate can only see the checks that happen to run on push, and a commit that never
+  # triggered these passes on four checks instead of six (2026-12-21).
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       filter:

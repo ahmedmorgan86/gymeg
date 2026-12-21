@@ -4,7 +4,7 @@ import { context, readSpaceCore, readSpaceMeta, reply, sameOrigin } from '../../
 import { assertRequestTenant } from '../../lib/request-tenant';
 import { withScope } from '../../lib/database';
 import { whatsappPhone, whatsappRule } from '../../lib/whatsapp';
-import { runWhatsApp, syncManualRemindersToWppOutbox } from '../../lib/whatsapp-server';
+import { memberWhatsAppEnabled, runWhatsApp, syncManualRemindersToWppOutbox } from '../../lib/whatsapp-server';
 import { autoReplyRuleSchema, deriveWppSessionId, normalizePairingPhone, wakeWppWorker } from '../../lib/wppconnect';
 import { isFirestorePersistence } from '../../lib/firestore-db';
 import { connectWhatsApp, disconnectWhatsApp, runWhatsAppFirestore, saveWhatsAppRule, whatsappEncryptionReady, whatsappSettings } from '../../lib/firestore-whatsapp';
@@ -297,8 +297,7 @@ export async function POST(request: Request) {
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
       // A manual reminder is still a WhatsApp message to a member. Sending it to
       // someone who never agreed is the same ban risk as an automated one.
-      const { state: clubState } = await readSpaceCore(ctx.owner);
-      if (clubState.members.find((m) => m.id === memberId)?.whatsapp?.enabled !== true) return reply({ error: 'consent' }, 409);
+      if (!(await memberWhatsAppEnabled(ctx.owner, memberId))) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
       const queued = await withScope(ctx.owner, (c) =>
@@ -393,8 +392,7 @@ export async function POST(request: Request) {
       if (!phone || !text || !memberId) return reply({ error: 'invalid' }, 400);
       // A manual reminder is still a WhatsApp message to a member. Sending it to
       // someone who never agreed is the same ban risk as an automated one.
-      const { state: clubState } = await readSpaceCore(ctx.owner);
-      if (clubState.members.find((m) => m.id === memberId)?.whatsapp?.enabled !== true) return reply({ error: 'consent' }, 409);
+      if (!(await memberWhatsAppEnabled(ctx.owner, memberId))) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
       const queued = await withScope(ctx.owner, (c) =>

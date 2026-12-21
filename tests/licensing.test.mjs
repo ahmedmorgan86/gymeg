@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {licenseState,licenseGrant,plusMonths,assertGrowth,limits,priceMinor} from '../app/lib/licensing.ts';
 const now='2026-01-31T12:30:00.000Z';
 const base={tenant_id:'a',plan_id:'p',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-28T12:30:00.000Z',maintenance_until:null,limits:{branches:2,members:100,staff:5},revision:0};
-test('licenses fail closed at exact expiry, pending, suspended, future and invalid dates',()=>{
+test('licenses fail closed when pending, suspended, future or invalid; exact expiry enters grace',()=>{
  assert.equal(licenseState(base,Date.parse(now)).writable,true);
- for(const patch of [{status:'pending'},{status:'suspended'},{starts_at:'2027-01-01'},{starts_at:null},{ends_at:null},{ends_at:'invalid'},{ends_at:now}])assert.equal(licenseState({...base,...patch},Date.parse(now)).writable,false,JSON.stringify(patch));
+ for(const patch of [{status:'pending'},{status:'suspended'},{starts_at:'2027-01-01'},{starts_at:null},{ends_at:null},{ends_at:'invalid'}])assert.equal(licenseState({...base,...patch},Date.parse(now)).writable,false,JSON.stringify(patch));
  assert.equal(licenseState({...base,mode:'perpetual',ends_at:null,maintenance_until:'2025-01-01'},Date.parse(now)).writable,true);
 });
 test('calendar renewals preserve UTC time, clamp month ends and stack from unexpired term',()=>{
@@ -29,3 +29,54 @@ test('quota reductions preserve data but reject growth; numeric prices reject un
 test('Owner workspace entry can show expired trials without changing license write restrictions',async()=>{const {trialWorkspaceLocked}=await import('../app/lib/licensing.ts');const expired={tenant_id:'club',plan_id:'trial',mode:'trial',status:'active',starts_at:'2000-01-01',ends_at:'2000-02-01',maintenance_until:null,limits:{branches:1,members:10,staff:1},revision:0};assert.equal(trialWorkspaceLocked(expired,true),true);assert.equal(trialWorkspaceLocked(expired,true,false,true),false);assert.equal(trialWorkspaceLocked(expired,false,false,true),false);assert.equal(trialWorkspaceLocked(expired,true,true),false);assert.equal(licenseState(expired).writable,false);});
 
 test('an active license without a start date is read-only and reported as missingStart',async()=>{const {licenseState}=await import('../app/lib/licensing.ts');const lic={...base,status:'active',mode:'monthly',starts_at:null,ends_at:'2099-01-01T00:00:00.000Z'};const s=licenseState(lic);assert.equal(s.writable,false);assert.equal(s.state,'missingStart');assert.equal(licenseState({...lic,starts_at:'2020-01-01T00:00:00.000Z'}).writable,true);});
+
+test('grace: three writable days after the term, then closed; cancelled locks at term end',async()=>{
+ const {closedCode,graceDaysLeft,GRACE_DAYS}=await import('../app/lib/licensing.ts');
+ assert.equal(GRACE_DAYS,3);
+ const ended={...base,ends_at:'2026-02-01T00:00:00.000Z'};
+ const during=Date.parse('2026-02-03T12:00:00.000Z');
+ assert.equal(licenseState(ended,during).state,'grace');
+ assert.equal(licenseState(ended,during).writable,true);
+ assert.equal(closedCode(ended,during),null);
+ assert.equal(graceDaysLeft(ended,during),1);
+ const after=Date.parse('2026-02-04T00:00:00.000Z');
+ assert.equal(licenseState(ended,after).state,'expired');
+ assert.equal(licenseState(ended,after).writable,false);
+ assert.equal(closedCode(ended,after),'subscriptionEnded');
+ assert.equal(graceDaysLeft(ended,after),null);
+ // Trial gets the same grace, with its own lock code after it.
+ assert.equal(licenseState({...ended,mode:'trial'},during).state,'grace');
+ assert.equal(closedCode({...ended,mode:'trial'},after),'trialExpired');
+ // Stored grace_until wins over the derived window (exceptional extension).
+ const extended={...ended,grace_until:'2026-02-10T00:00:00.000Z'};
+ assert.equal(licenseState(extended,after).state,'grace');
+ // Cancelled: writable to term end, no grace, closed the moment it ends.
+ const cancelled={...ended,cancelled_at:'2026-01-20T00:00:00.000Z'};
+ assert.equal(licenseState(cancelled,Date.parse('2026-01-25T00:00:00.000Z')).state,'cancelled');
+ assert.equal(licenseState(cancelled,Date.parse('2026-01-25T00:00:00.000Z')).writable,true);
+ assert.equal(licenseState(cancelled,during).state,'expired');
+ assert.equal(closedCode(cancelled,during),'subscriptionEnded');
+ // Suspended beats grace.
+ assert.equal(closedCode({...ended,status:'suspended'},during),'subscriptionSuspended');
+});
+
+test('renewal stacks on the old end in grace and short lock, restarts after a long lock',()=>{
+ const ended={...base,ends_at:'2026-02-01T00:00:00.000Z'};
+ // In grace (2 days past end): new month extends from 1 Feb, grace is not free term.
+ const inGrace=licenseGrant(ended,'monthly','2026-02-03T00:00:00.000Z');
+ assert.equal(inGrace.ends_at,'2026-03-01T00:00:00.000Z');
+ assert.equal(inGrace.grace_until,'2026-03-04T00:00:00.000Z');
+ assert.equal(inGrace.cancelled_at,null);
+ // Locked 5 days: still stacks on the old end.
+ assert.equal(licenseGrant(ended,'monthly','2026-02-06T00:00:00.000Z').ends_at,'2026-03-01T00:00:00.000Z');
+ // Locked 10 days: starts on approval day, nobody pays for dead days.
+ assert.equal(licenseGrant(ended,'monthly','2026-02-11T00:00:00.000Z').ends_at,'2026-03-11T00:00:00.000Z');
+ // Trial converting inside its grace stacks on the trial end too.
+ const trial={...base,mode:'trial',ends_at:'2026-02-01T00:00:00.000Z'};
+ assert.equal(licenseGrant(trial,'monthly','2026-02-02T00:00:00.000Z').ends_at,'2026-03-01T00:00:00.000Z');
+ // Renewing a cancelled licence clears the cancellation.
+ const cancelled={...base,cancelled_at:'2026-01-20T00:00:00.000Z'};
+ const renewed=licenseGrant(cancelled,'monthly',now);
+ assert.equal(renewed.cancelled_at,null);
+ assert.equal(renewed.ends_at,'2026-03-28T12:30:00.000Z');
+});

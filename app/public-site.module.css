@@ -243,7 +243,7 @@
    facts rather than invented growth numbers, and the plans sit beside the questions people ask
    while they decide. Everything below the band keeps the light identity. */
 .site{--band:#0d0918;--band-mid:#1a1230;--band-ink:#f7f5ff;--band-sub:#c6bcdd;--band-line:color-mix(in srgb,var(--paper) 13%,transparent)}
-.header{background:var(--band);border-bottom-color:var(--band-line);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
+.header{background:var(--band);border-bottom-color:var(--band-line);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
 .heroBand{background:radial-gradient(125% 105% at 72% 0%,#2b1b4f 0%,#1a1230 42%,var(--band) 100%);color:var(--band-ink);position:relative;overflow:hidden}
 .heroBand:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--paper) 7%,transparent) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(70% 65% at 50% 25%,var(--ink) 10%,transparent 100%)}
 .heroBand .hero{padding-block:clamp(34px,4vw,58px) clamp(26px,3vw,40px)}
@@ -291,7 +291,6 @@
 .planGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
 .planCard{position:relative;display:flex;flex-direction:column;gap:9px;padding:22px 18px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
 .planCard[data-featured=true]{border-color:#8b5cf6;box-shadow:0 14px 32px #7c3aed1f}
-.planBadge{position:absolute;top:-11px;inset-inline-start:16px;background:var(--landing-accent);color:var(--paper);font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1.6}
 .planCard h3{margin:4px 0 0;font-size:20px;font-weight:700}
 .planPrice{display:flex;align-items:baseline;gap:6px;margin:0;flex-wrap:wrap}
 .planPrice strong{font-size:28px;line-height:1.2;font-weight:700}
@@ -319,7 +318,7 @@
 .faqBeside details p{margin:0;padding-top:10px;font-size:14px;line-height:1.9;color:var(--landing-sub)}
 .faqMore{display:inline-flex;margin-top:14px;font-size:14px;font-weight:700;color:var(--landing-accent)}
 @media(max-width:1000px){.plansFaq{grid-template-columns:1fr}.statStrip ul{grid-template-columns:repeat(2,minmax(0,1fr))}.statStrip li:nth-child(3){border-inline-start:0}.statStrip li:nth-child(n+3){border-top:1px solid var(--band-line)}}
-@media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:64px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
+@media(max-width:850px){.heroBand .productVisual{max-width:680px;padding-bottom:40px}.heroPhone{inset-inline-start:-6px;bottom:-14px;width:132px}}
 @media(max-width:560px){.statStrip{padding-inline:20px}.statStrip ul{grid-template-columns:1fr}.statStrip li{border-inline-start:0}.statStrip li+li{border-top:1px solid var(--band-line)}.planGrid{grid-template-columns:1fr}.heroPhone{width:108px;padding:4px;border-radius:22px}.heroPhone img{border-radius:17px}.laptopScreen{border-width:7px;border-bottom-width:9px;border-radius:12px 12px 5px 5px}.heroBand .hero h1{font-size:28px}.plansFaq{padding:44px 20px}.faqBeside{padding:18px 16px}}
 
 /* Page review (2026-12-17): on a phone the floating chip sat on top of the capture and the
@@ -410,6 +409,20 @@
   .header .brand span{line-height:1}
 }
 
+/* The header's band has to run the full width of the window while the header itself stays
+   inside its 1320px column. It used to do that with a 100vmax box-shadow and a matching
+   clip-path on the header - and the clip-path also cut off everything the header painted
+   below its own box, which is exactly where the phone menu opens (measured 19 Dec: the menu
+   was open, laid out at y=49..459, and elementFromPoint returned the hero H1). The band is a
+   pseudo-element now, so the header itself never clips and the menu paints in the header's
+   own layer, above the page. */
+.header:before{content:'';position:absolute;inset-block:0;inset-inline:-100vmax;background:var(--band);z-index:-1;pointer-events:none}
+
+/* The phone menu's layer: the header owns z-index 60, which is above every section of the page,
+   and the panel paints inside that layer. 40 keeps it above the header's own buttons if they
+   ever land on the same pixels, and below nothing else. */
+.mobileNavPanel{z-index:40}
+
 /* On a phone the product shot has to be in the first screen, not below the fold: the copy block
    joins the hero grid (display:contents) so the shot can sit between the headline and the
    paragraph, and nothing in the desktop layout moves. */
@@ -421,4 +434,301 @@
   .site .heroBand .hero .heroCopy>p:not(.priceLine){order:4}
   .site .heroBand .hero .heroChecks{order:5}
   .site .heroBand .hero .actions{order:6}
+  /* The trust line and the sign-in link are direct children of the copy block, so
+     display:contents makes them grid items too: without an order they default to 0 and
+     sort above the headline (measured 19 Dec: the sign-in link sat at y=92, above the H1). */
+  .site .heroBand .hero .heroCopy>p.trustLine{order:7}
+  .site .heroBand .hero .heroCopy>small{order:8}
 }
+
+/* The assistant launcher is fixed to the bottom-right of a phone screen: 56px tall starting at
+   y=772 on a 390x844 viewport. With 64px under the product shot the hero paragraph ended at
+   y=782, so its last line ran under the button (measured 19 Dec: 505 px2 of overlap). 40px
+   pulls the copy up so the paragraph ends above the button, and the button still shows. */
+
+/* A floating assistant button on a 390px screen sits on top of the page's own text, so it is not
+   drawn there at all: the same panel opens from the header icon and from the button under the hero
+   actions, and every text line in the first screen stays uncovered. */
+.assistantTool{display:none!important}
+.askAssistant{display:none}
+@media (max-width:850px){
+  .assistantTool{display:inline-flex!important;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer}
+  /* Text link, not a third button: the hero carries one primary and one secondary action. */
+  .askAssistant{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   GymEG design v2 — the owner's reference concept (19 Dec 2026).
+
+   Source of truth: GymEG-Website-Complete-Concept (2).html. Everything below is
+   copied from that file's stylesheet: the two palettes, the Cairo type scale,
+   the 8-based spacing rhythm, the flat cards with a 1px border and a 12px radius,
+   and the short motion set (rise / preview / glow, one ease-out curve, and an
+   instant path when the reader asked for reduced motion).
+
+   Nothing here changes markup, copy, links, forms, handlers or data: it is the
+   visual layer only. Loaded after the earlier passes, so it wins the cascade
+   without deleting what the pages already rely on.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Palette. Same hex values as the reference's :root and [data-theme="light"]. */
+.site{
+  --g2-bg:#12101C;--g2-panel:#1B1729;--g2-raised:#241E35;--g2-ink:#F5F3FF;--g2-muted:#B2A9C5;
+  --g2-primary:#7C3AED;--g2-electric:#A855F7;--g2-accent:#C084FC;--g2-border:#B2A9C527;
+  --g2-soft:#A855F713;--g2-green:#34D399;--g2-shadow:0 24px 80px #0004;--g2-max:1280px;
+  --ease-out:cubic-bezier(.22,.75,.25,1);--ease-spring:cubic-bezier(.18,.72,.24,1.1);
+  /* Re-point the layer the earlier passes wrote against, so one change reaches every rule. */
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);
+  background:var(--g2-bg);color:var(--g2-ink);
+}
+.site[data-public-theme=dark]{
+  --g2-bg:#12101C;--g2-panel:#1B1729;--g2-raised:#241E35;--g2-ink:#F5F3FF;--g2-muted:#B2A9C5;
+  --g2-accent:#C084FC;--g2-border:#B2A9C527;--g2-soft:#A855F713;--g2-green:#34D399;
+  --g2-shadow:0 24px 80px #0004;
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);background:var(--g2-bg);color-scheme:dark;
+}
+.site[data-public-theme=light]{
+  --g2-bg:#F5F3FF;--g2-panel:#FCFCFE;--g2-raised:#F0ECFA;--g2-ink:#21172F;--g2-muted:#675B77;
+  --g2-accent:#6D28D9;--g2-border:#7C3AED23;--g2-soft:#7C3AED0E;--g2-green:#0c7c57;
+  --g2-shadow:0 22px 70px #21172f14;
+  --landing-ink:var(--g2-ink);--landing-sub:var(--g2-muted);--landing-accent:var(--g2-accent);
+  --surface:var(--g2-panel);--soft:var(--g2-soft);--border:var(--g2-border);--mint:var(--g2-green);
+  --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
+  --band-line:var(--g2-border);background:var(--g2-bg);color-scheme:light;
+}
+
+/* 2. Type. Cairo, 600 body on a 1.8 line box, and the reference's heading sizes. */
+.site{font:600 16px/1.8 Cairo,"Segoe UI",Tahoma,sans-serif;letter-spacing:-.15px}
+.site h1{font-size:clamp(39px,4.25vw,63px);font-weight:800;line-height:1.45;letter-spacing:-1.7px}
+.site h2{font-size:clamp(27px,3.1vw,40px);font-weight:800;line-height:1.45;letter-spacing:-.65px}
+.site h3{font-size:21px;font-weight:800;line-height:1.45}
+.site h4{font-size:14px;font-weight:800;line-height:1.5}
+.site p{color:var(--g2-muted);line-height:1.8}
+.site .num,.statStrip b,.planPrice{font-variant-numeric:tabular-nums}
+
+/* 3. Rhythm: sections 66px, compact 45px, tinted bands on the panel colour. */
+.section{padding:66px 32px}
+.heroBand{padding-bottom:0;background:var(--g2-bg);color:var(--g2-ink)}
+.heroBand:before{display:none}
+.heroBand .hero{padding-block:72px 58px}
+.heroBand .hero:before{
+  background:radial-gradient(ellipse at 15% 18%,#7c3aed15,transparent 47%);mask-image:none;
+  background-image:radial-gradient(ellipse at 15% 18%,#7c3aed15,transparent 47%);
+}
+.heroBand .hero h1{color:var(--g2-ink);font-size:clamp(39px,4.25vw,63px);line-height:1.45;letter-spacing:-1.7px;font-weight:800;margin-block:0 17px}
+.heroBand .priceLine,.heroBand .heroChecks li{color:var(--g2-muted)}
+.heroBand .heroChecks svg{color:var(--g2-accent);background:var(--g2-soft)}
+.heroBand .visualTag{background:var(--g2-panel);border-color:var(--g2-border);color:var(--g2-ink)}
+.site .heroBand .hero h1{line-height:1.45}
+.heroBand .heroCopy>p{font-size:18px;line-height:1.95;max-width:515px}
+.heroBand .actions{margin-block:28px 0}
+.heroBand .primary{background-image:none;background:var(--g2-primary);box-shadow:0 5px 16px #7c3aed24}
+.heroBand .secondary{background:var(--g2-panel);border-color:var(--g2-border);color:var(--g2-ink)}
+.heroBand .trustLine,.heroBand .signInLine{color:var(--g2-muted)}
+.heroBand .trustLine a{color:var(--g2-accent)}
+
+/* 4. Controls: 46px tall, 9px radius, 14px/800, one accent. */
+.site .primary,.site .secondary,.site .signout,.site .chip{
+  border-radius:9px;min-height:46px;padding:9px 17px;font-size:14px;font-weight:800;line-height:1.5;
+  transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out),color .16s var(--ease-out),transform .16s var(--ease-out),box-shadow .16s var(--ease-out);
+}
+.site .primary{background:var(--g2-primary);color:var(--on-accent);border:1px solid var(--g2-primary);box-shadow:0 5px 16px #7c3aed24}
+.site .primary:hover{background:#6d28d9;border-color:#6d28d9;transform:translateY(-1px)}
+.site .secondary{background:var(--g2-panel);border:1px solid var(--g2-border);color:var(--g2-ink)}
+.site .secondary:hover{border-color:#a855f780;color:var(--g2-ink)}
+.site .primary:active,.site .secondary:active{transform:translateY(0) scale(.99)}
+
+/* 5. Cards: flat panel, 1px border, 12px radius, 23px padding, icon tile 44/10. */
+.featureGrid{gap:14px}
+.featureGrid article{
+  background:var(--g2-panel);border:1px solid var(--g2-border);border-radius:12px;padding:23px;
+  box-shadow:none;transition:border-color .16s var(--ease-out),transform .16s var(--ease-out);
+}
+.featureGrid article:after{display:none}
+.featureGrid article:hover{transform:translateY(-1px);border-color:#a855f780;box-shadow:none}
+.featureGrid article:hover .featureIcon{background:var(--g2-soft)}
+.featureIcon{
+  width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
+  color:var(--g2-accent);background:var(--g2-soft);margin-bottom:14px;
+}
+.featureGrid h3{font-size:21px;font-weight:800;margin:0 0 8px}
+.featureGrid p{font-size:14px;line-height:1.8}
+
+/* 6. The facts strip under the hero: one bordered panel, four cells, 24px figures. */
+.statStrip{padding:0 40px 66px}
+.statStrip ul{border:1px solid var(--g2-border);border-radius:12px;background:var(--g2-panel)}
+.statStrip li{border-inline-start:1px solid var(--g2-border);padding:20px 24px}
+.statStrip b{font-size:24px;font-weight:800;line-height:1.4;color:var(--g2-ink)}
+.statStrip span{font-size:13px;color:var(--g2-muted)}
+
+/* 7. The "watch it work" block and the question list: same panel treatment. */
+.workflow{background:var(--g2-bg);border:1px solid var(--g2-border);border-radius:13px;padding:20px}
+.workflow h2{font-size:clamp(27px,3.1vw,40px);letter-spacing:-.65px;line-height:1.45}
+.faq details{border-bottom:1px solid var(--g2-border)}
+.faq summary{font-size:15px;font-weight:800}
+.faq details p{font-size:14px;line-height:1.8;color:var(--g2-muted)}
+
+/* 8. Plans: 12px radius, 25px padding, 48px figure, purple only on the pick. */
+.planCard{border:1px solid var(--g2-border);border-radius:12px;padding:25px;background:var(--g2-panel)}
+.planCard h3{font-size:24px;font-weight:800;letter-spacing:-.65px}
+.planPrice b,.planPrice strong{font-size:48px;font-weight:900;line-height:1.25;letter-spacing:-2px}
+
+/* 9. Footer on the panel colour, thin top border. */
+.footer{border-top:1px solid var(--g2-border);background:var(--g2-panel);padding:38px 30px 15px}
+
+/* 10. Motion: the reference's three keyframes, one curve, and a still path. */
+@keyframes gymeg-rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gymeg-preview{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gymeg-glow{0%{opacity:0;transform:scale(.95)}45%{opacity:.58}100%{opacity:.22;transform:scale(1)}}
+.motionReady [data-reveal]{transition:opacity .55s var(--ease-out) var(--delay,0ms),transform .55s var(--ease-out) var(--delay,0ms)}
+.motionReady .featureGrid article[data-reveal]:nth-child(2){--delay:60ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(3){--delay:120ms}
+.motionReady .featureGrid article[data-reveal]:nth-child(4){--delay:180ms}
+@media(prefers-reduced-motion:reduce){
+  .site *,.site *:before,.site *:after{animation:none!important;transition:none!important}
+  .motionReady [data-reveal]{opacity:1;transform:none}
+}
+
+/* The reference's small-screen numbers for the two blocks that carry the most text:
+   the hero headline and the facts strip. On a 390 phone the headline drops to 34px and
+   the four facts take 12/13 padding at 19px, exactly as the reference does at 520. */
+@media(max-width:850px){
+  .heroBand .hero h1{font-size:clamp(36px,7.5vw,55px);line-height:1.45}
+  .heroBand .heroCopy>p{font-size:18px}
+  .statStrip{padding:0 20px 40px}
+  .statStrip li{padding:14px 15px}
+  .statStrip b{font-size:20px}
+  .statStrip span{font-size:13px}
+}
+@media(max-width:520px){
+  .heroBand .hero h1{font-size:32px;letter-spacing:-.7px}
+  .heroBand .heroCopy>p{font-size:15px}
+  .statStrip li{padding:12px 13px}
+  .statStrip b{font-size:20px}
+}
+
+/* The phone menu was drawing on a translucent surface (rgba(252,252,254,.07)), so the hero
+   text read through it and the list was unreadable (measured 19 Dec: 214×170 overlap on 390).
+   The panel gets the opaque card colour for the theme it is in. */
+.mobileNavPanel{background:#1B1729;border:1px solid #B2A9C527;box-shadow:0 18px 44px #0007;backdrop-filter:none}
+.site[data-public-theme=light] .mobileNavPanel{background:#FCFCFE;border-color:#7C3AED23;box-shadow:0 18px 40px #21172f1f}
+.mobileNavPanel a{color:var(--g2-ink,#F5F3FF)}
+.site[data-public-theme=light] .mobileNavPanel a{color:#21172F}
+
+/* The assistant bubble stays where it is (owner's call, 19 Dec): the page makes room for it
+   instead of moving it. The bubble is 56px tall, so the end of every page keeps 72px of clear
+   space under its last row — the footer's own padding plus this — and the anchor links that
+   sit near the bottom (the WhatsApp line, "sign in") are never under it. */
+@media(min-width:851px){
+  .site .footer{padding-bottom:96px}
+}
+@media(max-width:850px){
+  .site .footer{padding-bottom:104px}
+}
+
+/* The closing band on the standalone pages: the design's .cta-band, drawn with the site's
+   tokens so it follows the light and dark palettes like every other surface. */
+.ctaBand{display:flex;align-items:center;justify-content:space-between;gap:25px;border:1px solid color-mix(in srgb,var(--pt-primary) 26%,var(--line));background:linear-gradient(110deg,var(--surface),var(--surface-soft));padding:36px 42px;border-radius:14px}
+.ctaBand h2{font-size:28px;margin-bottom:6px}
+.ctaBand p{font-size:15px;color:var(--muted)}
+.sectionTitle h1{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;margin:12px 0 14px}
+@media(max-width:850px){.ctaBand{padding:25px;flex-direction:column;align-items:flex-start}.ctaBand h2{font-size:24px}}
+
+/* The assistant launcher is fixed at the bottom-right corner (public/embed/gymeg-assistant.js,
+   56x56 at 16px from each edge), and on a desktop it sat on top of the hero's trust line: at
+   1280 it covered 32x25 of it, and at 1440 it still clipped 7px. The launcher keeps its corner
+   and its size; the paragraph gives it the room instead, so no word sits under the button and
+   the launcher stays a comfortable 56px target. Phones are untouched: the launcher is hidden
+   below 851px there. */
+@media(min-width:851px){
+  .site .trustLine{margin-right:88px}
+}
+
+/* Redesign batch 1: Club Control Room hero, volt marquee, loss calculator,
+   purple hero plan. Purple leads; cyan rationed; volt marketing-only. */
+.heroEyebrow{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--gx-violet-soft);letter-spacing:.02em}
+.heroBand .hero h1{font-family:var(--gx-font-display);font-size:clamp(32px,4.4vw,48px);line-height:1.35;font-weight:800}
+.site[lang=en] .heroBand .hero h1{font-size:clamp(28px,3.8vw,48px);line-height:1.22}
+.trio{margin:12px 0 0;font-size:14px;font-weight:800;color:#E7DCFF}
+.controlRoom{position:relative;border:1px solid rgba(168,85,247,.35);border-radius:24px;background:linear-gradient(160deg,#1B1233,#0E0A1F 55%,#07090D);box-shadow:var(--gx-shadow-card),0 0 80px rgba(124,58,237,.25);padding:22px;overflow:hidden}
+.controlRoom:before{content:'';position:absolute;inset:-40% -10% auto;height:70%;background:radial-gradient(50% 60% at 50% 0,rgba(168,85,247,.35),transparent 70%);pointer-events:none}
+.crHead{display:flex;align-items:center;gap:10px;color:var(--gx-ink);font-size:16px;margin-bottom:18px;position:relative}
+.crDot{width:10px;height:10px;border-radius:50%;background:var(--gx-purple-bright);box-shadow:0 0 12px var(--gx-purple-bright);animation:crPulse 2.4s var(--gx-ease) infinite}
+.crLive{margin-inline-start:auto;font-size:13px;font-weight:800;color:#0B0714;background:var(--gx-volt);border-radius:999px;padding:3px 12px}
+.crKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:relative}
+.crKpi{display:grid;justify-items:center;gap:2px;text-align:center;padding:16px 8px;border:1px solid var(--gx-line);border-radius:18px;background:rgba(255,255,255,.03)}
+.crRing{width:74px;height:74px;transform:rotate(-90deg)}
+.crRingTrack{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7}
+.crRingFill{fill:none;stroke:url(#gxChart);stroke:#A855F7;stroke-width:7;stroke-linecap:round;stroke-dasharray:214;stroke-dashoffset:calc(214 - 214 * var(--ring,50%) / 100);transition:stroke-dashoffset 1s var(--gx-ease)}
+.crKpi b{font-size:clamp(20px,2.4vw,28px);color:var(--on-accent);font-variant-numeric:tabular-nums;line-height:1.2}
+.crKpi span{font-size:13px;color:var(--gx-sub);font-weight:700;line-height:1.6}
+.crChart{width:100%;height:110px;margin-top:16px;display:block}
+.crChartArea{fill:rgba(124,58,237,.22)}
+.crChartLine{fill:none;stroke:url(#gxChart);stroke-width:3;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:crDraw 1.6s var(--gx-ease) .3s forwards}
+.crRows{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;position:relative}
+.crRows li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--gx-line);border-radius:14px;background:rgba(255,255,255,.025);color:var(--gx-ink);font-size:14px}
+.crRows li span:nth-child(3){color:var(--gx-sub)}
+.crRows em{margin-inline-start:auto;font-style:normal;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.crOk{color:#6EE7B7;background:rgba(52,211,153,.14)}
+.crWarn{color:#FCD34D;background:rgba(251,191,36,.14)}
+.crAvatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gx-grad);color:var(--on-accent);font-size:13px;font-weight:800;flex-shrink:0}
+.crPulse{width:100%;height:28px;margin-top:12px;display:block}
+.crPulse path{fill:none;stroke:var(--gx-cyan);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:700;stroke-dashoffset:700;animation:crDraw 2.2s var(--gx-ease) .6s forwards}
+@keyframes crDraw{to{stroke-dashoffset:0}}
+@keyframes crPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.marquee{overflow:hidden;background:var(--gx-volt);color:#141003;transform:rotate(-1.2deg) scale(1.02);margin:6px 0 2px}
+.marqueeTrack{display:flex;width:max-content;animation:marqueeMove 26s linear infinite}
+.marqueeChunk{display:flex}
+.marqueeChunk b{display:inline-flex;align-items:center;gap:18px;padding:10px 9px;font-size:18px;font-weight:800;white-space:nowrap}
+.marqueeChunk i{font-style:normal;color:var(--gx-purple)}
+@keyframes marqueeMove{to{transform:translateX(50%)}}
+[dir=ltr] .marqueeTrack{animation-direction:reverse}
+.calculator{max-width:1320px;margin:auto;padding:clamp(40px,5vw,72px) 32px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center}
+.calculator h2{font-size:clamp(24px,3vw,32px);line-height:1.45;margin:0 0 10px;font-weight:800}
+.calculator p{color:var(--landing-sub);line-height:1.9;margin:0 0 22px}
+.calculator label{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;font-weight:700;margin-bottom:18px}
+.calculator label input{grid-column:1/-1;width:100%;accent-color:var(--gx-purple);min-height:44px}
+.calculator label b{font-variant-numeric:tabular-nums;color:var(--gx-purple)}
+.calcResult{display:grid;gap:10px;justify-items:start;padding:28px;border-radius:24px;color:var(--on-accent);background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.4);box-shadow:var(--gx-shadow-glow)}
+.calcResult strong{font-size:clamp(32px,4vw,48px);line-height:1.15;font-variant-numeric:tabular-nums}
+.calcResult span{color:#D9C8FF;line-height:1.8;font-size:14px}
+.calcResult small{color:#C6BCDD;font-weight:700}
+.planCard[data-featured=true]{background:linear-gradient(165deg,#2B1B4F,#171126);color:var(--on-accent);border-color:var(--gx-purple-bright);box-shadow:var(--gx-shadow-glow);transform:translateY(-6px)}
+.planCard[data-featured=true] .planPrice span,.planCard[data-featured=true] .planLimits{color:#C6BCDD}
+.planCard[data-featured=true] .planCta{background:var(--gx-grad);color:var(--on-accent)}
+@media(max-width:850px){.calculator{grid-template-columns:1fr;padding-inline:20px}.crKpis{gap:8px}.crRing{width:58px;height:58px}.planCard[data-featured=true]{transform:none}}
+@media(prefers-reduced-motion:reduce){.marqueeTrack,.crDot,.crChartLine,.crPulse path{animation:none!important}.crChartLine,.crPulse path{stroke-dashoffset:0}}
+.site[data-motion=off] .marqueeTrack,.site[data-motion=off] .crDot{animation:none!important}
+
+/* Redesign polish: rich marquee, real footer, purple system on every public page. */
+.marquee{padding:14px 0 16px;border-block:3px solid var(--gx-purple);box-shadow:0 18px 50px rgba(124,58,237,.28)}
+.marqueeTrack{animation-duration:34s}
+.marqueeReverse{animation-direction:reverse;margin-top:6px}
+[dir=ltr] .marqueeReverse{animation-direction:normal}
+.marqueeChunk b{gap:14px;padding:8px 16px;font-size:clamp(20px,2.6vw,32px);font-weight:900;letter-spacing:-.02em}
+.marqueeChunk small{font-size:14px;font-weight:800;color:#4C1D95;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.35);border-radius:999px;padding:3px 11px}
+.marqueeChunk i{color:var(--gx-purple);font-size:20px}
+.footer{margin-top:clamp(48px,6vw,88px);padding:clamp(36px,5vw,64px) clamp(20px,4vw,56px) 0;background:linear-gradient(180deg,#171126,#0B0714);color:#EDE9FE;border-top:1px solid rgba(168,85,247,.4);display:block}
+.footer .brand{color:#F5F3FF;font-size:28px}
+.footer>p{color:#B2A9C5;max-width:520px;line-height:1.9;margin:12px 0 30px}
+.footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-block:8px 34px}
+.footerCols div{display:grid;gap:12px;align-content:start}
+.footerCols h3{margin:0 0 4px;font-size:16px;color:#C4A6FF}
+.footerCols a{color:#EDE9FE;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.footerCols a:hover{color:#C6F135}
+.footerBar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid rgba(168,85,247,.28);padding:20px 0 26px;color:#B2A9C5;font-size:14px;font-weight:700}
+.site h2{letter-spacing:-.02em}
+.bento article,.entryGrid article,.answerList li{border-top:3px solid var(--gx-purple)}
+.ctaBand{background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:#F5F3FF;box-shadow:var(--gx-shadow-glow)}
+@media(max-width:700px){.footerCols{grid-template-columns:1fr}.marqueeChunk b{font-size:20px}}
+/* Marquee RTL fix: track is dir=ltr so the -50% loop never leaves an empty half. */
+.marquee{direction:ltr}
+@keyframes marqueeMove{to{transform:translateX(-50%)}}
+.marqueeReverse{animation-direction:reverse}
+.heroPhone figcaption,.visualTag{font-weight:800}
