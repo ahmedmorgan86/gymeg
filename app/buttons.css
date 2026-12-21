@@ -1,4 +1,7 @@
-/* The one primary button.
+/* The button token set, and the canonical classes for new markup.
+   Every page reads these tokens (--btn-*) from its own class, so the look and the
+   geometry cannot drift page to page; .btn-primary / .btn-secondary / .btn-destructive
+   are the reference implementation for markup written from here on.
    Ahmed, 21 December 2026: every primary button on the site is the obvious main action,
    one consistent style, not a different look per page.
    His rules: #7C3AED is the only action colour; 8pt spacing; 48px buttons with a 44px
@@ -18,7 +21,7 @@
   --btn-shadow: 0 4px 14px rgba(124, 58, 237, 0.18);
   --btn-focus: #7C3AED;
   --btn-focus-inner: #FBFAFF;
-  --btn-secondary-line: color-mix(in srgb, var(--ink, #242338) 18%, transparent);
+  --btn-secondary-line: color-mix(in srgb, var(--text, #242338) 26%, transparent);
   --btn-danger: #EF4444;
   --btn-danger-hover: #DC2626;
 }
@@ -71,15 +74,8 @@
 .btn-destructive:hover:not(:disabled) { background: var(--btn-danger-hover); }
 .btn-destructive:active:not(:disabled) { transform: scale(0.96); }
 
-/* One focus ring on every page: white inner ring so it reads on the purple, purple outer
-   ring so it reads on a light or dark page. Two pixels, offset two, everywhere. */
-.btn-primary:focus-visible,
-.btn-secondary:focus-visible,
-.btn-destructive:focus-visible {
-  outline: 2px solid var(--btn-focus);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--btn-focus-inner), 0 0 0 4px var(--btn-focus);
-}
+/* The focus ring itself lives in one place, app/globals.css (button, a and summary), and
+   uses --btn-focus. Nothing here draws a second one. */
 
 .btn-primary:disabled,
 .btn-secondary:disabled,
@@ -111,4 +107,13 @@
   .btn-secondary:active:not(:disabled),
   .btn-destructive:active:not(:disabled) { transform: none; }
   .btn-primary[aria-busy="true"]::after { animation-duration: 2s; }
+}
+
+/* The ring and the secondary line have to read on a dark page too. Both themes the site
+   actually uses are named here, once, instead of per page. */
+.theme-dark,
+.site[data-public-theme="dark"],
+[data-color-mode="dark"] {
+  --btn-focus: #C4B5FD;
+  --btn-secondary-line: color-mix(in srgb, var(--text, #F5F3FF) 30%, transparent);
 }

@@ -749,7 +749,5 @@
 .primary{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-bg);box-shadow:var(--btn-shadow)}
 .primary:hover{background:var(--btn-bg-hover);border-color:var(--btn-bg-hover)}
 .primary:active{background:var(--btn-bg-active);transform:scale(.96)}
-.primary:focus-visible{outline:2px solid var(--btn-focus);outline-offset:2px;box-shadow:0 0 0 2px var(--btn-focus-inner),0 0 0 4px var(--btn-focus)}
 .secondary{background:transparent;border:1px solid var(--btn-secondary-line);color:var(--text)}
 .secondary:hover{border-color:var(--btn-bg);color:var(--btn-bg)}
-.secondary:focus-visible{outline:2px solid var(--btn-focus);outline-offset:2px}
