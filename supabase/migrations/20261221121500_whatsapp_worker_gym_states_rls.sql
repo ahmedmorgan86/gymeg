@@ -1,39 +1,39 @@
 -- Automated WhatsApp went silent on 2026-12-21 because the worker could not see the settings row.
 --
--- gymos.gym_states carried one policy, partition_runtime, scoped to the owner alone
+-- gymos.gym_states carried one policy, partition_runtime, FOR ALL, scoped to the owner alone
 -- (USING user_id = current_setting('app.gym_owner')). The messaging worker connects under its own
 -- setting, app.messaging_worker = '1', so every SELECT on gym_states returned no row, the settings
 -- read came back empty, and every automated outbox row was filtered out of the claim query.
 --
--- Service was restored on the live database first, by hand, with a one-statement ALTER at
--- 2026-12-21T12:14Z. This file exists so a rebuild from db/postgres.sql, or a re-run of the
--- migrations, does not silently lose that fix and kill automated WhatsApp a second time.
+-- The fix is a second, SELECT-only policy rather than a change to the owner policy. Permissive
+-- policies combine with OR, so the worker gets its read and nothing else moves: partition_runtime
+-- keeps its USING and its WITH CHECK, and DELETE stays owner-only. Widening partition_runtime's
+-- USING would have made every club's row deletable from a worker session, because DELETE is
+-- governed by USING alone (2026-12-21 review).
 --
--- Deliberately asymmetric: only USING widens, so the worker context can READ the settings row.
--- WITH CHECK stays owner-only, so the worker cannot write gym_states. Do not "tidy" this into a
--- symmetric policy - the worker needs to read a setting, not to change it.
+-- The worker is not a separate identity. It is a session setting the app sets itself
+-- (app/api/cron/whatsapp-health/route.ts: SELECT set_config('app.messaging_worker','1',true)) on a
+-- connection that authenticates as gymos_app, and db/postgres.sql grants gymos_app
+-- SELECT,INSERT,UPDATE,DELETE on every table in gymos. Anything able to run that SET under
+-- gymos_app reads every club's settings row. That is the known limit of this design, and this
+-- policy does not widen it beyond a read of gym_states.
 --
 -- Idempotent on purpose: gymos.schema_migrations is drifted and migrations in this project have
--- been applied by hand (see docs/schema-migrations-ledger-drift.md), so a re-run must be safe
--- rather than additive.
+-- been applied by hand (see docs/schema-migrations-ledger-drift.md), so a re-run must be safe.
 
 SET lock_timeout='5s';
 
 DO $$
 BEGIN
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'gymos'
       AND tablename = 'gym_states'
-      AND policyname = 'partition_runtime'
+      AND policyname = 'worker_read'
   ) THEN
-    ALTER POLICY partition_runtime ON gymos.gym_states
-      USING ((user_id = current_setting('app.gym_owner'::text, true))
-             OR (current_setting('app.messaging_worker'::text, true) = '1'::text));
-  ELSE
-    CREATE POLICY partition_runtime ON gymos.gym_states TO gymos_app
-      USING(user_id=current_setting('app.gym_owner',true) OR current_setting('app.messaging_worker',true)='1')
-      WITH CHECK(user_id=current_setting('app.gym_owner',true));
+    CREATE POLICY worker_read ON gymos.gym_states
+      FOR SELECT TO gymos_app
+      USING (current_setting('app.messaging_worker'::text, true) = '1'::text);
   END IF;
 END
 $$;
