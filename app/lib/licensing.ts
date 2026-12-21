@@ -89,6 +89,19 @@ export function daysLeft(license:{mode?:string;ends_at?:string|null}|null|undefi
 // three days and one day, and the notice turns into a warning inside seven.
 export const SUBSCRIPTION_WARNING_DAYS=7;
 
+// The three steps above, as one answer both screens read from: a week out it is information,
+// three days out it is a warning, and the last day is red. It lives next to the window it
+// comes from so the workspace banner and the /clubs subscription screen cannot drift apart
+// on where the steps fall.
+export type ExpiryLevel='calm'|'warning'|'urgent'|'danger';
+export function expiryLevel(left:number|null):ExpiryLevel{
+ if(left===null)return 'calm';
+ if(left<=1)return 'danger';
+ if(left<=3)return 'urgent';
+ if(left<=SUBSCRIPTION_WARNING_DAYS)return 'warning';
+ return 'calm';
+}
+
 // Whole grace days left, rounded up like daysLeft; null outside grace.
 export function graceDaysLeft(license:License|null|undefined,now=Date.now()):number|null{
  if(!license)return null;

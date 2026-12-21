@@ -4,7 +4,7 @@ import {sendCommunityPush} from '../../../lib/web-push';
 import {dayAt} from '../../../lib/domain';
 import {cronRunFinish,cronRunStart,cronSource} from '../../../lib/cron-heartbeat';
 import {cronAuthorized} from '../../../lib/cron-auth';
-import {endedAlertKind,endedClubMessage,endedOwnerMessage,graceClubMessage,graceOwnerMessage,graceUntilOf,planLabel,reminderStep,reminderText} from '../../../lib/licence-reminders';
+import {endedAlertKind,endedClubMessage,endedOwnerMessage,graceClubMessage,graceOwnerMessage,graceUntilOf,ownerReminderMessage,planLabel,reminderStep,reminderText} from '../../../lib/licence-reminders';
 import {notifyOwnerTelegramText} from '../../../lib/owner-telegram';
 
 export const maxDuration=60;
@@ -18,7 +18,8 @@ const BUDGET_MS=45000;
  * details.
  *
  * A step is claimed in gymos.licence_reminders only after a send actually reached
- * a device, and a step that is already claimed for today is never a candidate
+ * a device - or after the platform owner's own message listing it was accepted by
+ * Telegram - and a step that is already claimed for today is never a candidate
  * again. Those two rules together are what make the run safe to repeat: a club
  * whose read throws, or whose send reaches nobody, keeps its reminder for the next
  * run, and a second run the same day moves on to the clubs the first run could not
@@ -81,7 +82,9 @@ async function runDue(){
  // is picked up by the next run; the per-day push tag stops a double delivery in
  // the window before the claim is written.
  const startedAt=Date.now();
- let sent=0,claimed=0,undelivered=0,failed=0,skipped=0,processed=0;
+ let sent=0,claimed=0,undelivered=0,failed=0,skipped=0,processed=0,ownerTold=0;
+ const reminded:{name:string;step:7|3|1;endsAt:string;reached:number}[]=[];
+ const unreached:{tenant:string;step:7|3|1}[]=[];
  const claimClient=await getPool().connect();
  try{
   for(const item of due){
@@ -101,9 +104,11 @@ async function runDue(){
     continue;
    }
    sent+=delivered;
+   reminded.push({name:item.name,step:item.step,endsAt:item.ends_at,reached:delivered});
    if(delivered<=0){
     undelivered++;
-    console.warn(`[licence-reminders] ${item.tenant} step ${item.step} reached no device, left unclaimed`);
+    unreached.push({tenant:item.tenant,step:item.step});
+    console.warn(`[licence-reminders] ${item.tenant} step ${item.step} reached no device`);
     continue;
    }
    await claimClient.query(
@@ -112,8 +117,28 @@ async function runDue(){
    );
    claimed++;
   }
+  // He reads his phone, not a claim table. One message per run names every club whose term is
+  // running out and says whether that club's own devices actually got the reminder - the fact
+  // the table never carried. A club that reached no device is claimed only when this message was
+  // accepted, which is the same rule the reminders and the ended alerts use: an alert nobody
+  // received is never recorded as sent, so the next run tries that club again.
+  if(reminded.length){
+   const told=await notifyOwnerTelegramText(ownerReminderMessage(reminded));
+   if(told){
+    ownerTold=reminded.length;
+    for(const row of unreached){
+     await claimClient.query(
+      'INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1,$2,$3::date) ON CONFLICT DO NOTHING',
+      [row.tenant,row.step,today]
+     );
+     claimed++;
+    }
+   }else if(unreached.length){
+    console.warn(`[licence-reminders] owner message not accepted, ${unreached.length} club(s) left unclaimed`);
+   }
+  }
  }finally{claimClient.release();}
- return {today,checked,due:due.length,already,sent,claimed,undelivered,failed,skipped};
+ return {today,checked,due:due.length,already,sent,claimed,undelivered,failed,skipped,ownerTold};
 }
 
 /**

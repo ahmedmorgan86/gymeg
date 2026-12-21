@@ -1089,6 +1089,11 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
 .operation-notice.subscription-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .operation-notice.subscription-notice.is-warning{border-color:#b58a2b;background:rgba(181,138,43,.08)}.operation-notice.subscription-notice.is-urgent{border-color:#c2701f;background:rgba(194,112,31,.12)}.operation-notice.subscription-notice.is-danger{border-color:#b4442f;background:rgba(180,68,47,.14)}
 .theme-dark .operation-notice.subscription-notice.is-warning{background:rgba(214,178,90,.14)}.theme-dark .operation-notice.subscription-notice.is-urgent{background:rgba(226,150,70,.16)}.theme-dark .operation-notice.subscription-notice.is-danger{background:rgba(214,110,90,.2)}
+/* The same three steps on the /clubs screen, where the date is a line inside the card rather
+   than the bar under the header: the digits alone read alike on day 7 and day 1, so the line
+   carries its own weight of colour and its own sentence. */
+.expiry-warning{color:#8a6416}.expiry-urgent{color:#a34f12}.expiry-danger{color:#9c2f1e}
+.theme-dark .expiry-warning{color:#e0b356}.theme-dark .expiry-urgent{color:#f0a05a}.theme-dark .expiry-danger{color:#f08a72}
 
 /* A name someone typed is its own island: the sentence around it keeps its own direction,
    and the name wraps as one unit instead of splitting across a direction change and
