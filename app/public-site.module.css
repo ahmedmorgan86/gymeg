@@ -637,6 +637,10 @@
 .ctaBand{display:flex;align-items:center;justify-content:space-between;gap:25px;border:1px solid color-mix(in srgb,var(--pt-primary) 26%,var(--line));background:linear-gradient(110deg,var(--surface),var(--surface-soft));padding:36px 42px;border-radius:14px}
 .ctaBand h2{font-size:28px;margin-bottom:6px}
 .ctaBand p{font-size:15px;color:var(--cta-band-ink,#F5F3FF)}
+/* The band is dark in both themes, so a control inside it cannot take --surface: on /downloads in
+   the light theme the secondary link painted #F5F3FF on #FCFCFE - white on white, 1.03:1. Measured
+   on the live build ee60709e, 1280x900. Inside the band the secondary is an outline on the band. */
+.ctaBand .secondary{background:transparent;border-color:color-mix(in srgb,var(--cta-band-ink,#F5F3FF) 45%,transparent);color:var(--cta-band-ink,#F5F3FF)}
 .sectionTitle h1{font-size:clamp(24px,3.4vw,34px);line-height:1.45;font-weight:700;margin:12px 0 14px}
 @media(max-width:850px){.ctaBand{padding:25px;flex-direction:column;align-items:flex-start}.ctaBand h2{font-size:24px}}
 
