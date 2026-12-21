@@ -161,6 +161,7 @@
 .panel{display:none}
 .memberStrip{margin:12px auto 0;text-align:center;font-size:13px;color:var(--pt-muted)}
 .memberStrip a{color:var(--pt-primary);font-weight:600;text-decoration:underline}
+:global(html[data-theme="dark"]) .memberStrip a{color:#C4B5FD}
 @media(min-width:900px){
   .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,0.8fr);padding:0;overflow:hidden;width:100%;max-width:940px}
   .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px}
