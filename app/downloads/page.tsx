@@ -4,22 +4,40 @@ import DownloadsSection from '../downloads-section';
 import {arDownloadsMetadata} from '../lib/seo';
 import {PublicChrome} from '../public-chrome';
 import styles from '../public-site.module.css';
+import {authState} from '../chatgpt-auth';
+import {commercialTransaction} from '../lib/commercial';
 
 // The Arabic downloads page. The three app cards already existed as the home page's
 // #downloads block, and /en/downloads had its own page; an Arabic visitor following a
 // link to /downloads landed on a 404. This page is the design's downloads page: its title
 // and subtitle, the same three app cards, and the closing band with the trial and demo.
-export const revalidate = 300;
+// The support card is for the platform owner alone (29 November and 10 December: the support app
+// is his, not a customer app), so this page has to know who is asking and cannot be prerendered.
+// It uses the same check /support-install uses: a signed-in account that is in gymos.platform_admins.
+// Anything that stops that check from answering (no session, database down) answers "not the owner",
+// so a visitor never sees the card and a broken database never breaks the page.
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = arDownloadsMetadata();
 
-export default function Downloads() {
+async function platformOwnerViewing() {
+  const {user, outage} = await authState();
+  if (outage || !user) return false;
+  try {
+    return await commercialTransaction(user, async (_client, platform) => platform);
+  } catch {
+    return false;
+  }
+}
+
+export default async function Downloads() {
+  const supportCard = await platformOwnerViewing();
   return (
     <PublicChrome en={false} otherHref="/en/downloads" current="/downloads">
       <main>
         {/* The downloads block draws its own heading, so this page does not repeat it: the
             first render of this page showed the same title twice with an empty band between
             them (20 December, 390 and 1280). The page adds only the trial band at the end. */}
-        <DownloadsSection en={false} titleAs="h1" supportCard />
+        <DownloadsSection en={false} titleAs="h1" supportCard={supportCard} />
         <section className={styles.section}>
           <div className={styles.ctaBand}>
             <div>
