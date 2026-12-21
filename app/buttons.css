@@ -63,7 +63,7 @@
   box-shadow: var(--btn-shadow);
 }
 .btn-primary:hover:not(:disabled) { background: var(--btn-bg-hover); }
-.btn-primary:active:not(:disabled) { background: var(--btn-bg-active); transform: scale(0.96); }
+.btn-primary:active:not(:disabled) { background: var(--btn-bg-active); transform: scale(0.96) !important; }
 
 .btn-secondary {
   background: transparent;
@@ -72,7 +72,7 @@
   box-shadow: none;
 }
 .btn-secondary:hover:not(:disabled) { border-color: var(--btn-bg); color: var(--btn-bg); }
-.btn-secondary:active:not(:disabled) { transform: scale(0.96); }
+.btn-secondary:active:not(:disabled) { transform: scale(0.96) !important; }
 
 .btn-destructive {
   background: var(--btn-danger);
@@ -80,7 +80,11 @@
   box-shadow: none;
 }
 .btn-destructive:hover:not(:disabled) { background: var(--btn-danger-hover); }
-.btn-destructive:active:not(:disabled) { transform: scale(0.96); }
+.btn-destructive:active:not(:disabled) { transform: scale(0.96) !important; }
+
+/* The press transform carries !important on purpose: app/globals.css has a global
+   `button:active:not(:disabled){transform:scale(.97)!important}` that would otherwise win every
+   press on the site and leave these three classes looking like they do nothing. */
 
 /* The focus ring itself lives in one place, app/globals.css (button, a and summary), and
    uses --btn-focus. Nothing here draws a second one. */

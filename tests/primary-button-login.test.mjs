@@ -20,7 +20,7 @@ test('the sign-in submit reads the button tokens instead of its own gradient',()
 });
 
 test('the sign-in submit has a press state that actually reaches it',()=>{
-  assert.match(css,/\.card \.submit:active:not\(:disabled\)\{[^}]*transform:scale\(\.96\)/,'press scales to .96');
+  assert.match(css,/\.card \.submit:active:not\(:disabled\)\{[^}]*transform:scale\(\.96\)!important/,'press scales to .96 and wins over the global !important press rule');
   assert.match(css,/\.card \.submit:hover:not\(:disabled\)\{[^}]*var\(--btn-bg-hover\)/,'hover uses the hover token');
 });
 
@@ -28,6 +28,12 @@ test('the sign-in submit announces that it is busy, and shows it',()=>{
   assert.match(login,/aria-busy=\{busy\}/,'aria-busy follows the busy state');
   assert.match(css,/\.card \.submit\[aria-busy="true"\]::after\{[^}]*animation:btn-spin/,'a spinner joins the label');
   assert.match(css,/\.card \.submit:disabled\[aria-busy="true"\]\{[^}]*var\(--btn-bg\)/,'a busy button keeps the action colour');
+});
+
+test('the token classes win the press they declare',()=>{
+  const tokens=read('../app/buttons.css');
+  for(const sel of ['.btn-primary:active:not(:disabled)','.btn-secondary:active:not(:disabled)','.btn-destructive:active:not(:disabled)'])
+    assert.match(tokens,new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' \\{[^}]*scale\\(0\\.96\\) !important'),sel+' carries !important');
 });
 
 test('the button carries one styling layer, not two that fight',()=>{

@@ -33,7 +33,7 @@
 .passwordToggle:hover{color:var(--pt-electric)}
 .card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);border-radius:var(--btn-r);box-shadow:var(--btn-shadow);border:0;color:var(--btn-fg);cursor:pointer;transition:background-color 140ms ease-out,transform 140ms ease-out}
 .card .submit:hover:not(:disabled){background:var(--btn-bg-hover)}
-.card .submit:active:not(:disabled){background:var(--btn-bg-active);transform:scale(.96)}
+.card .submit:active:not(:disabled){background:var(--btn-bg-active);transform:scale(.96)!important}
 .card .submit[aria-busy="true"]{cursor:progress}
 .card .submit[aria-busy="true"]::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:btn-spin 700ms linear infinite}
 .card .submit:disabled{opacity:1;cursor:not-allowed;box-shadow:none;background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg))}
