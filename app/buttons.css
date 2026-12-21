@@ -29,7 +29,7 @@
   --btn-fg: #FBFAFF;
   --btn-shadow: 0 4px 14px rgba(124, 58, 237, 0.18);
   --btn-focus: #7C3AED;
-  --btn-secondary-line: color-mix(in srgb, var(--text, #242338) 26%, transparent);
+  --btn-secondary-line: color-mix(in srgb, var(--text, #242338) 52%, transparent);
   --btn-danger: #EF4444;
   --btn-danger-hover: #DC2626;
 }
@@ -119,9 +119,13 @@
 
 /* The ring and the secondary line have to read on a dark page too. Both themes the site
    actually uses are named here, once, instead of per page. */
+/* html[data-theme] is the hook the public chrome pages write (app/public-theme-sync.tsx);
+   .site[data-public-theme] is the hook the public site pages set on <main>; .theme-dark and
+   [data-color-mode] are the app's. All four, or the dark public pages keep the purple ring. */
+html[data-theme="dark"],
 .theme-dark,
 .site[data-public-theme="dark"],
 [data-color-mode="dark"] {
   --btn-focus: #C4B5FD;
-  --btn-secondary-line: color-mix(in srgb, var(--text, #F5F3FF) 30%, transparent);
+  --btn-secondary-line: color-mix(in srgb, var(--text, #F5F3FF) 40%, transparent);
 }
