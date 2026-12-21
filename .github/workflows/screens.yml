@@ -23,7 +23,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: screens-${{ github.workflow }}-${{ github.ref }}
+  # One group per commit, not per ref (2026-12-21). A group keyed on the ref meant a second run
+  # of this workflow on main - a dispatch racing the push run, or the next merge in a train -
+  # cancelled the run for the commit the deploy gate was waiting on, and a cancelled check is
+  # never judged. Keyed on the sha, each commit gets exactly one live run and no commit loses its
+  # checks to the one after it.
+  group: screens-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
