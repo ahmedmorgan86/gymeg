@@ -24,10 +24,6 @@
 
 النسخة التجريبية 30 يومًا كاملة، بلا كارت، ثم تختار باقة.
 
-## حدود تصدير التقارير
-
-التصدير له حدود ثابتة لكل طلب: الطلب الواحد يغطي **366 يومًا** كحد أقصى، وأكثر من **50,000** حدث مؤرشف يُرفض بـ`narrowPeriod` مع `maxEvents: 50000`، ومخرجات HTML/PDF تحمل **10,000** صف تفصيلي كحد أقصى وإلا يُرفض الطلب بـ`useExcelOrNarrowPeriodForPDF` مع `maxRows: 10000`. عند وجود تاريخ طويل يجب تقسيم الفترات الطويلة إلى فترات أقصر، وتصدير كل فترة على حدة، وملف xlsx هو الطريق عندما تكون الصفوف كثيرة. لا يوجد رفع للحدود بالتكرار.
-
 ## الباقات والأسعار
 
 كما هي منشورة على [gymeg.com/pricing](https://gymeg.com/pricing):
@@ -84,13 +80,15 @@ The trial is 30 days, no card, then you choose a plan.
 
 ## Report export limits
 
-A report export has fixed caps per request:
+حدود تصدير التقارير: الطلب الواحد يغطي 366 يومًا كحد أقصى وحتى 50,000 حدث مؤرشف (و10,000 صف تفصيلية لتصدير HTML/PDF). يجب تقسيم الفترات الطويلة إلى طلبات منفصلة حسب الفترة؛ عند تجاوز الحد يعيد API رمز 400 أو 413 مع كائن `cap` قابل للقراءة آليًا (`maxDays`, `maxEvents`, `maxRows`). لا يوجد ترقيم صفحات تلقائي.
 
-- One request covers at most **366 days**; a longer range is refused with `periodUpToOneYear` and `cap:{maxDays:366}`.
-- More than **50,000** archived events is refused with `narrowPeriod` and `cap:{maxEvents:50000}`.
-- The HTML/PDF output carries at most **10,000** detail rows; above that the request is refused with `useExcelOrNarrowPeriodForPDF` and `cap:{maxRows:10000}`.
+"Complete report" means every matching record **inside one request**, not an unbounded club lifetime. `/api/reports/export` enforces these exact per-request caps:
 
-When the history is long, split by period: export a year at a time and narrow it further if a year is still above the event cap, or export the xlsx workbook instead of the PDF. No cap is raised by repeating the request; the way past a cap is a shorter period or the workbook.
+- Period: `to - from` may not exceed **366 days** (`periodUpToOneYear`, HTTP 400).
+- Archived activity: at most **50,000 events** per branch selection/period (`narrowPeriod`, HTTP 413). The query fetches 50,001 rows only to detect the cap; there is no automatic pagination.
+- HTML/PDF output: at most **10,000 detail rows** (`useExcelOrNarrowPeriodForPDF`, HTTP 413). The `xlsx` workbook format has no row cap beyond the 50,000-event archive rule.
+
+Large histories must be **split by period** (for example month by month) and exported one request at a time; narrow the period further whenever the 50,000-event cap is reached. When a cap is hit the API returns HTTP 400 or 413 with JSON containing `error`, a human-readable `message`, and a machine-readable `cap` object (`maxDays`, `maxEvents` or `maxRows`). No cap is raised by this release.
 
 ## Plans and prices
 
