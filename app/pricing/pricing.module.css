@@ -83,6 +83,7 @@
 /* The yearly discount reads as a note next to the billing switch, so the switch itself stays a
    two-choice control instead of looking like three options. */
 .discountNote{display:inline-flex;align-items:center;gap:6px;margin:22px auto 0;padding:4px 12px;border:1px solid #34d39955;border-radius:999px;background:#34d39914;color:#0b7a5a;font-size:12px;font-weight:800}
+:global(html[data-theme="dark"]) .discountNote{color:#6EE7B7}
 .toggle{margin-top:10px}
 
 @media(max-width:700px){
