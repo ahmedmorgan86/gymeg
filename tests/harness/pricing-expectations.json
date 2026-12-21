@@ -1,0 +1,39 @@
+{
+  "_readme": [
+    "The prices gymeg.com must quote, pinned on purpose.",
+    "This file moves in the SAME commit as any price change - if you raise a price and do not update this file, the crawl job goes red and names the plan, the field and both numbers.",
+    "Values are minor units (piastres): 95000 is 950.00 EGP. Taken from the live pricing page's own payload on 2026-12-21, the day the drift check was written.",
+    "Do not read this expectation from the database or the API: a check that reads its expectation from the thing it is checking grades itself."
+  ],
+  "currency": "EGP",
+  "captured": "2026-12-21",
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Basic",
+      "currency": "EGP",
+      "monthlyMinor": 50000,
+      "annualMinor": 500000,
+      "extraBranchMinor": 40000,
+      "limits": {"branches": 1, "members": 150, "staff": 5}
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "currency": "EGP",
+      "monthlyMinor": 95000,
+      "annualMinor": 950000,
+      "extraBranchMinor": 40000,
+      "limits": {"branches": 2, "members": 500, "staff": 20}
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "currency": "EGP",
+      "monthlyMinor": 190000,
+      "annualMinor": 1900000,
+      "extraBranchMinor": 40000,
+      "limits": {"branches": 100, "members": 10000, "staff": 1000}
+    }
+  ]
+}
