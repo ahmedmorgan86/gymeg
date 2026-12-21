@@ -24,6 +24,9 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
 
   const club = state.settings?.name?.trim() || 'GymEG';
   const firstName = member.name.trim().split(/\s+/)[0];
+  // What is on record, and who put it there. The page shows both to the member and offers the
+  // two choices in every state, so a no - the member's own or one the club recorded - can still
+  // become a yes from a fresh link. "never" stays "never" until the member answers.
   const current = member.whatsapp?.enabled === true ? 'yes' : member.whatsapp?.enabled === false ? 'no' : 'never';
 
   return (
@@ -36,7 +39,13 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
             ? 'The link stops working once you use it. If you want to change your answer later, ask the club for a new link.'
             : 'اللينك ده بيبطّل بعد ما تستخدمه. لو حبيت تغيّر إجابتك بعدين، اطلب من النادي لينك جديد.'}
         </p>
-        <ConsentButtons token={token} current={current} lang={member.waLang === 'en' ? 'en' : 'ar'} />
+        <ConsentButtons
+          token={token}
+          current={current}
+          answeredAt={member.whatsapp?.at ?? ''}
+          byMember={member.whatsapp?.actor === 'member'}
+          lang={member.waLang === 'en' ? 'en' : 'ar'}
+        />
       </section>
     </main>
   );

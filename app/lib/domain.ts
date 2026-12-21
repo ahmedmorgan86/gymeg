@@ -119,7 +119,12 @@ const actual=Number(op.actual);if(actual!==expected&&!op.note.trim())throw new R
   // alone may remove one, and removing it is itself a club event — who, when, which visit, and the
   // reason if one was given — so the correction is as visible as the mistake was.
   const deleteVisit=typeof op.visit==="string"?op.visit:"";
-  const index=s.visits.findIndex(v=>v.id===deleteVisit&&v.branch===op.branch);
+  // The visit's own branch is the one that matters, not whichever branch the console happens to
+  // have selected. A member's history is read across the club while the console works in one
+  // branch at a time, so a visit recorded under another branch was listed in the drawer and then
+  // refused with "not found" - a dead end with no way for staff to remove a record they could see.
+  // The id is the whole target; the club scope is the state this operation already runs inside.
+  const index=s.visits.findIndex(v=>v.id===deleteVisit);
   if(index<0)throw new RuleError("notFound");
   const removed=s.visits[index];
   s.visits.splice(index,1);
