@@ -24,12 +24,29 @@ export function sameOrigin(request:Request){
  const target=new URL(request.url).origin;if(origin===target)return true;
  return configuredOrigins().includes(origin);
 }
+const isIpAddress=(value:string)=>/^[a-fA-F0-9:.]{1,64}$/.test(value);
+
 // Rate limiting must never trust a header the caller can rotate. Platforms may
 // opt in explicitly by setting GYMEG_TRUST_PROXY_IP=1 after verifying that their
-// edge replaces x-vercel-forwarded-for / x-forwarded-for on every request.
+// edge sets the header read here on every request.
+//
+// The header choice is the whole control. cf-connecting-ip is written by
+// Cloudflare at the edge and overwritten on every request, so a client cannot
+// choose it. x-vercel-forwarded-for is NOT set by this origin's chain, so on a
+// non-Vercel deployment it is simply a header the caller sends - reading it
+// first let a client pick its own rate-limit bucket. The first x-forwarded-for
+// element is the same problem: it is whatever the client sent, and only the
+// entries the proxy appends after it are trustworthy, so the last hop is used
+// when there is no cf-connecting-ip.
 export function requestClientIp(request:Request){
  if(process.env.GYMEG_TRUST_PROXY_IP!=='1')return 'unknown';
- const value=request.headers.get('x-vercel-forwarded-for')??request.headers.get('x-forwarded-for')??'unknown';
- const ip=value.split(',')[0]!.trim();
- return /^[a-fA-F0-9:.]{1,64}$/.test(ip)?ip:'unknown';
+ const cloudflare=request.headers.get('cf-connecting-ip')?.trim();
+ if(cloudflare&&isIpAddress(cloudflare))return cloudflare;
+ const forwarded=request.headers.get('x-forwarded-for');
+ if(forwarded){
+  const hops=forwarded.split(',').map(h=>h.trim()).filter(Boolean);
+  const last=hops[hops.length-1];
+  if(last&&isIpAddress(last))return last;
+ }
+ return 'unknown';
 }

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { requestClientIp } from './request-origin';
+import { requestClientIp } from './request-origin.ts';
 
 // Store selection mirrors the persistence backend without importing modules at
 // load time: the limiter is imported by test harnesses and cold auth routes,
@@ -160,15 +160,20 @@ async function consume(key: string, limit: number, windowMs: number, now: number
 export async function consumeAuthRateLimit(scope: string, request: Request, email: string, limit: number, windowMs = WINDOW_MS, now = Date.now()): Promise<RateLimitDecision> {
   const ip = requestClientIp(request);
   const perEmail = consume(`${scope}|${ip}|${email.trim().toLowerCase()}`, limit, windowMs, now);
-  const perIp = consume(`${scope}|ip:${ip}`, IP_LIMIT, WINDOW_MS, now);
+  // An unknown client address must not collapse every caller into one bucket. When the
+  // address cannot be established, the per-IP bucket is skipped and the per-email limit
+  // carries the protection: a stranger's failures can then never lock the whole product,
+  // which is exactly what a single shared 'unknown' bucket did on the live site - every
+  // visitor arrived as one address and thirty failed logins refused everybody.
+  const perIp = ip === 'unknown' ? null : consume(`${scope}|ip:${ip}`, IP_LIMIT, WINDOW_MS, now);
   const [emailDecision, ipDecision] = await Promise.all([perEmail, perIp]);
-  if (!emailDecision.allowed || !ipDecision.allowed) {
+  if (!emailDecision.allowed || (ipDecision && !ipDecision.allowed)) {
     // Preserve outage metadata through aggregation: routes answer 503 for a
     // store outage, 429 only for a genuine over-limit decision.
     return {
       allowed: false,
-      retryAfter: Math.max(emailDecision.retryAfter, ipDecision.retryAfter),
-      ...(emailDecision.outage || ipDecision.outage ? { outage: true } : {}),
+      retryAfter: Math.max(emailDecision.retryAfter, ipDecision?.retryAfter ?? 0),
+      ...(emailDecision.outage || ipDecision?.outage ? { outage: true } : {}),
     };
   }
   return { allowed: true, retryAfter: 0 };
