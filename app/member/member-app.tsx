@@ -118,7 +118,16 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
     // during an outage sends them to change a code that was correct.
     const rejected=r.status===429?t('محاولات كثيرة؛ انتظر 15 دقيقة.','Too many attempts; wait 15 minutes.'):r.status===503||d.error==='unavailable'?t('الدخول مش متاح دلوقتي. الرقم السري ماتغيرش ولا اترفض. جرّب تاني بعد شوية.','Sign-in is unavailable right now. Your PIN was not rejected or changed. Try again in a moment.'):t('راجع رقم الموبايل والرقم السري وحالة عضويتك.','Check your mobile number, PIN and membership status.');setLoginMessage('');setPinError(rejected);return;}if(d.chooseAccount){setChoices(d.chooseAccount);setSelectedBranch('');setPinError('');setLoginMessage(t('رقمك مسجل في أكثر من نادٍ. اختر ناديك لإكمال الدخول.','Your number is registered at more than one club. Choose your club to continue.'));return;}setChoices([]);setSelectedBranch('');await load();}catch{setLoginMessage(t('تعذر الاتصال. أعد المحاولة.','Connection failed. Please retry.'));}finally{setBusy(false);}}
  const init=useEffectEvent(async()=>{if(preview)return;if(!staffMode){if(location.hash){const value=new URLSearchParams(location.hash.slice(1)).get('phone');history.replaceState(null,'',location.pathname+location.search);if(value)setPhone(value);}void (async()=>{try{
-      const reg=await navigator.serviceWorker.register('/member-sw.js',{scope:'/member'});
+      // Registering again on every load is what put the browser in the state it reported on
+      // 21 Dec: "Failed to update a ServiceWorker for scope ('https://gymeg.com/member') with
+      // script ('Unknown'): The object is in an invalid state." A registration already exists
+      // after the first visit, so later loads ask it to update instead of re-registering - and
+      // both paths are caught, because a browser-internal update failure is not an app error and
+      // must not reach the error reporter as one.
+      const existing=await navigator.serviceWorker.getRegistration('/member').catch(()=>null);
+      const reg=existing&&existing.active&&existing.active.scriptURL.endsWith('/member-sw.js')
+        ? await existing.update().then(()=>existing).catch(()=>existing)
+        : await navigator.serviceWorker.register('/member-sw.js',{scope:'/member',updateViaCache:'none'});
       // A deploy replaces the chunks this page was built from. The new worker takes over at
       // once (member-sw.js calls skipWaiting on install), but the page keeps running the old
       // ones and a member with an old session sits on the preparing skeleton for good, with
