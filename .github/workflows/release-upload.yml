@@ -1,0 +1,166 @@
+# Publishes the built Android release and the Windows version bump as one pull
+# request. It builds nothing: the APKs come from the public release that
+# "Android release" already published for this tag, and every one of them is
+# checked against that release's SHA256SUMS and against the recorded signing
+# certificate before anything is written.
+#
+# It lives on a throwaway branch (release-upload/*) because it exists to make one
+# release commit, not to run on main.
+name: Publish Android + Windows release artefacts
+
+on:
+  push:
+    branches:
+      - 'release-upload/**'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  RELEASE_TAG: android-1.1.31
+  BUILD_COMMIT: 6e97233c7f3ecead940449752efcd8a66872d6f8
+  CERT_SHA256: 8830a586344ced910935be58d5036787705e520d314a94cfd25f4a0f67b23d45
+  TARGET_BRANCH: release/android-1.1.31
+
+jobs:
+  publish:
+    name: Register the builds and open the release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Fetch the built APKs from the release and check their hashes
+        run: |
+          set -eu
+          mkdir -p /tmp/apks
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          curl -fsSL -o /tmp/apks/members.apk "$base/members-production-release.apk"
+          curl -fsSL -o /tmp/apks/manager.apk "$base/manager-production-release.apk"
+          curl -fsSL -o /tmp/apks/support.apk "$base/support-production-release.apk"
+          curl -fsSL -o /tmp/apks/SHA256SUMS "$base/SHA256SUMS"
+          cd /tmp/apks
+          sed 's/members-production-release.apk/members.apk/; s/manager-production-release.apk/manager.apk/; s/support-production-release.apk/support.apk/' SHA256SUMS > sums
+          sha256sum -c sums
+          ls -l
+
+      - name: Write the release records
+        run: |
+          set -eu
+          mkdir -p mobile-android/members/build/outputs/apk/production/release \
+                   mobile-android/management/build/outputs/apk/production/release \
+                   android-support/build/outputs/apk/production/release
+          cp /tmp/apks/members.apk mobile-android/members/build/outputs/apk/production/release/members-production-release.apk
+          cp /tmp/apks/manager.apk mobile-android/management/build/outputs/apk/production/release/manager-production-release.apk
+          cp /tmp/apks/support.apk android-support/build/outputs/apk/production/release/support-production-release.apk
+          rm -f public/downloads/GymEG-Members-Android-1.1.30.apk \
+                public/downloads/GymEG-Manager-Android-1.1.28.apk \
+                public/downloads/GymEG-Support-Android-1.0.28.apk
+          GYMEG_ANDROID_CERT_SHA256="$CERT_SHA256" node mobile-android/register-release-artifacts.mjs
+          python3 - "$BUILD_COMMIT" <<'PY'
+          import collections, json, os, sys
+
+          commit = sys.argv[1]
+
+          for name in ['gymeg-members-android.json', 'gymeg-management-android.json', 'support-android.json']:
+              path = os.path.join('public/downloads', name)
+              record = json.load(open(path), object_pairs_hook=collections.OrderedDict)
+              record.pop('sourceCommit', None)
+              out = collections.OrderedDict()
+              for key, value in record.items():
+                  out[key] = value
+                  if key == 'builtAt':
+                      out['sourceCommit'] = commit
+              out.setdefault('sourceCommit', commit)
+              with open(path, 'w') as handle:
+                  json.dump(out, handle, ensure_ascii=False, indent=2)
+                  handle.write('\n')
+              print(name, out['version'], out['versionCode'], out['sha256'])
+
+          path = 'next.config.ts'
+          text = open(path).read()
+          for old, new in [
+              ("'1.1.29'],current:'1.1.30'", "'1.1.29','1.1.30'],current:'1.1.31'"),
+              ("'1.1.27'],current:'1.1.28'", "'1.1.27','1.1.28'],current:'1.1.29'"),
+              ("'1.0.27'],current:'1.0.28'", "'1.0.27','1.0.28'],current:'1.0.29'"),
+          ]:
+              assert old in text, old
+              text = text.replace(old, new)
+          open(path, 'w').write(text)
+
+          path = 'windows/GymOS.Windows.csproj'
+          text = open(path, encoding='utf-8').read()
+          assert '<Version>1.1.34</Version>' in text
+          open(path, 'w', encoding='utf-8').write(text.replace('<Version>1.1.34</Version>', '<Version>1.1.35</Version>'))
+
+          path = 'app/lib/windows-release.ts'
+          text = open(path, encoding='utf-8').read()
+          assert "windowsSourceVersion='1.1.34'" in text and "windowsPreviousVersion='1.1.33'" in text
+          text = text.replace("windowsSourceVersion='1.1.34'", "windowsSourceVersion='1.1.35'")
+          text = text.replace("windowsPreviousVersion='1.1.33'", "windowsPreviousVersion='1.1.34'")
+          open(path, 'w', encoding='utf-8').write(text)
+
+          path = 'app/lib/guides-data.json'
+          text = open(path, encoding='utf-8').read()
+          for old, new in [
+              ('Windows 1.1.34', 'Windows 1.1.35'),
+              ('GymEG Manager 1.1.28', 'GymEG Manager 1.1.29'),
+              ('Members 1.1.30', 'Members 1.1.31'),
+              ('Support 1.0.28', 'Support 1.0.29'),
+              ('GymEG-Support-Android-1.0.28.apk', 'GymEG-Support-Android-1.0.29.apk'),
+              ('GymEG-Manager-Android-1.1.28.apk', 'GymEG-Manager-Android-1.1.29.apk'),
+              ('GymEG-Members-Android-1.1.30.apk', 'GymEG-Members-Android-1.1.31.apk'),
+              ('GymEG-Setup-1.1.34.exe', 'GymEG-Setup-1.1.35.exe'),
+          ]:
+              text = text.replace(old, new)
+          open(path, 'w', encoding='utf-8').write(text)
+
+          path = 'public/manuals/manuals-manifest.json'
+          manifest = json.load(open(path))
+          manifest['versionLine'] = 'Android Management 1.1.29 | Members 1.1.31 | Support 1.0.29 | Windows 1.1.35'
+          with open(path, 'w') as handle:
+              json.dump(manifest, handle, ensure_ascii=False, indent=2)
+              handle.write('\n')
+          print('records written')
+          PY
+          rm -rf mobile-android/members/build mobile-android/management/build android-support/build
+
+      - name: Rebuild the manuals and check the release record
+        run: |
+          set -eu
+          pip install --quiet reportlab arabic-reshaper python-bidi
+          python3 scripts/build-manuals.py > /dev/null
+          node scripts/check-release-consistency.mjs
+          node --test tests/published-apks.test.mjs tests/release-record.test.mjs
+
+      - name: Commit, push and open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git config user.name 'GymEG release'
+          git config user.email 'release@gymeg.com'
+          git checkout -b "$TARGET_BRANCH"
+          git add -A
+          git commit -m "release: Android 1.1.31 / 1.1.29 / 1.0.29 and Windows 1.1.35
+
+          The three Android APKs are the ones the Android release workflow built and signed
+          at ${BUILD_COMMIT}; each one is registered with its own bytes, SHA-256 and the
+          release certificate ${CERT_SHA256}. Windows moves to 1.1.35 so the shell change
+          from ea25e65c actually ships; the Publish Windows release workflow builds,
+          installs and launches it on a clean runner after this merges."
+          git push origin "$TARGET_BRANCH"
+          gh pr create --base main --head "$TARGET_BRANCH" \
+            --title "release: Android 1.1.31 / 1.1.29 / 1.0.29 and Windows 1.1.35" \
+            --body "Android: Members 1.1.31 (38), Manager 1.1.29 (34), Support 1.0.29 (33), built and signed by the Android release workflow at ${BUILD_COMMIT} (run for tag ${RELEASE_TAG}). Bytes and SHA-256 come from that release, the certificate is ${CERT_SHA256} on all three, and the site metadata, the retired-link map, the guides and the manuals are updated to match.
+
+          Windows: 1.1.35 in GymOS.Windows.csproj and app/lib/windows-release.ts, because ea25e65c changed windows/MainWindow.xaml without a version bump and the published 1.1.34 therefore predates it.
+
+          release:check and the published-APK and release-record tests ran in this job before the commit was made."
