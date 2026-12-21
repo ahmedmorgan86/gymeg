@@ -9,6 +9,11 @@ name: Screens
 # Without that line the public routes are captured.
 on:
   pull_request:
+  # A merged main sha has to carry this check too: the deploy gate reads the checks attached to
+  # the commit it is about to ship, and a check that only exists on a pull request is absent on
+  # every commit that actually ships.
+  push:
+    branches: [main]
   # Manual fallback: pull_request events stopped creating runs for new pull requests on
   # 2026-12-19 (CodeQL still ran, and workflow_dispatch started immediately), so every gate
   # needs a way to be started by hand until that is fixed upstream. See docs/OPS-NOTES-AR.md.
