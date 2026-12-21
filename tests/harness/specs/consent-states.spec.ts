@@ -50,7 +50,9 @@ test('a club-recorded answer is named as the club\'s, not the member\'s', async 
 
 for (const lang of LANGS) {
   for (const width of [390, 1280]) {
-    test(`${lang} ${width}: the card fits and has no accessibility violations`, async ({page}) => {
+    test(`${lang} ${width}: the card fits and has no accessibility violations`, async ({page}, testInfo) => {
+      // This test sets its own viewport, so it runs once rather than once per project.
+      test.skip(testInfo.project.name !== 'desktop-1280', 'the viewport is set explicitly in the test');
       await page.setViewportSize({width, height: width === 390 ? 844 : 900});
       await open(page, 'no', lang, 'light');
       // Nothing spills sideways: the card is the whole page and must not need a horizontal scroll.
