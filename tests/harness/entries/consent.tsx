@@ -10,6 +10,9 @@ const lang = params.get('lang') === 'en' ? 'en' : 'ar';
 const state = params.get('state') ?? 'never'; // never | yes | no
 const by = params.get('by') === 'staff' ? 'staff' : 'member';
 
+// The harness shell is not a Next page, so it carries no title of its own; axe flags that as a
+// serious violation and it would hide a real one. Set it here so the shell is honest.
+document.title = 'GymEG — consent';
 localStorage.setItem('gymos.language', lang);
 
 createRoot(document.getElementById('r')!).render(
