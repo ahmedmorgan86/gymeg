@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {abortGuard} from "../lib/abort-guard";
 
 type State={enabled:boolean;at:string|null;actor:string|null;lang:string;optedOut:boolean;sample:string};
 
@@ -15,9 +16,12 @@ export default function MemberWhatsappCard({ar,readOnly}:{ar:boolean;readOnly:bo
     const controller=new AbortController();
     void (async()=>{
       try{
-        const r=await fetch('/api/member-whatsapp',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
-        if(!r.ok)throw new Error();
-        setState(await r.json() as State);
+        const guard=abortGuard(15000,controller.signal);
+        try{
+          const r=await fetch('/api/member-whatsapp',{cache:'no-store',signal:guard.signal});
+          if(!r.ok)throw new Error();
+          setState(await r.json() as State);
+        }finally{guard.release();}
       }catch{if(!controller.signal.aborted)setError(t('تعذر تحميل إعدادات واتساب','Could not load WhatsApp settings'));}
     })();
     return()=>controller.abort();
@@ -26,7 +30,7 @@ export default function MemberWhatsappCard({ar,readOnly}:{ar:boolean;readOnly:bo
     if(busy||readOnly)return;
     setBusy(true);setError('');
     try{
-      const r=await fetch('/api/member-whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled,...(lang?{lang}:{})}),signal:AbortSignal.timeout(15000)});
+      const r=await fetch('/api/member-whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled,...(lang?{lang}:{})}),signal:abortGuard(15000).signal});
       const body=await r.json() as {ok?:boolean;enabled?:boolean;error?:string};
       if(!r.ok||!body.ok)throw new Error(body.error??'');
       setState(s=>({...s!,enabled:body.enabled===true,lang:lang??s!.lang,at:new Date().toISOString(),actor:'member',optedOut:lang? s!.optedOut : s!.optedOut}));
