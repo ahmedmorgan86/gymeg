@@ -9,6 +9,13 @@
   box-shadow:0 26px 80px color-mix(in srgb, var(--ink) 30.2%, transparent),0 2px 0 color-mix(in srgb, var(--paper) 3.1%, transparent) inset;
 }
 .topBar{display:flex;justify-content:space-between;align-items:center;min-height:34px;gap:10px}
+/* The card and the text on it have to come from one theme. They did not: a light card
+   (#FCFCFE, --pt-panel) carried the dark theme's muted text (#B2A9C5, --pt-muted), which is 2.19:1
+   for the forgot-password link and 1.92 for the terms line at 11px - both far under 4.5. Pinning
+   the three tokens together on the shell, above the global :where() block in specificity, removes
+   the split: the pair now moves as one with data-color-mode. */
+.shell[data-color-mode=light]{--pt-panel:var(--paper);--pt-text:#21172F;--pt-muted:#675B77}
+.shell[data-color-mode=dark]{--pt-panel:#1B1729;--pt-text:#F5F3FF;--pt-muted:#B2A9C5}
 .language{padding:7px 12px;border:1px solid var(--line);background:color-mix(in srgb, var(--paper) 2%, transparent);color:var(--pt-muted);font-size:11.5px;font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
 .language:hover{color:var(--pt-text);border-color:#a855f74d}
 .brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:10px 0 12px;gap:6px}
@@ -19,7 +26,7 @@
 .card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
 .card h1+p{text-align:center;color:var(--pt-muted);font-size:12.5px;line-height:1.85;max-width:330px;margin:0 auto}
 .entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
-.entryTabs button{line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-muted);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entryTabs button{line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-text);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entryTabs button:hover{color:var(--pt-text)}
 .entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#8B2FE0);color:var(--on-accent);box-shadow:0 4px 16px #7c3aed33}
 .card form{margin:14px 0 0;gap:12px;display:grid}
@@ -42,7 +49,7 @@
 .links a,.legal a{color:var(--pt-muted);text-decoration:none}
 .links a:hover,.legal a:hover{color:var(--pt-electric)}
 .links span,.legal span{color:var(--pt-muted);opacity:.5}
-.legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:11px;opacity:.85}
+.legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:11px}
 /* The member entrance is its own thing: one quiet line under the owner's form, never a second
    form on the same card. */
 .memberEntry{display:block;text-align:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--pt-line,rgba(255,255,255,.1));font-size:12px;color:var(--pt-muted)}
