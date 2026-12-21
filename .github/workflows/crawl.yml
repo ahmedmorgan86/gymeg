@@ -5,6 +5,13 @@
 # failed requests, horizontal scrolling, a sign-in screen that does not fit one viewport,
 # and critical axe violations, with a screenshot and one consolidated report per run.
 #
+# Every run records the build the site is serving when it starts, read from /api/version
+# cache-busted, and prints it in the log and the run summary. A crawl result that cannot be
+# attributed to a deploy is a result nobody can act on (2026-12-21).
+#
+# This workflow is deliberately NOT a required check: it crawls the live site, so it says
+# nothing about a branch and has no business blocking a merge. The gate is merge-gate.yml.
+#
 # Two cadences, chosen from the measured cost of a pass (16 page/viewport pairs take about
 # 40s on a runner, so a pass costs roughly two minutes including setup):
 #   - smoke, every six hours: home and sign-in, the two screens a club owner meets first
@@ -59,15 +66,48 @@ jobs:
           else
             echo "set=" >> "$GITHUB_OUTPUT"
           fi
+      - name: Record the served build
+        id: build
+        run: |
+          served=""
+          for attempt in 1 2 3; do
+            body=$(curl -fsS "https://gymeg.com/api/version?cb=$(date +%s%N)" || true)
+            served=$(printf '%s' "$body" | sed -n 's/.*"build"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+            [ -n "$served" ] && break
+            sleep 3
+          done
+          if [ -z "$served" ]; then
+            served="unknown"
+            echo "::warning::/api/version did not return a build sha in three attempts; this crawl cannot be attributed to a deploy."
+          fi
+          echo "served=$served" >> "$GITHUB_OUTPUT"
+          echo "Crawling the build served at $(date -u +%Y-%m-%dT%H:%M:%SZ): $served"
+          echo "Served build: \`$served\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Crawl
         env:
           CRAWL_PAGES: ${{ steps.pages.outputs.set }}
+          CRAWL_SERVED_BUILD: ${{ steps.build.outputs.served }}
         run: npm run crawl
       # The prices the site quotes, against the expectation committed next to this workflow's
       # script. A drift names the plan, the field and both numbers. It runs here, on the schedule
       # and on dispatch, because it checks production - not on every pull request.
       - name: Price drift on production
         run: node pricing-drift.mjs
+      # A crawl that errored and a price that drifted are different failures: the first says a page
+      # broke for a person, the second says the site is quoting a number the repo does not expect.
+      # The summary names which one it was, on which build, instead of leaving a red run to be read
+      # backwards from the logs.
+      - name: Say which check failed, and on which build
+        if: failure()
+        run: |
+          {
+            echo "### Crawl failed on build \`${{ steps.build.outputs.served }}\`"
+            echo ""
+            echo "- **harness / crawl** red means a page broke: a console error, an unhandled rejection, a failed request, horizontal scroll, the sign-in screen not fitting one viewport, or a critical axe violation. The crawl-report artifact names the page and the rule."
+            echo "- **Price drift on production** red means the site quotes a price the repo does not expect. That step names the plan, the field, the expected number and the found number."
+            echo ""
+            echo "Both are production findings, not a judgement on a branch."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report and the screenshots
         if: always()
         uses: actions/upload-artifact@v4
