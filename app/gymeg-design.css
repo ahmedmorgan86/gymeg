@@ -169,3 +169,17 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 /* Arabic script must never be letter-spaced (breaks joining); tracking is Latin-only. */
 [dir="rtl"] *{letter-spacing:0!important}
 [dir="rtl"] [dir="ltr"],[dir="rtl"] [lang="en"]{letter-spacing:inherit}
+
+/* ChatGPT review fixes (2026-12-21): purple is intent/action, cyan is
+   live information only. Small purple text on navy fails contrast
+   (#7C3AED on #0D0918 = 3.45:1), so text uses #A78BFA on dark and
+   #6D28D9 on light. White on cyan fails (1.81:1): cyan text on navy,
+   or dark text on cyan. Money never counts up. */
+:root{--gx-purple-text:#A78BFA;--gx-cyan-text:#22D3EE;--gx-on-cyan:#062A33}
+:where([data-color-mode=light],.app-shell:not(.theme-dark)){--gx-purple-text:#6D28D9;--gx-cyan-text:#0E7490}
+.app-shell .text-button,.app-shell a:not(.button),.commercial-shell a:not(.button){color:var(--gx-purple-text)}
+.app-shell .sidebar nav button.active{color:var(--on-accent)}
+.app-shell .tabs button.active,.app-shell .tabs button[aria-selected=true]{color:var(--on-accent)}
+.text-button:hover{color:var(--gx-purple-text);text-decoration:underline}
+.stat-card>strong,.table-scroll td,.commercial-shell table{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.app-shell *,.commercial-shell *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
