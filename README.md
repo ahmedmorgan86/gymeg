@@ -35,10 +35,10 @@
 | الباقة | شهريًا | سنويًا | الفروع | الأعضاء | الموظفون |
 |---|---:|---:|---:|---:|---:|
 | Basic | 500 ج.م | 5,000 ج.م | 1 | 150 | 5 |
-| Standard | 800 ج.م | 8,000 ج.م | 2 | 500 | 20 |
-| Pro | 1,400 ج.م | 14,000 ج.م | 100 | 10,000 | 1,000 |
+| Standard | 950 ج.م | 9,500 ج.م | 2 | 500 | 20 |
+| Pro | 1,900 ج.م | 19,000 ج.م | 100 | 10,000 | 1,000 |
 
-رسائل SMS في كل باقة. الأسعار المنشورة في صفحة الباقات هي المرجع، وهي تُقرأ من كتالوج النشر في قاعدة البيانات.
+رسائل SMS في كل باقة. الفرع الإضافي 400 ج.م شهريًا. الأسعار المنشورة في صفحة الباقات هي المرجع، وهي تُقرأ من كتالوج النشر في قاعدة البيانات.
 
 ## كيف يعمل
 
@@ -99,10 +99,10 @@ As published on [gymeg.com/pricing](https://gymeg.com/pricing):
 | Plan | Monthly | Yearly | Branches | Members | Staff |
 |---|---:|---:|---:|---:|---:|
 | Basic | 500 EGP | 5,000 EGP | 1 | 150 | 5 |
-| Standard | 800 EGP | 8,000 EGP | 2 | 500 | 20 |
-| Pro | 1,400 EGP | 14,000 EGP | 100 | 10,000 | 1,000 |
+| Standard | 950 EGP | 9,500 EGP | 2 | 500 | 20 |
+| Pro | 1,900 EGP | 19,000 EGP | 100 | 10,000 | 1,000 |
 
-SMS is included in every plan. The pricing page is the reference, and it reads the published catalogue in the database.
+SMS is included in every plan, and an extra branch is 400 EGP a month. The pricing page is the reference, and it reads the published catalogue in the database.
 
 ## How it runs
 
