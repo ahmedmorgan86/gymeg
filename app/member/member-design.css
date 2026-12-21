@@ -40,7 +40,7 @@
 .member-mobile-app[data-color-mode] .member-bottom-nav button{color:var(--muted)}
 .member-mobile-app[data-color-mode] .member-bottom-nav button.selected{color:var(--pt-electric);background:var(--purple-soft)}
 .member-mobile-app[data-color-mode] .member-bottom-nav button.selected svg{color:var(--pt-electric)}
-.member-mobile-app[data-color-mode] .member-quick-actions button:first-child,.member-mobile-app[data-color-mode] .member-login form .button{background:var(--purple,var(--pt-primary));color:var(--club-accent-text,var(--paper))}
+.member-mobile-app[data-color-mode] .member-quick-actions button:first-child,.member-mobile-app[data-color-mode] .member-login form .button{background:var(--btn-bg);color:var(--btn-fg)}
 .member-mobile-app[data-color-mode] .member-term-card p,.member-mobile-app[data-color-mode] .member-term-card small,.member-mobile-app[data-color-mode] .member-focus-card small,.member-mobile-app[data-color-mode] .member-focus-card>span,.member-mobile-app[data-color-mode] .member-intro p,.member-mobile-app[data-color-mode] .member-login>p,.member-mobile-app[data-color-mode] .member-preview-notice{color:var(--muted)}
 .member-mobile-app[data-color-mode] input,.member-mobile-app[data-color-mode] select,.member-mobile-app[data-color-mode] textarea{background:var(--surface-soft);color:var(--text);border-color:var(--line);border-radius:var(--club-button-radius,12px);font-family:inherit;min-height:48px}
 @media(max-width:520px){.member-mobile-app .member-topbar{align-items:center;flex-wrap:nowrap}.member-display-controls{margin-inline-start:auto;flex-wrap:nowrap}.member-display-controls .button{padding:7px 9px;font-size:11px;gap:5px}}
