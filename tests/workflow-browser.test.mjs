@@ -20,7 +20,10 @@ test('every workflow that runs a browser suite takes it from the shared action',
   // other (2026-12-17). Application quality now consumes the harness result through its
   // harness-gate job instead of re-running it, so a third workflow appearing here again is a
   // decision someone has to make deliberately, not a count that drifts.
-  assert.deepEqual(suites.sort(), ['crawl.yml', 'test-harness.yml'], 'the browser suites are the crawl and the harness, once each');
+  // The crawl moved into crawl-pass.yml, the reusable pass that both cadences call: the smoke and
+  // the full sweep are now two thin workflows that each hand their own page set to it, instead of
+  // one job reading its page set back out of a cron string that had already drifted.
+  assert.deepEqual(suites.sort(), ['crawl-pass.yml', 'test-harness.yml'], 'the browser suites are the crawl and the harness, once each');
   for (const name of suites) {
     assert.match(read('.github/workflows/' + name), /uses: \.\/\.github\/actions\/playwright-browser/, `${name} uses the shared action`);
   }
