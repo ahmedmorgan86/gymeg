@@ -1328,3 +1328,7 @@ html{scroll-padding-bottom:96px}
   .topbar .header-menu-trigger .header-menu-value{display:none}
   .topbar .header-menu-trigger{justify-content:center;gap:0}
 }
+
+/* Subscription: cancelling a renewal is its own small block inside the commercial card. */
+.hub-cancel{display:flex;flex-direction:column;gap:10px;margin-block:12px;padding:12px 14px;border:1px solid var(--line,color-mix(in srgb, var(--paper) 12.5%, transparent));border-radius:12px}
+.hub-cancel p{margin:0}
