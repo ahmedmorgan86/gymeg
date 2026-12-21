@@ -1,0 +1,202 @@
+name: Edge worker deploy
+
+# The worker in worker/gymeg-failover.js serves every request to gymeg.com. Until now it was
+# deployed by hand, which made it the one component that could reach production without passing
+# the deploy gate every other change passes. This workflow closes that: a push to main deploys the
+# worker only after the same six checks the box's /opt/gymeg-app/ci-gate.sh requires have completed
+# with success on the same commit.
+#
+# Emergency: run this workflow by hand (workflow_dispatch) and give a reason. The reason is printed
+# in the run summary, so the bypass is on the record.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      emergency_reason:
+        description: 'Emergency deploy: why this bypasses the six required checks. Recorded in the run.'
+        required: true
+        type: string
+
+# Never two worker deploys at once, and never cancel one in flight: a cancelled upload can leave
+# the script and its bindings out of step.
+concurrency:
+  group: worker-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+
+env:
+  # The same list the box enforces before it switches the app. Keep the two in step: a name that
+  # exists in one and not the other is a hole in whichever is weaker.
+  REQUIRED_CHECKS: 'verify|harness-gate|windows-devices|harness / browser|gate / public e2e|gate / screens'
+  GATE_DEADLINE_SECONDS: '3600'
+
+jobs:
+  worker-test:
+    # The worker test compares gymeg-failover.js against the maintenance page and the pre-change
+    # copy, so a broken worker is caught before anything is uploaded.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Worker unit test
+        run: node --test tests/failover-worker.test.mjs
+
+  gate:
+    if: github.event_name == 'push'
+    needs: worker-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Wait for the six required checks on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          IFS='|' read -r -a required <<< "$REQUIRED_CHECKS"
+          started=$SECONDS
+          while :; do
+            payload=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/$REPO/commits/$SHA/check-runs?per_page=100") || payload=''
+            if [ -z "$payload" ]; then
+              echo "could not read the check runs; an unverified commit does not ship"; exit 1
+            fi
+            verdict=$(printf '%s' "$payload" | jq -r --argjson want "$(printf '%s\n' "${required[@]}" | jq -R . | jq -s .)" '
+              [ .check_runs[] ] as $all
+              | [ $want[] as $n
+                  | ( [ $all[] | select(.name == $n) ] | sort_by(.started_at // .completed_at // "") | last ) as $run
+                  | { name: $n, status: ($run.status // "missing"), conclusion: ($run.conclusion // "none") } ] as $rows
+              | if ($rows | map(select(.status == "missing")) | length) > 0 then
+                  "missing: " + ( $rows | map(select(.status == "missing") | .name) | join(", ") )
+                elif ( $rows | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")) | length) > 0 then
+                  "failed: " + ( $rows | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | (.name + "=" + .conclusion)) | join(", ") )
+                elif ( $rows | map(select(.conclusion == "cancelled" or .conclusion == "skipped" or .conclusion == "stale")) | length) > 0 then
+                  "unproven: " + ( $rows | map(select(.conclusion == "cancelled" or .conclusion == "skipped" or .conclusion == "stale") | (.name + "=" + .conclusion)) | join(", ") )
+                elif ( $rows | map(select(.status != "completed" or .conclusion != "success")) | length) > 0 then
+                  "waiting on: " + ( $rows | map(select(.status != "completed" or .conclusion != "success") | (.name + "=" + .status)) | join(", ") )
+                else "pass" end')
+            echo "$(date -u +%FT%TZ) ${verdict}"
+            # A check that has not registered yet is not a failure: on a fresh push the runs take
+            # minutes to appear. It is only fatal at the deadline, exactly as the box's gate treats
+            # a commit whose checks never registered.
+            case "$verdict" in
+              pass) exit 0 ;;
+              waiting*|missing*) ;;
+              *) echo "the worker will not be deployed: $verdict"; exit 1 ;;
+            esac
+            if [ $((SECONDS - started)) -ge "$GATE_DEADLINE_SECONDS" ]; then
+              echo "unsettled after ${GATE_DEADLINE_SECONDS}s: $verdict"; exit 1
+            fi
+            sleep 30
+          done
+
+  deploy:
+    needs: [worker-test, gate]
+    # A push ships only on a green gate. A hand-run (emergency) ships with a reason, and the worker
+    # test must still pass: an emergency is about the checks, not about broken code.
+    if: |
+      always()
+      && needs.worker-test.result == 'success'
+      && (needs.gate.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse to deploy without the credentials and the mirror key
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MIRROR_KEY: ${{ secrets.GYMEG_MIRROR_KEY }}
+        run: |
+          set -eu
+          for v in CF_TOKEN CF_ACCOUNT_ID MIRROR_KEY; do
+            eval "value=\${$v}"
+            if [ -z "${value:-}" ]; then echo "missing secret for $v"; exit 1; fi
+          done
+          echo "credentials present"
+      - name: Record the emergency reason, if this is one
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "### EMERGENCY worker deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "Reason given: ${{ inputs.emergency_reason }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "This deploy did NOT wait for the six required checks. Whoever ran it owns the outcome." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MIRROR_KEY: ${{ secrets.GYMEG_MIRROR_KEY }}
+          PREVIEW_KEY: ${{ secrets.GYMEG_MAINTENANCE_PREVIEW_KEY }}
+        run: |
+          set -euo pipefail
+          # The bindings are replaced wholesale by this call, so they are built here in full:
+          # MIRROR_KEY always, MAINTENANCE_PREVIEW_KEY only when a value exists (an empty
+          # secret_text would leave the preview branch reachable with an empty header).
+          meta=$(jq -cn \
+            --arg k "$MIRROR_KEY" --arg p "${PREVIEW_KEY:-}" \
+            '{main_module:"gymeg-failover.js", compatibility_date:"2026-12-19",
+              bindings: ([{type:"secret_text", name:"MIRROR_KEY", text:$k}]
+                         + (if $p != "" then [{type:"secret_text", name:"MAINTENANCE_PREVIEW_KEY", text:$p}] else [] end))}')
+          code=$(curl -sS -o /tmp/cf.json -w '%{http_code}' -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/gymeg-failover" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F "metadata=$meta;type=application/json" \
+            -F "gymeg-failover.js=@worker/gymeg-failover.js;type=application/javascript+module")
+          echo "upload http $code"
+          jq -r '.success, (.errors // [])' /tmp/cf.json
+          [ "$code" = "200" ] && jq -e '.success == true' /tmp/cf.json >/dev/null
+      - name: Prove the deployed bytes are this commit's file
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # The header check below proves a worker carrying the current code is answering.
+          # This proves the stronger thing: the bytes at Cloudflare are the bytes in this commit.
+          code=$(curl -sS -o /tmp/deployed.js -w '%{http_code}' \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/gymeg-failover/content")
+          echo "content fetch http $code"
+          [ "$code" = "200" ]
+          a=$(sha256sum /tmp/deployed.js | cut -d" " -f1)
+          b=$(sha256sum worker/gymeg-failover.js | cut -d" " -f1)
+          echo "deployed $a"
+          echo "repo     $b"
+          [ "$a" = "$b" ] || { echo "the deployed script is not this commit's file"; exit 1; }
+      - name: Prove the new worker is answering gymeg.com
+        run: |
+          set -euo pipefail
+          # cloudflare-cdn-cache-control can only come from the worker: Caddy sets only
+          # X-Served-By: primary, the app never sets it, and Cloudflare does not add it.
+          # /api/version is cf-cache-status DYNAMIC, so it cannot be a stale cached copy.
+          # Retried for ten minutes: worker propagation is usually seconds, and a red run on a
+          # good deploy teaches people to ignore red runs.
+          for i in $(seq 1 40); do
+            hdr=$(curl -sS -m 20 -o /dev/null -D - "https://gymeg.com/api/version?cb=$(date +%s%N)")
+            if printf '%s' "$hdr" | grep -qi 'cloudflare-cdn-cache-control: no-store' \
+               && printf '%s' "$hdr" | grep -qi 'x-served-by: mirror'; then
+              echo "new worker confirmed on gymeg.com"
+              printf '%s' "$hdr" | grep -iE '^(HTTP/|x-served-by|cache-control|cdn-cache-control|cloudflare-cdn-cache-control|cf-cache-status)' || true
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "the upload succeeded but gymeg.com does not show the new worker's headers"
+          exit 1
+      - name: Check the site still serves, and what the edge does with the page now
+        run: |
+          set -euo pipefail
+          curl -sS -m 20 -o /dev/null -w 'home %{http_code}\n' https://gymeg.com/
+          curl -sS -m 20 -o /dev/null -w 'health %{http_code}\n' https://gymeg.com/api/health
+          curl -sS -m 20 -D - -o /dev/null "https://gymeg.com/pricing?cb=$(date +%s%N)" \
+            | grep -iE '^(HTTP/|cf-cache-status|cdn-cache-control|cloudflare-cdn-cache-control)' || true
