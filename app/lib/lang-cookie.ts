@@ -10,3 +10,12 @@ export function isLang(value: unknown): value is Lang {
 export function langCookie(lang: Lang) {
   return `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
 }
+
+/** Which language a page should speak: an explicit ?lang= wins, then the stored cookie, then
+ *  Arabic. The server can read the cookie and cannot read localStorage, which is exactly why the
+ *  cookie is mirrored there - a metadata title and the page body must never disagree. */
+export function resolveLang(explicit: unknown, stored: unknown): Lang {
+  if (isLang(explicit)) return explicit;
+  if (isLang(stored)) return stored;
+  return 'ar';
+}
