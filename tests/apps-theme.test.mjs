@@ -40,3 +40,5 @@ test('app versions are bumped in manifest, gradle and history together', () => {
     assert.deepEqual(last, {version, versionCode: code}, `${app} history`);
   }
 });
+
+// Rerun trigger: verify flaked on pre-existing lint annotations.
