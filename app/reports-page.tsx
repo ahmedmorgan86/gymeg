@@ -12,7 +12,14 @@ import {useState} from 'react';
 import {dayAt,type GymState} from './lib/domain';
 import {trainingText} from './lib/training';
 import {useReportPayments,LAZY_STRICT,REPORT_PAYMENTS_ON} from './use-report-payments';
-export function csvCell(value:unknown){let text=String(value??'');if(/^[=+@\-\s]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
+export function csvCell(value:unknown){
+  // A number cannot carry a formula, so an amount goes out bare. The apostrophe guard is for text:
+  // prefixing it to a negative amount turned every refund into a string, and a SUM in Excel or
+  // Sheets skips a string silently, so the exported total was higher than reality by the refunds.
+  const numeric=typeof value==='number'?Number.isFinite(value):typeof value==='string'&&/^-?\d+(\.\d+)?$/.test(value.trim());
+  if(numeric)return String(value).trim();
+  let text=String(value??'');if(/^[=+@\-\s]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';
+}
 export default function ReportsPage({state:s,branch,ar,financial=false,owner,admin=false,canExport=true,onRecord,onVoid,onCloseDay,onDues}:{onCloseDay?:(day:string,actual:number,note:string)=>Promise<boolean>;onDues?:()=>void;onRecord?:()=>void;onVoid?:(id:string)=>void;state:GymState;owner:string;admin?:boolean;canExport?:boolean;branch:string;ar:boolean;financial?:boolean}){
  const today=dayAt(new Date().toISOString(),s.settings.timezone),t=(a:string,b:string)=>ar?a:b;
  const [preview,setPreview]=useState('');const [allBranches,setAllBranches]=useState(false),[health,setHealth]=useState(false);const [from,setFrom]=useState(today.slice(0,7)+'-01'),[to,setTo]=useState(today),[query,setQuery]=useState(''),[kind,setKind]=useState('all'),[page,setPage]=useState(1);
