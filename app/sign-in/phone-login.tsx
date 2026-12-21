@@ -9,9 +9,10 @@ import {
   otpErrorMessage,
   otpNetworkMessage,
   otpRetrySeconds,
+  otpSendNotice,
 } from '../lib/otp-messages';
 
-type Reply = { status: number; data: { error?: string; ok?: boolean }; retryAfter: number | null };
+type Reply = { status: number; data: { error?: string; ok?: boolean; channel?: string }; retryAfter: number | null };
 
 export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; returnTo?: string }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -69,16 +70,17 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       if (reply.status === 200) {
         setStage('code');
         setSeconds(60);
-        // The notice says a code was requested, not that it arrived: the route answers the same
-        // way for a number with no sign-in account, and promising delivery is the dishonesty the
-        // channel-honesty test exists to catch (2026-12-16). The wording stays inline for that
-        // reason: it is the sentence the guard reads.
-        setNotice(t('طلبنا كود للرقم ده. لو مجاش خلال دقيقة، يبقى الرقم مش على حساب دخول — سجّل بالبريد وكلمة المرور.', 'We requested a code for this number. If it does not arrive within a minute, the number is not on a sign-in account - sign in with email and password.'));
+        // The notice is built from the channel the route queued on, so a club on SMS is not told
+        // to look on WhatsApp, and it says a code was requested - not that it arrived, and not
+        // when (the message waits in an outbox for a worker). See otpSendNotice.
+        setNotice(otpSendNotice(ar ? 'ar' : 'en', reply.data.channel));
       } else {
         setError(message(reply));
-        // A refused send must not leave the resend button dead for a minute the
-        // server never asked for: hold it for the wait the server did ask for.
-        if (reply.retryAfter) setSeconds(Math.min(reply.retryAfter, 900));
+        // A refused send must not leave the resend button dead for a minute the server
+        // never asked for: hold it for exactly the wait the server did ask for, however long
+        // that is. Capping it at fifteen minutes reopened the button early and the next tap
+        // was refused again (review, 2026-12-21).
+        if (reply.retryAfter) setSeconds(reply.retryAfter);
       }
     } catch {
       setError(otpNetworkMessage(ar ? 'ar' : 'en'));
