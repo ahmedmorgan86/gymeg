@@ -1,7 +1,6 @@
 import {readSpace} from '../../lib/server-workspace';
 import {verifyConsentLink} from '../../lib/consent-link';
-import {consentText} from '../../lib/whatsapp-consent-text';
-import ConsentButtons from './consent-buttons';
+import ConsentCard from './consent-card';
 import styles from './consent.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -30,24 +29,15 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
   const current = member.whatsapp?.enabled === true ? 'yes' : member.whatsapp?.enabled === false ? 'no' : 'never';
 
   return (
-    <main className={styles.page} dir={member.waLang === 'en' ? 'ltr' : 'rtl'} lang={member.waLang === 'en' ? 'en' : 'ar'}>
-      <section className={styles.card}>
-        <h1>{club}</h1>
-        <p className={styles.lead}>{consentText(member.waLang === 'en' ? 'en' : 'ar', firstName, club)}</p>
-        <p className={styles.small}>
-          {member.waLang === 'en'
-            ? 'The link stops working once you use it. If you want to change your answer later, ask the club for a new link.'
-            : 'اللينك ده بيبطّل بعد ما تستخدمه. لو حبيت تغيّر إجابتك بعدين، اطلب من النادي لينك جديد.'}
-        </p>
-        <ConsentButtons
-          token={token}
-          current={current}
-          answeredAt={member.whatsapp?.at ?? ''}
-          byMember={member.whatsapp?.actor === 'member'}
-          lang={member.waLang === 'en' ? 'en' : 'ar'}
-        />
-      </section>
-    </main>
+    <ConsentCard
+      token={token}
+      club={club}
+      firstName={firstName}
+      lang={member.waLang === 'en' ? 'en' : 'ar'}
+      current={current}
+      answeredAt={member.whatsapp?.at ?? ''}
+      byMember={member.whatsapp?.actor === 'member'}
+    />
   );
 }
 
