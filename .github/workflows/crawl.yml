@@ -3,6 +3,12 @@
 # failed requests, horizontal scrolling, a sign-in screen that does not fit one viewport, and
 # critical axe violations, with a screenshot and one consolidated report per run.
 #
+# This workflow is deliberately NOT a required check: it crawls the live site, so it says
+# nothing about a branch and has no business blocking a merge. The gate is merge-gate.yml.
+# It is a deploy blocker in practice anyway: on 2026-12-21 the production refresh on the Oracle
+# server refused a commit while this run was red, so a real page failure here holds the next
+# refresh even though the merge gate never reads it.
+#
 # The cheap smoke pass is crawl-smoke.yml, every six hours. The two are separate workflows on
 # purpose: each one hands its own page set to crawl-pass.yml, so the set cannot drift away from
 # the schedule that runs it the way it did when both lived in one file behind a cron comparison.
