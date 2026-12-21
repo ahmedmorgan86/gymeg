@@ -65,11 +65,14 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
 }
 // The paid time a licence still has in it, in milliseconds: the exact amount licenseGrant carries
 // onto a new term, so a screen that promises it and the grant itself cannot disagree.
-export function paidTimeLeftMs(current:License,now:string):number{
+export type PaidTerm={status:string;ends_at:string|null};
+export function paidTimeLeftMs(current:PaidTerm,now:string):number{
  const nowMs=Date.parse(now);if(!Number.isFinite(nowMs))return 0;
- const state=licenseState(current,nowMs);const endMs=current.ends_at?Date.parse(current.ends_at):NaN;
- // A suspended licence is not writable, but its paid days are still owed to the club.
- return Number.isFinite(endMs)&&(state.writable||current.status==='suspended')&&endMs>nowMs?endMs-nowMs:0;
+ const endMs=current.ends_at?Date.parse(current.ends_at):NaN;
+ // A suspended licence is not writable, but its paid days are still owed to the club. The parameter
+ // is the two fields this needs, so the club screen can ask without building a whole licence row.
+ const stillPaid=current.status==='active'||current.status==='suspended';
+ return Number.isFinite(endMs)&&stillPaid&&endMs>nowMs?endMs-nowMs:0;
 }
 
 export function assertGrowth(cap:Limits,before:{branches:number;members:number},after:{branches:number;members:number}){for(const field of ['branches','members'] as const)if(after[field]>cap[field]&&after[field]>before[field])throw new CommercialError(field==='branches'?'branchLimit':'memberLimit',403);}
