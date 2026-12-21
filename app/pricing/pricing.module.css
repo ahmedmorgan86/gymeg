@@ -10,6 +10,7 @@
 
 .hero h1{font-size:clamp(27px,4.4vw,46px);line-height:1.24;letter-spacing:-.8px;font-weight:800;max-width:820px;margin:0 auto}
 .lead{color:var(--muted);font-size:clamp(14px,1.5vw,16.5px);line-height:1.9;max-width:720px;margin:16px auto 0;font-weight:500}
+.trialLimits{color:var(--muted);font-size:14px;line-height:1.8;max-width:720px;margin:12px auto 0;font-weight:700}
 .heroActions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
 .primary{display:inline-flex;align-items:center;gap:8px;background:var(--purple,#8b5cf6);color:var(--on-accent);border-radius:11px;padding:13px 22px;font-weight:800;font-size:14.5px;box-shadow:0 12px 26px #7c3aed33}
 .secondary{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:11px;padding:13px 20px;font-weight:700;font-size:14px;color:var(--text)}

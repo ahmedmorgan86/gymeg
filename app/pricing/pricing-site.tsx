@@ -43,6 +43,10 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const exampleMonthly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'monthly',examplePlan.limits.branches+1):null;
  const exampleYearly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'annual',examplePlan.limits.branches+1):null;
  const trialHref=en?'/sign-in?register=1&lang=en':'/sign-in?register=1';
+ // The trial's limits are the Basic plan's limits, and /features already prints them. A club with
+ // 300 members used to read "full system" here and hit a 150-member wall inside the trial, so the
+ // number is stated on this page too - read from the same catalogue, never typed by hand.
+ const trialLimits=(plans.find(plan=>plan.id==='basic')??plans[0])?.limits??{branches:1,members:150,staff:5};
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/><PublicMeasurement/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing'),addOn:{'@type':'Offer',name:en?'Extra branch':'فرع إضافي',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'}}}))}).replaceAll('<','\\u003c')}}/>
@@ -55,6 +59,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <section className={styles.hero}>
    <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
    <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
+   <p className={styles.trialLimits}>{t(`التجربة بنفس حدود باقة Basic: ${trialLimits.branches===1?'فرع واحد':`${trialLimits.branches} فروع`} و${trialLimits.members} عضو و${trialLimits.staff} موظفين.`,`The trial has the same limits as Basic: ${trialLimits.branches===1?'one branch':`${trialLimits.branches} branches`}, ${trialLimits.members} members and ${trialLimits.staff} staff.`)}</p>
    <div className={styles.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
     <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
