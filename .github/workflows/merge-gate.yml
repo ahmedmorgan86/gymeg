@@ -146,7 +146,11 @@ jobs:
           E2E_BASE_URL: https://gymeg.com
           E2E_DEMO_EMAIL: ${{ secrets.E2E_DEMO_EMAIL }}
           E2E_DEMO_PASSWORD: ${{ secrets.E2E_DEMO_PASSWORD }}
-        run: npm run test:app
+        # app-screens is read only. pending-op-replay writes: it records two collections on the
+        # demo club and voids both in a finally block, because the requestId behaviour it proves
+        # only exists once a real workspace answers a real POST - the pull request build has no
+        # database, so the spec cannot live in the pre-merge job.
+        run: npx playwright test -c playwright.config.ts specs/app-screens.spec.ts specs/pending-op-replay.spec.ts
         working-directory: tests/e2e
       - name: Keep the report
         if: always()
