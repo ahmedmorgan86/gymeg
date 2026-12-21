@@ -70,10 +70,14 @@ async function paintedBackgrounds(locator: Locator): Promise<Rgb[]> {
     let el: Element | null = node;
     while (el) {
       const style = getComputedStyle(el);
+      const colour = style.backgroundColor;
       const image = style.backgroundImage && style.backgroundImage !== 'none' ? style.backgroundImage : '';
-      chain.push(style.backgroundColor + (image ? ` @@ ${image}` : ''));
-      if (c && !/rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(c) && c !== 'transparent') {
-        const m = c.match(/rgba?\(([^)]+)\)/);
+      chain.push(colour + (image ? ` @@ ${image}` : ''));
+      // Stop at the first ancestor that paints something opaque, but keep walking while the
+      // colour is see-through. A gradient counts as paint, so the walk continues past it only
+      // when it is the translucent kind that leaves the page colour visible.
+      if (colour && !/rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(colour) && colour !== 'transparent') {
+        const m = colour.match(/rgba?\(([^)]+)\)/);
         const parts = m ? m[1].split(/[\s,/]+/).filter(Boolean).map(Number) : [];
         if (parts.length < 4 || parts[3] >= 1) break;
       }
