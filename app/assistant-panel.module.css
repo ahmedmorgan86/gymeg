@@ -101,6 +101,7 @@
 }
 
 .headButton {
+  position: relative;
   width: 30px;
   height: 30px;
   border-radius: 9px;
@@ -111,6 +112,8 @@
   line-height: 1;
   cursor: pointer;
 }
+/* 30x30 keeps the header row where it is; the touch target is the 44x44 pseudo-element. */
+.headButton::after { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
 
 .list {
   flex: 1;
@@ -277,15 +280,20 @@
 }
 
 .composer button {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--btn-r, 12px);
   border: 0;
   background: var(--pt-primary, #7c3aed);
   color: var(--paper);
   font-size: 18px;
   cursor: pointer;
+  transition: background-color 140ms ease-out, transform 140ms ease-out;
 }
+.composer button:hover:not(:disabled) { background: var(--btn-bg-hover, #7045db); }
+.composer button:active:not(:disabled) { background: var(--btn-bg-active, #5B21B6); transform: scale(0.96); }
 
 .composer button:disabled {
   opacity: 0.45;
@@ -353,7 +361,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 18px;
-  background: var(--accent, #6658ee);
+  background: var(--accent, var(--pt-primary));
   color: var(--paper); /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
   font-family: 'Cairo', sans-serif;
@@ -365,7 +373,6 @@
   white-space: nowrap;
 }
 .launcher:hover { filter: brightness(1.05); }
-.launcher:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 
 /* On a phone the floating entry point hugs the bottom edge, so it keeps only the real safe
    area below it. This sits after the base rule because the base margin was moving it up. */
@@ -433,7 +440,7 @@
     transition: transform 0.14s ease-out;
   }
   .launcher:active {
-    transform: scale(1.12);
+    transform: scale(0.96);
   }
   .launcherText,
   .kbd {
