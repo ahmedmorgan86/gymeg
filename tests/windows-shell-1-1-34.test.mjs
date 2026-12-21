@@ -13,14 +13,14 @@ const update = read('windows/MainWindow.Update.cs');
 const release = read('app/lib/windows-release.ts');
 const iss = read('windows/installer/GymEG.iss');
 
-test('1.1.34 is the version in the app and on the site, and 1.1.33 is the fallback', () => {
+test('the app and the site name the same current version, and the fallback is the one before it', () => {
   const app = project.match(/<Version>([0-9]+\.[0-9]+\.[0-9]+)<\/Version>/);
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.34');
-  assert.equal(site[1], '1.1.34');
-  assert.equal(previous[1], '1.1.33');
+  assert.equal(app[1], '1.1.35');
+  assert.equal(site[1], '1.1.35');
+  assert.equal(previous[1], '1.1.34');
 });
 
 test('the updater starts the installer, not the app, and only after the app has exited', () => {
