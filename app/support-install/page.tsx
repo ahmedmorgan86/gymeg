@@ -2,14 +2,16 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {headers} from 'next/headers';
 import {redirect,notFound} from 'next/navigation';
-import {getChatGPTUser} from '../chatgpt-auth';
+import {authState} from '../chatgpt-auth';
+import ServiceDown from '../service-down';
 import {commercialTransaction} from '../lib/commercial';
 import {supportApkFilename,supportApkUrl,supportApkVersion,supportFallbackQrPath,supportMinAndroid,supportMobileEntryPath,resolveDeploymentOrigin,generateQrDataUrl} from '../lib/support-release';
 import '../member-install/install.css';
 export const dynamic='force-dynamic';
 export const metadata={title:'GymEG Support — تطبيق الموبايل',robots:{index:false,follow:false},manifest:'/support.webmanifest',appleWebApp:{capable:true,title:'GymEG الدعم الفني',statusBarStyle:'default' as const},icons:{icon:'/icons/support-192.png?v=20261030-role-icons',apple:'/icons/support-180.png?v=20261030-role-icons'}};
 export default async function Page(){
- const u=await getChatGPTUser();
+ const {user:u,outage}=await authState();
+ if(outage)return <ServiceDown/>;
  if(!u)redirect('/support-login');
  if(!await commercialTransaction(u,async(_c,p)=>p))notFound();
  const h=await headers(),host=h.get('x-forwarded-host')??h.get('host'),proto=h.get('x-forwarded-proto')?.split(',')[0]?.trim()||(host?.startsWith('localhost')||host?.startsWith('127.0.0.1')?'http':'https');

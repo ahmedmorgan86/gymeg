@@ -1,0 +1,24 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const ctx=await b.newContext({viewport:{width:1280,height:900}});
+const p=await ctx.newPage();
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:5});
+await p.locator('input[name=password]').first().type(P,{delay:5});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2500);
+const btn=p.getByRole('button',{name:/دخول لوحة النادي/}).first();
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),btn.click()]);
+await p.waitForTimeout(6000);
+console.log('url',p.url());
+const nav=await p.$$eval('button,a',els=>els.map(e=>e.textContent?.trim()).filter(t=>t&&t.length<40).slice(0,80));
+console.log('nav',JSON.stringify(nav));
+const wa=p.getByText(/واتساب|WhatsApp/,{exact:false}).first();
+try{ await wa.click({timeout:8000}); await p.waitForTimeout(5000); }catch(e){ console.log('click failed', e.message.slice(0,60)); }
+await p.screenshot({path:'/downloads/wa-panel-1280.png'});
+const info=await p.evaluate(()=>document.body.innerText.replace(/\n+/g,' | ').slice(0,400));
+console.log('text',info);
+await b.close();

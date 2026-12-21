@@ -1,6 +1,15 @@
 name: Publish Windows release
 
 on:
+  # Anything that changes the desktop shell ships a build. The version in GymOS.Windows.csproj and in
+  # app/lib/windows-release.ts must be bumped in the same pull request; the guard below refuses to
+  # publish a version that already exists, or one the site does not point at yet.
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - 'app/lib/windows-release.ts'
+      - '.github/workflows/windows-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +34,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Refuse a version that is already published, or one the site does not know
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version in GymOS.Windows.csproj: $version" }
+          $match = Select-String -Path app/lib/windows-release.ts -Pattern "windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'"
+          if (-not $match) { throw 'app/lib/windows-release.ts has no windowsSourceVersion.' }
+          $site = $match.Matches[0].Groups[1].Value
+          if ($site -ne $version) { throw "The site says $site and the app is $version. The download card and the update feed read the site constant, so bump both in the same pull request." }
+          # The release lives in this repository, published with the workflow's own token, so the
+          # check reads the same place the publish step writes to.
+          $exists = $false
+          try {
+            $null = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/tags/windows-$version" -Headers @{Authorization="Bearer $env:GITHUB_TOKEN";Accept='application/vnd.github+json'} -ErrorAction Stop
+            $exists = $true
+          } catch {
+            if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
+          }
+          if ($exists) { throw "windows-$version is already published. Bump GymOS.Windows.csproj and app/lib/windows-release.ts before merging this change." }
+          Write-Host "Publishing windows-$version"
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -102,8 +135,10 @@ jobs:
 
       - name: Upload installer to GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.WINDOWS_DOWNLOADS_TOKEN }}
-          WINDOWS_RELEASE_REPOSITORY: ahmedmorgan86/gymeg-downloads
+          # The release is created in this repository with the workflow's own token: no personal
+          # access token, and no second repository to keep permissions on.
+          GITHUB_TOKEN: ${{ github.token }}
+          WINDOWS_RELEASE_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
           WINDOWS_PACKAGE_PATH: ${{ steps.installer.outputs.package }}

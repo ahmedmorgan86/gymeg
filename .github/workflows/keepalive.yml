@@ -1,0 +1,50 @@
+name: Daily reachability
+
+# A once-a-day check that the live site and the live database answer, from GitHub's
+# scheduler rather than from the box, so the check does not depend on the thing it
+# is checking.
+#
+# This is not a Supabase keep-alive any more. Production runs on the Postgres on the
+# Oracle box; the Supabase project the Vercel fallback still points at stopped
+# receiving writes when production moved, so nothing here can keep production awake.
+# What it does now is state plainly, once a day, whether gymeg.com and its database
+# answered, so a silent death of the box shows up in the Actions tab.
+#
+# Do not remove it: docs/QUALITY-GATE_AR_EN.md lists it as required infrastructure.
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/keepalive.yml'
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
+jobs:
+  reachable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: gymeg.com and its database answer
+        run: |
+          set -uo pipefail
+          url=https://gymeg.com/api/health
+          for try in 1 2 3; do
+            code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 25 "$url" || echo 000)
+            echo "$url try $try: http $code"
+            if [ "$code" = 200 ] && grep -q '"status":"ready"' /tmp/health.json; then
+              echo "live site and database answered"
+              cat /tmp/health.json; echo
+              exit 0
+            fi
+            [ "$try" -lt 3 ] && sleep 20
+          done
+          echo "::error::gymeg.com/api/health did not answer ready; the box or its database is down"
+          cat /tmp/health.json 2>/dev/null || true
+          exit 1

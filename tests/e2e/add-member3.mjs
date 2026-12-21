@@ -1,0 +1,43 @@
+import {chromium} from '@playwright/test';
+import fs from 'fs';
+const U=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/username','utf8').trim();
+const P=fs.readFileSync('/home/sandbox/.vault/gymeg-rehearsal-owner-ahmed-morgan2009-gymegtest1-803437/password','utf8').trim();
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.locator('input[name=email]').first().type(U,{delay:3});
+await p.locator('input[name=password]').first().type(P,{delay:3});
+await Promise.all([p.waitForNavigation({timeout:45000}),p.locator('button.primary').first().click()]);
+await p.waitForTimeout(2000);
+await Promise.all([p.waitForNavigation({timeout:45000}).catch(()=>{}),p.getByRole('button',{name:/دخول لوحة النادي/}).first().click()]);
+await p.waitForTimeout(5000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('button')].find(e=>/^إدارة الأعضاء والحضور$/.test((e.textContent||'').trim()));if(el)el.click();});
+await p.waitForTimeout(4500);
+const pre=await p.evaluate(()=>document.body.innerText);
+console.log('EXISTS_BEFORE', /تجربة عضو رسائل/.test(pre));
+if(!/تجربة عضو رسائل/.test(pre)){
+  await p.getByRole('button',{name:/إضافة عضو جديد/}).first().click();
+  await p.waitForTimeout(4000);
+  const nameIn=p.locator('label').filter({hasText:'الاسم الكامل'}).locator('input').first();
+  const phoneIn=p.locator('label').filter({hasText:'الهاتف الأساسي'}).locator('input').first();
+  await nameIn.fill('تجربة عضو رسائل',{timeout:15000});
+  await phoneIn.fill('01000000000',{timeout:15000});
+  await p.waitForTimeout(600);
+  await p.screenshot({path:'/downloads/add-member-filled2.png'});
+  await p.getByRole('button',{name:/حفظ بيانات العضو والاشتراك/}).first().click({timeout:15000});
+  await p.waitForTimeout(6000);
+  const after=await p.evaluate(()=>document.body.innerText);
+  console.log('ADDED', /تجربة عضو رسائل/.test(after));
+}
+await p.screenshot({path:'/downloads/member-added-list.png'});
+const clicked=await p.evaluate(()=>{const el=[...document.querySelectorAll('button,a')].find(e=>/رسائل الأعضاء/.test((e.textContent||'').trim()));if(el){el.click();return (el.textContent||'').trim();}return null;});
+console.log('NAV', clicked);
+await p.waitForTimeout(4500);
+const ui=await p.evaluate(()=>{
+  const sels=[...document.querySelectorAll('select')].map(s=>({name:s.name,opts:[...s.options].map(o=>o.text.trim()).slice(0,10)}));
+  const tas=[...document.querySelectorAll('textarea,input[type=text]')].map(e=>({tag:e.tagName,ph:e.placeholder||'',vis:!!e.offsetParent}));
+  return {sels,tas,btns:[...document.querySelectorAll('button')].map(e=>(e.textContent||'').trim()).filter(Boolean).slice(0,18)};
+});
+console.log('UI', JSON.stringify(ui).slice(0,1600));
+await p.screenshot({path:'/downloads/member-msg-ui.png'});
+await b.close();

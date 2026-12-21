@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import {ServiceUnavailable} from './service-unavailable.ts';
 import type { cookies } from 'next/headers';
 import { logAuthDiagnostic, sessionCookieOptions } from './auth-backend.ts';
 import { decodeSession, encodeSession, SESSION_COOKIE_MAX_BYTES } from './supabase-session-codec.ts';
@@ -37,7 +38,7 @@ async function gotrue(
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(5000),
     });
     const json = (await response.json().catch(() => null)) as Record<string, unknown> | null;
     if (response.ok) return { ok: true, status: response.status, json: json ?? {} };
@@ -161,12 +162,17 @@ export function supabaseServerAuth(store: CookieStore) {
     const { tokens } = readSession();
     if (mobileToken && !tokens) {
       const mobile = await gotrue(config, '/user', { token: mobileToken });
+      // A transport failure or a 5xx is the auth server being unavailable, not the user being
+      // signed out: it must not reach the route as a 401, because the client answers a 401 by
+      // redirecting to /sign-in and an outage would log everyone out.
+      if (!mobile.ok && (mobile.status === 0 || mobile.status >= 500)) throw new ServiceUnavailable();
       // GET /user returns the raw user object, not { user }.
       return toAuthUser(mobile.ok ? confirmedUser(mobile.json) : null);
     }
     if (!tokens) return null;
     const first = await gotrue(config, '/user', { token: tokens.a });
     if (first.ok) return toAuthUser(confirmedUser(first.json));
+    if (first.status === 0 || first.status >= 500) throw new ServiceUnavailable();
     // Expired or rejected access token: rotation belongs exclusively to the
     // middleware refresh boundary (middleware.ts). Rotating here would consume
     // the single-use refresh token in a context that may not be able to
@@ -274,8 +280,18 @@ export function supabaseServerAuth(store: CookieStore) {
           if (result.status >= 500 || result.status === 0) return { data: { session: null }, error: { message: 'Registration unavailable', status: 503 } };
           if (result.status === 429) return { data: { session: null }, error: { message: 'Too many attempts', status: 429 } };
           if (result.code === 'user_already_exists' || result.code === 'email_exists') return { data: { session: null }, error: { code: 'email_exists', message: 'Email already registered', status: 400 } };
-          if (result.code === 'weak_password') return { data: { session: null }, error: { message: 'Password too short', status: 400 } };
+          if (result.code === 'weak_password') return { data: { session: null }, error: { code: 'weak_password', message: 'Password too weak', status: 400 } };
           return { data: { session: null }, error: { message: 'Registration failed', status: 400 } };
+        }
+        // GoTrue answers an address that already has an account with 200 and a
+        // user whose identities array is empty, so that a stranger cannot probe
+        // which addresses are registered. Treated as success, the screen said
+        // "confirmation sent" to an owner who then waited for a mail that never
+        // comes and never learned to sign in instead. Reported as the existing
+        // account it is, with the sign-in and reset paths named.
+        const identities = (result.json as { user?: { identities?: unknown[] } } | null)?.user?.identities;
+        if (Array.isArray(identities) && identities.length === 0) {
+          return { data: { session: null }, error: { code: 'email_exists', message: 'Email already registered', status: 400 } };
         }
         // Only a successful send earns the verifier: a failed request must
         // not overwrite the cookie of an earlier in-flight link.
@@ -302,8 +318,18 @@ export function supabaseServerAuth(store: CookieStore) {
             // revoked. Any provider failure is reported, never masked.
             const result = await gotrue(config, '/logout?scope=global', { token, body: {} });
             if (!result.ok) {
-              logAuthDiagnostic('sign-out-revoke', result.status, result.code);
-              failure = { message: 'Sign-out revocation failed', status: result.status >= 500 || result.status === 0 ? 503 : result.status };
+              // 401/403 means the auth server does not recognise this token any more: the
+              // session was revoked elsewhere (a global sign-out on another device), ran past
+              // its refresh token, or was revoked from the project side. Signing out of a
+              // session that is already gone is a success. Reporting it as a failure kept the
+              // dead cookie in the browser forever, so the sign-out screen replayed the same
+              // rejected call on every retry and the account could never be signed out.
+              if (result.status === 401 || result.status === 403) {
+                logAuthDiagnostic('sign-out-already-revoked', result.status, result.code);
+              } else {
+                logAuthDiagnostic('sign-out-revoke', result.status, result.code);
+                failure = { message: 'Sign-out revocation failed', status: result.status >= 500 || result.status === 0 ? 503 : result.status };
+              }
             }
           }
         }
@@ -398,6 +424,9 @@ export function supabaseServerAuth(store: CookieStore) {
         const result = await gotrue(config, '/user', { method: 'PUT', token, body: { password: data.password } });
         if (!result.ok) {
           logAuthDiagnostic('update-user', result.status, result.code);
+          // A weak password is the person's answer to fix, not an outage: it has
+          // to reach the form as a password rule, never as an invalid link.
+          if (result.code === 'weak_password') return { data: { user: null }, error: { code: 'weak_password', message: 'Password too weak', status: 400 } };
           return { data: { user: null }, error: { message: 'Update failed', status: 503 } };
         }
         const revoked = await gotrue(config, '/logout?scope=global', { token, body: {} });
@@ -475,6 +504,12 @@ export function supabaseServerAuth(store: CookieStore) {
         const session = openSession(store, result.json);
         if (!session || 'error' in session) return { data: { session: null }, error: session && 'error' in session ? session.error : UNAVAILABLE };
         return { data: { session }, error: null };
+      },
+
+      // The session the exchange just wrote, for a route that builds its own redirect: the cookie
+      // store belongs to this client, so the route never has to reach for next/headers.
+      sessionCookieValue() {
+        return store.get('gymos_session')?.value;
       },
 
       // Supabase-backend-only entry points; the routes branch on

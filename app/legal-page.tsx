@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import SiteBadge from './site-badge';
+import {PublicFooter} from './public-chrome';
 import {DEFAULT_PRIVACY_SECTIONS,DEFAULT_TERMS_SECTIONS,getPlatformLegalSettings} from './lib/legal-content';
 import './member-install/install.css';
 
@@ -39,6 +40,5 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
     <Link className="button secondary" href="/member">{t('دخول العضو','Member sign-in')}</Link>
    </div>
   </div>
-  <SiteBadge/>
- </main></>;
+ </main><PublicFooter en={en}/></>;
 }

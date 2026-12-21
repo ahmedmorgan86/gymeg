@@ -87,3 +87,89 @@ export function planCatalogue(plans?: readonly PublicPlan[]): string {
     'Quote these figures with their plan name and say they come from the pricing page. Do not add, round or compute any other number.',
   ].join('\n');
 }
+
+/**
+ * Figures the model states are checked against the catalogue, not trusted (2026-12-17).
+ *
+ * The public prompt carries the published prices, computed here from the same rows the pricing page
+ * reads. This verifies the answer instead of believing it: every number the reply states must be one the
+ * catalogue published, in any format a reader would accept ("1,500", "1500", "١٥٠٠"). Anything else
+ * replaces the whole answer with the catalogue line, and the check fails closed: if it throws, the reply
+ * becomes a line that states no figure at all.
+ */
+const NUMBER = /[0-9\u0660-\u0669\u06F0-\u06F9][0-9\u0660-\u0669\u06F0-\u06F9.,\u066B\u066C]*/g;
+
+/** Arabic-Indic and Persian digits read as the same figure as their Latin form. */
+function asciiDigits(text: string): string {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+
+/** "1,500" and "1500" and "١٥٠٠" and "1,500.00" are the same figure; "1.5k" is not a figure we accept. */
+export function normalizeFigure(text: string): string {
+  return asciiDigits(text)
+    .replace(/[,\u066C\s]/g, '')
+    .replace(/\.0+$/, '')
+    .replace(/\.$/, '');
+}
+
+export function figuresIn(text: string): string[] {
+  return (text.match(NUMBER) ?? []).map(normalizeFigure).filter(Boolean);
+}
+
+/** Figures the prompt publishes as a fact rather than a price: the trial length. Keep in step with the site. */
+const PUBLISHED_FACTS = ['30'];
+
+export function allowedFigures(plans?: readonly PublicPlan[]): Set<string> {
+  const allowed = new Set(PUBLISHED_FACTS);
+  for (const plan of plans ?? []) {
+    if (!plan || !plan.name) continue;
+    for (const minor of [plan.monthlyMinor, plan.annualMinor]) {
+      if (Number.isFinite(minor) && minor > 0) allowed.add(normalizeFigure(String(Math.round(minor / 100))));
+    }
+  }
+  return allowed;
+}
+
+/** The line used when the catalogue cannot be read: it states no figure at all. */
+export const SAFE_CATALOGUE_REPLY = {
+  ar: 'الأسعار المنشورة على صفحة الأسعار، ومش هقول رقم من غير ما يكون قدامي. تحب أوصلك للصفحة؟',
+  en: 'The prices are published on the pricing page, and I will not state a figure I cannot see. Shall I point you there?',
+} as const;
+
+/** The catalogue itself, as a sentence: deterministic, computed here, never the model's arithmetic. */
+export function catalogueFallback(lang: AssistantLang, plans?: readonly PublicPlan[]): string {
+  const usable = (plans ?? []).filter(
+    (plan) => plan && plan.name && Number.isFinite(plan.monthlyMinor) && plan.monthlyMinor > 0,
+  );
+  if (!usable.length) return SAFE_CATALOGUE_REPLY[lang];
+  const lines = usable.map(
+    (plan) =>
+      plan.name +
+      ': ' +
+      money(plan.monthlyMinor, plan.currency) +
+      (lang === 'ar' ? ' شهريًا' : ' per month') +
+      (plan.annualMinor > 0
+        ? ' · ' + money(plan.annualMinor, plan.currency) + (lang === 'ar' ? ' سنويًا' : ' per year')
+        : ''),
+  );
+  const lead = lang === 'ar' ? 'الأسعار المنشورة على صفحة الأسعار: ' : 'The prices published on the pricing page: ';
+  return lead + lines.join(' · ') + '.';
+}
+
+export function verifiedFigureReply(input: {
+  reply: string;
+  lang: AssistantLang;
+  plans?: readonly PublicPlan[];
+}): {reply: string; replaced: boolean; failed: boolean} {
+  try {
+    const figures = figuresIn(input.reply);
+    if (!figures.length) return {reply: input.reply, replaced: false, failed: false};
+    const allowed = allowedFigures(input.plans);
+    if (figures.every((figure) => allowed.has(figure))) return {reply: input.reply, replaced: false, failed: false};
+    return {reply: catalogueFallback(input.lang, input.plans), replaced: true, failed: false};
+  } catch {
+    return {reply: SAFE_CATALOGUE_REPLY[input.lang], replaced: true, failed: true};
+  }
+}

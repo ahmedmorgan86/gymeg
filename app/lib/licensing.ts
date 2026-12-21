@@ -1,20 +1,49 @@
 export type LicenseMode='trial'|'monthly'|'annual'|'perpetual';
 export type Limits={branches:number;members:number;staff:number};
-export type License={tenant_id:string;plan_id:string;mode:LicenseMode;status:'pending'|'active'|'suspended';starts_at:string|null;ends_at:string|null;maintenance_until:string|null;limits:Limits;revision:number;features?:unknown};
+export type License={tenant_id:string;plan_id:string;mode:LicenseMode;status:'pending'|'active'|'suspended';starts_at:string|null;ends_at:string|null;maintenance_until:string|null;grace_until?:string|null;cancelled_at?:string|null;cancel_reason?:string|null;limits:Limits;revision:number;features?:unknown};
+// Ahmed's approved lifecycle decisions (20 Dec 2026): three grace days after the term
+// ends, for trial and paid alike, and grace is never free term - a renewal inside grace
+// still extends from the original ends_at. Cancellation keeps the club working until
+// ends_at and then locks with no grace at all.
+export const GRACE_DAYS=3;
+export const LONG_LOCK_DAYS=7;
+export function graceUntilFor(endsAt:string|null|undefined):string|null{const end=endsAt?Date.parse(endsAt):NaN;return Number.isFinite(end)?new Date(end+GRACE_DAYS*86400000).toISOString():null;}
+export function effectiveGraceUntil(license:License):string|null{
+ if(license.mode==='perpetual'||license.cancelled_at)return null;
+ const stored=license.grace_until?Date.parse(license.grace_until):NaN;
+ // Licences granted before grace existed have no stored value; deriving it from
+ // ends_at gives those clubs the same three days instead of locking them on deploy.
+ return Number.isFinite(stored)?new Date(stored).toISOString():graceUntilFor(license.ends_at);
+}
 export class CommercialError extends Error{code:string;status:number;constructor(code:string,status=400){super(code);this.code=code;this.status=status;}}
 export function limits(value:unknown):Limits{const v=value as Limits;if(!v||!Number.isSafeInteger(v.branches)||v.branches<1||v.branches>10000||!Number.isSafeInteger(v.members)||v.members<1||v.members>1000000||!Number.isSafeInteger(v.staff)||v.staff<1||v.staff>100000)throw new CommercialError('limits');return{branches:v.branches,members:v.members,staff:v.staff};}
 export function licenseState(license:License,now=Date.now()){
  const started=Boolean(license.starts_at)&&Date.parse(license.starts_at!)<=now;
- const expired=license.mode!=='perpetual'&&(!license.ends_at||!Number.isFinite(Date.parse(license.ends_at))||Date.parse(license.ends_at)<=now);
+ const end=license.ends_at?Date.parse(license.ends_at):NaN;
+ const termEnded=license.mode!=='perpetual'&&(!Number.isFinite(end)||end<=now);
+ const graceUntil=effectiveGraceUntil(license);
+ const inGrace=termEnded&&Number.isFinite(end)&&graceUntil!==null&&Date.parse(graceUntil)>now;
+ const expired=termEnded&&!inGrace;
+ const cancelled=Boolean(license.cancelled_at)&&license.mode!=='perpetual';
  const writable=license.status==='active'&&started&&!expired;
- return{writable,state:license.status!=='active'?license.status:!license.starts_at?'missingStart':!started?'scheduled':expired?'expired':'active',maintenance:license.maintenance_until!==null&&Date.parse(license.maintenance_until)>now};
+ return{writable,state:license.status!=='active'?license.status:!license.starts_at?'missingStart':!started?'scheduled':expired?'expired':inGrace?'grace':cancelled?'cancelled':'active',grace:inGrace,graceUntil,cancelled,maintenance:license.maintenance_until!==null&&Date.parse(license.maintenance_until)>now};
 }
 export function plusMonths(iso:string,months:number){const d=new Date(iso);if(!Number.isFinite(d.getTime())||!Number.isSafeInteger(months)||months<1||months>120)throw new CommercialError('date');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString();}
 export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'|'maintenance'|'trial',now:string){
- if(mode==='maintenance'){if(current.mode!=='perpetual')throw new CommercialError('maintenanceRequiresPerpetual');const start=current.maintenance_until&&current.maintenance_until>now?current.maintenance_until:now;return{mode:current.mode,starts_at:current.starts_at??now,ends_at:null,maintenance_until:plusMonths(start,12)};}
- const continuing=current.mode===mode&&licenseState(current,Date.parse(now)).writable;
- const start=continuing&&current.ends_at&&current.ends_at>now?current.ends_at:now;
- return{mode,starts_at:continuing?current.starts_at:now,ends_at:mode==='perpetual'?null:mode==='trial'?new Date(Date.parse(now)+30*86400000).toISOString():plusMonths(start,mode==='monthly'?1:12),maintenance_until:mode==='perpetual'?plusMonths(now,12):null};
+ if(mode==='maintenance'){if(current.mode!=='perpetual')throw new CommercialError('maintenanceRequiresPerpetual');const start=current.maintenance_until&&current.maintenance_until>now?current.maintenance_until:now;return{mode:current.mode,starts_at:current.starts_at??now,ends_at:null,grace_until:null,cancelled_at:null,cancel_reason:null,maintenance_until:plusMonths(start,12)};}
+ const nowMs=Date.parse(now);
+ const state=licenseState(current,nowMs);
+ const endMs=current.ends_at?Date.parse(current.ends_at):NaN;
+ // The paid term stacks on the old ends_at while the club is still in term, in grace,
+ // or locked for a week or less - grace and a short lock are not charged twice. Locked
+ // longer than that, the new term starts on approval day so nobody pays for dead days.
+ const stacksOnOldEnd=Number.isFinite(endMs)&&current.mode!=='perpetual'&&mode!=='trial'
+  &&(state.writable||nowMs-endMs<=LONG_LOCK_DAYS*86400000)
+  &&(current.mode===mode||state.grace||nowMs>=endMs);
+ const continuing=current.mode===mode&&state.writable;
+ const start=stacksOnOldEnd?current.ends_at!:now;
+ const ends_at=mode==='perpetual'?null:mode==='trial'?new Date(nowMs+30*86400000).toISOString():plusMonths(start,mode==='monthly'?1:12);
+ return{mode,starts_at:continuing?current.starts_at:now,ends_at,grace_until:graceUntilFor(ends_at),cancelled_at:null,cancel_reason:null,maintenance_until:mode==='perpetual'?plusMonths(now,12):null};
 }
 export function assertGrowth(cap:Limits,before:{branches:number;members:number},after:{branches:number;members:number}){for(const field of ['branches','members'] as const)if(after[field]>cap[field]&&after[field]>before[field])throw new CommercialError(field==='branches'?'branchLimit':'memberLimit',403);}
 
@@ -26,3 +55,57 @@ export function priceMinor(value:unknown,optional=false){if(optional&&(value===n
 export function trialClosed(license:License|null|undefined,now=Date.now()){return license?.mode==='trial'&&!licenseState(license,now).writable;}
 
 export function trialWorkspaceLocked(license:License|null|undefined,online:boolean,support=false,platformOwnerAccess=false){return !support&&!platformOwnerAccess&&license?.mode==='trial'&&(!online||!licenseState(license).writable);}
+
+// A club is locked out of the app - not read-only - when its subscription has run out or
+// when the platform owner has suspended it. The two are separate states on purpose: an
+// expired club is asked to renew, a suspended one is asked to contact the owner, and one
+// message for both would tell a suspended club something untrue.
+//
+// What never locks: a perpetual licence, and a licence that has not started yet (a club
+// created on a paid plan stays read-only until it is activated, which is how sign-up
+// works today). The platform owner's own access and the platform panel are outside this
+// predicate: context() checks platformOwnerAccess and support before it, and the panel
+// never calls context() at all.
+export type ClosedCode='trialExpired'|'subscriptionEnded'|'subscriptionSuspended';
+export function closedCode(license:License|null|undefined,now=Date.now()):ClosedCode|null{
+ if(!license)return null;
+ if(license.status==='suspended')return 'subscriptionSuspended';
+ if(license.mode==='perpetual'||license.status!=='active')return null;
+ if(licenseState(license,now).state!=='expired')return null;
+ return license.mode==='trial'?'trialExpired':'subscriptionEnded';
+}
+export function subscriptionClosed(license:License|null|undefined,now=Date.now()){return closedCode(license,now)!==null;}
+
+// Whole days left, rounded up, so the last day reads "1 day left" and the day it ends
+// reads 0. Null when the licence has no end (perpetual, or no date yet).
+export function daysLeft(license:{mode?:string;ends_at?:string|null}|null|undefined,now=Date.now()):number|null{
+ if(!license||license.mode==='perpetual'||!license.ends_at)return null;
+ const end=Date.parse(license.ends_at);
+ if(!Number.isFinite(end))return null;
+ return Math.max(0,Math.ceil((end-now)/86400000));
+}
+
+// The warning window the owner asked for: the app itself says something at seven days,
+// three days and one day, and the notice turns into a warning inside seven.
+export const SUBSCRIPTION_WARNING_DAYS=7;
+
+// The three steps above, as one answer both screens read from: a week out it is information,
+// three days out it is a warning, and the last day is red. It lives next to the window it
+// comes from so the workspace banner and the /clubs subscription screen cannot drift apart
+// on where the steps fall.
+export type ExpiryLevel='calm'|'warning'|'urgent'|'danger';
+export function expiryLevel(left:number|null):ExpiryLevel{
+ if(left===null)return 'calm';
+ if(left<=1)return 'danger';
+ if(left<=3)return 'urgent';
+ if(left<=SUBSCRIPTION_WARNING_DAYS)return 'warning';
+ return 'calm';
+}
+
+// Whole grace days left, rounded up like daysLeft; null outside grace.
+export function graceDaysLeft(license:License|null|undefined,now=Date.now()):number|null{
+ if(!license)return null;
+ const state=licenseState(license,now);
+ if(!state.grace||!state.graceUntil)return null;
+ return Math.max(0,Math.ceil((Date.parse(state.graceUntil)-now)/86400000));
+}

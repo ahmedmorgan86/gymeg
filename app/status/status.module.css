@@ -1,0 +1,150 @@
+.page {
+  min-height: 100vh;
+  padding: 40px 16px 64px;
+  background: radial-gradient(1200px 600px at 50% -10%, #1a1430 0%, #0b0a12 60%);
+  color: #efeaff;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+.shell {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 28px;
+}
+.brand {
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: #efeaff;
+  text-decoration: none;
+}
+.lang {
+  color: #c9b8ff;
+  text-decoration: none;
+  font-size: 14px;
+  border: 1px solid #322a52;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.state {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid #2a2440;
+  background: #14111f;
+}
+.state h1 {
+  margin: 0 0 4px;
+  font-size: clamp(20px, 3vw, 26px);
+}
+.state p {
+  margin: 0;
+  color: #a9a3c4;
+  font-size: 14px;
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.04);
+}
+.state[data-state='operational'] .dot {
+  background: #35d07f;
+}
+.state[data-state='degraded'] .dot {
+  background: #f0b429;
+}
+.state[data-state='down'] .dot {
+  background: #f05252;
+}
+.open {
+  margin-block-start: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid #5b2b2b;
+  background: #1d1214;
+}
+.open h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #ffb4b4;
+}
+.open p {
+  margin: 0;
+  color: #e3c9c9;
+  font-size: 14px;
+}
+.h2 {
+  margin: 32px 0 12px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a9a3c4;
+}
+.none {
+  color: #8f89a8;
+  font-size: 14px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.list li {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #241f38;
+  background: #121019;
+  font-size: 14px;
+}
+.list small {
+  color: #8f89a8;
+}
+.foot {
+  margin-block-start: 36px;
+  color: #77718f;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+@media (max-width: 520px) {
+  .list li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* The status page follows the reader's theme like every other public page: <html data-theme>
+   is written by PublicThemeSync from the stored choice (gymos.public-theme), and the system
+   preference only decides while nothing is stored. These are the reference's light values
+   mapped onto the colours this page already used. */
+:global(html[data-theme="light"]) .page{background:radial-gradient(1200px 600px at 50% -10%, #EFEAFB 0%, #F5F3FF 60%);color:#21172F}
+:global(html[data-theme="light"]) .brand{color:#21172F}
+:global(html[data-theme="light"]) .lang{color:#6D28D9}
+:global(html[data-theme="light"]) .state{background:#FCFCFE;border-color:#7C3AED23}
+:global(html[data-theme="light"]) .state h1{color:#21172F}
+:global(html[data-theme="light"]) .state p,:global(html[data-theme="light"]) .list small,:global(html[data-theme="light"]) .h2{color:#675B77}
+:global(html[data-theme="light"]) .list li{background:#FCFCFE;border-color:#7C3AED23}
+:global(html[data-theme="light"]) .foot{color:#675B77}
+:global(html[data-theme="light"]) .none,:global(html[data-theme="light"]) .open{color:#675B77}
+
+/* Internal polish: status board radii/accent match the control room. */
+.page{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.brand,.state h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.state{border:1px solid rgba(168,85,247,.32);border-top:3px solid var(--gx-purple,#7C3AED);border-radius:20px}
+.list li{border:1px solid rgba(168,85,247,.22);border-radius:14px}
+.lang:hover{border-color:var(--gx-purple-bright,#A855F7);background:rgba(124,58,237,.18)}
+.lang:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
+.none{border:1.5px dashed rgba(168,85,247,.4);border-radius:20px;padding:22px 18px;text-align:center}

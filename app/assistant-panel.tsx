@@ -36,10 +36,14 @@ export default function AssistantPanel({
   onNavigate,
   canManage = false,
   isAdmin = false,
+  floating = true,
 }: {
   ar: boolean;
   section: string;
-  onNavigate: (id: string) => void;
+  /** The workspace opens the assistant from its top bar, so it draws no floating launcher
+   *  there: a launcher over the table covered a row action (measured 19 Dec, both widths). */
+  floating?: boolean;
+  onNavigate: (id: string, modal?: string) => void;
   /** Whether this role can change club data; gates the chips that need it. */
   canManage?: boolean;
   /** Owner-level screens; gates the chips only an owner can act on. */
@@ -73,6 +77,7 @@ export default function AssistantPanel({
   const [note, setNote] = useState<Note | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const autoOpen = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
 
@@ -80,8 +85,8 @@ export default function AssistantPanel({
    * The panel closes as it navigates, so the page it named is the one on screen
    * instead of changing underneath a panel that stayed on top.
    */
-  const openSection = (id: string) => {
-    onNavigate(id);
+  const openSection = (id: string, modal?: string) => {
+    onNavigate(id, modal);
     setOpen(false);
   };
 
@@ -91,18 +96,21 @@ export default function AssistantPanel({
    * named screen is open on screen and there is nothing to tap. A destination the
    * member is already on needs no move, and a second question cancels a pending one.
    */
-  const takeToSection = (id: string) => {
+  const takeToSection = (id: string, modal?: string) => {
     if (autoOpen.current) clearTimeout(autoOpen.current);
     if (id === section) {
       autoOpen.current = null;
       setOpening(null);
+      // Already on the screen the answer names: no move is needed, but a form the answer asked
+      // for still has to open - the member asked to add someone, not to be shown the room again.
+      if (modal) onNavigate(id, modal);
       return;
     }
     setOpening(id);
     autoOpen.current = setTimeout(() => {
       autoOpen.current = null;
       setOpening(null);
-      openSection(id);
+      openSection(id, modal);
     }, AUTO_OPEN_DELAY_MS);
   };
 
@@ -163,6 +171,66 @@ export default function AssistantPanel({
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // On a screen wide enough to have the app bar, the assistant is a button in that bar
+  // instead of a floating launcher. The bar belongs to the workspace component, so it asks
+  // for the panel through a window event rather than the two sharing state.
+  useEffect(() => {
+    function onOpen() { setOpen(true); }
+    window.addEventListener('gymos:assistant-open', onOpen);
+    return () => window.removeEventListener('gymos:assistant-open', onOpen);
+  }, []);
+
+  // On a phone this panel covers the bottom of the screen and its height depends on the conversation, so a
+  // toast cannot guess where to sit. The measured height goes to the document as --assistant-sheet and the
+  // toast reads it (2026-12-17).
+  // The composer has to stay above the phone keyboard. iOS keeps the layout viewport at full height and
+  // draws the keyboard over it, so the sheet is lifted by the height the keyboard covers, read from the
+  // visual viewport (2026-12-17).
+  useEffect(() => {
+    const vv = typeof window === 'undefined' ? null : window.visualViewport;
+    const root = document.documentElement;
+    if (!vv || !open) {
+      root.style.removeProperty('--assistant-keyboard');
+      return;
+    }
+    const apply = () => {
+      const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      root.style.setProperty('--assistant-keyboard', Math.round(covered) + 'px');
+    };
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    return () => {
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      root.style.removeProperty('--assistant-keyboard');
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!open) {
+      root.style.removeProperty('--assistant-sheet');
+      return;
+    }
+    const measure = () => {
+      const height = panelRef.current?.offsetHeight ?? 0;
+      if (height > 0) root.style.setProperty('--assistant-sheet', height + 'px');
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // The panel changes height as the conversation grows and as the language changes, and the toast reads
+    // this value to stay above it: a height measured only on open left the toast on top of the panel
+    // (2026-12-17, English at 390 after switching language).
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (observer && panelRef.current) observer.observe(panelRef.current);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--assistant-sheet');
+    };
+  }, [open]);
+
   useEffect(
     () => () => {
       if (autoOpen.current) clearTimeout(autoOpen.current);
@@ -189,7 +257,7 @@ export default function AssistantPanel({
       });
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
-        action?: { type: string; section: string } | null;
+        action?: { type: string; section: string; modal?: string } | null;
         source?: 'model' | 'guide';
         error?: string;
       };
@@ -204,7 +272,20 @@ export default function AssistantPanel({
           },
         ]);
         const target = data.action?.type === 'open' ? data.action.section : undefined;
-        if (target) takeToSection(target);
+        // A capped or busy model still answered from the screen guide. Say why in one quiet line
+        // and keep the answer and its control: the owner called the old red dead-end line
+        // "كله مشاكل و مش تفاعلي" (10 Dec).
+        const degraded = response.headers.get('x-assistant-degraded');
+        if (degraded) {
+          setNote({
+            text:
+              degraded === 'busy'
+                ? t('المساعد مشغول دلوقتي، فجاوبتك من دليل الشاشة.', 'The assistant is busy, so this came from the screen guide.')
+                : t('وصلت للحد اليومي لأسئلة المساعد، فجاوبتك من دليل الشاشة.', 'You reached the daily assistant limit, so this came from the screen guide.'),
+            action: target ?? (guideFor(section) ? section : undefined),
+          });
+        }
+        if (target) takeToSection(target, data.action?.modal);
       } else if (response.status === 429) {
         setNote({
           text: t(
@@ -247,6 +328,7 @@ export default function AssistantPanel({
   }
 
   if (!open) {
+    if (!floating) return null;
     return (
       <div className={styles.launcherWrap}>
         <span className={styles.launcherLabel} aria-hidden="true">{t('مساعد GymEG', 'GymEG assistant')}</span>
@@ -268,7 +350,7 @@ export default function AssistantPanel({
   const openers = suggestionsFor(section, ar, { canManage, isAdmin }).filter((suggestion) => !asked.has(suggestion));
 
   return (
-    <section className={styles.panel} aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
+    <section ref={panelRef} className={styles.panel} data-assistant="open" aria-label={t('مساعد GymEG', 'GymEG assistant')} dir={ar ? 'rtl' : 'ltr'}>
       <header className={styles.head}>
         <span className={styles.orb} aria-hidden="true" />
         <div className={styles.headText}>

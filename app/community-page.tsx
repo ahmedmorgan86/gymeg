@@ -1,12 +1,14 @@
 'use client';
 import TaskPanels from './task-panels';
-import {useState,type FormEvent} from 'react';
+import {branchMembers,REAL_SCOPE} from './lib/member-scope';
+import {useEffect,useEffectEvent,useRef,useState,type FormEvent} from 'react';
 import {dayAt,type GymState,type Operation} from './lib/domain';
 import {emptyCommunity} from './lib/community';
 import {displayDate,displayDateTime,displayTime} from './lib/display-date'
-import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSeen,latestMessageAt,unreadCount,type ThreadSeen} from './lib/thread-seen';
+import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSeen,latestMessageAt,type ThreadSeen} from './lib/thread-seen';
+import {unreadThreadCount,threadUnreadCount} from './lib/community-unread';
 import {parseRead,mergeRead} from './lib/notification-read-state';
-import {usePreference} from './use-preference';
+import {usePreference,notifyPreferenceChange} from './use-preference';
 
 type ConversationSection = 'unread' | 'unanswered' | 'today' | 'replied' | 'all' | 'new';
 
@@ -34,10 +36,12 @@ export default function CommunityPage({
   const [selected,setSelected]=useState(initialMember??'');
   const [section,setSection]=useState<ConversationSection>('unanswered');
   const [notice,setNotice]=useState('');
+  const threadEnd=useRef<HTMLDivElement|null>(null);
+  const threadAtEnd=useRef(true);
 
   const t=(a:string,b:string)=>ar?a:b;
   const c=state.community??emptyCommunity();
-  const members=state.members.filter(x=>x.branch===branch&&!x.demo&&!x.archived);
+  const members=branchMembers(state,branch,REAL_SCOPE);
   const branchMessages=c.messages.filter(x=>x.branch===branch);
   const seenKey=threadSeenKey(owner,actor,branch);
   const seenStore=()=>typeof window==='undefined'?null:window.localStorage;
@@ -80,18 +84,48 @@ export default function CommunityPage({
   const todayMembers=allThreadMembers.filter(m=>threadStats.get(m.id)?.isToday);
   const repliedMembers=allThreadMembers.filter(m=>!threadStats.get(m.id)?.isUnanswered);
   const membersWithoutThread=members.filter(m=>!threadMap.has(m.id));
-  const unreadFor=(memberId:string)=>unreadCount(branchMessages.filter(x=>!readIds.includes('msg:'+x.id)),memberId,seen[memberId]);
+  // One rule decides the Unread tab, each conversation's "n new" pill and the badge next
+  // to the section in the sidebar, so the number and the list cannot disagree.
+  const unreadScope={branch,memberIds:new Set(members.map(m=>m.id)),seen,readIds};
+  const unreadFor=(memberId:string)=>threadUnreadCount(branchMessages,unreadScope,memberId);
   const unreadMembers=allThreadMembers.filter(m=>unreadFor(m.id)>0);
+  function markRead(ids:string[]){
+    if(!ids.length)return;
+    setSavedRead(JSON.stringify(mergeRead(readIds,ids)));
+    // The bell, the other branches and the staff member's other devices read the same
+    // list, so a conversation read here is read everywhere instead of coming back on the
+    // next phone.
+    void fetch('/api/notifications/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch,ids})}).catch(()=>{});
+  }
+  function markThreadSeenAt(memberId:string,at:string|undefined){
+    if(!at)return;
+    const next=markThreadSeen(seen,memberId,at);
+    if(next===seen)return;
+    setSeen(next);
+    writeThreadSeen(seenStore(),seenKey,next);
+    notifyPreferenceChange();
+  }
+  function markThreadRead(memberId:string){
+    markRead(branchMessages.filter(x=>x.member===memberId&&x.side==='member'&&!readIds.includes('msg:'+x.id)).map(x=>'msg:'+x.id));
+  }
   function openThread(memberId:string){
     setSelected(memberId);
-    const at=threadStats.get(memberId)?.lastMessage.at;
-    if(at){
-      const next=markThreadSeen(seen,memberId,at);
-      if(next!==seen){setSeen(next);writeThreadSeen(seenStore(),seenKey,next);}
-    }
-    const ids=branchMessages.filter(x=>x.member===memberId&&x.side==='member'&&!readIds.includes('msg:'+x.id)).map(x=>'msg:'+x.id);
-    if(ids.length)setSavedRead(JSON.stringify(mergeRead(readIds,ids)));
+    markThreadSeenAt(memberId,threadStats.get(memberId)?.lastMessage.at);
+    markThreadRead(memberId);
   }
+  // A conversation that is open on screen is being read: a message that lands now is
+  // already in front of the staff member, so it must not raise a badge behind them. The
+  // mark is written after the render settles, never inside the effect itself.
+  const settleOpenThread=useEffectEvent(()=>{
+    if(!selected)return;
+    markThreadSeenAt(selected,threadStats.get(selected)?.lastMessage.at);
+    markThreadRead(selected);
+  });
+  useEffect(()=>{
+    if(!selected)return;
+    const timer=setTimeout(()=>settleOpenThread(),0);
+    return ()=>clearTimeout(timer);
+  },[selected,branchMessages.length]);
 
   const activeSectionMembers=(
     section==='unread'?unreadMembers:
@@ -118,6 +152,21 @@ export default function CommunityPage({
 
   const selectedMember=members.find(m=>m.id===selected);
   const selectedMessages=selected?(c.messages.filter(x=>x.branch===branch&&x.member===selected)):[];
+  // A conversation opens on its newest message. Staff reading a member's thread should
+  // never have to scroll past old messages to reach the one that just arrived.
+  useEffect(()=>{
+    const list=threadEnd.current;
+    if(!list)return;
+    threadAtEnd.current=true;
+    list.scrollTop=list.scrollHeight;
+  },[selected]);
+  // A message landing in the open thread follows the reader only when they were already at
+  // the newest message; someone reading further up keeps their place.
+  useEffect(()=>{
+    const list=threadEnd.current;
+    if(!list||!threadAtEnd.current)return;
+    list.scrollTop=list.scrollHeight;
+  },[selectedMessages.length]);
 
   return <section className="connect-workspace">
     <h1>{t('رسائل الأعضاء وإعلانات النادي','Member conversations & club posts')}</h1>
@@ -225,7 +274,7 @@ export default function CommunityPage({
                     )}
                   </div>
                   <div style={{textAlign:ar?'left':'right',flexShrink:0}}>
-                    {stat?.lastMessage&&<small style={{fontSize:'0.75rem',opacity:.65}}>
+                    {stat?.lastMessage&&<small style={{fontSize:'0.75rem',opacity:.65,whiteSpace:'nowrap'}}>
                       {dayAt(stat.lastMessage.at,state.settings.timezone)===today?displayTime(stat.lastMessage.at,ar,state.settings.timezone):displayDate(stat.lastMessage.at)}
                     </small>}
                   </div>
@@ -243,7 +292,7 @@ export default function CommunityPage({
                 <button className="button secondary" type="button" onClick={()=>setSelected('')}>{t('إغلاق المحادثة','Close chat')}</button>
               </div>
 
-              <div style={{maxHeight:360,overflowY:'auto',display:'flex',flexDirection:'column',gap:'10px',padding:'6px',marginBottom:'14px'}}>
+              <div ref={threadEnd} onScroll={e=>{const el=e.currentTarget;threadAtEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}} style={{maxHeight:360,overflowY:'auto',display:'flex',flexDirection:'column',gap:'10px',padding:'6px 6px 18px',marginBottom:'14px'}}>
                 {!selectedMessages.length&&<p style={{textAlign:'center',opacity:.7}}>{t('لا توجد رسائل سابقة. ابدأ المحادثة بكتابة رسالة للعضو.','No previous messages. Start conversation by writing to the member.')}</p>}
                 {selectedMessages.map(x=><article
                   key={x.id}
@@ -256,11 +305,11 @@ export default function CommunityPage({
                     border:'1px solid var(--line)'
                   }}
                 >
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',marginBottom:'4px'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',marginBottom:'4px',flexWrap:'wrap'}}>
                     <b style={{fontSize:'0.85rem',color:x.side==='member'?'var(--text)':'var(--purple,#7c3aed)'}}>
                       {x.side==='member'?selectedMember.name.split(' / ')[0]:(x.actor||t('إدارة النادي','Club team'))}
                     </b>
-                    <small style={{fontSize:'0.7rem',opacity:.65}}>{displayDateTime(x.at,ar)}</small>
+                    <small style={{fontSize:'0.7rem',opacity:.65,whiteSpace:'nowrap'}}>{displayDateTime(x.at,ar)}</small>
                   </div>
                   <p style={{margin:0,whiteSpace:'pre-wrap'}}>{x.text}</p>
                 </article>)}
@@ -296,7 +345,7 @@ export default function CommunityPage({
             {c.posts.filter(x=>x.branch===branch).slice(-50).reverse().map(x=><article key={x.id}>
               <h3>{x.title}</h3>
               <p style={{whiteSpace:'pre-wrap'}}>{x.body}</p>
-              <small>{displayDateTime(x.publishAt,ar)}</small>
+              <small style={{whiteSpace:'nowrap'}}>{displayDateTime(x.publishAt,ar)}</small>
               <button className="button secondary" onClick={()=>void mutate({type:'community.post',...x,enabled:!x.enabled})}>
                 {x.enabled?t('إيقاف العرض','Hide'):t('إعادة التفعيل','Enable')}
               </button>

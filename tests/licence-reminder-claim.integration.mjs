@@ -16,17 +16,22 @@ import {GET} from '../app/api/cron/licence-reminders/route.ts';
 
 const TODAY = '2026-12-10';
 const IN_SEVEN_DAYS = '2026-12-17';
+const YESTERDAY = '2020-01-01'; // long past, so the alert pass sees an ended licence on any day the suite runs
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 async function freshDb() {
   const db = new PGlite();
   await db.exec(`
     CREATE SCHEMA gymos;
-    CREATE TABLE gymos.tenants(id uuid PRIMARY KEY, storage_key text NOT NULL, name text NOT NULL);
-    CREATE TABLE gymos.tenant_licenses(tenant_id uuid NOT NULL, status text NOT NULL, mode text NOT NULL, ends_at date);
+    CREATE TABLE gymos.tenants(id text PRIMARY KEY, storage_key text NOT NULL, name text NOT NULL);
+    CREATE TABLE gymos.tenant_licenses(tenant_id text NOT NULL, plan_id text, status text NOT NULL, mode text NOT NULL, ends_at date, grace_until timestamptz, cancelled_at timestamptz);
     CREATE TABLE gymos.licence_reminders(
-      tenant_id uuid NOT NULL, days integer NOT NULL, sent_on date NOT NULL,
+      tenant_id text NOT NULL, days integer NOT NULL, sent_on date NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, days, sent_on));
+    CREATE TABLE gymos.subscription_end_alerts(
+      tenant_id text NOT NULL, ends_at timestamptz NOT NULL, kind text NOT NULL DEFAULT 'locked',
+      alerted_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, ends_at, kind));
+    CREATE TABLE gymos.commercial_plans(id text PRIMARY KEY, name text NOT NULL);
     CREATE TABLE gymos.platform_settings(payload jsonb NOT NULL);
     INSERT INTO gymos.platform_settings(payload) VALUES ('{"instapayAddress":"pay@club.test","walletNumber":"01000000000"}'::jsonb);
   `);
@@ -38,8 +43,8 @@ async function addClubs(db, count, endsAt = IN_SEVEN_DAYS) {
   for (let n = 1; n <= count; n++) {
     const id = uuid(n);
     ids.push(id);
-    await db.query('INSERT INTO gymos.tenants(id,storage_key,name) VALUES($1::uuid,$2,$3)', [id, `club-${n}`, `Club ${n}`]);
-    await db.query("INSERT INTO gymos.tenant_licenses(tenant_id,status,mode,ends_at) VALUES($1::uuid,'active','monthly',$2::date)", [id, endsAt]);
+    await db.query('INSERT INTO gymos.tenants(id,storage_key,name) VALUES($1,$2,$3)', [id, `club-${n}`, `Club ${n}`]);
+    await db.query("INSERT INTO gymos.tenant_licenses(tenant_id,status,mode,ends_at) VALUES($1,'active','monthly',$2::date)", [id, endsAt]);
   }
   return ids;
 }
@@ -145,7 +150,7 @@ test('a club whose read throws stays unclaimed and is retried', async () => {
 test('a step already claimed today is never sent twice', async () => {
   const db = await freshDb();
   const ids = await addClubs(db, 1);
-  await db.query("INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1::uuid,7,$2::date)", [ids[0], TODAY]);
+  await db.query("INSERT INTO gymos.licence_reminders(tenant_id,days,sent_on) VALUES($1,7,$2::date)", [ids[0], TODAY]);
   wire(db);
 
   const result = await (await GET(new Request('https://gym.example/api/cron/licence-reminders'))).json();
@@ -153,4 +158,22 @@ test('a step already claimed today is never sent twice', async () => {
   assert.equal(result.due, 0);
   assert.equal(touched().length, 0);
   assert.equal((await claims(db)).length, 1);
+});
+
+// The alert pass compares a club id with a uuid column. A harness that typed the club id as
+// uuid hid a missing cast until the route ran for real and answered 500 - so this case runs the
+// route against the schema production actually has, with a licence that has already ended.
+test('a licence that has ended is read without a type error, and the route answers', async () => {
+  const db = await freshDb();
+  const [id] = await addClubs(db, 1, YESTERDAY);
+  wire(db);
+  const response = await GET(new Request('https://gym.example/api/cron/licence-reminders'));
+  assert.equal(response.status, 200, 'the route must answer, not 500');
+  const result = await response.json();
+  assert.ok(result.ended, 'the run reports its end-of-subscription pass');
+  assert.equal(result.ended.due, 1, 'the ended licence is a candidate for the alert');
+  assert.equal(result.ended.failed + result.ended.sent, 1, 'the alert was either sent or reported as failed, never skipped silently');
+  const claims = (await db.query('SELECT tenant_id::text AS tenant_id FROM gymos.subscription_end_alerts')).rows;
+  assert.ok(claims.length <= 1, 'a claim exists only when the message was accepted');
+  if (claims.length) assert.equal(claims[0].tenant_id, id);
 });

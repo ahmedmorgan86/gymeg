@@ -28,8 +28,12 @@ for (const [app, path] of Object.entries(records)) {
     const entries = history[app];
     assert.ok(Array.isArray(entries) && entries.length > 0, `${app}: the version history lists this app`);
     const last = entries[entries.length - 1];
-    assert.equal(last.version, record.version, `${app}: the history ends on the published version`);
-    assert.equal(last.versionCode, record.versionCode, `${app}: the history ends on the published version code`);
+    // The history may carry one pending entry ahead of the published build:
+    // versions are bumped in source before the release workflow builds and
+    // registers the APK. The published build must still be recorded.
+    const publishedEntry = entries.find((e) => e.version === record.version && e.versionCode === record.versionCode);
+    assert.ok(publishedEntry, `${app}: the published version is recorded in the history`);
+    assert.ok(last.versionCode >= record.versionCode, `${app}: the history never goes behind the published version code`);
     for (let i = 1; i < entries.length; i++) {
       assert.ok(entries[i].versionCode > entries[i - 1].versionCode, `${app}: ${entries[i].version} must have a higher versionCode than ${entries[i - 1].version}`);
     }

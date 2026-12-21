@@ -71,6 +71,11 @@ for (const cfg of LANGS) {
         insideRow: Boolean(top && top.closest('tbody tr') === first.r),
         topTag: top?.tagName ?? null,
         topClass: String(top?.className ?? '').slice(0, 48),
+        // Named so a failure says what is actually on top, not only that it is not the row:
+        // a tag and an empty class cost a whole run to guess at (2026-12-17).
+        topText: String(top?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+        topInHeader: Boolean(top && top.closest('thead')),
+        topRowIndex: top ? [...document.querySelectorAll('#console-members-table tbody tr')].indexOf(top.closest('tbody tr') as HTMLTableRowElement) : -1,
         buttonHit,
       };
     });
@@ -84,35 +89,33 @@ for (const cfg of LANGS) {
     expect(m.buttonHit, JSON.stringify(m)).toBe(true);
   });
 
-  test(`assistant launcher never covers a row action (${cfg.lang})`, async ({page}) => {
+  test(`the assistant entry sits in the bar, never over a row action (${cfg.lang})`, async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await openConsole(page, cfg);
     await page.waitForTimeout(200);
 
+    // 19 December (the owner's call): the workspace draws no floating launcher, so the old
+    // "the launcher never covers a row" measurement would now be measuring the top bar itself.
+    // What has to stay true is the thing that made the old rule matter: the assistant must not
+    // float over the table, and a row's own action must stay reachable.
     const m = await page.evaluate(async () => {
-      const launcher = [...document.querySelectorAll('button')].find((e) => /assistant|مساعد/i.test((e.getAttribute('aria-label') ?? '') + ' ' + e.innerText) && e.getBoundingClientRect().width > 0);
-      if (!launcher) return {error: 'no assistant launcher'};
+      const entry = document.querySelector('.assistant-topbar-button') as HTMLElement | null;
+      if (!entry) return {error: 'no assistant entry in the bar'};
+      const header = entry.closest('header');
+      if (!header) return {error: 'the assistant entry is not inside the header'};
+      const hr = header.getBoundingClientRect();
+      const er = entry.getBoundingClientRect();
+      const insideBar = er.top >= hr.top - 1 && er.bottom <= hr.bottom + 1;
+      const floating = getComputedStyle(entry).position === 'fixed';
+
       const table = document.querySelector('#console-members-table table');
       if (!table) return {error: 'no table'};
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      const overlaps: number[] = [];
-      for (const f of [0, 0.35, 0.7, 1]) {
-        window.scrollTo(0, Math.round(max * f));
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const lr = launcher.getBoundingClientRect();
-        for (const b of table.querySelectorAll('tbody button')) {
-          const br = b.getBoundingClientRect();
-          if (br.width === 0 || br.height === 0) continue;
-          const w = Math.min(br.right, lr.right) - Math.max(br.left, lr.left);
-          const h = Math.min(br.bottom, lr.bottom) - Math.max(br.top, lr.top);
-          if (w > 1 && h > 1) overlaps.push(Math.round(w * h));
-        }
-      }
       window.scrollTo(0, Math.round(max * 0.35));
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const btn = [...table.querySelectorAll('tbody button')].find((b) => {
         const r = b.getBoundingClientRect();
-        return r.width > 0 && r.top > 80 && r.bottom < window.innerHeight - 40;
+        return r.width > 0 && r.top > hr.bottom + 4 && r.bottom < window.innerHeight - 40;
       });
       let tappable: boolean | null = null;
       if (btn) {
@@ -120,11 +123,12 @@ for (const cfg of LANGS) {
         const hit = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
         tappable = Boolean(hit && (hit === btn || btn.contains(hit)));
       }
-      return {overlaps, tappable};
+      return {insideBar, floating, tappable};
     });
 
     expect(m.error, JSON.stringify(m)).toBeUndefined();
-    expect(m.overlaps, JSON.stringify(m)).toEqual([]);
-    expect(m.tappable, JSON.stringify(m)).toBe(true);
+    expect(m.floating, 'the assistant entry does not float over the page').toBe(false);
+    expect(m.insideBar, 'the assistant entry is drawn inside the header band').toBe(true);
+    expect(m.tappable, 'a row action below the header is still reachable').toBe(true);
   });
 }

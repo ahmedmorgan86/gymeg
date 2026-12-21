@@ -23,7 +23,12 @@ test('the person limit is its own env value and sits under the club cap', () => 
   assert.ok(person < club, `the person limit (${person}) must be under the club limit (${club})`);
 });
 
-test('hitting the person limit says which limit it was, and it is not the club message', () => {
+test('hitting the person limit still answers, and says which limit it was', () => {
   assert.match(source, /daily cap reached for this person/);
-  assert.match(source, /x-assistant-quota', 'person'/);
+  // 20 December: a cap used to be a bare 429, which the panel drew as the red dead-end line the
+  // owner called "كله مشاكل و مش تفاعلي". The cap now returns the screen guide's answer and names
+  // the limit in a header, so the member still gets help and a control.
+  assert.match(source, /degradedAnswer\(parsed\.data\.message, lang, parsed\.data\.section, 'person'/);
+  assert.match(source, /x-assistant-quota', reason\)/);
+  assert.doesNotMatch(source, /error: 'dailyLimit'\s*\}, \{ status: 429 \}/, 'a cap must not be a bare 429');
 });

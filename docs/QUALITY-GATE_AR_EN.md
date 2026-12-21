@@ -121,3 +121,28 @@ is ticked; `gate / public e2e` builds this branch the way production does and ru
 `gate / signed-in app screens` walks the three apps nightly against the live site with a
 demo club account. No external plugin and no third-party hook: the checklist, the suite and
 the workflow all live in this repository.
+
+## بنية أساسية ممنوع تتشال: فحص الوصول اليومي
+
+الإنتاج بيشتغل على Postgres جوّه سيرفر أوراكل، ومشروع Supabase اللي Vercel لسه بيشاور عليه
+وقف يستقبل كتابة من ساعة ما الإنتاج اتنقل، فمفيش حاجة هنا بتمنع Supabase من إنها تقف.
+
+اللي بقى موجود هو `Daily reachability` في `.github/workflows/keepalive.yml`: بيشتغل مرة في
+اليوم من جدولة GitHub (مجاني على ريبو عام) وبيسأل `https://gymeg.com/api/health`، والمسار ده
+بيقرا قاعدة البيانات فعلًا (بيرجّع حجمها وآخر تشغيل لعامل واتساب). يعني نجاحه معناه إن السيرفر
+والقاعدة شغالين، وفشله بيبان في تاب Actions بدل ما يعدي ساكت.
+
+**ممنوع تشيله أو تعطّله.** من غيره، موت السيرفر مش بيبان لحد ما حد يفتح الموقع بنفسه.
+
+## الاستعادة دلوقتي بقت إيه
+
+- **القاعدة الحيّة**: Postgres على سيرفر أوراكل اللي بيخدم gymeg.com. مفيش قاعدة تانية
+  بتستقبل كتابة.
+- **نسخة Vercel**: مضيف احتياطي بس، وقاعدته قديمة. علشان كده `middleware.ts` بيمنعها من إنها
+  تعرض التطبيق: على Vercel كل المسارات بترجع صفحة صيانة (`/maintenance`) ما عدا
+  `/api/health` و`/api/version` والأصول الثابتة والتنزيلات، فالاحتياطي ما يقدرش يعرض بيانات
+  قديمة على إنها شغالة. `GYMOS_ALLOW_STALE_ORIGIN=1` موجود لفحص الشكل على بيانات قديمة عن
+  قصد، ومش طريقة لتحويله لإنتاج.
+- **نقطة الاستعادة**: الباكب المشفّر كل ساعة على درايف. الاستعادة بترجع القاعدة الحيّة، مش
+  Vercel.
+- **طريق الرجوع**: `deploy/standby-vm.md` بيوصف السيرفر والخدمات وإزاي تتبني نسخة منه.

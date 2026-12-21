@@ -1,0 +1,15 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});
+const p=await b.newPage({viewport:{width:390,height:844}});
+await p.goto('https://gymeg.com/',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+const home=await p.evaluate(()=>{const t=document.body.innerText;const menus=document.querySelectorAll('[aria-label*="قائمة"],[aria-label*="menu"],button[aria-expanded]').length;
+ return {hasSeeSystem:/شوف النظام قبل التسجيل/.test(t), hasTrialOnce:(t.match(/تجربة/g)||[]).length, hasPrices:/(SMS|رسائل|واتساب)/.test(t), menuControls:menus, firstImgTop:(document.querySelector('img')?.getBoundingClientRect().top)??null, head:t.slice(0,220).replace(/\n+/g,' | ')};});
+console.log('HOME390', JSON.stringify(home).slice(0,600));
+await p.screenshot({path:'/downloads/m4-home-390.png',fullPage:true});
+await p.goto('https://gymeg.com/sign-in',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1200);
+const signin=await p.evaluate(()=>{const t=document.body.innerText;return {title:/دخول إدارة النادي/.test(t), portalLink:[...document.querySelectorAll('a,button')].map(e=>(e.textContent||'').trim()).filter(x=>/بوابة|الأعضاء|member/i.test(x)).slice(0,3), head:t.slice(0,200).replace(/\n+/g,' | ')};});
+console.log('SIGNIN390', JSON.stringify(signin).slice(0,500));
+await p.screenshot({path:'/downloads/m4-signin-390.png',fullPage:false});
+await b.close();

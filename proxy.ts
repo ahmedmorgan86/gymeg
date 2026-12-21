@@ -1,5 +1,7 @@
 import {supportWriteBlocked} from './app/lib/support-policy';
+import {servesFromStaleOrigin} from './app/lib/stale-origin';
 import {publicLanguage} from './app/lib/public-language';
+import {LANG_COOKIE} from './app/lib/lang-cookie.ts';
 import {planSupabaseSessionRefresh} from './app/lib/supabase-session-refresh';
 import {NextResponse,type NextRequest} from 'next/server';
 
@@ -7,7 +9,7 @@ import {NextResponse,type NextRequest} from 'next/server';
 // header policy (support write-block plus robots/cache headers on the app
 // surfaces) with the Supabase session-refresh boundary, which must run on
 // every matched route because any page render can touch the session.
-const headerPaths=new Set(['/member','/','/clubs','/platform','/support-install','/support-login','/sign-in','/sign-out']);
+const headerPaths=new Set(['/member','/','/clubs','/platform','/platform/sales','/support-install','/support-login','/sign-in','/sign-out']);
 const headerPrefixes=['/auth/','/api/'];
 function headerPath(pathname:string){
   return headerPaths.has(pathname)||headerPrefixes.some((p)=>pathname.startsWith(p));
@@ -18,7 +20,7 @@ function headerPath(pathname:string){
 // attaches, every click is dead, and nothing obvious says why. Production builds contain no
 // eval, so the exemption is development-only and never reaches a served page.
 const dev=process.env.NODE_ENV!=='production';
-function buildCsp(nonce:string){
+function buildCsp(nonce:string,frameAncestors:string){
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev?" 'unsafe-eval'":""}`,
@@ -28,10 +30,10 @@ function buildCsp(nonce:string){
     // The bundled music library is stored on Supabase and reached through the /music/defaults
     // redirect, so the media request itself lands on the storage host. Without it here the
     // browser refuses every default track with "Media load rejected by URL safety check".
-    "media-src 'self' blob: data: https://*.supabase.co",
+    "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
     `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co${dev?" ws: http://localhost:* http://127.0.0.1:*":""}`,
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors}`,
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
@@ -40,6 +42,19 @@ function buildCsp(nonce:string){
 }
 
 export async function proxy(request:NextRequest){
+  // Next 16 allows one entry point, so this lives here rather than in a middleware file.
+  // On the fallback host every page except health, version, static assets and the maintenance
+  // page itself is answered with the maintenance page. See app/lib/stale-origin.ts for why,
+  // and tests/stale-origin.test.mjs for the cases.
+  if(servesFromStaleOrigin(request.nextUrl.pathname,{vercel:process.env.VERCEL,allowStale:process.env.GYMOS_ALLOW_STALE_ORIGIN})){
+    const url=request.nextUrl.clone();
+    url.pathname='/maintenance';
+    const stale=NextResponse.rewrite(url);
+    stale.headers.set('x-gymeg-stale-origin','1');
+    stale.headers.set('cache-control','no-store');
+    return stale;
+  }
+
   if(supportWriteBlocked(request.method,request.nextUrl.pathname,request.cookies.has('gymos-support')))
     return NextResponse.json({error:'supportReadOnly'},{status:403,headers:{'Cache-Control':'no-store'}});
 
@@ -58,11 +73,13 @@ export async function proxy(request:NextRequest){
   // browser stores it.
   if(plan&&plan.action==='set')request.cookies.set('gymos_session',plan.value);
   const nonce=Buffer.from(crypto.randomUUID()).toString('base64');
-  const csp=buildCsp(nonce);
+  // The report preview frames our own export route. Everything else refuses to be framed at all,
+  // and the exception is by exact path so no other response inherits it.
+  const csp=buildCsp(nonce,request.nextUrl.pathname==='/api/reports/export'?"'self'":"'none'");
   const requestHeaders=new Headers(request.headers);
   requestHeaders.set('x-nonce',nonce);
   requestHeaders.set('Content-Security-Policy',csp);
-  requestHeaders.set('x-gymeg-lang',publicLanguage(request.nextUrl.pathname,request.nextUrl.search));
+  requestHeaders.set('x-gymeg-lang',publicLanguage(request.nextUrl.pathname,request.nextUrl.search,request.cookies.get(LANG_COOKIE)?.value));
   const response=NextResponse.next({request:{headers:requestHeaders}});
   response.headers.set('Content-Security-Policy',csp);
   // Robots policy is independent of refresh: a refreshed request to an app

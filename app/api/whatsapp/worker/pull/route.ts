@@ -1,12 +1,12 @@
 import { getPool } from '../../../../lib/database';
 import { reply } from '../../../../lib/server-workspace';
 import { automatedRowWindowOk } from '../../../../lib/whatsapp-quiet-hours';
+import { clubDay } from '../../../../lib/club-day';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
 export const maxDuration = 60;
 
-const lastAutoSync = new Map<string, number>();
 
 // Optional long-poll (off unless GYMEG_WORKER_LONGPOLL_MS is set). While nothing is
 // waiting for the worker, hold the request open and check with one cheap query every
@@ -123,6 +123,14 @@ export async function GET(request: Request) {
           AND o.status = 'pending'
           AND o.scheduled_at <= now()
           AND ${automatedRowWindowOk('o', 's')}
+          -- Sales desk rows only: a 10:00-20:00 Cairo window of their own, and the contact's own
+          -- state as the allowlist. Every other branch is untouched by both clauses.
+          AND (o.branch <> 'sales' OR (EXTRACT(hour FROM now() AT TIME ZONE 'Africa/Cairo') BETWEEN 10 AND 19))
+          AND (o.branch <> 'sales' OR EXISTS (
+                SELECT 1 FROM gymos_sales.sales_contacts sc
+                 WHERE sc.owner_id = o.owner_id
+                   AND sc.phone_hash = gymos_sales.phone_digest(o.payload->>'to')
+                   AND sc.state = 'active'))
           AND c.provider = 'wppconnect'
           AND c.status = 'CONNECTED'
         ORDER BY o.scheduled_at ASC
@@ -131,7 +139,7 @@ export async function GET(request: Request) {
       `)
     ).rows;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = clubDay();
     const outboxJobs: Array<{ ownerId: string; id: string; sessionId: string; to: string; text: string }> = [];
 
     for (const j of jobs) {
@@ -142,7 +150,11 @@ export async function GET(request: Request) {
 
       const to = String(j.payload?.to ?? '');
       const text = String(j.payload?.text ?? '');
-      const phoneDigest = to ? whatsappPhoneDigest(to) : null;
+      // A sales row's decision is its contact's own state (already applied by the claim query above),
+      // never the club's opt-out list: that list is read for the club too, so consulting it here would
+      // cancel a gym silently or opt it out of its own club's messaging.
+      const isSales = j.branch === 'sales';
+      const phoneDigest = !isSales && to ? whatsappPhoneDigest(to) : null;
       const optedOut = phoneDigest
         ? (await client.query('SELECT gymos.whatsapp_opted_out($1,$2) AS out', [j.owner_id, phoneDigest])).rows[0]?.out === true
         : false;
@@ -176,10 +188,17 @@ export async function GET(request: Request) {
 
     await client.query('COMMIT');
 
-    const nowMs = Date.now();
     for (const row of connectedOwners) {
-      if (nowMs - (lastAutoSync.get(row.owner_id) ?? 0) >= AUTO_SYNC_INTERVAL_MS) {
-        lastAutoSync.set(row.owner_id, nowMs);
+      // One sweep per interval across the fleet, claimed in the database instead of in this
+      // instance's memory. The Map guard let every instance sweep its own turn and forgot
+      // everything on each deploy, which measured as one pull a minute against an intended one
+      // every five. The claim uses the database clock, so two instances cannot both take it and
+      // a second one cannot take it two minutes later.
+      const claimed = await getPool()
+        .query('SELECT gymos.whatsapp_sync_claim($1,$2) AS ok', [row.owner_id, Math.floor(AUTO_SYNC_INTERVAL_MS / 1000)])
+        .then(r => (r.rows[0] as { ok?: boolean } | undefined)?.ok === true)
+        .catch(() => false);
+      if (claimed) {
         // The worker polls about every minute, so this keeps reminders and approved Pulse items flowing even when GitHub/Vercel crons skip a run.
         await syncManualRemindersToWppOutbox(row.owner_id).catch(() => {});
         await sweepApprovedPulse(row.owner_id).catch(() => {});

@@ -10,6 +10,7 @@ import {deadlineScope,enqueueWhatsAppPage,remaining,WhatsAppDeferred} from './wh
 import {dueMessages,dueMessagesReport,whatsappRule,whatsappPhone,templateMessage,type WhatsAppSkip} from './whatsapp';
 import {STUB_POLICY_BODIES,defaultWhatsApp,LEGACY_DUMMY_BODY,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText} from './manual-whatsapp';
 import {dayAt} from './domain';
+import {consentFromClubState,consentFromRow} from './whatsapp-consent';
 import {normalizeLicense} from './commercial';
 import {clubAllows} from './plan-features';
 import {licenseState,type License} from './licensing';
@@ -41,7 +42,7 @@ type WebhookQuery=(sql:string,params:unknown[])=>Promise<{rows:Record<string,unk
 function constantTimeEqual(a:string,b:string){return timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());}
 export function verifyWebhookToken(token:string|null){const expected=process.env.GYMEG_WHATSAPP_WEBHOOK_VERIFY_TOKEN;return !!token&&token.length<=512&&!!expected&&constantTimeEqual(token,expected);}
 export function verifyWebhookSignature(raw:Uint8Array|string,header:string|null,secret:string){if(!header||!secret)return false;const match=/^sha256=([a-f0-9]{64})$/i.exec(header);if(!match)return false;return constantTimeEqual(match[1].toLowerCase(),createHmac('sha256',secret).update(raw).digest('hex'));}
-export function whatsappPhoneDigest(raw:string){const normalized=whatsappPhone(raw.startsWith('+')?raw:'+'+raw);return normalized?createHash('sha256').update(normalized).digest('hex'):null;}
+export function whatsappPhoneDigest(raw:string){const normalized=whatsappPhone(raw);return normalized?createHash('sha256').update(normalized).digest('hex'):null;}
 export function webhookEventKey(...parts:string[]){return createHash('sha256').update(parts.join('|')).digest('hex');}
 export async function whatsappOptedOut(owner:string,phoneHash:string){return withScope(owner,async c=>(await c.query('SELECT gymos.whatsapp_opted_out($1,$2) AS out',[owner,phoneHash])).rows[0]?.out===true);}
 async function webhookEffect(query:WebhookQuery,sql:string,params:unknown[]){const rows=(await query(sql,params)).rows;return rows[0]?.applied===true;}
@@ -206,12 +207,54 @@ export async function enqueuePulseWhatsApp(owner: string, branch: string, pulseI
 // step). Idempotent: the outbox id is derived from the Pulse id. Only items approved in the last 2 days.
 export async function sweepApprovedPulse(owner: string): Promise<number> {
   if (isFirestorePersistence()) return 0;
-  const { state } = await readSpaceCore(owner);
+  // Only the approved Pulse items, not the club.
+  //
+  // This used to call readSpaceCore(owner), which reads every collection and every state of the
+  // club, and the WhatsApp worker calls it on its auto-sync tick. Measured on the served build on
+  // 15 December: 6 worker pulls in five minutes moved 4.4 MB, about 750 KB each, and this sweep
+  // was the read inside them. The question it asks is one indexed query.
+  //
+  // The filter is the same one the loop applied: approved, a decidedDay that exists, and a
+  // decidedDay no older than the two-day cutoff. A row whose payload carries no branch is
+  // skipped, exactly as state.pulse[].branch being undefined made enqueuePulseWhatsApp a no-op
+  // before, so the sweep's behaviour does not change.
   const cutoff = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  const rows = await withScope(owner, async (c) => (
+    await c.query(
+      `SELECT payload->>'id' AS id, payload->>'branch' AS branch
+         FROM gymos.gym_entities
+        WHERE owner_id = $1
+          AND collection = 'pulse'
+          AND payload->>'status' = 'approved'
+          AND payload->>'decidedDay' IS NOT NULL
+          AND payload->>'decidedDay' >= $2`,
+      [owner, cutoff]
+    )
+  ).rows) as { id: string | null; branch: string | null }[];
   let enqueued = 0;
-  for (const p of state.pulse ?? []) {
-    if (p.status !== 'approved' || !p.decidedDay || p.decidedDay < cutoff) continue;
-    try { enqueued += (await enqueuePulseWhatsApp(owner, p.branch, p.id)).enqueued; } catch { /* isolate */ }
+  for (const row of rows) {
+    if (!row.id || !row.branch) continue;
+    try { enqueued += (await enqueuePulseWhatsApp(owner, row.branch, row.id)).enqueued; } catch { /* isolate */ }
   }
   return enqueued;
+}
+
+/** Whether this member agreed to receive WhatsApp messages. One indexed row instead of the whole
+ * club: the manual send asks this one question, and reading every collection to answer it is what
+ * made the button take seconds. When the row cannot answer, the full state answers instead, so the
+ * decision is the one the route made before. */
+export async function memberWhatsAppEnabled(owner:string,memberId:string):Promise<boolean>{
+  if(!isFirestorePersistence()){
+    try{
+      const row=await withScope(owner,async c=>(await c.query(
+        `SELECT payload #>> '{whatsapp,enabled}' AS enabled
+           FROM gymos.gym_entities
+          WHERE owner_id = $1 AND collection = 'members' AND entity_id = $2
+          LIMIT 1`,[owner,memberId])).rows[0]) as {enabled:string|null}|undefined;
+      const decided=consentFromRow(row?.enabled);
+      if(decided!==null)return decided;
+    }catch{/* the full read below still answers it */}
+  }
+  const {state}=await readSpaceCore(owner);
+  return consentFromClubState(state as {members?:{id:string;whatsapp?:{enabled?:boolean}}[]},memberId);
 }

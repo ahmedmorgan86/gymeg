@@ -8,6 +8,7 @@ import { assembleState, splitState, entityChanges, type Entity } from './entity-
 import { assertGrowth, CommercialError, licenseState, type License } from './licensing.ts';
 import {memberAccessRef,memberCredentialFor} from './firebase-member-auth.ts';
 import {newMemberPin,normalizeMemberPhone} from './member-phone.ts';
+import {RECOVERY_MAX_AGE_DAYS,recoveryBudgetBytes} from './recovery-retention.ts';
 
 let firestoreInstance: Firestore | null = null;
 
@@ -198,13 +199,17 @@ export function isFirebaseConfigured(): boolean {
 // checking isFirebaseConfigured(); data-access code checks this instead.
 export function isFirestorePersistence(): boolean {
   const backend = process.env.GYMOS_DATA_BACKEND;
-  // Unset/empty is the legitimate legacy configuration: Firestore whenever
-  // Firebase is configured (today's production behavior, unchanged).
-  if (backend === undefined || backend === '') return isFirebaseConfigured();
   if (backend === 'postgres') return false;
-  // Fail closed: an explicit but unsupported value (typo, drift) must stop
-  // the process, never silently select a backend and write to the wrong one.
-  throw new Error('GYMOS_DATA_BACKEND must be "postgres" or unset');
+  if (backend === 'firestore') return true;
+  // No default and no fallback. Both backends work, so a host that loses this
+  // variable would keep serving happily while writing club data to the wrong
+  // place, and nothing would look broken until someone went looking for a
+  // member. A server that refuses to start is a five-minute outage; this is
+  // the other kind of incident.
+  throw new Error(
+    `GYMOS_DATA_BACKEND must be "postgres" or "firestore"; it is ${backend === undefined ? 'unset' : JSON.stringify(backend)}. `
+    + 'Set it in the environment (postgres in production) before the server starts.',
+  );
 }
 
 export function getFirestoreDb(): Firestore {
@@ -515,6 +520,11 @@ export async function firestorePersistSpace(
   // instance (typically the client's own follow-up) costs one document read.
   if (persisted) {
     cacheSpace(owner, current.revision + 1, next);
+    // Retention for pre-restore recovery snapshots, same policy as the Postgres
+    // path: newest always kept, older ones until the byte budget or the age
+    // ceiling. Firestore transactions read before writing, so this runs right
+    // after the commit rather than inside it; the age sweep repeats it.
+    await pruneFirestoreRecovery(db, owner, JSON.stringify(next).length).catch(() => undefined);
     const targetTenant = owner.startsWith('tenant:') ? owner.slice(7) : owner;
     void import('./realtime-broadcast').then(({ sendRealtimeBroadcast }) =>
       sendRealtimeBroadcast(targetTenant, 'workspace.updated', {
@@ -525,6 +535,28 @@ export async function firestorePersistSpace(
     ).catch(() => undefined);
   }
   return persisted;
+}
+
+async function pruneFirestoreRecovery(db: Firestore, owner: string, liveBytes: number): Promise<number> {
+  const snapshot = await db.collection('gym_recovery').where('owner_id', '==', owner).get();
+  const sets = snapshot.docs
+    .map(doc => {
+      const data = doc.data() as { created_at?: string; payload?: string };
+      return { id: doc.id, createdAt: String(data.created_at ?? ''), bytes: String(data.payload ?? '').length };
+    })
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1));
+  const budget = recoveryBudgetBytes(liveBytes);
+  const cutoff = Date.now() - RECOVERY_MAX_AGE_DAYS * 86_400_000;
+  let running = 0;
+  const victims: string[] = [];
+  sets.forEach((set, index) => {
+    running += set.bytes;
+    if (index === 0) return; // the newest set is never pruned
+    const at = Date.parse(set.createdAt);
+    if (running > budget || (Number.isFinite(at) && at < cutoff)) victims.push(set.id);
+  });
+  for (const id of victims) await db.collection('gym_recovery').doc(id).delete();
+  return victims.length;
 }
 
 /**

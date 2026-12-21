@@ -1,25 +1,38 @@
 import Link from 'next/link';
 import SiteBadge from './site-badge';
+import PublicThemeSync from './public-theme-sync';
 import styles from './public-chrome.module.css';
+import {WHATSAPP_NUMBER} from './whatsapp-contact';
 
 // The header and footer the public pages share outside the home page. Plain markup with no state,
 // so a server page and a client page can both use them, in either language.
 
 const t = (en: boolean, ar: string, enText: string) => (en ? enText : ar);
 
-export function PublicHeader({en, otherHref}: {en: boolean; otherHref?: string}) {
+export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?: string; current?: string}) {
+  // current is the path of the page that is rendering this header, when the page knows it. A link
+  // to that same path is the page you are on, which aria-current says out loud; every other link
+  // stays unmarked, so a page none of these links point at renders exactly as before.
+  const links = [
+    {href: en ? '/en/features' : '/features', label: t(en, 'الميزات', 'Features')},
+    {href: en ? '/en/pricing' : '/pricing', label: t(en, 'الباقات', 'Pricing')},
+    {href: en ? '/en' : '/', label: t(en, 'الرئيسية', 'Home')},
+    {href: en ? '/sign-in?lang=en' : '/sign-in', label: t(en, 'تسجيل الدخول', 'Sign in')}
+  ];
   return (
     <header className={styles.header}>
+      <PublicThemeSync/>
       <Link className={styles.brand} href={en ? '/en/about' : '/'}>
         <span>GymEG<small>{t(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT')}</small></span>
       </Link>
       <nav className={styles.nav} aria-label={t(en, 'القائمة الرئيسية', 'Main navigation')}>
-        <Link href={en ? '/en/features' : '/features'}>{t(en, 'الميزات', 'Features')}</Link>
-        <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
-        <Link href={en ? '/en' : '/'}>{t(en, 'الرئيسية', 'Home')}</Link>
-        <Link href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'تسجيل الدخول', 'Sign in')}</Link>
+        {links.map(link => (
+          <Link key={link.href} href={link.href} aria-current={current === link.href ? 'page' : undefined}>{link.label}</Link>
+        ))}
         {otherHref ? (
-          <Link className={styles.lang} href={otherHref} hrefLang={en ? 'ar' : 'en'}>{en ? 'عربي' : 'English'}</Link>
+          // lang says which language the word itself is in, so a screen reader voices "English"
+          // as English on an Arabic page instead of reading it with Arabic phonetics.
+          <Link className={styles.lang} href={otherHref} hrefLang={en ? 'ar' : 'en'} lang={en ? 'ar' : 'en'}>{en ? 'عربي' : 'English'}</Link>
         ) : null}
       </nav>
     </header>
@@ -29,23 +42,50 @@ export function PublicHeader({en, otherHref}: {en: boolean; otherHref?: string})
 export function PublicFooter({en}: {en: boolean}) {
   return (
     <footer className={styles.footer}>
-      <div>
-        <SiteBadge />
+      <div className={styles.footerTop}>
+        <div className={styles.footerBrand}>
+          <strong>GymEG</strong>
+          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في Standard وPro.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
+          <Link className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
+            {t(en, 'ابدأ 30 يوم مجانًا', 'Start 30 days free')}
+            <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
+          </Link>
+          <SiteBadge />
+        </div>
+        <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
+          <div><h3>{t(en, 'المنتج', 'Product')}</h3>
+            <Link href={en ? '/en/features' : '/features'}>{t(en, 'المميزات', 'Features')}</Link>
+            <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
+            <Link href={en ? '/en/downloads' : '/downloads'}>{t(en, 'تحميل التطبيقات', 'Downloads')}</Link>
+            <Link href={en ? '/en/faq' : '/faq'}>{t(en, 'الأسئلة الشائعة', 'FAQ')}</Link>
+          </div>
+          <div><h3>{t(en, 'الدخول', 'Sign in')}</h3>
+            <Link href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'إدارة النادي', 'Club management')}</Link>
+            <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
+            <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
+          </div>
+          <div><h3>{t(en, 'تواصل', 'Contact')}</h3>
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t(en, 'واتساب', 'WhatsApp')}</a>
+            <a href="https://www.facebook.com/1456163137578933" target="_blank" rel="noopener noreferrer">{t(en, 'فيسبوك', 'Facebook')}</a>
+          </div>
+          <div><h3>{t(en, 'قانوني', 'Legal')}</h3>
+            <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
+            <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
+          </div>
+        </nav>
       </div>
-      <div>
-        <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
-        <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
-        <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
-        <span>© {new Date().getUTCFullYear()} GymEG</span>
+      <div className={styles.footerBar}>
+        <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
+        <span>{t(en, 'صنع لأندية مصر', 'Made for clubs in Egypt')}</span>
       </div>
     </footer>
   );
 }
 
-export function PublicChrome({en, otherHref, children}: {en: boolean; otherHref?: string; children: React.ReactNode}) {
+export function PublicChrome({en, otherHref, current, children}: {en: boolean; otherHref?: string; current?: string; children: React.ReactNode}) {
   return (
     <div className={styles.page} dir={en ? 'ltr' : 'rtl'} lang={en ? 'en' : 'ar'}>
-      <PublicHeader en={en} otherHref={otherHref} />
+      <PublicHeader en={en} otherHref={otherHref} current={current} />
       <div className={styles.body}>{children}</div>
       <PublicFooter en={en} />
     </div>

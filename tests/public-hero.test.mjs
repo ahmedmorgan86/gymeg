@@ -7,18 +7,29 @@ const pricing = readFileSync(new URL('../app/pricing/pricing-site.tsx', import.m
 const englishHome = readFileSync(new URL('../app/en/page.tsx', import.meta.url), 'utf8');
 
 test('the hero note is one short price line, not the whole plan table', () => {
-  const note = [...site.matchAll(/<small>\{t\('([^']+)','([^']+)'\)\}<\/small>/g)].find((m) => m[1].includes('500'));
-  assert.ok(note, 'the hero carries a single price note');
+  // The owner moved this line from a <small> under the buttons to a paragraph directly under
+  // the h1, in his own words, on 15 Dec. The contract is the same: one short line naming the
+  // starting price, not the plan table.
+  // Updated 2026-12-17: the line now goes through keepUnits(), so a price can never be split from its
+  // currency across a line break. The wrapper is allowed here; the contract is unchanged.
+  // The line is written once, as heroPriceLine, and the hero renders that constant through
+  // keepUnits. The guard reads the constant rather than matching the JSX around it, so the
+  // wording can change without breaking a test about the contract.
+  const note = site.match(/const heroPriceLine=t\(`([^`]+)`,`([^`]+)`\)/);
+  assert.ok(note, 'the hero price line is written once, as heroPriceLine');
+  assert.match(site, /<p className=\{styles\.priceLine\}[^>]*>\{keepUnits\(heroPriceLine\)\}<\/p>/, 'the hero renders the price line through keepUnits');
   const [ar, en] = [note[1], note[2]];
-  assert.match(ar, /500/, 'the Arabic line names the starting price');
-  assert.match(en, /500/, 'the English line names the starting price');
+  assert.match(ar, /\$\{P\.basic\.m\}/, 'the Arabic line names the catalogue starting price');
+  assert.match(en, /\$\{P\.basic\.m\}/, 'the English line names the catalogue starting price');
   assert.doesNotMatch(ar, /Standard|Pro/, 'the plan split is not repeated in the hero');
   assert.doesNotMatch(en, /Standard|Pro/, 'the plan split is not repeated in the hero');
   assert.ok(ar.length < 90 && en.length < 90, 'the line stays short enough to read on a phone');
 });
 
 test('the hero buttons do not pretend to leave the site', () => {
-  for (const label of ['ابدأ تجربة 30 يومًا', 'شاهد كل المميزات']) {
+  // The hero carries one primary and one secondary action; the features link lives in
+  // the navigation and the footer instead of competing as a third button.
+  for (const label of ['ابدأ تجربة 30 يومًا', 'شوف النظام قبل التسجيل']) {
     const at = site.indexOf(`{t('${label}'`);
     assert.ok(at > 0, `${label} is rendered`);
     // The button's own children end at the next closing tag; the arrow used to sit there.
@@ -36,5 +47,5 @@ test('the billing switch offers two choices and the discount sits outside it', (
 
 test('/en opens the English home instead of redirecting to the about page', () => {
   assert.doesNotMatch(englishHome, /redirect\(/, 'no redirect');
-  assert.match(englishHome, /<PublicSite en\s*\/>/, 'it renders the English site');
+  assert.match(englishHome, /<PublicSite en plans=\{await publishedPlans\(\)\} \/>/, 'it renders the English site');
 });

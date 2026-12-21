@@ -1,9 +1,12 @@
 import {indexingAllowed,siteOrigin} from '../lib/seo.ts';
+import {planPriceText as P} from '../lib/plan-catalogue.ts';
 
 // A plain-text summary for the assistants that read a site before they answer a question
 // about it. Every line is a fact the public pages already state: the product, the three
 // plans with their real prices, the trial, how the payment works, and where to read more.
-// Nothing here is a claim the site does not make, and there is no customer count, no
+// Prices are formatted from plan-catalogue.ts, never typed here, so this file cannot
+// advertise a number the pricing page does not. Nothing here is a claim the site does
+// not make, and there is no customer count, no
 // ranking and no promise about moving data in from a spreadsheet or a paper book.
 export const dynamic='force-static';
 
@@ -18,9 +21,9 @@ What it does: members and memberships, attendance, collections, branches, staff 
 ## Plans
 Prices in Egyptian pounds. Each plan is monthly or yearly, and the yearly price is the monthly price for ten months.
 
-- Basic: 500 EGP per month, or 5,000 EGP per year. One branch, 150 members, 5 staff.
-- Standard: 800 EGP per month, or 8,000 EGP per year. Two branches, 500 members, 20 staff.
-- Pro: 1,400 EGP per month, or 14,000 EGP per year. Up to 100 branches, 10,000 members, 1,000 staff.
+- Basic: ${P.basic.m} EGP per month, or ${P.basic.y} EGP per year. One branch, 150 members, 5 staff.
+- Standard: ${P.standard.m} EGP per month, or ${P.standard.y} EGP per year. Two branches, 500 members, 20 staff.
+- Pro: ${P.pro.m} EGP per month, or ${P.pro.y} EGP per year. Up to 100 branches, 10,000 members, 1,000 staff.
 
 Every plan includes SMS messages. The plans differ in the number of branches, members and staff, and in Pulse, automatic WhatsApp and the access gates.
 

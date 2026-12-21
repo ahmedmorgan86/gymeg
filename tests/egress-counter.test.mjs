@@ -13,7 +13,9 @@ test('requests in the same minute become one row with the bytes added up', () =>
   acc.add('club-a', 'member-revision', 200, 1_019_999);
   const rows = acc.take(1_020_000);
   assert.equal(rows.length, 1);
-  assert.deepEqual(rows[0], {owner: 'club-a', route: 'member-revision', bucket: 960_000, requests: 3, bytes: 1000});
+  // 15 December: a row also carries the client build and what woke it, both defaulting to
+  // unknown when the caller does not say, so a row is only ever one minute of one route.
+  assert.deepEqual(rows[0], {owner: 'club-a', route: 'member-revision', bucket: 960_000, requests: 3, bytes: 1000, build: 'unknown', trigger: 'unknown'});
 });
 
 test('a minute that is still running is not written yet', () => {

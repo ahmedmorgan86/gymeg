@@ -6,13 +6,14 @@ const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'u
 const css = readFileSync(new URL('../app/public-site.module.css', import.meta.url), 'utf8');
 
 test('the public home page renders one footer, after the detailed-answers section', () => {
-  const footers = site.match(/<footer className=\{styles\.footer\}>/g) ?? [];
+  const footers = site.match(/<PublicFooter en=\{en\}\/>/g) ?? [];
   assert.equal(footers.length, 1, 'exactly one footer');
   const answersAt = site.indexOf('<section className={styles.answers}');
-  const footerAt = site.indexOf('<footer className={styles.footer}>');
+  const footerAt = site.indexOf('<PublicFooter en={en}/>');
   assert.ok(answersAt > 0, 'the detailed-answers section is rendered');
   assert.ok(answersAt < footerAt, 'the detailed-answers section comes before the footer');
-  assert.ok(site.lastIndexOf('<SiteBadge/>') > answersAt, 'the single footer carries the site badge');
+  const chrome = readFileSync(new URL('../app/public-chrome.tsx', import.meta.url), 'utf8');
+  assert.ok(chrome.includes('<SiteBadge />'), 'the unified footer carries the site badge');
 });
 
 test('the detailed-answers list keeps page width and readable link colours in both themes', () => {
@@ -29,6 +30,9 @@ test('every public page installs the assistant button', () => {
     assert.match(source, /<PublicAssistantEmbed en=\{en\}/, `${path} renders the assistant button`);
   }
   const embed = readFileSync(new URL('../app/public-assistant-embed.tsx', import.meta.url), 'utf8');
-  assert.match(embed, /src="\/embed\/gymeg-assistant\.js"/, 'the embed loads the public script');
+  // The script URL carries the build id (?v=) so a new build is a new URL: a static file under
+  // /embed/ would otherwise sit in a phone's cache for hours and a fix would look deployed while
+  // nobody received it. The path itself is unchanged.
+  assert.match(embed, /\/embed\/gymeg-assistant\.js\?v=\$\{version\}/, 'the embed loads the public script at a URL that carries the build');
   assert.match(embed, /data-lang=\{en \? 'en' : 'ar'\}/, 'the button follows the page language');
 });

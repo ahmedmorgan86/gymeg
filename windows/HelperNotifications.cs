@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -21,12 +21,12 @@ public sealed class HelperNotifications : IDisposable {
   static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GymEG");
   static string TokenFile=>Path.Combine(Folder,"helper.token");
   readonly string site;
-  readonly Action<string,string> toast;
+  readonly Action<string,string,string?> toast;
   readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(45)};
   CancellationTokenSource? stopping;
   string? token;
 
-  public HelperNotifications(string site,Action<string,string> toast){
+  public HelperNotifications(string site,Action<string,string,string?> toast){
     this.site=site.TrimEnd('/');
     this.toast=toast;
   }
@@ -100,13 +100,22 @@ public sealed class HelperNotifications : IDisposable {
           foreach(var alert in alerts.EnumerateArray()){
             var title=alert.TryGetProperty("title",out var t)&&t.ValueKind==JsonValueKind.String?t.GetString()??"":"";
             var text=alert.TryGetProperty("body",out var b)&&b.ValueKind==JsonValueKind.String?b.GetString()??"":"";
-            if(title.Length>0||text.Length>0)toast(title,text);
+            var url=alert.TryGetProperty("url",out var l)&&l.ValueKind==JsonValueKind.String?l.GetString()??"":"";
+            if(title.Length>0||text.Length>0)toast(title,text,AlertPath(url));
           }
         pause=TimeSpan.FromSeconds(1);
       }catch(OperationCanceledException){return;}
       catch{pause=TimeSpan.FromSeconds(15);}
       try{await Task.Delay(pause,stop);}catch{return;}
     }
+  }
+
+  /// <summary>Only a same-site path is followed from a notification; the server writes /clubs or /member.</summary>
+  static string? AlertPath(string? value){
+    if(string.IsNullOrWhiteSpace(value)||value.Length>300||value[0]!='/')return null;
+    if(value.StartsWith("//",System.StringComparison.Ordinal)||value.Contains('\\'))return null;
+    foreach(var c in value)if(char.IsControl(c))return null;
+    return value;
   }
 
   public void Dispose(){Stop();http.Dispose();}

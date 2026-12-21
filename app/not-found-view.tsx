@@ -12,7 +12,7 @@ export default function NotFoundView() {
   const en = pathname === '/en' || pathname.startsWith('/en/');
   const t = (ar: string, enText: string) => (en ? enText : ar);
   return (
-    <PublicChrome en={en}>
+    <PublicChrome en={en} current={pathname}>
       <main className={styles.wrap}>
         <p className={styles.code}>404</p>
         <h1 className={styles.title}>{t('الصفحة غير موجودة', 'This page could not be found')}</h1>

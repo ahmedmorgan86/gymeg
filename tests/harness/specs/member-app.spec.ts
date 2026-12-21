@@ -29,7 +29,14 @@ async function open(page: Page, {lang = 'ar', theme = 'light', q = {}}: Opts = {
   await page.goto(base + (query ? '?' + query : ''));
 }
 
-const signInForm = (page: Page) => page.locator('input[name="pin"]');
+// The sign-in screen is six PIN boxes, not one masked field (app/member/pin-boxes.tsx).
+const signInForm = (page: Page) => page.locator('.member-login .pin-box');
+// 2026-12-17: the member door now offers a phone code first, with the membership
+// number and PIN kept in a disclosure underneath so a club whose line dies still
+// has a door. The code form is what appears on a 401; the six PIN boxes are still
+// in the DOM and still work, one click away.
+const codeForm = (page: Page) => page.locator('.member-login form').first();
+const pinDisclosure = (page: Page) => page.locator('.member-login details.member-pin-fallback');
 
 // ---------------------------------------------------------------- 1. the header
 
@@ -120,7 +127,7 @@ test('a slow first request never shows the sign-in form over a signed-in member'
 
   let seenForm = 0;
   while (Date.now() - t0 < SLOW - 600) {
-    seenForm += await signInForm(page).count();
+    seenForm += (await signInForm(page).count()) > 0 ? 1 : 0;
     await page.waitForTimeout(200);
   }
   expect(seenForm, 'the sign-in form was painted while the portal request was still pending').toBe(0);
@@ -133,17 +140,37 @@ test('a slow first request never shows the sign-in form over a signed-in member'
 test('a signed-out member gets the sign-in form as soon as the request answers, not on a timer', async ({page}, info) => {
   test.skip(info.project.name !== 'mobile-390', 'one width is enough');
   await page.setViewportSize({width: 390, height: 844});
-  const t0 = Date.now();
   await open(page, {q: {mode: 'auth', delay: 700}});
-  await expect(signInForm(page)).toBeVisible({timeout: 3000});
-  expect(Date.now() - t0, 'the form should follow the 401, not wait for a fixed delay').toBeLessThan(3500);
+  // Measured in the page: from the moment the 401 reached it to the moment the six boxes are
+  // in the DOM. A runner under load slows both clocks equally, a fixed timer does not.
+  const timing = await page.evaluate(async () => {
+    const start = performance.now();
+    let answeredAt: number | null = null;
+    let formAt: number | null = null;
+    while (performance.now() - start < 8000) {
+      if (answeredAt === null && (window as any).__portalAnsweredAt) answeredAt = (window as any).__portalAnsweredAt;
+      if (formAt === null && document.querySelectorAll('.member-login form').length > 0) formAt = performance.now();
+      if (answeredAt !== null && formAt !== null) break;
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    return {answeredAt, formAt};
+  });
+  expect(timing.formAt, 'the sign-in form never appeared').not.toBeNull();
+  expect(timing.formAt! - timing.answeredAt!, 'the form should follow the 401, not wait for a fixed delay').toBeLessThan(1500);
+  await expect(codeForm(page)).toBeVisible();
+  // The PIN door is still there, one click away, and still six boxes.
+  await expect(signInForm(page)).toHaveCount(6);
+  await pinDisclosure(page).locator('summary').click();
+  await expect(signInForm(page).first()).toBeVisible();
+  await expect(page.locator('.member-login input[name="pin"]'), 'the single field is gone').toHaveCount(0);
 });
 
 test('a failed request shows the sign-in form with a reason straight away', async ({page}, info) => {
   test.skip(info.project.name !== 'mobile-390', 'one width is enough');
   await page.setViewportSize({width: 390, height: 844});
   await open(page, {q: {mode: 'down'}});
-  await expect(signInForm(page)).toBeVisible({timeout: 3000});
+  await expect(codeForm(page)).toBeVisible({timeout: 3000});
+  await expect(signInForm(page), 'the PIN door is still in the DOM').toHaveCount(6);
   await expect(page.locator('main')).toContainText(/تعذر|Could not|failed/i);
 });
 

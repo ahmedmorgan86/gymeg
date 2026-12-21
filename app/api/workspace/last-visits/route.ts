@@ -25,6 +25,6 @@ export async function GET(request:Request){try{
  if(!cols.has('members')||(!cols.has('visits')&&coachMembers===null))return reply({error:'forbidden'},403);
  const out=await readLastVisits(withScope as unknown as Scope,{owner:ctx.owner,branch,today:url.searchParams.get('today')??''});
  // A coach sees only the members inside his scope; the bounded read is branch-wide.
- if(coachMembers&&out.status==='ok')return reply({...out,last:Object.fromEntries(Object.entries(out.last).filter(([id])=>coachMembers.has(id)))});
+ if(coachMembers&&out.status==='ok')return reply({...out,last:Object.fromEntries(Object.entries(out.last).filter(([id])=>coachMembers.has(id))),days:Object.fromEntries(Object.entries(out.days).filter(([id])=>coachMembers.has(id)))});
  return reply(out);
  }catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);if(e instanceof RangeError)return reply({error:'invalid'},400);if(e instanceof ReadBudgetError)return reply({error:'budget'},503);console.error('[Last Visits Error]:',e);return reply({error:'server'},500);}}

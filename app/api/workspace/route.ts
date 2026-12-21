@@ -1,5 +1,7 @@
 import {fullName,memberPhone} from '../../lib/member-console';
 import {withEgress,egressHeader,egressKeysHeader,egressCollectionsHeader} from '../../lib/db-egress';
+import {countEgress} from '../../lib/egress-counter';
+import {clientFacts} from '../../lib/egress-labels';
 import {assertRequestTenant} from '../../lib/request-tenant';
 import {CommercialError,licenseState} from '../../lib/licensing';
 import {persistSpace} from '../../lib/entity-store';
@@ -16,11 +18,13 @@ import {receptionPermitted} from '../../lib/access';
 import {coachLink,coachScope} from '../../lib/coach-scope';
 import {managersCoveringAll,grantedBranchList} from '../../lib/branch-grant';
 import {clubAllows} from '../../lib/plan-features';
+import {countFor,limitErrorCode,limitVerdict,limitedOperation} from '../../lib/plan-limits';
 import {administrator,context,readSpace,readSpaceForWrite,readRevision,readSpaceForPacket,packet,reply,sameOrigin,hash} from '../../lib/server-workspace';
 import {packetOmit} from '../../lib/workspace-packet';
 import {workspaceUniqueError} from '../../lib/workspace-error';
 import {after} from 'next/server';
 import {sendCommunityPush} from '../../lib/web-push';
+import {notifyOwnerTelegram} from '../../lib/owner-telegram';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
 // Invoices and receipts leave by email after the response, so a slow relay never delays a save.
@@ -29,8 +33,8 @@ function scheduleSystemEmail(owner:string,beforeState:GymState,afterState:GymSta
 }
 async function handle(request:Request){try{const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));// A client that already holds this revision needs no packet: the revision is
  // one row/document, so an unchanged poll never reads the club's collections.
- const sinceParam=new URL(request.url).searchParams.get('since');if(sinceParam!==null){const since=parseInt(sinceParam,10);if(Number.isSafeInteger(since)){const revision=await readRevision(ctx.owner);if(since===revision)return reply({unchanged:true,revision,owner:ctx.tenantId,serverNow:Date.now()});}}
- const omit=packetOmit(request);const {current,photoVersions}=await readSpaceForPacket(ctx.owner,ctx,omit);return reply(packet(current,ctx,photoVersions,omit));}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
+ const sinceParam=new URL(request.url).searchParams.get('since');if(sinceParam!==null){const since=parseInt(sinceParam,10);if(Number.isSafeInteger(since)){const probe=await withEgress(()=>readRevision(ctx.owner));countEgress(ctx.owner,'workspace:since',probe.bytes,clientFacts(request));if(since===probe.result)return reply({unchanged:true,revision:probe.result,owner:ctx.tenantId,serverNow:Date.now()});}}
+ const measured=await withEgress(async()=>{const omit=packetOmit(request);const {current,photoVersions}=await readSpaceForPacket(ctx.owner,ctx,omit);return reply(packet(current,ctx,photoVersions,omit));});countEgress(ctx.owner,'workspace:full',measured.bytes,clientFacts(request));return measured.result;}catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:e instanceof Error&&e.message==='forbidden'?'forbidden':'unavailable'},e instanceof Error&&e.message==='forbidden'?403:503);}}
 export async function POST(request:Request){try{
  if(!sameOrigin(request))return reply({error:'origin'},403);if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  const ctx=await context();if(!ctx)return reply({error:'auth'},401);assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(ctx.support)return reply({error:'supportReadOnly'},403);if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1_600_000)return reply({error:'limit'},413);
@@ -51,9 +55,15 @@ if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=bo
  if(receipt){if(receipt.digest!==digest)return reply({error:'replay'},409);return reply(deltaMode?{ok:true,revision:current.revision,replay:true}:packet(current,ctx,undefined,packetOmit(request)));}if(body.revision!==current.revision)return reply({error:'conflict'},409);
  
  if(body.operation.type==='payment.gateway.save'){const op=body.operation as Record<string,unknown>;if(typeof op.paymobSecretKey==='string'&&op.paymobSecretKey.trim())op.paymobSecretKeyEnc=encryptGatewaySecret(op.paymobSecretKey.trim());if(typeof op.paymobHmacSecret==='string'&&op.paymobHmacSecret.trim())op.paymobHmacSecretEnc=encryptGatewaySecret(op.paymobHmacSecret.trim());delete op.paymobSecretKey;delete op.paymobHmacSecret;}
+ // A plan's limits are enforced here, on the server, not in the form that drew them: a club at
+ // its member or branch count cannot add one more, and a club already past a limit keeps working.
+ if(ctx.license){const kind=limitedOperation(body.operation.type,!body.operation.id);if(kind){const verdict=limitVerdict(countFor(current.state,kind),Number(ctx.license.limits?.[kind]??0));if(verdict==='refused')return reply({error:limitErrorCode(kind)},409);}}
  let state=applyOperation(current.state,body.operation,new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());if(body.operation.type==='member.save'&&!body.operation.id){const added=state.members.at(-1)!;state=applyOperation(state,{type:'card.issue',branch:body.operation.branch,id:added.id},new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());}state.receipts.push({id:ctx.user.userId+':'+body.requestId,digest});if(state.receipts.length>1000)state.receipts.shift();if(envelopeStateBytes(state,!isFirestorePersistence())>STATE_BYTE_LIMIT)return reply({error:'limit'},413);
  if(webpClock){try{webpClock();}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}} // every await since admission (hash, receipt) is behind us: abort/expiry means no write
  if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);scheduleSystemEmail(ctx.owner,current.state,state);const branchGrant=body.operation.type==='branch.add'&&!isFirestorePersistence()?await grantNewBranchToFullManagers(ctx.owner,ctx.user.userId,current.state.branches.map(b=>b.id),state.branches.at(-1)):null;if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
+ // One alert per unresolved item: the operation is applied once because the request receipt makes a
+ // retry the same request, so this cannot fire twice for one kept scan.
+ if(body.operation.type==='visit.unresolved'){const unresolved=body.operation as Record<string,unknown>;try{after(async()=>{try{await notifyOwnerTelegram('visit unresolved',{club:ctx.tenantId,branch:String(unresolved.branch??''),member:String(unresolved.member??unresolved.code??''),scan:String(unresolved.at??''),detail:String(unresolved.reason??'')});}catch{}});}catch{}}
  if(body.operation.type==='pulse.decide'&&body.operation.approved===true){const pulseId=String(body.operation.id),pulseBranch=body.operation.branch;try{after(async()=>{try{const {enqueuePulseWhatsApp}=await import('../../lib/whatsapp-server');await enqueuePulseWhatsApp(ctx.owner,pulseBranch,pulseId);}catch{}});}catch{}}
  const nextRev=current.revision+1;
  return reply(deltaMode?{ok:true,revision:nextRev,...(branchGrant?{branchGrant}:{})}:{...packet({state,revision:nextRev},ctx,undefined,packetOmit(request)),...(branchGrant?{branchGrant}:{})});

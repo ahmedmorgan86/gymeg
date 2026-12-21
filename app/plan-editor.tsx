@@ -1,4 +1,5 @@
 'use client';
+import {keepUnits} from './lib/number-text';
 import {useState,type FormEvent} from 'react';
 import {Building2,Check,Info,Users,UserCog,X} from 'lucide-react';
 
@@ -25,7 +26,7 @@ function PlanCard({plan,busy,submit,t}:{plan:Plan;busy:boolean;submit:(event:For
  if(draft.annual!==original.annual)changes.push(t(`السعر السنوي: ${original.annual||'—'} ← ${draft.annual||'—'} جنيه`,`Annual price: ${original.annual||'—'} → ${draft.annual||'—'} EGP`));
  for(const key of ['branches','members','staff'] as const)if(draft[key]!==original[key])changes.push(t(`حد ${key==='branches'?'الفروع':key==='members'?'الأعضاء':'الموظفين'}: ${original[key]} ← ${draft[key]}`,`${key==='branches'?'Branch':key==='members'?'Member':'Staff'} limit: ${original[key]} → ${draft[key]}`));
  for(const key of ['sms','pulse','whatsappAutomation','gates'] as const)if(draft.features[key]!==original.features[key])changes.push(t(`${key==='sms'?'رسائل SMS':key==='pulse'?'Pulse':key==='whatsappAutomation'?'واتساب تلقائي':'البوابات'} ${draft.features[key]?'تتضاف':'تتشال'}`,`${key==='sms'?'SMS':key==='pulse'?'Pulse':key==='whatsappAutomation'?'WhatsApp automation':'Gates'} ${draft.features[key]?'added':'removed'}`));
- const priceText=draft.monthly?`${Number(draft.monthly).toLocaleString('en-US')} ${t('ج.م / شهريًا','EGP / month')}`:t('بدون سعر','No price');
+ const priceText=keepUnits(draft.monthly?`${Number(draft.monthly).toLocaleString('en-US')} ${t('ج.م / شهريًا','EGP / month')}`:t('بدون سعر','No price'));
  return <form className="commercial-plan-editor" onSubmit={event=>submit(event,{action:'plan',id:plan.id,revision:plan.revision},values=>convertPlanValues(values,plan.published))}>
   <header className="plan-editor-head"><h3>{draft.name} <small>{plan.id}</small></h3><span className="plan-state">{plan.published?t('منشورة','Published'):t('غير منشورة','Not published')}</span></header>
   <p className="form-note">{t('اللي تكتبه هنا هو اللي النادي بيشوفه: السعر في صفحة الأسعار، والحدود في لحظة الاستخدام.','What you set here is what the club gets: the price on the public page and the limits at the moment of use.')}</p>

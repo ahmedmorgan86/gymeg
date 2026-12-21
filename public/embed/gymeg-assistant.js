@@ -12,6 +12,11 @@
  */
 (function () {
   'use strict';
+  // Idempotent by construction: the marker in the document outranks the flag on the window, so
+  // a second execution (a second script tag, a re-mount, a cached copy running again) cannot
+  // add a second pill, launcher or caption beside the one already on the page.
+  var MARKER = 'data-gymeg-assistant';
+  if (document.querySelector('[' + MARKER + ']')) return;
   if (window.__gymegAssistantEmbed) return;
   window.__gymegAssistantEmbed = true;
 
@@ -44,8 +49,17 @@
        the content: 92vw on a phone, 360px on a wide screen, and the page keeps
        scrolling underneath it. */
     '.gymeg-embed{position:fixed;right:16px;bottom:16px;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}',
-    '.gymeg-embed__caption{display:block;margin:0 0 6px;font-size:11px;font-weight:700;color:#3f3f46;background:#fff;border:1px solid #e4e4e7;border-radius:999px;padding:3px 9px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
-    '.gymeg-embed__button{width:52px;height:52px;margin-inline-start:auto;border-radius:999px;border:0;cursor:pointer;background:#a855f7;color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(168,85,247,.35);transition:transform .15s ease}',
+    /* A phone has no room for a floating button: it lands on top of whatever text is at the
+       bottom-right of the screen. The site puts the assistant in the header and under the hero
+       buttons there instead, and opens this same panel from those two places. */
+    '@media (max-width:850px){.gymeg-embed__button,.gymeg-embed__caption{display:none!important}}',
+    '.gymeg-embed__caption{display:none;margin:0 0 6px;font-size:11px;font-weight:700;color:#3f3f46;background:#fff;border:1px solid #e4e4e7;border-radius:999px;padding:3px 9px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}',
+    /* A phone has no room for the caption: it is the wide part of the widget, so it sat over a
+       pricing card's text. At this width both buttons are icon-only (the WhatsApp button drops
+       its label at the same breakpoint), and the button keeps its aria-label, so it stays named
+       and reachable. */
+    
+    '.gymeg-embed__button{width:56px;height:56px;margin-inline-start:auto;border-radius:999px;border:0;cursor:pointer;background:#a855f7;color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(168,85,247,.35);transition:transform .15s ease}',
     '.gymeg-embed__button:active{transform:scale(.94)}',
     '.gymeg-embed__panel{position:fixed;right:16px;bottom:16px;width:min(360px,92vw);height:min(520px,78vh);background:#fff;color:#18181b;border:1px solid #e4e4e7;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.24);display:none;flex-direction:column;overflow:hidden}',
     '.gymeg-embed__panel[data-open="1"]{display:flex}',
@@ -85,6 +99,7 @@
   };
 
   var root = el('div', 'gymeg-embed');
+  root.setAttribute(MARKER, '1');
   var caption = el('span', 'gymeg-embed__caption', label);
   var button = el('button', 'gymeg-embed__button', '\u2726');
   button.type = 'button';
@@ -176,10 +191,14 @@
   }
 
   button.addEventListener('click', function () { toggle(true); });
+  // The site's own controls (header icon, hero button) open the panel on a phone, where the
+  // floating button is hidden. Nothing else about the widget changes.
+  window.gymegAssistantOpen = function () { toggle(true); };
   close.addEventListener('click', function () { toggle(false); });
-  document.addEventListener('keydown', function (event) {
+  var onKeydown = function (event) {
     if (event.key === 'Escape' && panel.getAttribute('data-open') === '1') toggle(false);
-  });
+  };
+  document.addEventListener('keydown', onKeydown);
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -204,4 +223,17 @@
   });
 
   (document.body || document.documentElement).appendChild(root);
+
+  /* The host page removes the button when the page that installed it goes away: React calls
+     this from PublicAssistantEmbed's unmount, so moving from a public page into the console
+     leaves no second assistant behind in the same document. */
+  var teardown = function () {
+    document.removeEventListener('keydown', onKeydown);
+    if (root.parentNode) root.parentNode.removeChild(root);
+    if (window.__gymegAssistantTeardown === teardown) {
+      delete window.__gymegAssistantTeardown;
+      window.__gymegAssistantEmbed = false;
+    }
+  };
+  window.__gymegAssistantTeardown = teardown;
 })();

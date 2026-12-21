@@ -25,7 +25,7 @@ jobs:
           if [ "${{ github.event.inputs.test }}" = "true" ]; then
             code=$(curl -sS --max-time 30 -o /tmp/alert.json -w '%{http_code}' \
               -X POST -H "Authorization: Bearer ${ALERT_TOKEN:-}" -H 'Content-Type: application/json' \
-              -d '{"state":"test"}' https://gymeg.vercel.app/api/internal/uptime-alert)
+              -d '{"state":"test"}' https://gymeg.com/api/internal/uptime-alert)
             echo "test alert http $code"; cat /tmp/alert.json; echo
             [ "$code" = 200 ] && grep -q '"sent":true' /tmp/alert.json
             exit $?
@@ -50,10 +50,44 @@ jobs:
           curl -sS --max-time 20 -o /tmp/alert.json -w 'alert http %{http_code}\n' \
             -X POST -H "Authorization: Bearer ${ALERT_TOKEN:-}" -H 'Content-Type: application/json' \
             -d "{\"state\":\"$state\",\"seconds\":$secs}" \
-            https://gymeg.vercel.app/api/internal/uptime-alert || true
+            https://gymeg.com/api/internal/uptime-alert || true
           cat /tmp/alert.json 2>/dev/null || true
           echo "::error::gymeg.com/api/health is $state (last: $code, ${secs}s)"
           exit 1
+      - name: The standby mirror is still being pushed
+        env:
+          ALERT_TOKEN: ${{ secrets.GYMEG_CRON_TOKEN }}
+        run: |
+          set -uo pipefail
+          # /api/health publishes how long since the last mirror push. A stalled push keeps
+          # the site healthy while the standby goes silently stale, so the age is an outage
+          # in its own right and pages the owner the same way a down site does.
+          # The newest-row age is a different question: on a quiet night with nothing
+          # written it climbs on its own while the mirror is exact, so it is logged and
+          # never fails. A missing field means unknown, not an outage.
+          if ! curl -sS --max-time 20 -o /tmp/mirror.json https://gymeg.com/api/health; then
+            echo "::warning::could not read /api/health for the mirror age; treated as unknown"
+            exit 0
+          fi
+          push=$(jq -r '.mirror_push_age_minutes // empty' /tmp/mirror.json)
+          newest=$(jq -r '.mirror_newest_row_age_minutes // empty' /tmp/mirror.json)
+          echo "mirror push age: ${push:-unknown} min; newest mirrored row: ${newest:-unknown} min"
+          case "$push" in
+            ''|*[!0-9]*)
+              echo "::warning::mirror_push_age_minutes is absent or not a number; treated as unknown, not an outage"
+              exit 0
+              ;;
+          esac
+          if [ "$push" -gt 45 ]; then
+            curl -sS --max-time 20 -o /tmp/alert.json -w 'alert http %{http_code}\n' \
+              -X POST -H "Authorization: Bearer ${ALERT_TOKEN:-}" -H 'Content-Type: application/json' \
+              -d "{\"state\":\"mirror\",\"minutes\":$push}" \
+              https://gymeg.com/api/internal/uptime-alert || true
+            cat /tmp/alert.json 2>/dev/null || true
+            echo "::error::the standby mirror has not been pushed for ${push} minutes (threshold 45)"
+            exit 1
+          fi
+          echo "mirror push is inside the 45 minute window"
       - name: Check the domain serves the build main is at
         env:
           GH_TOKEN: ${{ github.token }}

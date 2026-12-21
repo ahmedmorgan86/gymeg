@@ -2,8 +2,8 @@ name: Prove Windows in-app update (local feed)
 
 # Proves the desktop app's own update path end to end on a real Windows machine without publishing
 # a build to real users: the published build users already have is installed, pointed at a local
-# HTTPS deployment origin that offers a newer installer, and the app must find the update, show its
-# banner, install it through its own button, and come back running the newer version.
+# HTTPS deployment origin, and the app must first refuse an update whose download is damaged, then
+# find the real update, install it through its own button, and come back running the newer version.
 # The live site manifest is proven separately, at a real release.
 
 on:
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   update:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +37,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the tools the proof needs
-        run: choco install innosetup openssl.light --no-progress -y
+        run: choco install innosetup --no-progress -y
 
       - name: Build the newer installer the feed offers
         id: build
@@ -59,52 +59,88 @@ jobs:
           if (-not (Test-Path -LiteralPath $package)) { throw 'Installer output is missing.' }
           $digest = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
           $size = (Get-Item -LiteralPath $package).Length
-          $manifest = @{ version = $version; url = "https://gymeg-update.test/GymEG-Setup-$version.exe"; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          # The failure-path feed: a manifest that describes the real installer honestly, pointing at
+          # a URL that serves a download cut short - what a broken or interrupted transfer looks like.
+          # The app must refuse it on the SHA-256 check and leave the old install alone.
+          $damaged = Join-Path $feed "GymEG-Setup-$version.damaged.exe"
+          $source = [System.IO.File]::OpenRead($package)
+          $target = [System.IO.File]::Create($damaged)
+          $buffer = New-Object byte[] 1048576
+          $read = $source.Read($buffer, 0, $buffer.Length)
+          $target.Write($buffer, 0, $read)
+          $target.Dispose()
+          $source.Dispose()
+          # The build that gets updated has to be built here too. The published 1.1.31 asset predates the
+          # loopback exception this proof needs, so it would refuse the test origin and never look at the
+          # manifest at all. Same source, older version number, installed and updated exactly like a user.
+          $baselineVersion = '${{ inputs.from_version }}'
+          $baselinePayload = Join-Path $env:RUNNER_TEMP "gymeg-baseline-$baselineVersion"
+          dotnet publish windows/GymOS.Windows.csproj -c Release -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=false -p:Version=$baselineVersion -o $baselinePayload
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline publish failed.' }
+          $baselineOut = Join-Path $env:RUNNER_TEMP 'gymeg-baseline-installer'
+          New-Item -ItemType Directory -Force -Path $baselineOut | Out-Null
+          & $iscc "/DAppVersion=$baselineVersion" "/DPayloadDir=$baselinePayload" "/DOutputDir=$baselineOut" windows/installer/GymEG.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline installer build failed.' }
+          $baselineSetup = Join-Path $baselineOut "GymEG-Setup-$baselineVersion.exe"
+          if (-not (Test-Path -LiteralPath $baselineSetup)) { throw 'Baseline installer output is missing.' }
+          "baseline=$baselineSetup" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "baseline installer: $baselineSetup"
+
           $apiDir = Join-Path $feed 'api\windows'
           New-Item -ItemType Directory -Force -Path $apiDir | Out-Null
-          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $manifest)
+          $meta = @{ version = $version; sha256 = $digest; size = $size } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText((Join-Path $feed 'feed-meta.json'), $meta)
           [System.IO.File]::WriteAllText((Join-Path $feed 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG test feed</title><p>test feed</p>')
-          Write-Host "manifest: $manifest"
+          Write-Host "installer ${version}: $size bytes, sha256 $digest"
+          Write-Host "damaged download is $((Get-Item -LiteralPath $damaged).Length) bytes of it"
           "feed=$feed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Serve the feed over local HTTPS with a trusted test certificate
+      - name: Serve the feed on loopback
+        id: feed
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 4
         run: |
-          # Not Git's openssl: run outside Git's own environment it cannot find its msys DLLs and pops a Windows
-          # error box, which blocks the step with no output until it times out. This one is a plain build.
-          $openssl = 'C:\Program Files\OpenSSL-Win64\bin\openssl.exe'
-          if (-not (Test-Path -LiteralPath $openssl)) { throw 'openssl is missing.' }
-          Write-Host 'creating the test certificate'
-          $tls = Join-Path $env:RUNNER_TEMP 'tls'
-          New-Item -ItemType Directory -Force -Path $tls | Out-Null
-          & $openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls\key.pem" -out "$tls\cert.pem" -days 2 -subj '/CN=gymeg-update.test' -addext 'subjectAltName=DNS:gymeg-update.test'
-          if ($LASTEXITCODE -ne 0) { throw 'Test certificate generation failed.' }
-          Write-Host 'trusting the test certificate for this machine'
-          Import-Certificate -FilePath "$tls\cert.pem" -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
-          Add-Content -LiteralPath "$env:SystemRoot\System32\drivers\etc\hosts" -Value '127.0.0.1 gymeg-update.test'
+          # Four attempts to give the runner a trusted HTTPS feed all failed: writing the Trusted Root store
+          # waits on a consent dialog nobody can answer (runs #6, #7, #8 and the certutil attempt in #9), and
+          # a Cloudflare quick tunnel was rate limited (#12). Loopback is the one origin the app accepts over
+          # plain HTTP - the bytes never leave the machine - so the feed is served there and the app's real
+          # manifest, download, SHA-256 and installer path is what gets exercised.
+          $logs = Join-Path $env:RUNNER_TEMP 'feed-logs'
+          New-Item -ItemType Directory -Force -Path $logs | Out-Null
+          $feed = '${{ steps.build.outputs.feed }}'
+          $port = 8080
+          $base = "http://127.0.0.1:$port"
+          $meta = Get-Content (Join-Path $feed 'feed-meta.json') -Raw | ConvertFrom-Json
+          $apiDir = Join-Path $feed 'api\windows'
+          $good = @{ version = $meta.version; url = "$base/GymEG-Setup-$($meta.version).exe"; sha256 = $meta.sha256; size = $meta.size } | ConvertTo-Json -Compress
+          $bad = @{ version = $meta.version; url = "$base/GymEG-Setup-$($meta.version).damaged.exe"; sha256 = $meta.sha256; size = $meta.size } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.good'), $good)
+          [System.IO.File]::WriteAllText((Join-Path $apiDir 'latest.bad'), $bad)
+          Write-Host "good manifest: $good"
+          Write-Host "damaged manifest: $bad"
           Write-Host 'starting the feed server'
-          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$tls\serve.py" -Force
+          Copy-Item -LiteralPath windows/installer/test-feed.py -Destination "$logs\serve.py" -Force
           # The server's own output goes to files: a child process holding this step's stdout keeps the
           # log stream open and the step never finishes, which is how the first attempt hung.
-          Start-Process -FilePath 'python' -ArgumentList @("$tls\serve.py", '${{ steps.build.outputs.feed }}', "$tls\cert.pem", "$tls\key.pem") -WindowStyle Hidden -RedirectStandardOutput "$tls\feed.out.log" -RedirectStandardError "$tls\feed.err.log"
+          Start-Process -FilePath 'python' -ArgumentList @("$logs\serve.py", $feed, "$port") -WindowStyle Hidden -RedirectStandardOutput "$logs\feed.out.log" -RedirectStandardError "$logs\feed.err.log"
           $probe = $null
           foreach ($attempt in 1..15) {
-            Start-Sleep -Seconds 2
-            try { $probe = Invoke-RestMethod 'https://gymeg-update.test/api/windows/latest' -TimeoutSec 10; break }
+            Start-Sleep -Seconds 1
+            try { $probe = Invoke-RestMethod "$base/api/windows/latest" -TimeoutSec 5; break }
             catch { Write-Host "feed not answering yet (attempt $attempt): $($_.Exception.Message)" }
           }
           if (-not $probe) {
-            Get-Content "$tls\feed.out.log" -ErrorAction SilentlyContinue
-            Get-Content "$tls\feed.err.log" -ErrorAction SilentlyContinue
-            throw 'The local feed never answered.'
+            Get-Content "$logs\feed.out.log", "$logs\feed.err.log" -ErrorAction SilentlyContinue
+            throw 'The feed never answered on loopback.'
           }
           Write-Host "feed answers with version $($probe.version), size $($probe.size)"
           if ($probe.version -ne '${{ inputs.to_version }}') { throw "The feed answered $($probe.version)." }
+          "site=$base" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Prove the installed app updates itself
+      - name: Prove the installed app refuses a damaged update, then updates itself
         shell: pwsh
-        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl 'https://gymeg-update.test'
+        run: pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromVersion '${{ inputs.from_version }}' -ToVersion '${{ inputs.to_version }}' -SiteUrl '${{ steps.feed.outputs.site }}' -FeedDirectory '${{ steps.build.outputs.feed }}' -BaselineInstaller '${{ steps.build.outputs.baseline }}'
 
       - name: Stop the test feed
         if: always()

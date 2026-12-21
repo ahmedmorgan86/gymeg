@@ -144,6 +144,17 @@ export function stripPromise(reply: string): string {
   return kept.join(' ').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * A question that asks to add a member, so the console can open the add-member form instead of
+ * only landing on the member screen. The member asked for the job, not for the room it is done in.
+ */
+const ADD_MEMBER_WORDS = ['اضافه عضو', 'اضيف عضو', 'عضو جديد', 'add a member', 'add member', 'new member'];
+
+export function asksToAddMember(message: string): boolean {
+  const said = ` ${normalize(message)} `;
+  return ADD_MEMBER_WORDS.some((word) => said.includes(` ${normalize(word)} `));
+}
+
 /** The section a reply names, so a real promise can be backed by a real action. */
 export function sectionNamedIn(reply: string, lang: Lang = 'ar'): string | undefined {
   const said = normalize(reply);

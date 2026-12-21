@@ -1,19 +1,47 @@
-import test from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {assertStaffRoom,CommercialError} from '../app/lib/licensing.ts';
+import {countFor, limitErrorCode, limitVerdict, limitedOperation, overLimit} from '../app/lib/plan-limits.ts';
 
-test('the staff limit refuses one more seat at the cap and allows room below it',()=>{
- const cap={branches:1,members:150,staff:5};
- assert.throws(()=>assertStaffRoom(cap,5),error=>error instanceof CommercialError&&error.code==='staffLimit'&&error.status===403);
- assert.throws(()=>assertStaffRoom(cap,6),error=>error.code==='staffLimit');
- assert.doesNotThrow(()=>assertStaffRoom(cap,4));
+// Ahmed's rule (18 Dec): a limit printed on the pricing page has to be refused by the server,
+// not just described in a form. These tests hold the three cases that matter.
+const basic = {branches: 1, members: 150, staff: 5};
+
+test('under the limit is allowed', () => {
+  assert.equal(limitVerdict(149, 150), 'allowed');
+  assert.equal(limitVerdict(0, 150), 'allowed');
 });
 
-test('the team route enforces the staff limit on invite and on restore',()=>{
- const route=readFileSync('app/api/team/route.ts','utf8');
- assert.match(route,/import \{licenseState,assertStaffRoom\} from '\.\.\/\.\.\/lib\/licensing'/);
- assert.match(route,/if\(ctx\.license\)assertStaffRoom\(ctx\.license\.limits,await activeStaff\(ctx\.owner,ctx\.tenantId\)\)/,'invite and restore both check the seat count');
- assert.match(route,/\.first<\{n:number\}>\(owner\)/,'the seat count is read inside the club scope, or row-level security hides every seat');
- assert.match(route,/WHERE tenant_id=\? AND NOT revoked AND role<>'owner'/,'the owner seat is not counted against the staff cap');
+test('at the limit is refused', () => {
+  assert.equal(limitVerdict(150, 150), 'refused');
+  assert.equal(limitVerdict(1, 1), 'refused');
+});
+
+test('already past the limit keeps working and is flagged, not frozen', () => {
+  assert.equal(limitVerdict(151, 150), 'grandfathered');
+});
+
+test('no recorded limit means nothing to enforce', () => {
+  assert.equal(limitVerdict(900, 0), 'allowed');
+  assert.equal(limitVerdict(900, Number.NaN), 'allowed');
+});
+
+test('only the operations that grow a collection are limited', () => {
+  assert.equal(limitedOperation('member.save', true), 'members');
+  assert.equal(limitedOperation('member.save', false), null);
+  assert.equal(limitedOperation('branch.add', false), 'branches');
+  assert.equal(limitedOperation('visit.add', true), null);
+  assert.equal(limitErrorCode('members'), 'planLimitMembers');
+  assert.equal(limitErrorCode('branches'), 'planLimitBranches');
+});
+
+test('counts skip archived members and use the club branches', () => {
+  const state = {
+    members: [{id: 'a', archived: false}, {id: 'b', archived: true}, {id: 'c'}],
+    branches: [{id: 'main'}, {id: 'b2'}],
+  };
+  assert.equal(countFor(state, 'members'), 2);
+  assert.equal(countFor(state, 'branches'), 2);
+  assert.equal(overLimit(state, {branches: 2, members: 150, staff: 5}), null); // exactly at both limits is not over
+  assert.equal(overLimit(state, basic)?.branchCount, 2); // two branches on a one-branch plan is over
+  assert.deepEqual(overLimit({members: new Array(160).fill({}), branches: [{id: 'main'}]}, basic)?.memberCount, 160);
 });

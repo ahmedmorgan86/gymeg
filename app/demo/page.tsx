@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {demoMetadata} from '../lib/seo';
 import {PublicChrome} from '../public-chrome';
+import PublicMeasurement from '../public-measurement';
 
 export async function generateMetadata({searchParams}: {searchParams: Promise<{lang?: string | string[]}>}): Promise<Metadata> {
   const {lang} = await searchParams;
@@ -15,8 +16,16 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
   const en = requested === 'en';
   const t = (ar: string, enText: string) => (en ? enText : ar);
   return (
-    <PublicChrome en={en} otherHref={en ? '/demo' : '/demo?lang=en'}>
+    <PublicChrome en={en} otherHref={en ? '/demo' : '/demo?lang=en'} current={en ? '/demo?lang=en' : '/demo'}>
+      <PublicMeasurement />
       <main className="auth-shell">
+        {/* The primary action sits above the card so it is on the first screen at 390: the
+            card's own button is below several paragraphs of explanation. */}
+        <div className="auth-cta-top">
+          <Link className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
+            {t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')}
+          </Link>
+        </div>
         <section className="auth-card">
           <h1>{t('جرّب GymEG لمدة 30 يومًا مجانًا', 'Try GymEG free for 30 days')}</h1>
           <p>{t('نفس التطبيق الكامل، بنادٍ مستقل وبيانات خاصة بك. لا تحتاج دعوة من فريق أو كود دعوة.', 'The full application, with an independent club and your own data. No team invitation or invite code is required.')}</p>

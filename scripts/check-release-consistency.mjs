@@ -22,8 +22,13 @@ for (const release of releases) {
   const pkg = /<manifest[^>]+\bpackage="([^"]+)"/.exec(manifest)?.[1];
   assert.ok(pkg, `${release.role}: manifest package is missing`);
   assert.equal(metadata.package, pkg, `${release.role}: package differs from release metadata`);
-  assert.equal(metadata.version, attr('versionName'), `${release.role}: versionName differs from release metadata`);
-  assert.equal(metadata.versionCode, Number(attr('versionCode')), `${release.role}: versionCode differs from release metadata`);
+  // Source may carry one pending bump ahead of the published build: versions
+  // rise in manifest/gradle/history before the release workflow builds and
+  // registers the APK. Source must never go behind the published build.
+  assert.ok(Number(attr('versionCode')) >= metadata.versionCode, `${release.role}: source versionCode is behind release metadata`);
+  if (Number(attr('versionCode')) === metadata.versionCode) {
+    assert.equal(metadata.version, attr('versionName'), `${release.role}: versionName differs from release metadata`);
+  }
   assert.equal(metadata.origin, 'https://gymeg.com', `${release.role}: unexpected origin`);
   assert.equal(metadata.url, `/downloads/${path.basename(metadata.url)}`, `${release.role}: APK URL must be local to downloads`);
 
@@ -85,7 +90,7 @@ assert.ok(sourceVersion, 'Windows project version is missing');
 assert.equal(candidateVersion, sourceVersion, 'Windows candidate differs from the current source project');
 assert.ok(labelDerived || labelLiteral === candidateVersion, 'The Windows label must be the version the download link serves');
 assert.ok(previousVersion, 'Previous downloadable Windows version is missing');
-assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/GymEG-Windows-x64-\$\{windowsPreviousVersion\}\.exe/, 'Fallback download URL must be built from the previous published version');
+assert.match(windowsRelease, /windows-\$\{windowsPreviousVersion\}\/\$\{windowsInstallerName\(windowsPreviousVersion\)\}/, 'Fallback download URL must be built from the previous published version');
 console.log(`Windows: source ${sourceVersion}; label ${labelDerived ? 'derived from the source version' : labelLiteral}; previous download ${previousVersion}`);
 
 // Guides and manuals must quote the release the site actually serves. The version

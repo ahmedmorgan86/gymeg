@@ -1,11 +1,20 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import '../member-install/install.css';
+import {indexingAllowed, siteOrigin} from '../lib/seo';
+import {windowsReleaseInfo} from '../lib/windows-release';
 
-export const metadata = {
-  title: 'GymEG Windows — تثبيت التطبيق',
-  description: 'خطوات تثبيت تطبيق GymEG على Windows وتجاوز تحذير SmartScreen في أول تشغيل.',
-  robots: { index: false, follow: false },
-};
+// The install page is real help content: it answers the first-run SmartScreen warning every
+// Windows user meets, with the steps and the labels on the dialog. It is one page in two
+// languages, so each language gets its own canonical address and the pair a hreflang link
+// instead of being read as a duplicate of each other.
+export async function generateMetadata({searchParams}:{searchParams:Promise<{lang?:string}>}):Promise<Metadata>{
+  const {lang}=await searchParams,en=lang==='en',origin=siteOrigin();
+  const arPath='/windows-install',enPath=arPath+'?lang=en';
+  const title=en?'Installing GymEG on Windows | Clearing the SmartScreen warning':'تثبيت GymEG على Windows | تجاوز تحذير SmartScreen';
+  const description=en?'Step by step: install the GymEG Windows app, get past "Windows protected your PC" without turning off any protection, and sign in with your existing club account.':'خطوات تثبيت تطبيق GymEG على Windows وتجاوز رسالة "Windows protected your PC" دون تعطيل أي حماية، ثم الدخول بحساب النادي الحالي.';
+  return {metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+(en?enPath:arPath),languages:{ar:origin+arPath,en:origin+enPath,'x-default':origin+arPath}},openGraph:{type:'article',siteName:'GymEG',title,description,url:origin+(en?enPath:arPath),locale:en?'en_US':'ar_EG'},twitter:{card:'summary_large_image',title,description}};
+}
 
 const steps = {
   ar: [
@@ -23,6 +32,15 @@ const steps = {
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+  // The version, size and date come from the published release record, never from a number typed
+  // here: a page that names a build the download does not hand out is the failure this prevents.
+  const info = await windowsReleaseInfo();
+  const release = info ? {
+    version: info.version,
+    megabytes: Math.round(info.size / 1048576),
+    dateAr: new Intl.DateTimeFormat('ar-EG-u-nu-latn', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
+    dateEn: new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(info.publishedAt)),
+  } : null;
   const { lang } = await searchParams;
   const en = lang === 'en';
   const t = (ar: string, english: string) => (en ? english : ar);
@@ -38,11 +56,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         <h1>{t('تثبيت GymEG على Windows', 'Installing GymEG on Windows')}</h1>
         <p>
           {t(
-            'التطبيق موقّع باسم GymEG، لكن Windows قد يعرض تحذيرًا في أول تثبيت لأن الملف جديد ولم ينتشر بعد. الخطوات التالية تتجاوز التحذير في ثوانٍ، ولا تحتاج تعطيل أي حماية.',
-            'The app is signed by GymEG, but Windows can warn on the first install because the file is new and not yet widely downloaded. The steps below clear the warning in seconds, and you do not need to turn off any protection.'
+            'Windows قد يعرض تحذيرًا في أول تثبيت لأن الملف جديد ولم ينتشر بعد. الخطوات التالية تتجاوز التحذير في ثوانٍ، ولا تحتاج تعطيل أي حماية.',
+            'Windows can warn on the first install because the file is new and not yet widely downloaded. The steps below clear the warning in seconds, and you do not need to turn off any protection.'
           )}
         </p>
-        <a className="button primary" href="/downloads/windows">{t('تحميل نسخة Windows', 'Download for Windows')}</a>
+        <a className="button primary" href="/downloads/windows" download>{t('تحميل نسخة Windows', 'Download for Windows')}</a>
+        {release&&<small className="install-release">
+          {t(`الإصدار ${release.version} · ${release.megabytes} ميجا · آخر تحديث ${release.dateAr}`,
+             `Version ${release.version} · ${release.megabytes} MB · last updated ${release.dateEn}`)}
+        </small>}
       </section>
       <div className="install-platforms">
         <section className="card">
@@ -98,11 +120,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
           <li>{t('لا تحتاج تعطيل SmartScreen أو صلاحيات المدير لتشغيل التطبيق.', 'You do not need to disable SmartScreen or run as administrator.')}</li>
           <li>{t('بعد التثبيت يعمل التطبيق بنفس حساب النادي وبياناته.', 'After setup the app uses your existing club account and records.')}</li>
         </ul>
-        <Link className="button secondary" href="/guides/windows">{t('دليل Windows', 'Windows guide')}</Link>
+        <Link className="button secondary" href={'/guides/windows'+(en?'?lang=en':'')}>{t('دليل Windows', 'Windows guide')}</Link>
       </section>
       <footer style={{ textAlign: 'center', marginTop: 24, display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-        <Link href={'/terms' + (en ? '?lang=en' : '')}>{t('شروط الخدمة', 'Terms of Service')}</Link>
-        <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t('سياسة الخصوصية', 'Privacy Policy')}</Link>
+        <Link href={(en?'/en/terms':'/terms')}>{t('شروط الخدمة', 'Terms of Service')}</Link>
+        <Link href={(en?'/en/privacy':'/privacy')}>{t('سياسة الخصوصية', 'Privacy Policy')}</Link>
       </footer>
     </main>
   );
