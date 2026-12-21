@@ -156,12 +156,7 @@
 .memberStrip a{color:var(--pt-primary);font-weight:600;text-decoration:underline}
 @media(min-width:900px){
   .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,0.8fr);padding:0;overflow:hidden;width:100%;max-width:940px}
-  /* The form column is the light half of a split card, so it carries the light palette for its
-     own text. Without this the dark palette's --pt-text (#F5F3FF) and --pt-muted (#B2A9C5)
-     paint on a #FCFCFE column: the unselected tab measured 2.0:1, the forgot-password link
-     2.2:1 and the terms link 1.93:1 at 1280 in Arabic. The dark panel beside it sets its own
-     colours, so nothing here reaches it, and below 900px this rule does not apply at all. */
-  .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px;--pt-text:#21172F;--pt-muted:#675B77;color:var(--pt-text)}
+  .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px}
   .panel{display:flex;flex-direction:column;gap:10px;min-width:0;padding:24px 22px 0;background:#171126;color:#efe7fb;border-inline-start:1px solid #a855f72e;overflow:hidden}
   .panelKicker{margin:0;font-size:11px;letter-spacing:2px;color:#a78bfa}
   .panelTitle{margin:0;font-size:21px;line-height:1.5;color:#f6f1ff}

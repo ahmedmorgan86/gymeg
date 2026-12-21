@@ -8,7 +8,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 .member-mobile-app{--bg:var(--pt-background);--surface:var(--pt-panel);--surface-soft:var(--pt-panel-raised);--text:var(--pt-text);--muted:var(--pt-muted);--line:var(--pt-line);background:var(--bg);color:var(--text)}.member-topbar,.member-bottom-nav{background:var(--surface);color:var(--text);border-color:var(--line)}.member-hero{--hero-ink:color-mix(in srgb,var(--pt-primary) 45%,#120a24);--hero-ink:oklch(from var(--pt-primary) 0.42 c h);background:linear-gradient(125deg,var(--hero-ink),color-mix(in srgb,var(--hero-ink) 82%,var(--ink)));border:1px solid color-mix(in srgb,var(--hero-ink) 55%,transparent)}.member-mobile-app .card,.member-mobile-app .member-content{background:var(--surface);color:var(--text);border-color:var(--line)}.member-bottom-nav button[aria-current=page]{color:var(--pt-electric)}.digital-pass-ticket,.digital-qr-frame,.digital-barcode{background:var(--paper)!important;color:#12101C!important}
 @media(max-width:700px){.brand-word{font-size:20px}.card{border-radius:14px}input,select,textarea{font-size:16px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}@media print{body,.card,.auth-card{background:var(--paper)!important;color:#12101C!important;box-shadow:none}.primary{background:var(--btn-bg)!important}.print-brand-header{border-color:#7C3AED!important}}
 
-:where([data-color-mode=light],.app-shell:not(.theme-dark)){--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED20;--pt-success-text:#15803D;--pt-danger-text:#B91C1C;--pt-warning-text:#C2410C;color-scheme:light}
+/* The light palette used to be wrapped in :where(), which has zero specificity: :root above
+   sets the dark tokens at (0,1,0), so this rule never applied once - the light tokens were dead
+   on every page that relied on them, and the wide sign-in card painted #F5F3FF and #B2A9C5 on a
+   #FCFCFE column (2.19:1 for the unselected tab, 1.93:1 for the terms link). A plain selector
+   (0,1,1) beats :root's (0,1,0) outright. The old .app-shell:not(.theme-dark) branch is dropped on
+   purpose: it was dead inside :where() and reviving it would apply the light palette to every
+   .app-shell without .theme-dark - the console and the internal app - which is neither measured nor
+   needed. Anything without data-color-mode=light keeps exactly what it has today. */
+html[data-color-mode=light]{--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED20;--pt-success-text:#15803D;--pt-danger-text:#B91C1C;--pt-warning-text:#C2410C;color-scheme:light}
 :where([data-color-mode=dark],.theme-dark){--pt-success-text:#22C55E;--pt-danger-text:#EF4444;--pt-warning-text:#F97316;color-scheme:dark}
 .badge.active,.badge.completed,.badge.approved{color:var(--pt-success-text,#22C55E)}.badge.soon,.badge.proposed{color:var(--pt-warning-text,#F97316)}.badge.expired,.badge.rejected{color:var(--pt-danger-text,#EF4444)}
 
