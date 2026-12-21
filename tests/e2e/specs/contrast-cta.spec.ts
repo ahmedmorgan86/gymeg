@@ -221,7 +221,15 @@ async function ratioOf(locator: Locator) {
   // screenshot cannot capture (off-screen, zero-size), where a computed answer beats no answer.
   let backgrounds: Rgb[];
   try {
-    backgrounds = [await pixelBackground(locator)];
+    const pixel = await pixelBackground(locator);
+    // A background that is the text colour to the byte is not a background: the box was captured
+    // where the glyphs are, or the element was clipped out of its own screenshot. The footer CTA on
+    // /pricing came back rgb(245,243,255) on rgb(245,243,255) - the ink measured against itself -
+    // while the same element paints #F5F3FF on linear-gradient(135deg,#7C3AED,#9333EA) at 4.91:1 on
+    // the live build. When the two are that close the computed walk decides, and it reads the
+    // element's own gradient.
+    const same = Math.abs(pixel.r - fg.r) < 6 && Math.abs(pixel.g - fg.g) < 6 && Math.abs(pixel.b - fg.b) < 6;
+    backgrounds = same ? await paintedBackgrounds(locator) : [pixel];
   } catch {
     backgrounds = await paintedBackgrounds(locator);
   }
