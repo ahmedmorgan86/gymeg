@@ -31,8 +31,14 @@
 .card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
 .passwordToggle{padding:0;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
 .passwordToggle:hover{color:var(--pt-electric)}
-.card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;background:linear-gradient(105deg,#7C3AED,#8B2FE0);border-radius:12px;box-shadow:0 6px 24px #7c3aed2e;border:0;color:var(--on-accent);cursor:pointer}
-.card .submit:disabled{opacity:.7;cursor:default}
+.card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);border-radius:var(--btn-r);box-shadow:var(--btn-shadow);border:0;color:var(--btn-fg);cursor:pointer;transition:background-color 140ms ease-out,transform 140ms ease-out}
+.card .submit:hover:not(:disabled){background:var(--btn-bg-hover)}
+.card .submit:active:not(:disabled){background:var(--btn-bg-active);transform:scale(.96)}
+.card .submit[aria-busy="true"]{cursor:progress}
+.card .submit[aria-busy="true"]::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:btn-spin 700ms linear infinite}
+.card .submit:disabled{opacity:1;cursor:not-allowed;box-shadow:none;background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg))}
+.card .submit:disabled[aria-busy="true"]{background:var(--btn-bg);color:var(--btn-fg)}
+@media(prefers-reduced-motion:reduce){.card .submit{transition:none}.card .submit:active:not(:disabled){transform:none}.card .submit[aria-busy="true"]::after{animation-duration:2s}}
 .divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
@@ -294,7 +300,7 @@
   .card form{gap:16px;margin:0}
   .card label{font-size:13px;gap:8px}
   .card input{min-height:52px;padding:10px 14px;border-radius:14px;font-size:15px}
-  .card .submit{min-height:54px;border-radius:14px;font-size:15px;margin-top:4px}
+  .card .submit{min-height:54px;border-radius:var(--btn-r);font-size:15px;margin-top:4px}
   .links{margin-top:18px;font-size:12.5px}
   .legal{margin-top:10px}
   .topBar{margin-bottom:14px}
