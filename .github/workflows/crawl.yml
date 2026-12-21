@@ -63,6 +63,11 @@ jobs:
         env:
           CRAWL_PAGES: ${{ steps.pages.outputs.set }}
         run: npm run crawl
+      # The prices the site quotes, against the expectation committed next to this workflow's
+      # script. A drift names the plan, the field and both numbers. It runs here, on the schedule
+      # and on dispatch, because it checks production - not on every pull request.
+      - name: Price drift on production
+        run: node pricing-drift.mjs
       - name: Upload the report and the screenshots
         if: always()
         uses: actions/upload-artifact@v4
