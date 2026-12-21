@@ -20,11 +20,11 @@ test('cancelling a renewal takes two taps and posts license.cancel', async ({pag
   await expect(cancel).toBeVisible();
   // The standing promise is on the screen before any tap.
   await expect(page.locator('.hub-cancel')).toContainText('no grace');
-  await expect(page.locator('.hub-cancel')).toContainText('2027');
 
-  // First tap explains; nothing is posted.
+  // First tap explains, and the explanation is where the end date is named; nothing is posted.
   await cancel.click();
   await expect(page.getByRole('alert')).toContainText('locks with no grace');
+  await expect(page.getByRole('alert')).toContainText('2027');
   expect(await actions(page)).toEqual([]);
 
   // Backing out leaves the renewal on and posts nothing.
