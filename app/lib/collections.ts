@@ -8,11 +8,13 @@ import {paymentBreakdown} from './member-ledger.ts';
 // month, with 29,800 of shop sales invisible on the card.
 export type Collections={membership:number;coaching:number;advance:number;shop:number;total:number};
 
-export function collectionsIn(state:GymState,inside:(day:string)=>boolean,shopDay:(at:string)=>string):Collections{
+export type CollectionsScope={branch?:string;members?:Set<string>};
+
+export function collectionsIn(state:GymState,inside:(day:string)=>boolean,shopDay:(at:string)=>string,scope?:CollectionsScope):Collections{
   let membership=0,coaching=0,advance=0,shop=0;
-  for(const p of state.payments){if(p.voided||!inside(p.day))continue;const split=paymentBreakdown(state,p);membership+=split.membership;coaching+=split.coaching;advance+=split.credit;}
+  for(const p of state.payments){if(p.voided||!inside(p.day))continue;if(scope?.branch&&p.branch!==scope.branch)continue;if(scope?.members&&!scope.members.has(p.member))continue;const split=paymentBreakdown(state,p);membership+=split.membership;coaching+=split.coaching;advance+=split.credit;}
   for(const sale of state.shopSales??[]){
-    if(sale.voided)continue;
+    if(sale.voided)continue;if(scope?.branch&&sale.branch!==scope.branch)continue;
     if(inside(shopDay(sale.at)))shop+=sale.total;
     for(const r of sale.returns??[])if(inside(shopDay(r.at)))shop-=r.quantity*sale.lines[r.line].price;
   }

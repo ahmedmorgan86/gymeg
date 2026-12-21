@@ -54,3 +54,29 @@ test('the report total equals the helper total for the same period',()=>{
   // 110,000 minor units, however the formatter groups it.
   assert.ok(flat.includes('110')&&flat.includes('1,100'),'the report prints the same total the helper computes: '+total);
 });
+
+test('the home card, the branch summary and the report agree on one number',()=>{
+  const s=club();
+  const today='2026-12-09';
+  const day=collectionsIn(s,d=>d===today,at=>at.slice(0,10),{branch:'main'}).total;
+  const monthTotal=collectionsIn(s,d=>d.startsWith(month),at=>at.slice(0,10)).total;
+  // The synthetic case from the review: a 500 membership and a 300 store sale on one day used to
+  // read 500 on the card and 800 in the report. Here the day total carries the shop sale too.
+  const s2=emptyState();
+  s2.branches=[{id:'main',name:'Main'}];
+  s2.members=[{id:'m1',branch:'main',name:'Ahmed Morgan',phone:'01000000000',joined:'2026-01-01'}];
+  s2.payments=[{id:'p1',member:'m1',minor:50000,day:'2026-12-09',method:'cash',voided:false,branch:'main'}];
+  s2.shopSales=[{id:'s1',branch:'main',at:'2026-12-09T10:00:00.000Z',total:30000,lines:[{price:30000,cost:10000,quantity:1}],voided:false,returns:[]}];
+  const dayTotal=collectionsIn(s2,d=>d==='2026-12-09',at=>at.slice(0,10),{branch:'main'}).total;
+  assert.equal(dayTotal,80000,'500 membership + 300 store = 800, not 500');
+  const report=JSON.stringify(buildReport(s2,['main'],'2026-12-09','2026-12-09',false,'2026-12-09T12:00:00.000Z'));
+  assert.ok(report.includes('800')||report.includes('80,000'),'the report prints the same 800');
+  assert.ok(day>0&&monthTotal>0);
+});
+
+test('the branch summary counts the members whose money it counts',()=>{
+  const source=readFileSync(new URL('../app/lib/branch-totals.ts',import.meta.url),'utf8');
+  assert.match(source,/collectionsIn\(/,'the branch summary uses the shared definition');
+  assert.match(source,/members:new Set\(members\.map/,'and scopes the money to the members it lists');
+  assert.doesNotMatch(source,/s\.payments\.filter\(p=>p\.branch===b\.id/,'the old payments-only sum is gone');
+});

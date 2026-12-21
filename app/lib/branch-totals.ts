@@ -1,4 +1,6 @@
 import type {GymState} from './domain';
+import {dayAt} from './domain';
+import {collectionsIn} from './collections.ts';
 import {membershipIssue} from './extensions.ts';
 import {branchMembers,expiringSoonMembers,outstandingForScope,REAL_SCOPE} from './member-scope.ts';
 
@@ -13,7 +15,11 @@ export function branchTotals(s:GymState,today:string):BranchTotals[]{
   const active=members.filter(m=>membershipIssue(s,m,today)===null).length;
   const expiring=expiringSoonMembers(s,members,today).length;
   const dues=outstandingForScope(s,{...REAL_SCOPE,branch:b.id});
-  const collected=s.payments.filter(p=>p.branch===b.id&&!p.voided&&p.day===today).reduce((sum,p)=>sum+p.minor,0);
+  // The money agrees with the count: the members listed are the real-member scope, so their
+  // payments are what counts here - demo and archived members are not in the list and their
+  // payments are not in the total. The number itself comes from the same helper the home card
+  // and the reports use, so "collected" cannot mean three different things.
+  const collected=collectionsIn(s,d=>d===today,at=>dayAt(at,s.settings.timezone),{branch:b.id,members:new Set(members.map(m=>m.id))}).total;
   return {id:b.id,name:b.name,members:members.length,active,expiring,dues,collected};
  });
 }
