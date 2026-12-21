@@ -533,16 +533,17 @@
 .heroBand .trustLine,.heroBand .signInLine{color:var(--g2-muted)}
 .heroBand .trustLine a{color:var(--g2-accent)}
 
-/* 4. Controls: 46px tall, 9px radius, 14px/800, one accent. */
-.site .primary,.site .secondary,.site .signout,.site .chip{
+/* 4. Controls: sign-out and chips only. The primary and secondary buttons are one
+   definition now (app/buttons.css), so this rule no longer sizes them. */
+.site .signout,.site .chip{
   border-radius:9px;min-height:46px;padding:9px 17px;font-size:14px;font-weight:800;line-height:1.5;
   transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out),color .16s var(--ease-out),transform .16s var(--ease-out),box-shadow .16s var(--ease-out);
 }
-.site .primary{background:var(--g2-primary);color:var(--on-accent);border:1px solid var(--g2-primary);box-shadow:0 5px 16px #7c3aed24}
-.site .primary:hover{background:#6d28d9;border-color:#6d28d9;transform:translateY(-1px)}
-.site .secondary{background:var(--g2-panel);border:1px solid var(--g2-border);color:var(--g2-ink)}
+.site .primary{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-bg);min-height:var(--btn-h);border-radius:var(--btn-r);padding:var(--btn-pad);font-size:16px;font-weight:700;box-shadow:var(--btn-shadow)}
+.site .primary:hover{background:var(--btn-bg-hover);border-color:var(--btn-bg-hover);transform:translateY(-1px)}
+.site .secondary{background:transparent;border:1px solid var(--btn-secondary-line);color:var(--text);min-height:var(--btn-h);border-radius:var(--btn-r);padding:var(--btn-pad);font-size:16px;font-weight:700}
 .site .secondary:hover{border-color:#a855f780;color:var(--g2-ink)}
-.site .primary:active,.site .secondary:active{transform:translateY(0) scale(.99)}
+.site .primary:active,.site .secondary:active{transform:scale(.96)}
 
 /* 5. Cards: flat panel, 1px border, 12px radius, 23px padding, icon tile 44/10. */
 .featureGrid{gap:14px}
@@ -701,7 +702,7 @@
 .calcResult small{color:#C6BCDD;font-weight:700}
 .planCard[data-featured=true]{background:linear-gradient(165deg,#2B1B4F,#171126);color:var(--on-accent);border-color:var(--gx-purple-bright);box-shadow:var(--gx-shadow-glow);transform:translateY(-6px)}
 .planCard[data-featured=true] .planPrice span,.planCard[data-featured=true] .planLimits{color:#C6BCDD}
-.planCard[data-featured=true] .planCta{background:var(--gx-grad);color:var(--on-accent)}
+.planCard[data-featured=true] .planCta{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow)}
 @media(max-width:850px){.calculator{grid-template-columns:1fr;padding-inline:20px}.crKpis{gap:8px}.crRing{width:58px;height:58px}.planCard[data-featured=true]{transform:none}}
 @media(prefers-reduced-motion:reduce){.marqueeTrack,.crDot,.crChartLine,.crPulse path{animation:none!important}.crChartLine,.crPulse path{stroke-dashoffset:0}}
 .site[data-motion=off] .marqueeTrack,.site[data-motion=off] .crDot{animation:none!important}
@@ -725,10 +726,30 @@
 .footerBar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid rgba(168,85,247,.28);padding:20px 0 26px;color:#B2A9C5;font-size:14px;font-weight:700}
 .site h2{letter-spacing:-.02em}
 .bento article,.entryGrid article,.answerList li{border-top:3px solid var(--gx-purple)}
-.ctaBand{background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:#F5F3FF;box-shadow:var(--gx-shadow-glow)}
+.ctaBand{display:flex;align-items:center;justify-content:space-between;gap:25px;border:1px solid color-mix(in srgb,var(--pt-primary) 26%,var(--line));background:var(--surface-soft);padding:36px 42px;border-radius:18px;color:var(--text);box-shadow:none}
 @media(max-width:700px){.footerCols{grid-template-columns:1fr}.marqueeChunk b{font-size:20px}}
 /* Marquee RTL fix: track is dir=ltr so the -50% loop never leaves an empty half. */
 .marquee{direction:ltr}
 @keyframes marqueeMove{to{transform:translateX(-50%)}}
 .marqueeReverse{animation-direction:reverse}
 .heroPhone figcaption,.visualTag{font-weight:800}
+
+/* /downloads (Arabic) renders inside PublicChrome's .page root, not under .site, so every
+   ".site .primary" rule was dropped there and the three app CTAs fell back to 27px
+   underlined links with no padding (measured 21 December, 390 and 1280). The button rules
+   below are the same declarations without the .site ancestor, so the page paints the same
+   button as the English one. */
+.primary,.secondary{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:var(--btn-h);padding:var(--btn-pad);border-radius:var(--btn-r);
+  font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;letter-spacing:normal;
+  text-decoration:none;cursor:pointer;
+  transition:background-color 140ms ease-out,border-color 140ms ease-out,box-shadow 140ms ease-out,transform 140ms ease-out;
+}
+.primary{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-bg);box-shadow:var(--btn-shadow)}
+.primary:hover{background:var(--btn-bg-hover);border-color:var(--btn-bg-hover)}
+.primary:active{background:var(--btn-bg-active);transform:scale(.96)}
+.primary:focus-visible{outline:2px solid var(--btn-focus);outline-offset:2px;box-shadow:0 0 0 2px var(--btn-focus-inner),0 0 0 4px var(--btn-focus)}
+.secondary{background:transparent;border:1px solid var(--btn-secondary-line);color:var(--text)}
+.secondary:hover{border-color:var(--btn-bg);color:var(--btn-bg)}
+.secondary:focus-visible{outline:2px solid var(--btn-focus);outline-offset:2px}

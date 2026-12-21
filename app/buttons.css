@@ -1,0 +1,114 @@
+/* The one primary button.
+   Ahmed, 21 December 2026: every primary button on the site is the obvious main action,
+   one consistent style, not a different look per page.
+   His rules: #7C3AED is the only action colour; 8pt spacing; 48px buttons with a 44px
+   touch floor; Cairo; a visible focus ring; press to .96 on a short ease-out; reduced
+   motion respected; no pure colours.
+   Before this file the site had nine primary-button looks, four focus-ring colours and
+   five primaries with no hover state at all (measured live, 21 December). */
+
+:root {
+  --btn-h: 48px;
+  --btn-pad: 0 24px;
+  --btn-r: 12px;
+  --btn-bg: #7C3AED;
+  --btn-bg-hover: #6D28D9;
+  --btn-bg-active: #5B21B6;
+  --btn-fg: #FBFAFF;
+  --btn-shadow: 0 4px 14px rgba(124, 58, 237, 0.18);
+  --btn-focus: #7C3AED;
+  --btn-focus-inner: #FBFAFF;
+  --btn-secondary-line: color-mix(in srgb, var(--ink, #242338) 18%, transparent);
+  --btn-danger: #EF4444;
+  --btn-danger-hover: #DC2626;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-destructive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--btn-h);
+  padding: var(--btn-pad);
+  border: 1px solid transparent;
+  border-radius: var(--btn-r);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out,
+    box-shadow 140ms ease-out, transform 140ms ease-out;
+}
+
+.btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: var(--btn-shadow);
+}
+.btn-primary:hover:not(:disabled) { background: var(--btn-bg-hover); }
+.btn-primary:active:not(:disabled) { background: var(--btn-bg-active); transform: scale(0.96); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text, #242338);
+  border-color: var(--btn-secondary-line);
+  box-shadow: none;
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--btn-bg); color: var(--btn-bg); }
+.btn-secondary:active:not(:disabled) { transform: scale(0.96); }
+
+.btn-destructive {
+  background: var(--btn-danger);
+  color: #fff;
+  box-shadow: none;
+}
+.btn-destructive:hover:not(:disabled) { background: var(--btn-danger-hover); }
+.btn-destructive:active:not(:disabled) { transform: scale(0.96); }
+
+/* One focus ring on every page: white inner ring so it reads on the purple, purple outer
+   ring so it reads on a light or dark page. Two pixels, offset two, everywhere. */
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-destructive:focus-visible {
+  outline: 2px solid var(--btn-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--btn-focus-inner), 0 0 0 4px var(--btn-focus);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-destructive:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  box-shadow: none;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--btn-bg) 18%, var(--surface, #FCFCFE));
+  color: color-mix(in srgb, var(--text, #242338) 62%, var(--btn-bg));
+}
+
+/* Loading: the label stays, a spinner joins it, the width does not jump. */
+.btn-primary[aria-busy="true"] { cursor: progress; }
+.btn-primary[aria-busy="true"]::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: btn-spin 700ms linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, .btn-secondary, .btn-destructive { transition: none; }
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-destructive:active:not(:disabled) { transform: none; }
+  .btn-primary[aria-busy="true"]::after { animation-duration: 2s; }
+}
