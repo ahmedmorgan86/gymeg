@@ -37,3 +37,10 @@ export function writePendingOp(store: Store, owner: string, value: PendingOp | n
 export function requestIdFor(pending: PendingOp | null, json: string, mint: () => string): string {
   return pending && pending.json === json ? pending.id : mint();
 }
+
+/** The same queued operation, re-stamped for a newer revision after a conflict. The id is kept:
+ *  a conflict means the server applied nothing, so the retry is the same write and must carry the
+ *  same id - minting a new one here would turn a retry into a second payment. */
+export function rebasePendingOp(pending: PendingOp, revision: number): PendingOp {
+  return { json: pending.json, id: pending.id, revision };
+}

@@ -3,7 +3,7 @@
 // reload, was two payments.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readPendingOp,writePendingOp,requestIdFor} from '../app/lib/pending-op.ts';
+import {readPendingOp,writePendingOp,requestIdFor,rebasePendingOp} from '../app/lib/pending-op.ts';
 
 function store(){
   const map=new Map();
@@ -47,4 +47,18 @@ test('a damaged entry is ignored rather than trusted',()=>{
   assert.equal(readPendingOp(s,'owner-a'),null,'an id that is not a string is not an id');
   s.setItem('gymos.pending-op:owner-a',JSON.stringify({json:'{}',id:'x',revision:'7'}));
   assert.equal(readPendingOp(s,'owner-a'),null,'a revision that is not an integer is not a revision');
+});
+
+test('a conflict retried against a newer revision keeps the id it started with',()=>{
+  const s=store();
+  const op={json:'{"type":"payment.add","minor":20000}',id:'req-1',revision:7};
+  writePendingOp(s,'owner-a',op);
+  // The server answered 409 conflict: it applied nothing. The retry is the same write, re-stamped
+  // for the newer revision, so it must carry the same id - a fresh id here is a second payment.
+  const rebased=rebasePendingOp(readPendingOp(s,'owner-a'),9);
+  assert.equal(rebased.id,'req-1');
+  assert.equal(rebased.json,op.json);
+  assert.equal(rebased.revision,9);
+  writePendingOp(s,'owner-a',rebased);
+  assert.equal(requestIdFor(readPendingOp(s,'owner-a'),op.json,()=> 'req-NEW'),'req-1','the retry after a conflict reuses the id');
 });
