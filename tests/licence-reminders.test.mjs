@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {arabicCairoDate,daysUntil,endedAlertKind,endedOwnerMessage,graceClubMessage,graceDaysLeftAt,graceOwnerMessage,oneLine,reminderStep,reminderText} from '../app/lib/licence-reminders.ts';
+import {arabicCairoDate,daysUntil,endedAlertKind,endedOwnerMessage,graceClubMessage,graceDaysLeftAt,graceOwnerMessage,oneLine,ownerReminderMessage,reminderStep,reminderText} from '../app/lib/licence-reminders.ts';
 
 test('the reminder fires 7, 3 and 1 day before the licence ends, and never after',()=>{
  const ends='2026-12-31T00:00:00.000Z';
@@ -121,4 +121,20 @@ test('a club name cannot forge extra lines in the owner Telegram message',()=>{
  assert.doesNotMatch(owner,/\nالحساب مقفول/);
  const locked=endedOwnerMessage(evil,'Standard',licence.ends_at);
  assert.equal(locked.split('\n').length,6);
+});
+
+test('the owner is told which clubs are running out and which ones reached no device',()=>{
+ const text=ownerReminderMessage([
+  {name:'نادي النور',step:3,endsAt:'2026-12-31T00:00:00.000Z',reached:2},
+  {name:'نادي المحطة',step:7,endsAt:'2027-01-04T00:00:00.000Z',reached:0},
+ ]);
+ assert.match(text,/تذكير اشتراكات/);
+ assert.match(text,/نادي النور: باقي 3 أيام، ينتهي 31 ديسمبر 2026 — وصل 2 جهاز/);
+ assert.match(text,/نادي المحطة: باقي 7 أيام.*ما وصلش أي جهاز/);
+});
+
+test('the owner message keeps one line per club, so a club name cannot add a line',()=>{
+ const text=ownerReminderMessage([{name:'نادي\nمزيف',step:1,endsAt:'2026-12-31T00:00:00.000Z',reached:0}]);
+ assert.equal(text.split('\n').length,2);
+ assert.doesNotMatch(text,/\nمزيف/);
 });

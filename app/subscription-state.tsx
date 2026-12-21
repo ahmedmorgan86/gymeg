@@ -8,7 +8,7 @@
 // the club, but a server that says "closed" ends the session here and now.
 import Link from 'next/link';
 import Copyright from './copyright';
-import {daysLeft,graceDaysLeft,licenseState,SUBSCRIPTION_WARNING_DAYS,type ClosedCode,type License} from './lib/licensing';
+import {daysLeft,expiryLevel,graceDaysLeft,licenseState,type ClosedCode,type License} from './lib/licensing';
 import {isLockCode,subscriptionLockCopy,unsavedWorkNote} from './lib/subscription-copy';
 import {downloadClubBackup} from './lib/backup-download';
 import {useState} from 'react';
@@ -32,11 +32,10 @@ export function SubscriptionDaysNotice({license,ar,timezone}:NoticeProps){
  }
  const left=daysLeft(license);
  if(left===null)return null;
- const soon=left<=SUBSCRIPTION_WARNING_DAYS;
  // Three steps, not one number in the same bar: a week out the notice is information, three days
  // out it is a warning, and the last day is red. A single is-warning bar that only changed its
  // digit read the same on day 7 and day 1, so nobody had a reason to act on the last one.
- const level=left<=1?'danger':left<=3?'urgent':soon?'warning':'calm';
+ const level=expiryLevel(left);
  const date=license?.ends_at?displayDate(license.ends_at):'';
  // The Arabic count agrees with the number: "باقي يوم واحد", "باقي يومين", "باقي 7 أيام",
  // "باقي 30 يومًا". A fixed singular read as "باقي 7 يوم" - wrong, and it was the line a club

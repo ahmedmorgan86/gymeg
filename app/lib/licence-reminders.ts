@@ -56,6 +56,23 @@ export function reminderText(step: ReminderStep, endsAt: string, pay: PayRoutes)
 }
 
 /**
+ * What the platform owner is told on the days a club's term is running out. One message per
+ * run, not one per club: it names each club, the days left, the end date, and - the part the
+ * claim table could never tell him - whether the club's own devices actually got the reminder.
+ * A club listed as having reached no device is the case that used to end in silence.
+ */
+export function ownerReminderMessage(rows: { name: string; step: ReminderStep; endsAt: string; reached: number }[]) {
+  const lines = [`تذكير اشتراكات النهاردة (${rows.length}):`];
+  for (const row of rows) {
+    const reach = row.reached > 0
+      ? `وصل ${row.reached} جهاز في النادي`
+      : 'ما وصلش أي جهاز في النادي';
+    lines.push(`• ${oneLine(row.name)}: باقي ${arabicDays(row.step)}، ينتهي ${arabicDate(row.endsAt)} — ${reach}`);
+  }
+  return lines.join('\n');
+}
+
+/**
  * What the platform owner is told when a club's subscription actually ends. He reads it on
  * his phone, so it names the club, what ran out and the date it ran out on, and says where
  * to reactivate. Kept here so the wording is checked without a database or a bot token.
