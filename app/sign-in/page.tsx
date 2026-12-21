@@ -13,7 +13,7 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<Reco
   };
 }
 
-import {headers} from 'next/headers';
+import {cookies,headers} from 'next/headers';
 import {redirect} from 'next/navigation';
 import {redirectAuthFlow} from '../lib/auth-flow-origin';
 import {authState} from '../chatgpt-auth';
