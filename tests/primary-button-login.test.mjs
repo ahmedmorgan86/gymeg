@@ -47,3 +47,10 @@ test('a reduced-motion reader gets no press scale, even with the !important that
   const tokens=read('../app/buttons.css');
   assert.match(tokens,/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.btn-primary:active:not\(:disabled\)[\s\S]*?transform: none !important/,'the token classes do the same');
 });
+
+test('every submit on the sign-in screen reads the same module and says when it is busy',()=>{
+  const phone=read('../app/sign-in/phone-login.tsx');
+  assert.equal((phone.match(/className=\{styles\.submit\}/g)??[]).length,2,'both phone submits use the module class');
+  assert.equal((phone.match(/aria-busy=\{busy\}/g)??[]).length,2,'both phone submits announce busy');
+  assert.doesNotMatch(phone,/'primary ' \+ styles\.submit/,'no phone submit keeps the redundant global primary class');
+});
