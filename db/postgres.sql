@@ -20,7 +20,7 @@ GRANT USAGE ON SCHEMA gymos TO gymos_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA gymos TO gymos_app;
 DROP POLICY IF EXISTS server_access ON gymos.gym_states;
 DROP POLICY IF EXISTS partition_runtime ON gymos.gym_states;
-CREATE POLICY partition_runtime ON gymos.gym_states TO gymos_app USING(user_id=current_setting('app.gym_owner',true)) WITH CHECK(user_id=current_setting('app.gym_owner',true));
+CREATE POLICY partition_runtime ON gymos.gym_states TO gymos_app USING(user_id=current_setting('app.gym_owner',true) OR current_setting('app.messaging_worker',true)='1') WITH CHECK(user_id=current_setting('app.gym_owner',true));
 DROP POLICY IF EXISTS server_access ON gymos.gym_access;
 DROP POLICY IF EXISTS partition_runtime ON gymos.gym_access;
 CREATE POLICY partition_runtime ON gymos.gym_access TO gymos_app USING(owner_id=current_setting('app.gym_owner',true)) WITH CHECK(owner_id=current_setting('app.gym_owner',true));
