@@ -12,7 +12,10 @@ const hub = readFileSync(new URL('../app/club-hub.tsx', import.meta.url), 'utf8'
 
 test('the club hub renders the shared footer, not the bare copyright', () => {
   assert.match(hub, /import \{PublicFooter\} from '\.\/public-chrome';/, 'the shared footer is imported');
-  assert.match(hub, /<footer[^>]*><PublicFooter en=\{!ar\}\/><\/footer>/, 'the footer renders PublicFooter with the page language');
+  assert.match(hub, /<PublicFooter en=\{!ar\}\/>/, 'the footer renders PublicFooter with the page language');
+  // PublicFooter renders its own <footer>, so wrapping it in another one nests two contentinfo
+  // landmarks and the screen reader announces the inner one as empty.
+  assert.doesNotMatch(hub, /<footer[^>]*><PublicFooter/, 'the shared footer is not wrapped in a second footer');
   assert.doesNotMatch(hub, /<footer[^>]*><Copyright\/><\/footer>/, 'the copyright-only footer is gone');
 });
 
