@@ -4,6 +4,32 @@ export function invoiceOutstanding(state:GymState,invoice:Invoice){return invoic
 export function paymentAvailable(state:GymState,payment:Payment){if(payment.voided)return 0;return Math.max(0,payment.minor-(state.invoices??[]).filter(i=>!i.voided).reduce((sum,i)=>sum+i.allocations.filter(a=>a.payment===payment.id).reduce((n,a)=>n+a.minor,0),0));}
 export function memberCredit(state:GymState,member:string,branch:string){return state.payments.filter(p=>p.member===member&&p.branch===branch&&p.creditable).reduce((sum,p)=>sum+paymentAvailable(state,p),0);}
 export function allocatePayment(state:GymState,payment:Payment,invoice:Invoice,minor:number){if(payment.voided||invoice.voided||payment.member!==invoice.member||payment.branch!==invoice.branch||!Number.isSafeInteger(minor)||minor<=0||minor>paymentAvailable(state,payment)||minor>invoiceOutstanding(state,invoice))throw Error('allocation');const existing=invoice.allocations.find(a=>a.payment===payment.id);if(existing)existing.minor+=minor;else invoice.allocations.push({payment:payment.id,minor});}
-export function settlePayment(state:GymState,payment:Payment){for(const invoice of (state.invoices??[]).filter(i=>i.member===payment.member&&i.branch===payment.branch&&!i.voided).sort((a,b)=>a.due.localeCompare(b.due))){const minor=Math.min(paymentAvailable(state,payment),invoiceOutstanding(state,invoice));if(minor>0)allocatePayment(state,payment,invoice,minor);}}
-export function applyMemberCredit(state:GymState,invoice:Invoice){for(const payment of state.payments.filter(p=>p.member===invoice.member&&p.branch===invoice.branch&&p.creditable&&!p.voided).sort((a,b)=>a.day.localeCompare(b.day))){const minor=Math.min(paymentAvailable(state,payment),invoiceOutstanding(state,invoice));if(minor>0)allocatePayment(state,payment,invoice,minor);}}
+// One allocator, one order: open invoices by due date, then by the date they were created, so a
+// member's money always settles the oldest debt first. Cash used to be oldest-first and credit
+// newest-first, which is two rules in one ledger: a member with 200 of credit who bought a 100
+// add-on ended up owing 100 on the older invoice with 200 still sitting there, and the club chased
+// money it already had.
+export function openInvoicesFor(state:GymState,member:string,branch:string){
+ return (state.invoices??[]).filter(i=>i.member===member&&i.branch===branch&&!i.voided&&invoiceOutstanding(state,i)>0)
+  .sort((a,b)=>a.due.localeCompare(b.due)||(a.at??'').localeCompare(b.at??''));
+}
+/** Spread an amount of this payment's available money across the member's open invoices, oldest first. */
+export function allocateAcrossInvoices(state:GymState,payment:Payment,amount:number){
+ const available=paymentAvailable(state,payment);
+ let left=Math.max(0,Math.min(amount,available));
+ const planned=left;
+ for(const invoice of openInvoicesFor(state,payment.member,payment.branch)){
+  if(left<=0)break;
+  const minor=Math.min(left,paymentAvailable(state,payment),invoiceOutstanding(state,invoice));
+  if(minor>0){allocatePayment(state,payment,invoice,minor);left-=minor;}
+ }
+ return planned-left;
+}
+export function settlePayment(state:GymState,payment:Payment){allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));}
+// Credit is allocated the same way cash is: across every open invoice of that member, oldest due
+// first, not only onto the invoice that happened to be created last.
+export function applyMemberCredit(state:GymState,invoice:Invoice){
+ for(const payment of state.payments.filter(p=>p.member===invoice.member&&p.branch===invoice.branch&&p.creditable&&!p.voided).sort((a,b)=>a.day.localeCompare(b.day)))
+  allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));
+}
 export function paymentBreakdown(state:GymState,payment:Payment){let coaching=0,allocated=0;for(const invoice of state.invoices??[]){if(invoice.voided)continue;for(const allocation of invoice.allocations.filter(a=>a.payment===payment.id)){allocated+=allocation.minor;if(invoice.category==='coaching')coaching+=allocation.minor;}}if(payment.category==='coaching'&&!allocated&&!payment.creditable)coaching=payment.minor;const credit=payment.creditable?Math.max(0,payment.minor-allocated):0;return{membership:payment.minor-coaching-credit,coaching,credit};}

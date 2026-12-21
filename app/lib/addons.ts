@@ -1,4 +1,5 @@
 import {RuleError,type GymState} from './domain.ts';
+import {applyMemberCredit,settlePayment} from './member-ledger.ts';
 import type {Invoice} from './extensions.ts';
 
 /** A priced extra the club sells beside the membership: pool, sauna, nutrition plan,
@@ -22,7 +23,7 @@ const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInte
 const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?v:fail('dates');
 
 /** True when the operation belonged to the add-on catalogue. */
-export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,now:string,newId:()=>string):boolean{
+export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,now:string,newId:()=>string,actor:string):boolean{
  s.addons??=[];
  switch(op.type){
   case 'addon.save':{
@@ -50,12 +51,16 @@ export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:stri
    if(repeat)fail('duplicate');
    if((s.invoices?.length??0)>=10000)fail('limit');
    const invoice:Invoice={id:newId(),member:member.id,title:addon.name,total:addon.minor,due:op.due?date(op.due):today,branch:op.branch,allocations:[],voided:false,addon:addon.id,at:now};
+   s.invoices!.push(invoice);
    if(paid>0){
     const payment=newId();
-    s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false});
-    invoice.allocations.push({payment,minor:paid});
+    s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false,createdBy:actor||null,at:now});
+    // An add-on is an invoice like any other: the money it takes is settled through the same
+    // allocator as every other payment, oldest due first, instead of being pinned to this invoice.
+    settlePayment(s,s.payments.at(-1)!);
    }
-   s.invoices!.push(invoice);
+   // Credit the member already holds settles this invoice too, in the same order.
+   applyMemberCredit(s,invoice);
    return true;
   }
   default:return false;

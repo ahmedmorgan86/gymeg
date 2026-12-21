@@ -37,18 +37,26 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
  //  - same term, still in term or in grace: the new term stacks on the old end, so the grace
  //    window is not paid for twice;
  //  - a term change (monthly <-> annual) or a trial converting while it still has days left:
+ //    the paid days are carried as a duration onto the end of the new term, not by stacking the
+ //    calendar. Example: 29 paid days left on 31 January, changed to monthly, ends 29 March - the
+ //    club gets its 29 days plus a full month. Stacking would have ended 1 April, which is the
+ //    same 29 days counted through February's 28. Neither shortchanges the club; the rule is
+ //    duration, and the subscription screen states the same days and hours.
  //    the new term starts today and every remaining paid day is carried onto its end, so
  //    switching from annual to monthly on day 14 keeps the 351 days the club paid for;
  //  - locked past the end (with or without grace): the new term starts on approval day, so a
  //    club locked for five days is not charged for those five days.
+ // A suspended licence is still paid: suspension stops writes, it does not spend the term.
+ const suspended=current.status==='suspended';
  const locked=Number.isFinite(endMs)&&nowMs>endMs&&!state.grace;
  // Carrying paid time forward is about a paid term or a trial the club is leaving; a trial is
  // free time, so a licence switched to trial starts its 30 days today.
  const paidTimeLeft=mode!=='trial'?paidTimeLeftMs(current,now):0;
+ // A renewal in grace stacks from the original ends_at whatever the term is: the grace window is
+ // free days, so starting the new term on the approval day would sell them as paid term.
  const stacksOnOldEnd=Number.isFinite(endMs)&&current.mode!=='perpetual'&&mode!=='trial'
   &&!locked
-  &&current.mode===mode
-  &&(state.writable||state.grace);
+  &&(state.grace||(current.mode===mode&&(state.writable||suspended)));
  const continuing=current.mode===mode&&state.writable;
  const start=stacksOnOldEnd?current.ends_at!:now;
  const base=mode==='perpetual'?null:mode==='trial'?new Date(nowMs+30*86400000).toISOString():plusMonths(start,mode==='monthly'?1:12);
@@ -60,7 +68,8 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
 export function paidTimeLeftMs(current:License,now:string):number{
  const nowMs=Date.parse(now);if(!Number.isFinite(nowMs))return 0;
  const state=licenseState(current,nowMs);const endMs=current.ends_at?Date.parse(current.ends_at):NaN;
- return Number.isFinite(endMs)&&state.writable&&endMs>nowMs?endMs-nowMs:0;
+ // A suspended licence is not writable, but its paid days are still owed to the club.
+ return Number.isFinite(endMs)&&(state.writable||current.status==='suspended')&&endMs>nowMs?endMs-nowMs:0;
 }
 
 export function assertGrowth(cap:Limits,before:{branches:number;members:number},after:{branches:number;members:number}){for(const field of ['branches','members'] as const)if(after[field]>cap[field]&&after[field]>before[field])throw new CommercialError(field==='branches'?'branchLimit':'memberLimit',403);}

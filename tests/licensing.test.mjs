@@ -72,10 +72,10 @@ test('renewal stacks on the old end in grace and short lock, restarts after a lo
  assert.equal(licenseGrant(ended,'monthly','2026-02-06T00:00:00.000Z').ends_at,'2026-03-06T00:00:00.000Z');
  // Locked 10 days: starts on approval day, nobody pays for dead days.
  assert.equal(licenseGrant(ended,'monthly','2026-02-11T00:00:00.000Z').ends_at,'2026-03-11T00:00:00.000Z');
- // A trial that has already ended and is inside its grace converts from the day it converts:
- // there is no trial time left to carry, and the dead grace day is not charged.
+ // A trial that has already ended and is inside its grace stacks from the trial end, whatever the
+ // new term is: the grace days are free and are not sold as paid term.
  const trial={...base,mode:'trial',ends_at:'2026-02-01T00:00:00.000Z'};
- assert.equal(licenseGrant(trial,'monthly','2026-02-02T00:00:00.000Z').ends_at,'2026-03-02T00:00:00.000Z');
+ assert.equal(licenseGrant(trial,'monthly','2026-02-02T00:00:00.000Z').ends_at,'2026-03-01T00:00:00.000Z');
  // Renewing a cancelled licence clears the cancellation.
  const cancelled={...base,cancelled_at:'2026-01-20T00:00:00.000Z'};
  const renewed=licenseGrant(cancelled,'monthly',now);
@@ -124,4 +124,24 @@ test('the carry-over the screen promises is the carry-over the grant gives',()=>
  assert.equal(Math.floor(half/86400000),0);
  assert.equal(Math.floor((half%86400000)/3600000),12);
  assert.equal(Date.parse(licenseGrant(soon,'monthly',now).ends_at)-Date.parse(plusMonths(now,1)),half);
+});
+
+test('a suspended club keeps its paid days when it changes term',()=>{
+ // Suspension stops writes; it does not spend the term. A term change used to zero the carry and
+ // restart the new term on the approval day, so a club suspended for a week lost the rest of its year.
+ const annual={...base,mode:'annual',status:'suspended',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2027-01-01T00:00:00.000Z'};
+ const now='2026-01-21T00:00:00.000Z';
+ const left=paidTimeLeftMs(annual,now);
+ assert.equal(left,Date.parse('2027-01-01T00:00:00.000Z')-Date.parse(now),'the paid days are still owed');
+ const grant=licenseGrant(annual,'monthly',now);
+ const carried=Date.parse(grant.ends_at)-Date.parse(plusMonths(now,1));
+ assert.equal(carried,left,'and the new term carries every one of them');
+});
+
+test('a term change inside grace stacks from the original end, not from the approval day',()=>{
+ // The header comment already said a renewal in grace extends from the original ends_at; the code
+ // did that only when the term was unchanged, which sold the free grace days as paid term.
+ const ended={...base,mode:'monthly',ends_at:'2026-02-01T00:00:00.000Z'};
+ const inGrace=licenseGrant(ended,'annual','2026-02-02T00:00:00.000Z');
+ assert.equal(inGrace.ends_at,'2027-02-01T00:00:00.000Z');
 });
