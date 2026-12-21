@@ -1,3 +1,17 @@
+import type {Metadata} from 'next';
+
+// Without this the page inherits the root metadata: an English title on an Arabic screen, and the
+// English description in the link preview - which is what a customer sees when a sign-in link is
+// pasted into WhatsApp. The language is the same query parameter the page itself reads.
+export async function generateMetadata({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
+  const query=await searchParams;const en=query.lang==='en';
+  return {
+    title:en?'Sign in — GymEG':'تسجيل الدخول — GymEG',
+    description:en?'Sign in to your club on GymEG: memberships, attendance, collections and WhatsApp reminders in one place.':'ادخل على ناديك في GymEG: عضويات وحضور وتحصيل وتذكيرات واتساب في مكان واحد.',
+    robots:{index:false,follow:false},
+  };
+}
+
 import {headers} from 'next/headers';
 import {redirect} from 'next/navigation';
 import {redirectAuthFlow} from '../lib/auth-flow-origin';
