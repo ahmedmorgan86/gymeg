@@ -52,9 +52,13 @@ export function memberDues(full:GymState,m:Member):StoredSummary['dues']{
   for(const i of st.invoices??[]){const o=invoiceOutstanding(st,i),cur=out[i.branch]??{sum:0,n:0};cur.n++;if(!(i.voided===undefined||typeof i.voided==='boolean')||typeof i.total!=='number'||!Array.isArray(i.allocations)||i.allocations.some(a=>typeof a.minor!=='number'))cur.odd=true;cur.sum=cur.sum===null||!Number.isFinite(o)?null:cur.sum+o;out[i.branch]=cur;}
   return out;
 }
+// The stored-summary rebuild reads a partial state (one member's rows), so settings can be absent
+// there. The club timezone is pinned to this single value by the backup schema, so the fallback is
+// the only legal value, not a guess.
+const CLUB_TIMEZONE='Africa/Cairo';
 export function computeStoredSummary(full:GymState,m:Member,asOf:string=new Date().toISOString(),opts?:{allBranches?:boolean}):StoredSummary{
   const s=opts?.allBranches?{...full,members:[m],visits:full.visits.filter(v=>v.member===m.id),payments:full.payments.filter(p=>p.member===m.id),invoices:(full.invoices??[]).filter(i=>i.member===m.id)} as GymState:localView(full,m);
-  const horizon=dayBefore(asOf,s.settings.timezone);
+  const horizon=dayBefore(asOf,s.settings?.timezone??CLUB_TIMEZONE);
   const visits=s.visits.filter(v=>v.member===m.id);
   const periods=membershipPeriods(m).filter(p=>!p.cancelled);
   const ids=new Set(periods.map(p=>p.id));
