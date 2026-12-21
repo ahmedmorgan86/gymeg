@@ -44,7 +44,7 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
  const locked=Number.isFinite(endMs)&&nowMs>endMs&&!state.grace;
  // Carrying paid time forward is about a paid term or a trial the club is leaving; a trial is
  // free time, so a licence switched to trial starts its 30 days today.
- const paidTimeLeft=mode!=='trial'&&Number.isFinite(endMs)&&state.writable&&endMs>nowMs?endMs-nowMs:0;
+ const paidTimeLeft=mode!=='trial'?paidTimeLeftMs(current,now):0;
  const stacksOnOldEnd=Number.isFinite(endMs)&&current.mode!=='perpetual'&&mode!=='trial'
   &&!locked
   &&current.mode===mode
@@ -55,6 +55,14 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
  const ends_at=base!==null&&paidTimeLeft>0&&!stacksOnOldEnd?new Date(Date.parse(base)+paidTimeLeft).toISOString():base;
  return{mode,starts_at:continuing?current.starts_at:now,ends_at,grace_until:graceUntilFor(ends_at),cancelled_at:null,cancel_reason:null,maintenance_until:mode==='perpetual'?plusMonths(now,12):null};
 }
+// The paid time a licence still has in it, in milliseconds: the exact amount licenseGrant carries
+// onto a new term, so a screen that promises it and the grant itself cannot disagree.
+export function paidTimeLeftMs(current:License,now:string):number{
+ const nowMs=Date.parse(now);if(!Number.isFinite(nowMs))return 0;
+ const state=licenseState(current,nowMs);const endMs=current.ends_at?Date.parse(current.ends_at):NaN;
+ return Number.isFinite(endMs)&&state.writable&&endMs>nowMs?endMs-nowMs:0;
+}
+
 export function assertGrowth(cap:Limits,before:{branches:number;members:number},after:{branches:number;members:number}){for(const field of ['branches','members'] as const)if(after[field]>cap[field]&&after[field]>before[field])throw new CommercialError(field==='branches'?'branchLimit':'memberLimit',403);}
 
 // Inviting or restoring one more staff member past the plan's staff limit is refused here,

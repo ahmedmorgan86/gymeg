@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {licenseState,licenseGrant,plusMonths,assertGrowth,limits,priceMinor} from '../app/lib/licensing.ts';
+import {licenseState,licenseGrant,plusMonths,assertGrowth,limits,priceMinor,paidTimeLeftMs} from '../app/lib/licensing.ts';
 const now='2026-01-31T12:30:00.000Z';
 const base={tenant_id:'a',plan_id:'p',mode:'monthly',status:'active',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2026-02-28T12:30:00.000Z',maintenance_until:null,limits:{branches:2,members:100,staff:5},revision:0};
 test('licenses fail closed when pending, suspended, future or invalid; exact expiry enters grace',()=>{
@@ -106,4 +106,22 @@ test('paying during the trial keeps the trial days that are left',()=>{
  const gained=Math.round((Date.parse(grant.ends_at)-Date.parse('2026-02-12T00:00:00.000Z'))/86400000);
  assert.equal(gained,20);
  assert.equal(grant.starts_at,'2026-01-12T00:00:00.000Z');
+});
+
+test('the carry-over the screen promises is the carry-over the grant gives',()=>{
+ // 13 days and 9 hours left: the screen must say 13 days, not 14, and the grant must carry exactly
+ // the milliseconds the screen named.
+ const lic={...base,mode:'annual',starts_at:'2026-01-01T00:00:00.000Z',ends_at:'2027-01-01T09:00:00.000Z'};
+ const now='2026-12-19T00:00:00.000Z';
+ const ms=paidTimeLeftMs(lic,now);
+ assert.equal(Math.floor(ms/86400000),13);
+ assert.equal(Math.floor((ms%86400000)/3600000),9);
+ const grant=licenseGrant(lic,'monthly',now);
+ assert.equal(Date.parse(grant.ends_at)-Date.parse(plusMonths(now,1)),ms);
+ // Half a day left still carries; the screen shows it as hours rather than hiding the line.
+ const soon={...lic,ends_at:'2026-12-19T12:00:00.000Z'};
+ const half=paidTimeLeftMs(soon,now);
+ assert.equal(Math.floor(half/86400000),0);
+ assert.equal(Math.floor((half%86400000)/3600000),12);
+ assert.equal(Date.parse(licenseGrant(soon,'monthly',now).ends_at)-Date.parse(plusMonths(now,1)),half);
 });
