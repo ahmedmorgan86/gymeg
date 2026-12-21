@@ -1,5 +1,6 @@
 import {headers} from 'next/headers';
 import CallbackNotice, {callbackLang} from '../callback-notice';
+import OpenInApp from '../management/open-in-app';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,13 @@ export default async function MembersMobileCallbackPage() {
       lang={lang}
       title={{ar: 'تسجيل الدخول يكتمل في التطبيق', en: 'Sign-in finishes in the app'}}
       body={{ar: 'ارجع إلى تطبيق GymEG الأعضاء لإكمال تسجيل الدخول.', en: 'Return to the GymEG Members app to finish signing in.'}}
-    />
+    >
+      <OpenInApp
+        lang={lang}
+        appPackage="com.pushtorq.members"
+        appName={{ar: 'تطبيق GymEG الأعضاء', en: 'GymEG Members'}}
+        callbackPath="/auth/mobile/callback/members"
+      />
+    </CallbackNotice>
   );
 }
