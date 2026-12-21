@@ -23,7 +23,7 @@ test('a visit recorded under another branch can still be deleted from the drawer
   const event=next.events[next.events.length-1];
   assert.equal(event.kind,'visit.deleted');
   assert.equal(event.subject,'m1');
-  assert.match(event.detail??'','Ahmed Morgan');
+  assert.match(event.detail??'',/Ahmed Morgan/);
 });
 
 test('the visit id is the whole target, and an unknown id still refuses',()=>{
