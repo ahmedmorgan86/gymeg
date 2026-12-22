@@ -34,14 +34,18 @@ const missing = [];
 for (const [marker, label] of ITEMS) {
   const line = body.split(/\r?\n/).find((candidate) => candidate.includes(marker));
   if (!line) {
-    missing.push(`${label} (the item is not in the pull request body at all)`);
+    missing.push(`${marker} missing: ${label} (the item is not in the pull request body at all)`);
     continue;
   }
-  if (!/^\s*[-*]\s*\[[xX]\]/.test(line)) missing.push(label);
+  if (!/^\s*[-*]\s*\[[xX]\]/.test(line)) missing.push(`${marker} not ticked: ${label}`);
 }
 
 if (missing.length) {
-  console.error('The review checklist is incomplete. Tick each item in the pull request, or explain in a comment why the item does not apply and tick it after checking:');
+  // The marker, not the sentence, is what an author can act on: `gate:ui not ticked` says which
+  // line of the template to find, and the count says how much of it is left. A message that
+  // only repeats the label left the reader matching prose against prose (2026-12-22).
+  const ticked = ITEMS.length - missing.length;
+  console.error(`The review checklist is incomplete (${ticked} of ${ITEMS.length} ticked). Tick each item in the pull request, or explain in a comment why the item does not apply and tick it after checking:`);
   for (const item of missing) console.error(` - ${item}`);
   process.exit(1);
 }
