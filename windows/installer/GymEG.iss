@@ -1,4 +1,4 @@
-; GymEG Windows installer. Built by .github/workflows/windows-release.yml with:
+﻿; GymEG Windows installer. Built by .github/workflows/windows-release.yml with:
 ;   ISCC /DAppVersion=<version> /DPayloadDir=<published output> /DOutputDir=<out>
 ; Per-user install, no elevation: files go under %LOCALAPPDATA%\Programs\GymEG and shortcuts,
 ; the uninstall entry and the WebView2 runtime check all stay in the current user's scope.
@@ -28,6 +28,8 @@ AppPublisher={#AppPublisher}
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
 VersionInfoProductVersion={#AppVersion}
+VersionInfoOriginalFileName=GymEG-Setup-{#AppVersion}.exe
+VersionInfoCopyright=© Ahmed Morgan
 DefaultDirName={localappdata}\Programs\GymEG
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
