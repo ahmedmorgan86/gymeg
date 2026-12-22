@@ -1,8 +1,8 @@
 import {timingSafeEqual} from 'node:crypto';
 import {POST as wppWebhook} from '../wpp-webhook/route';
-import {signWorkerPayload} from '../../../../lib/wppconnect';
-import {wahaToWppInbound} from '../../../../lib/waha-inbound';
-import {reply} from '../../../../lib/server-workspace';
+import {signWorkerPayload} from '../../../lib/wppconnect';
+import {wahaToWppInbound} from '../../../lib/waha-inbound';
+import {reply} from '../../../lib/server-workspace';
 
 /**
  * WAHA inbound webhook.
