@@ -27,12 +27,12 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
           </Link>
         </div>
         <section className="auth-card">
-          <h1>{t('جرّب GymEG لمدة 30 يومًا مجانًا', 'Try GymEG free for 30 days')}</h1>
+          <h1>{t('جرّب GymEG لمدة 14 يومًا مجانًا', 'Try GymEG free for 14 days')}</h1>
           <p>{t('نفس التطبيق الكامل، بنادٍ مستقل وبيانات خاصة بك. لا تحتاج دعوة من فريق أو كود دعوة.', 'The full application, with an independent club and your own data. No team invitation or invite code is required.')}</p>
           <ol>
             <li>{t('أنشئ حساب المالك أو سجّل الدخول.', 'Create an owner account or sign in.')}</li>
-            <li>{t('بعد تأكيد بريدك: لو أنت اللي بتنشئ النادي، أدخل اسمه وفعّل خيار «ابدأ تجربة 30 يومًا لهذا النادي الآن». ولو وصلك كود دعوة من الفريق، اقبله بدل إنشاء نادي.', 'After confirming your email: if you are creating the club, enter its name and tick “Start this club’s 30-day trial now”. If the team sent you an invite code, accept it instead of creating a club.')}</li>
-            <li>{t('التجربة تبدأ من التفعيل، لا من إنشاء النادي. لو مافعلتش الخيار، أو انضميت لنادي موجود، كارت النادي في «أنديتي» بيعرض زر «ابدأ تجربتك المجانية — 30 يومًا»؛ اضغطه وبعدها افتح النادي.', 'The trial starts at activation, not at club creation. If you left the option off, or you joined an existing club, the club’s card in “My clubs” carries a “Start your free 30-day trial” button; select it, then open your club.')}</li>
+            <li>{t('بعد تأكيد بريدك: لو أنت اللي بتنشئ النادي، أدخل اسمه وفعّل خيار «ابدأ تجربة 14 يومًا لهذا النادي الآن». ولو وصلك كود دعوة من الفريق، اقبله بدل إنشاء نادي.', 'After confirming your email: if you are creating the club, enter its name and tick “Start this club’s 14-day trial now”. If the team sent you an invite code, accept it instead of creating a club.')}</li>
+            <li>{t('التجربة تبدأ من التفعيل، لا من إنشاء النادي. لو مافعلتش الخيار، أو انضميت لنادي موجود، كارت النادي في «أنديتي» بيعرض زر «ابدأ تجربتك المجانية — 14 يومًا»؛ اضغطه وبعدها افتح النادي.', 'The trial starts at activation, not at club creation. If you left the option off, or you joined an existing club, the club’s card in “My clubs” carries a “Start your free 14-day trial” button; select it, then open your club.')}</li>
           </ol>
           <p>{t('التجربة مرة واحدة للمالك. بعد انتهائها يتوقف التشغيل وفق الترخيص. للاستمرار اختر Basic أو Standard أو Pro بالأسعار المعلنة في صفحة الباقات، والدفع بالتحويل بدون تحصيل تلقائي.', 'The trial is available once per owner. After it ends, operation stops according to the license. To continue, choose Basic, Standard or Pro at the prices on the Pricing page. You pay by transfer, with no automatic charge.')}</p>
           <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', marginTop: '20px'}}>

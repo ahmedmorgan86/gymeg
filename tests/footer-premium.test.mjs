@@ -6,7 +6,7 @@ const css=readFileSync(new URL('../app/public-chrome.module.css',import.meta.url
 test('footer is compact premium, no slogan or floating volt trial',()=>{
   assert.doesNotMatch(tsx,/YOUR GYM\. ONE SYSTEM/);
   assert.match(tsx,/footerCta/);
-  assert.match(tsx,/ابدأ 30 يوم مجانًا/);
+  assert.match(tsx,/ابدأ 14 يوم مجانًا/);
   assert.match(css,/\.footerTop\{max-width:1180px/);
   assert.match(css,/\.footerCols\{display:grid;grid-template-columns:repeat\(4/);
   assert.match(css,/\.footer :global\(\.site-badge\)\{[^}]*border:0/);

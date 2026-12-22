@@ -2,7 +2,7 @@
 من الرئيسية اختر المهمة اليومية المناسبة لدورك، أو ابحث عن العضو أو القسم. تأكد من النادي والفرع قبل العمل.|Choose a role-appropriate daily task on Home, or search for a member or section. Verify the club and branch before working.
 داخل القسم اختر مهمة واحدة من أزرار المهام؛ تظهر استمارتها وتبقى التفاصيل الأخرى مطوية. ارجع للرئيسية لاختيار مهمة جديدة.|Select one task inside a section; its form is shown while other details remain collapsed. Return Home to choose a new task.
 ## إنشاء الحساب وفتح النادي|Create an account and open the club
-من الموقع اختر إنشاء حساب وتجربة ٣٠ يومًا. أدخل الاسم والبريد وكلمة مرور لا تقل عن ١٢ حرفًا، ثم أكّد البريد عندما يطلب النظام.|Choose Create account and 30-day trial on the site. Enter name, email and a password of at least 12 characters, then confirm email when requested.
+من الموقع اختر إنشاء حساب وتجربة ١٤ يومًا. أدخل الاسم والبريد وكلمة مرور لا تقل عن ١٢ حرفًا، ثم أكّد البريد عندما يطلب النظام.|Choose Create account and 14-day trial on the site. Enter name, email and a password of at least 12 characters, then confirm email when requested.
 من شاشة النادي الجديد أدخل اسم النادي واترك خيار التجربة مفعّلًا إن كنت مؤهلًا، ثم اختر إنشاء النادي والدخول. إنشاء النادي وبدء التجربة وفتحه مسار واحد.|Enter the club name, keep the trial selected if eligible, then choose Create and enter club. Club creation, trial activation and entry form one flow.
 الموظف يختار مسار دعوة النادي ويستخدم الدعوة التي أعطاها المالك؛ لا ينشئ ناديًا بديلًا. صاحب كل نادي مستقل يسجل بحسابه الخاص.|Staff use the club-invitation path with the owner's invitation; they do not create a replacement club. Each independent club owner registers their own account.
 ## تجهيز النادي لأول مرة|Prepare your club

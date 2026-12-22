@@ -55,7 +55,7 @@ export default function FeaturesTrialBar({en}:{en:boolean}){
   return()=>{observer.disconnect();wide.removeEventListener('change',apply);document.body.style.paddingBlockEnd='';};
  },[en]);
  return <div ref={ref} className={own.trialBar} data-visible="false" role="region" aria-label={en?'GymEG trial':'تجربة GymEG'}>
-  <span className={own.trialBarText}>{en?'30 days on your own club, no card':'30 يوم على ناديك، بلا كارت'}</span>
+  <span className={own.trialBarText}>{en?'14 days on your own club, no card':'14 يوم على ناديك، بلا كارت'}</span>
   <Link className={own.trialBarLink} href={href}>{en?'Start the trial':'ابدأ التجربة'}</Link>
  </div>;
 }

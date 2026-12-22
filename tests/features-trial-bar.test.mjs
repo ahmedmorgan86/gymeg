@@ -20,8 +20,8 @@ test('the bar never hides itself with the hidden attribute', () => {
 });
 
 test('both approved strings are present, verbatim', () => {
-  assert.ok(bar.includes('30 يوم على ناديك، بلا كارت'), 'the Arabic sentence changed');
-  assert.ok(bar.includes('30 days on your own club, no card'), 'the English sentence changed');
+  assert.ok(bar.includes('14 يوم على ناديك، بلا كارت'), 'the Arabic sentence changed');
+  assert.ok(bar.includes('14 days on your own club, no card'), 'the English sentence changed');
   assert.ok(bar.includes('ابدأ التجربة'), 'the Arabic button label changed');
   assert.ok(bar.includes('Start the trial'), 'the English button label changed');
 });

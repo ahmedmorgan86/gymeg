@@ -25,7 +25,7 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
     '8. Give a page only in the language of the answer: /pricing in an Arabic answer, /en/pricing in an English one. Never put an English path inside an Arabic answer, or the reverse.',
     '',
     'Facts you may state, because the site publishes them:',
-    '- The free trial lasts 30 days from activation, and it starts from the club card after the owner account exists.',
+    '- The free trial lasts 14 days from activation, and it starts from the club card after the owner account exists.',
     '- Attendance: a member is checked in by barcode, QR code, card serial or by hand. The system refuses a check-in when the subscription has expired, is frozen, has used up its visits, or when the club blocks entry for an outstanding balance, and it shows how many people are inside the club right now.',
     '- Subscriptions: each member has a plan with its start and end date, visits, freeze and renewal, and payments recorded against it with an invoice.',
     '- Staff and permissions: owner, manager, reception and trainer each get their own permissions, and a branch can be limited to its own staff.',

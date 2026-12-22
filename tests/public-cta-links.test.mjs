@@ -23,7 +23,7 @@ const rules = [
   // call to action may open either the walk-through or registration, never anywhere else.
     // «ابدأ التجربة» (the definite form) is the trial button on /features; without it in the
   // pattern the sweep skipped that button entirely instead of checking where it goes.
-  {label: /ابدأ تجربة|ابدأ تجربتك|ابدأ التجربة|Start the 30-day trial|Start your 30-day trial|Start the trial/i, path: ['/demo', '/sign-in']},
+  {label: /ابدأ تجربة|ابدأ تجربتك|ابدأ التجربة|Start the 14-day trial|Start your 14-day trial|Start the trial/i, path: ['/demo', '/sign-in']},
   {label: /المميزات|Features/i, path: '/features'},
 ];
 

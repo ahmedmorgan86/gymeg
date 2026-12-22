@@ -120,7 +120,7 @@ test('the home price button and a pricing trial button really navigate', async (
   await page.waitForURL((url) => url.pathname === '/pricing', {timeout: 20_000});
 
   await page.goto('/pricing', {waitUntil: 'domcontentloaded'});
-  const trial = page.getByRole('link', {name: /30 يوم|30-day|جرّب|Try/i}).first();
+  const trial = page.getByRole('link', {name: /14 يوم|14-day|جرّب|Try/i}).first();
   await expect(trial, 'the pricing page has no trial button').toBeVisible();
   await trial.click();
   // The owner changed this on 15 Dec: a trial button opens the trial sign-up, not the demo
@@ -129,7 +129,7 @@ test('the home price button and a pricing trial button really navigate', async (
 
   // The home hero's primary button follows the same rule.
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  const hero = page.getByRole('link', {name: /ابدأ تجربة 30 يومًا|Start the 30-day trial/i}).first();
+  const hero = page.getByRole('link', {name: /ابدأ تجربة 14 يومًا|Start the 14-day trial/i}).first();
   await expect(hero, 'the home hero has no trial button').toBeVisible();
   await hero.click();
   await page.waitForURL((url) => url.pathname === '/sign-in' && url.searchParams.get('register') === '1', {timeout: 20_000});

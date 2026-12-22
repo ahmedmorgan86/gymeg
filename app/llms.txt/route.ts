@@ -28,7 +28,7 @@ Prices in Egyptian pounds. Each plan is monthly or yearly, and the yearly price 
 Every plan includes SMS messages. The plans differ in the number of branches, members and staff, and in Pulse, automatic WhatsApp and the access gates.
 
 ## Trial and payment
-A 30-day free trial starts on the club's own data. No card is needed to start it, and nothing is charged before it ends. After the trial, payment is by InstaPay transfer or by wallet.
+A 14-day free trial starts on the club's own data. No card is needed to start it, and nothing is charged before it ends. After the trial, payment is by InstaPay transfer or by wallet.
 
 ## Pages
 - Home (Arabic): ${origin}/
