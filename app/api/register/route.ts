@@ -32,6 +32,19 @@ async function emailAlreadyRegistered(email: string): Promise<EmailAnswer> {
 }
 const reply = (body: unknown, status: number) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 
+// One answer for a new address and for one that already has an account.
+//
+// Registering answered 409 {"error":"email_exists"} for a known address, which let anyone who
+// could type an address find out whether it is registered here. Sign-in already answers both
+// cases with the same invalid_credentials, so this was the last place the answer leaked.
+//
+// The words have to stay true for both: an address that is new gets a confirmation mail, an
+// address that already exists gets none - so the screen says "if this address is new you will
+// find a message" and names sign-in and password reset for the other case. Only someone who
+// controls the mailbox learns which it was. Nothing is created and nothing is sent on the
+// duplicate path, so refusing the account is unchanged; only the answer is.
+const ACCEPTED = { ok: true, message: 'check_email' } as const;
+
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return reply({ error: 'origin' }, 403);
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({ error: 'invalid' }, 415);
@@ -54,7 +67,7 @@ export async function POST(request: Request) {
     const providerHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').host || 'unset'; } catch { return 'invalid'; } })();
     console.info('[register] provider', JSON.stringify({ host: providerHost, autoconfirm: process.env.GOTRUE_MAILER_AUTOCONFIRM ?? 'unset' }));
     const answer = await emailAlreadyRegistered(credentials.email);
-    if (answer === 'exists') return reply({ error: 'email_exists' }, 409);
+    if (answer === 'exists') return reply(ACCEPTED, 200);
     // Without the check there is no way to keep the promise the screen makes: a duplicate must
     // not send a confirmation mail or a signup alert. A person who hits this retries in a
     // moment, which is cheaper than a false confirmation for an address that already has an
@@ -75,7 +88,7 @@ export async function POST(request: Request) {
         const existing = failure.code === 'email_exists' || failure.code === 'user_already_exists'
           || failure.error_code === 'user_already_exists'
           || /already (been )?registered|already exists/i.test(failure.message ?? '');
-        if (existing) return { status: 409, body: { error: 'email_exists' } };
+        if (existing) return { status: 200, body: ACCEPTED };
         console.warn('[register] signup failed', JSON.stringify({ code: failure.code ?? null, status: failure.status ?? null, errorCode: failure.error_code ?? null }));
         // The provider's own refusals keep their meaning: a rate limit is a 429 the person can
         // act on (wait, then retry), a bad password is the password rule, and anything else is
@@ -92,7 +105,7 @@ export async function POST(request: Request) {
       // reply says. A full identity list proves nothing either way — that is the shape that
       // reached production for an address that already existed.
       const identities = (result.data as { user?: { identities?: unknown[] } } | null)?.user?.identities;
-      if (Array.isArray(identities) && identities.length === 0) return { status: 409, body: { error: 'email_exists' } };
+      if (Array.isArray(identities) && identities.length === 0) return { status: 200, body: ACCEPTED };
       // A 200 from the provider is not an account. On 18 December the route answered
       // {"ok":true} while auth.users stayed empty and the provider's audit log showed no
       // signup at all, so the person waited for a confirmation mail that was never sent.
@@ -109,7 +122,7 @@ export async function POST(request: Request) {
         return { status: 502, body: { error: 'signup_failed' } };
       }
       await notifyOwnerTelegram('new account signup', { name: name.trim() });
-      return { status: 200, body: { ok: true } };
+      return { status: 200, body: ACCEPTED };
     }, (value) => value.status === 200);
     return reply(outcome.body, outcome.status);
   } catch { return reply({ error: 'connection' }, 503); }
