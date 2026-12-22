@@ -60,7 +60,7 @@ async function health() {
       const ready = await firestoreCheckHealth();
       if (!ready) throw Error('Firestore not ready');
       await recordHealth('ok');
-      return Response.json({ status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode() }, { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ uptime_s: Math.round(process.uptime()), started_at: new Date(Date.now()-Math.round(process.uptime()*1000)).toISOString(), status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode() }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
     if (!r.rows[0]?.ready) throw Error();
@@ -145,7 +145,7 @@ async function health() {
     // The first healthy answer closes whatever the uptime checks opened, so an
     // incident's end is the moment the site came back.
     await recordHealth('ok');
-    return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode(), mirror_fast_push_enabled: mirrorPushEnabled, mirror_copy_age_minutes: mirrorCopyAge, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ uptime_s: Math.round(process.uptime()), started_at: new Date(Date.now()-Math.round(process.uptime()*1000)).toISOString(), status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode(), mirror_fast_push_enabled: mirrorPushEnabled, mirror_copy_age_minutes: mirrorCopyAge, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
