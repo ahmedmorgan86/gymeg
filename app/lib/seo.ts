@@ -11,7 +11,7 @@ const shareImage='/images/gymeg-share-20261201.png';
 export function homeMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en':'/';
  const title=en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
- const description=en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial, no card.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 14 يومًا بلا كارت ثم باقات بالجنيه.';
+ const description=en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 30-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 30 يومًا ثم باقات بالجنيه.';
  const shareTitle=en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/',en:origin+'/en','x-default':origin+'/'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
