@@ -19,6 +19,9 @@ const project = read('windows/GymOS.Windows.csproj');
 const release = read('app/lib/windows-release.ts');
 const update = read('windows/MainWindow.Update.cs');
 const xaml = read('windows/MainWindow.xaml');
+const pillXaml = read('windows/UpdatePillWindow.xaml');
+const pillCs = read('windows/UpdatePillWindow.xaml.cs');
+const shell = read('windows/MainWindow.xaml.cs');
 const service = read('windows/UpdateService.cs');
 const repro = read('windows/installer/verify-update.ps1');
 const quality = read('.github/workflows/quality.yml');
@@ -40,22 +43,24 @@ test('the pill and its failure line carry the Arabic and the English, in the she
   assert.match(update, /"جارٍ تنزيل التحديث… \/ Downloading update…"/);
   assert.match(update, /"جارٍ تثبيت التحديث… \/ Installing update…"/);
   assert.match(update, /"تعذر التحديث \("\+reason\+"\) \/ Update failed/);
-  assert.match(xaml, /x:Name="UpdatePillText"[^>]*Text="تحديث \/ Update"/);
+  assert.match(pillXaml, /x:Name="UpdatePillText"[^>]*Text="تحديث \/ Update"/);
 });
 
 test('a failed check is one quiet line, not a dialog and not a bar', () => {
-  assert.match(update, /UpdateNoteText\.Text="تعذر التحقق من التحديث \/ Could not check for updates"/);
+  assert.match(pillCs, /UpdateNoteText\.Text\s*=\s*"تعذر التحقق من التحديث \/ Could not check for updates"/);
   assert.match(update, /void ShowCheckNote\(\)/);
   // Shown when the check failed, hidden the moment a check succeeds or offers something.
   assert.match(update, /UpdateService\.Log\(\$"check failed \(\{check\.Detail\}\); retrying in \{minutes\} minutes"\);\s*ShowCheckNote\(\);/);
   assert.match(update, /HidePill\(\);\s*HideCheckNote\(\);/);
-  assert.match(update, /HideCheckNote\(\);\s*\}\s*\n\s*void HidePill/);
+  assert.match(update, /void ShowPill\([\s\S]{0,240}HideCheckNote\(\);/);
   assert.doesNotMatch(update, /MessageBox/, 'a check failure must never stop the user with a dialog');
   // The note sits in the same corner as the pill, over the page, and cannot be clicked.
-  assert.match(xaml, /x:Name="UpdateNote"[^>]*HorizontalAlignment="Right"[^>]*Visibility="Collapsed"|x:Name="UpdateNote"[^>]*Visibility="Collapsed"[^>]*HorizontalAlignment="Right"/);
-  assert.match(xaml, /x:Name="UpdateNote"[^>]*IsHitTestVisible="False"/);
-  assert.match(xaml, /x:Name="UpdateNote"[^>]*Background="Transparent"/);
-  assert.doesNotMatch(xaml, /x:Name="UpdateNote"[^>]*HorizontalAlignment="Stretch"/);
+  assert.match(pillXaml, /x:Name="UpdateNote"[^>]*HorizontalAlignment="Right"[^>]*Visibility="Collapsed"|x:Name="UpdateNote"[^>]*Visibility="Collapsed"[^>]*HorizontalAlignment="Right"/);
+  assert.match(pillXaml, /x:Name="UpdateNote"[^>]*IsHitTestVisible="False"/);
+  // It floats over whatever page is loaded, so it carries the shell's background instead of being
+  // transparent: the line is quiet, not unreadable.
+  assert.match(pillXaml, /x:Name="UpdateNote"[^>]*Background="#0D0918"/);
+  assert.doesNotMatch(pillXaml, /x:Name="UpdateNote"[^>]*HorizontalAlignment="Stretch"/);
 });
 
 test('the check writes the comparison the gates read', () => {
@@ -149,4 +154,43 @@ test('the picture of the pill proves the pill is on the screen, not that it exis
   assert.match(repro, /the window shows a white page/);
   // A failed proof still ships the frame it failed on.
   assert.match(quality, /- name: Keep the picture of the update pill\n\s+if: always\(\)/);
+});
+
+test('the pill is its own window, because a WPF element over WebView2 is never drawn', () => {
+  // Measured 23 December: the pill was laid out at 814,661 182x31 inside the window, and the capture
+  // of the client area held zero of its pixels. WebView2 paints over every WPF element in the same
+  // window, whatever the Panel.ZIndex, so the pill and the splash were both invisible over the page.
+  assert.doesNotMatch(xaml, /x:Name="UpdatePill"/, 'the pill must not live inside the shell window');
+  assert.doesNotMatch(xaml, /x:Name="UpdateNote"/);
+  assert.match(pillXaml, /AllowsTransparency="True"/);
+  assert.match(pillXaml, /ShowInTaskbar="False"/);
+  assert.match(pillXaml, /ShowActivated="False"/);
+  assert.match(pillXaml, /AutomationProperties\.AutomationId="UpdatePillButton"/);
+  // Same corner, measured from the owner's client area, and it follows the shell.
+  assert.match(pillCs, /SetWindowPos/);
+  assert.match(pillCs, /GetClientRect/);
+  assert.match(update, /PillWindow=new UpdatePillWindow\{Owner=this/);
+  assert.match(update, /LocationChanged\+=\(_,_\)=>FollowPill\(\)/);
+  // The proof looks for the pill among this process's windows, not inside the app window.
+  assert.match(repro, /ProcessIdProperty/);
+  assert.match(repro, /RootElement\.FindAll/);
+  // The capture picks the app window by area, because MainWindowHandle can now point at the pill.
+  assert.match(repro, /largest top-level window this process owns/);
+  assert.match(repro, /\$largest = \$box\.Width \* \$box\.Height/);
+});
+
+test('the splash is visible while the page loads, and a failed navigation still has a way out', () => {
+  // The splash is a WPF element in the same window as the WebView2, so it is only visible while the
+  // browser is hidden. That rule has one requirement: a failed navigation must leave the error line
+  // and the retry button on the screen, never a hidden browser with no way back.
+  assert.match(shell, /Browser\.Visibility=Visibility\.Collapsed;core\.Navigate\(Site\+"\/sign-in"\)/);
+  assert.match(shell, /core\.NavigationCompleted\+=\(_,args\)=>\{Browser\.Visibility=args\.IsSuccess\?Visibility\.Visible:Visibility\.Collapsed;/);
+  // Both outcomes are assigned on every completion: a successful retry always brings the page back,
+  // and a failed one always leaves the error and the button. No third state.
+  assert.match(shell, /Splash\.Visibility=args\.IsSuccess\?Visibility\.Collapsed:Visibility\.Visible;/);
+  assert.match(shell, /void RetryNavigation\(object sender,RoutedEventArgs e\)\{Browser\.Visibility=Visibility\.Collapsed;/);
+  assert.match(shell, /catch\(Exception ex\)\{Browser\.Visibility=Visibility\.Collapsed;/);
+  // And the page the proof points at is loopback HTTP: cancelling it is why the capture kept coming
+  // back white, so the navigation guard allows it for the same reason DeploymentOrigin does.
+  assert.match(shell, /uri\.Scheme!="https"&&!\(uri\.Scheme=="http"&&uri\.IsLoopback\)/);
 });

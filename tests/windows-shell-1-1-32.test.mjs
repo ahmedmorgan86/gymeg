@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const project = read('windows/GymOS.Windows.csproj');
 const xaml = read('windows/MainWindow.xaml');
+const pillXaml = read('windows/UpdatePillWindow.xaml');
 const window = read('windows/MainWindow.xaml.cs');
 const update = read('windows/MainWindow.Update.cs');
 const chrome = read('windows/MainWindow.Chrome.cs');
@@ -49,7 +50,7 @@ test('the window fits the display it opens on and asks for a dark title bar', ()
 // when it is current, and still retries a failed check; the surface it says so on is the pill, and
 // the manual check returns in the account menu.
 test('the app still checks for updates, knows when it is current, and retries a failed check', () => {
-  assert.match(xaml, /x:Name="UpdatePill"/);
+  assert.match(pillXaml, /x:Name="UpdatePill"/);
   assert.match(update, /State=="current"/);
   assert.match(update, /ScheduleRetry\(/);
   assert.match(service, /public static async Task<Check> CheckAsync/);

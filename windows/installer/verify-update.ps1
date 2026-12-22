@@ -147,12 +147,15 @@ function Wait-Pill {
   $deadline = (Get-Date).AddSeconds(120)
   $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'UpdatePillButton')
   while ((Get-Date) -lt $deadline) {
-    # Scoped to the app's own window, not the desktop: the WebView2 page is a large tree and
-    # searching the whole desktop for it costs seconds per attempt.
-    $windows = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
-    if ($windows.Count -gt 0) {
-      $window = [System.Windows.Automation.AutomationElement]::FromHandle($windows[0].MainWindowHandle)
-      if ($window) {
+    # The pill is its own top-level window now: a WPF element inside the shell is drawn under the
+    # WebView2 surface and never reaches the screen, which is what the 23 December capture measured.
+    # So it is looked for among this process's windows rather than inside the main window. Scoped by
+    # process id: the WebView2 page is a large tree and searching the whole desktop costs seconds.
+    $app = Get-Process -Name GymOS -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($app) {
+      $byProcess = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)
+      $appWindows = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $byProcess)
+      foreach ($window in $appWindows) {
         $pill = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
         if ($pill) { return $pill }
       }
@@ -203,9 +206,23 @@ public class GymEgWindowRect {
 }
 "@
     }
-    $windows = @(Get-Process -Name GymOS -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
-    if ($windows.Count -eq 0) { Write-Host 'no window to photograph'; return }
-    $handle = $windows[0].MainWindowHandle
+    # The pill is its own window now, so MainWindowHandle can point at it. The app window is the
+    # largest top-level window this process owns.
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $process = Get-Process -Name GymOS -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $process) { Write-Host 'no window to photograph'; return }
+    $byProcess = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
+    $candidates = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $byProcess)
+    $handle = [IntPtr]::Zero
+    $largest = 0
+    foreach ($candidate in $candidates) {
+      $box = $candidate.Current.BoundingRectangle
+      if ($box.Width -gt 0 -and $box.Height -gt 0 -and ($box.Width * $box.Height) -gt $largest -and $candidate.Current.NativeWindowHandle -ne 0) {
+        $largest = $box.Width * $box.Height
+        $handle = [IntPtr]$candidate.Current.NativeWindowHandle
+      }
+    }
+    if ($handle -eq [IntPtr]::Zero) { Write-Host 'no window to photograph'; return }
     [GymEgWindowRect]::SetForegroundWindow($handle) | Out-Null
     # The pill is drawn by WPF while the page inside WebView2 paints on its own schedule. Two
     # seconds was enough for the pill and not for the page, which is how a picture of a white
