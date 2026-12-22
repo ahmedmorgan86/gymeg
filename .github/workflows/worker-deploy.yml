@@ -1,0 +1,45 @@
+# Deploy the edge worker that fronts gymeg.com.
+#
+# Manual only. A merge must never be enough to change what serves every request:
+# the live worker is the single origin path for the whole product, so the deploy
+# stays a deliberate act with a human behind it.
+name: worker-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      worker_name:
+        description: "Worker script to deploy to"
+        required: true
+        default: gymeg-failover
+      dry_run:
+        description: "Build only, do not publish"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Wrangler version
+        run: npx --yes wrangler@3 --version
+      - name: Dry run
+        if: ${{ inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@3 deploy --config wrangler.toml --name "${{ inputs.worker_name }}" --dry-run
+      - name: Deploy
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@3 deploy --config wrangler.toml --name "${{ inputs.worker_name }}"
+      # Secrets (MIRROR_KEY, MAINTENANCE_PREVIEW_KEY) live on the Cloudflare side and are
+      # not declared in wrangler.toml, so a deploy never rewrites them. Verify after:
+      #   curl -sD- https://gymeg.com/api/version   -> x-served-by: mirror
