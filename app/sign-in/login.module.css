@@ -56,6 +56,12 @@
 .links a:hover,.legal a:hover{color:var(--pt-electric)}
 .links span,.legal span{color:var(--pt-muted);opacity:.5}
 .legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:11px}
+/* The screen people are stuck on had no way to reach a person: the only contact was in the
+   terms. One line, small enough that it does not cost the page a pixel it does not have. */
+.supportLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:5px 0 0;font-size:11px;line-height:1.5;color:var(--pt-muted)}
+.supportLine a{color:var(--pt-electric);text-decoration:none}
+.supportLine a:hover{text-decoration:underline}
+.supportLine span{opacity:.5}
 /* The member entrance is its own thing: one quiet line under the owner's form, never a second
    form on the same card. */
 .memberEntry{display:block;text-align:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--pt-line,rgba(255,255,255,.1));font-size:12px;color:var(--pt-muted)}
