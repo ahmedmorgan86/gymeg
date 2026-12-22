@@ -1,6 +1,6 @@
 import {supportWriteBlocked} from './app/lib/support-policy';
 import {servesFromStaleOrigin} from './app/lib/stale-origin';
-import {publicLanguage} from './app/lib/public-language';
+import {publicLanguage,publicSurface} from './app/lib/public-language';
 import {LANG_COOKIE} from './app/lib/lang-cookie.ts';
 import {planSupabaseSessionRefresh} from './app/lib/supabase-session-refresh';
 import {NextResponse,type NextRequest} from 'next/server';
@@ -79,6 +79,7 @@ export async function proxy(request:NextRequest){
   const requestHeaders=new Headers(request.headers);
   requestHeaders.set('x-nonce',nonce);
   requestHeaders.set('Content-Security-Policy',csp);
+  requestHeaders.set('x-gymeg-public-surface',publicSurface(request.nextUrl.pathname,request.nextUrl.search)?'1':'0');
   requestHeaders.set('x-gymeg-lang',publicLanguage(request.nextUrl.pathname,request.nextUrl.search,request.cookies.get(LANG_COOKIE)?.value));
   const response=NextResponse.next({request:{headers:requestHeaders}});
   response.headers.set('Content-Security-Policy',csp);

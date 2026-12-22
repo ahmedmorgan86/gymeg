@@ -21,6 +21,10 @@ const REASONS: Record<string, {ar: string; en: string; retry: boolean}> = {
   forbidden: {ar: 'الإجراء ده مش مسموح لدورك في النادي', en: 'Your role in this club does not allow this.', retry: false},
   auth: {ar: 'انتهت الجلسة، سجّل الدخول تاني', en: 'Your session ended. Sign in again.', retry: false},
   unauthorized: {ar: 'انتهت الجلسة، سجّل الدخول تاني', en: 'Your session ended. Sign in again.', retry: false},
+  // The money form's own refusal: the amount typed is more than the package costs, so the answer names
+  // the field and the fix instead of the generic "the action did not go through" (2026-12-22).
+  paidExceeds: {ar: 'المبلغ المدفوع أكبر من سعر الباقة. قلّل المبلغ لحد سعر الباقة أو أقل، وبعدها احفظ.', en: 'The amount paid is more than the package price. Lower it to the price or less, then save.', retry: false},
+  amount: {ar: 'المبلغ غير صالح. اكتب مبلغًا صحيحًا بالجنيه والقروش، وبعدها احفظ.', en: 'That amount is not valid. Enter a whole amount in pounds and piastres, then save.', retry: false},
   limit: {ar: 'الملف أكبر من الحد المسموح', en: 'The file is larger than the allowed limit.', retry: false},
   tooLarge: {ar: 'الملف أكبر من الحد المسموح', en: 'The file is larger than the allowed limit.', retry: false},
   timeout: {ar: 'الطلب خد وقت أطول من المتوقع، جرّب تاني', en: 'The request took longer than expected. Try again.', retry: true},
