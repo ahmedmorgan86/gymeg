@@ -4,7 +4,7 @@ export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'http
 export const publicContentUpdated='2026-12-11';
 export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
-const shareImage='/images/gymeg-share-20261201.png';
+const shareImage='/images/gymeg-share-20261222.jpg';
 export function publicMetadata(en=false,trial=false):Metadata{
  const origin=siteOrigin(),path=trial?'/demo':en?'/en/about':'/';
  const title=trial?'GymEG — تجربة مجانية 30 يومًا':en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
