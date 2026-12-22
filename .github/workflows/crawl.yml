@@ -22,6 +22,10 @@ on:
       pages:
         description: 'Comma separated paths to crawl, for example /,/sign-in. Empty crawls every page.'
         required: false
+      inject_failure:
+        description: 'Negative control: crawl one page that must answer 404, so this pass fails on purpose. Used only to measure whether the deploy gate reacts to a red crawl. Leave empty for a real run.'
+        required: false
+        default: 'false'
 concurrency:
   group: crawl
   cancel-in-progress: false
@@ -33,3 +37,4 @@ jobs:
     with:
       pages: ${{ github.event.inputs.pages || '' }}
       label: sweep
+      inject_failure: ${{ github.event.inputs.inject_failure || 'false' }}

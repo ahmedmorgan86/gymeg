@@ -20,6 +20,11 @@ on:
         required: false
         type: string
         default: 'sweep'
+      inject_failure:
+        description: 'Set to true to add the negative-control page, which must 404, and fail this pass on purpose.'
+        required: false
+        type: string
+        default: 'false'
 permissions:
   contents: read
 jobs:
@@ -46,6 +51,7 @@ jobs:
       - name: Crawl
         env:
           CRAWL_PAGES: ${{ inputs.pages }}
+          CRAWL_INJECT_FAILURE: ${{ inputs.inject_failure }}
         run: |
           echo "crawl pass: ${{ inputs.label }}, pages: ${CRAWL_PAGES:-every page}"
           npm run crawl
