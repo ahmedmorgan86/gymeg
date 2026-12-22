@@ -10,14 +10,16 @@ const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:tr
 // An entitlement lookup that fails open hands every feature to a licence nobody can name.
 export const NO_FEATURES:PlanFeatureSet={pulse:false,whatsappAutomation:false,gates:false,sms:false,allBranchReports:false,activityExport:false,prioritySupport:false};
 
-// A plan that declares no features block restricts nothing: every existing licence
-// keeps everything it has today. Only an explicit false on a plan takes a feature
-// away from the clubs on that plan.
+// A feature is on only when the plan says true. Anything else - an empty block, a string, null, a
+// value that is not a boolean, a row that could not be read - is off, because a feature nobody
+// granted is not a feature the club bought. This used to start from all-on, so `{}` and
+// `{sms:'yes'}` both returned the whole matrix (measured 22 December 2026), which is the same
+// fail-open the audit path had, one level down.
 export function planFeatureSet(value:unknown):PlanFeatureSet{
- const out={...allOn};
+ const out={...NO_FEATURES};
  if(!value||typeof value!=='object'||Array.isArray(value))return out;
  const source=value as Record<string,unknown>;
- for(const key of PLAN_FEATURES)if(typeof source[key]==='boolean')out[key]=source[key] as boolean;
+ for(const key of PLAN_FEATURES)if(source[key]===true)out[key]=true;
  return out;
 }
 
