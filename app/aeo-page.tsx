@@ -81,7 +81,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
     <PublicChrome en={en} otherHref={en ? page.slug : '/en' + page.slug} current={path}>
       <PublicMeasurement />
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({'@context': 'https://schema.org', '@graph': graph})}} />
-      <article className={styles.page}>
+      <main className={styles.page}>
         <h1>{copy.h1}</h1>
         <p className={styles.lead}><Inline text={copy.lead}/></p>
         {copy.body.map((block) => (
@@ -116,7 +116,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
           <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{en ? 'Start the 30-day trial' : 'ابدأ تجربة 30 يومًا'}</Link>
           <Link href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>
         </p>
-      </article>
+      </main>
     </PublicChrome>
   );
 }
