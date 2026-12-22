@@ -10,7 +10,7 @@ test('redesign hero leads with a clear benefit headline, price as support', () =
   assert.match(site, /دير جيمك كله من مكان واحد/);
   assert.match(site, /Run your whole gym from one place/);
   assert.doesNotMatch(site, /نظام تشغيل الجيم بتاعك|السعر النهائي، من غير مكالمة/);
-  assert.match(site, /14 يوم مجانًا — من غير كارت — إلغاء في أي وقت/);
+  assert.match(site, /14 يوم مجانًا، من غير كارت ومن غير التزام/);
   assert.match(site, /data-testid="hero-price"/);
 });
 
