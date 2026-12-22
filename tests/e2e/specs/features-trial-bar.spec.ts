@@ -41,7 +41,25 @@ for (const item of CASES) {
       await expect(region, 'the bar is visible before the reader scrolls past the hero').toBeHidden();
 
       // Past the hero: the bar must be visible before any rect is trusted.
-      await page.evaluate(() => window.scrollTo(0, Math.round(document.body.scrollHeight * 0.35)));
+      //
+      // This used to scroll to 35% of document.body.scrollHeight, measured right after
+      // domcontentloaded - while images and fonts were still loading, so the height was a fraction
+      // of the final one and 35% of it landed inside the hero. The hero was still on screen, the
+      // bar correctly stayed hidden, and the check failed on all four widths for a reason that had
+      // nothing to do with the bar. Wait for the load and for the height to stop moving, then
+      // scroll past the hero element itself instead of guessing a fraction of the page.
+      await page.waitForLoadState('load');
+      await page.waitForFunction(() => {
+        const height = document.body.scrollHeight;
+        const previous = (window as unknown as {__lastHeight?: number}).__lastHeight;
+        (window as unknown as {__lastHeight?: number}).__lastHeight = height;
+        return previous === height;
+      }, undefined, {timeout: 15_000, polling: 250});
+      await page.evaluate(() => {
+        const hero = document.querySelector('[data-trial-hero]');
+        if (hero) window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 40);
+        else window.scrollTo(0, Math.round(document.body.scrollHeight * 0.35));
+      });
       await expect(region, 'the bar never appeared after the hero left the viewport').toBeVisible();
       const box = await region.boundingBox();
       expect(box, 'a visible bar has no box').not.toBeNull();
