@@ -93,9 +93,13 @@ test('the music page stops claiming a provider opened when the shell says it did
   assert.match(room, /1\.1\.34/);
 });
 
-test('the Windows build publishes itself when the shell changes, and refuses to publish twice', () => {
-  assert.match(workflow, /push:\s*\n\s*branches: \[main\]/);
-  assert.match(workflow, /- 'windows\/\*\*'/);
+test('the Windows build publishes when someone dispatches it, and refuses to publish twice', () => {
+  // 23 December 2026: this used to read "publishes itself when the shell changes". Merging #1089
+  // published windows-1.1.36 five minutes later, with nobody deciding to ship it, while the picture
+  // of that build's update banner was still in question. A release is an explicit act now: the bump
+  // is merged, then someone dispatches the workflow on main.
+  assert.doesNotMatch(workflow, /^\s*push:\s*$/m, 'a push to main must not start a release');
+  assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /windowsSourceVersion/);
   assert.match(workflow, /already published/);
 });
