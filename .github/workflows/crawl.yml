@@ -1,26 +1,40 @@
-# The full sweep, three times a day at 06:30, 14:30 and 22:30 Cairo time: every page a person can
-# reach without signing in, at 390 and at 1280, checked for console errors, unhandled rejections,
-# failed requests, horizontal scrolling, a sign-in screen that does not fit one viewport, and
-# critical axe violations, with a screenshot and one consolidated report per run.
+# The always-on crawl, in one workflow with two passes over the same reusable job.
 #
-# This workflow is deliberately NOT a required check: it crawls the live site, so it says
-# nothing about a branch and has no business blocking a merge. The gate is merge-gate.yml.
-# Whether it also holds the production refresh is NOT established: on 2026-12-21 the commit
-# 906b27c7 was never served while a red run of this workflow sat on it, but later commits were
-# served with no run here at all, so the mechanism behind that skip is still unknown. Do not read
-# this comment as a gate that exists.
+#   smoke  17 */6 * * *      home and sign-in, the two screens a club owner meets first: four
+#                            page/viewport pairs, about 13 seconds on a runner.
+#   sweep  43 4,12,20 * * *  every public page at 390 and at 1280: sixteen pairs, about 40
+#                            seconds, three times a day in Cairo time.
 #
-# The cheap smoke pass is crawl-smoke.yml, every six hours. The two are separate workflows on
-# purpose: each one hands its own page set to crawl-pass.yml, so the set cannot drift away from
-# the schedule that runs it the way it did when both lived in one file behind a cron comparison.
+# The smoke pass used to be its own workflow file. It was created on 21 December and its schedule
+# produced no run at all in its first two windows, while the schedules in this file fired every
+# time: GitHub registers a workflow's schedule when the file lands, and a new file can sit
+# unregistered. One file, one registration, and both passes are covered.
+#
+# Each job names the exact cron that drives it, and tests/crawl-schedule.test.mjs fails if a cron
+# in this file has no job gated on it, or a job is gated on a cron that is not here. That drift is
+# what left the old smoke set crawling all eight pages for a month: the comparison said '17 */2'
+# while the schedule said '17 */6'.
+#
+# This workflow is deliberately NOT a required check: it crawls the live site, so it says nothing
+# about a branch and has no business blocking a merge. The gate is merge-gate.yml. Whether it also
+# holds the production refresh is NOT established: on 2026-12-21 the commit 906b27c7 was never
+# served while a red run of this workflow sat on it, but later commits were served with no run
+# here at all, so the mechanism behind that skip is still unknown. Do not read this as a gate
+# that exists.
 name: Crawl
 on:
   schedule:
+    - cron: '17 */6 * * *'
     - cron: '43 4,12,20 * * *'
   workflow_dispatch:
     inputs:
+      pass:
+        description: 'Which pass to run: smoke (home and sign-in) or sweep (every page).'
+        type: choice
+        options: [sweep, smoke]
+        default: sweep
       pages:
-        description: 'Comma separated paths to crawl, for example /,/sign-in. Empty crawls every page.'
+        description: 'Optional: comma separated paths, for example /,/sign-in. Overrides the pass.'
         required: false
 concurrency:
   group: crawl
@@ -28,7 +42,14 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  smoke:
+    if: github.event.schedule == '17 */6 * * *' || (github.event_name == 'workflow_dispatch' && inputs.pass == 'smoke')
+    uses: ./.github/workflows/crawl-pass.yml
+    with:
+      pages: ${{ github.event.inputs.pages || '/,/sign-in' }}
+      label: smoke
   sweep:
+    if: github.event.schedule == '43 4,12,20 * * *' || (github.event_name == 'workflow_dispatch' && inputs.pass != 'smoke')
     uses: ./.github/workflows/crawl-pass.yml
     with:
       pages: ${{ github.event.inputs.pages || '' }}

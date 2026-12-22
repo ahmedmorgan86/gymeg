@@ -48,7 +48,6 @@ jobs:
           rows='
           uptime.yml:720
           whatsapp-watchdog.yml:1560
-          crawl-smoke.yml:480
           crawl.yml:720
           keepalive.yml:1800
           merge-gate.yml:1800
