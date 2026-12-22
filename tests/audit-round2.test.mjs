@@ -98,3 +98,16 @@ test('an expense keeps the day the club typed, and a closed month refuses it by 
   s=op(s,'book.expense.add',{category:'rent',title:'December rent',minor:100,method:'cash',day:'2026-12-22'});
   assert.equal(s.financeBook.expenses.length,2,'a day outside the closed month is still accepted');
 });
+
+test('a report still builds for a book written before the new collections existed',()=>{
+  let s=emptyState();
+  s=op(s,'book.expense.add',{category:'rent',title:'Rent',minor:5000,method:'cash',day:'2026-12-20'});
+  // A club that has never used returns, write-offs or a period close has a book without those keys.
+  delete s.financeBook.purchaseReturns;
+  delete s.financeBook.stockLosses;
+  delete s.financeBook.periods;
+  const scoped=reportScope(s,['main']);
+  assert.equal((scoped.financeBook.purchaseReturns??[]).length,0,'a missing collection is an empty one, not a crash');
+  assert.equal((scoped.financeBook.periods??[]).length,0);
+  assert.equal(scoped.financeBook.expenses.length,1,'and the report still carries the expense');
+});
