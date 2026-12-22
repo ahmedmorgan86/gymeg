@@ -5,7 +5,7 @@ it. If a question is not here, the assistant says it is not sure and points to
 support rather than inventing an answer.
 
 **How long is the free trial?**
-30 days from activation. The trial starts from the club card, after the owner
+14 days from activation. The trial starts from the club card, after the owner
 account exists. Source: the activation section of `app/public-site.tsx`.
 
 **How do I start?**

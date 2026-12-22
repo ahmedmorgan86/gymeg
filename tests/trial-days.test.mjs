@@ -53,7 +53,17 @@ test('no second copy of the trial length is typed anywhere in the app', () => {
       }
       if (!/\.(ts|tsx)$/.test(entry)) continue;
       const text = readFileSync(full, 'utf8');
-      for (const pattern of [/30\s*\*\s*86400000/, /86400000\s*\*\s*30/, /new Date\(nowMs\s*\+\s*30\b/]) {
+      // The number can be written in more than one shape, so the guard looks for the arithmetic
+      // too: 30 days is 30*86400000, 30*24 hours, 30*24*60 minutes, and a bare `+ 30` on a date.
+      for (const pattern of [
+        /30\s*\*\s*86400000/,
+        /86400000\s*\*\s*30/,
+        /30\s*\*\s*24\b/,
+        /24\s*\*\s*30\b/,
+        /30\s*\*\s*24\s*\*\s*60/,
+        /new Date\(nowMs\s*\+\s*30\b/,
+        /TRIAL_DAYS\s*=\s*30/,
+      ]) {
         if (pattern.test(text)) offenders.push(`${full} matches ${pattern}`);
       }
     }
