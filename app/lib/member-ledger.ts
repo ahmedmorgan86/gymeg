@@ -28,6 +28,45 @@ export function allocateAcrossInvoices(state:GymState,payment:Payment,amount:num
 export function settlePayment(state:GymState,payment:Payment){allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));stampSplit(state,payment);}
 // Credit is allocated the same way cash is: across every open invoice of that member, oldest due
 // first, not only onto the invoice that happened to be created last.
+/** Void an invoice and give its money back to the member as advance credit.
+ *
+ * A receipt that paid an invoice has no other home once the invoice is voided: `paymentAvailable`
+ * ignores voided invoices, so the amount becomes unallocated - but only a creditable receipt counts
+ * as credit, and a receipt created by a sale is not creditable. Leaving that alone is how 150 EGP
+ * of cash stayed collected with nothing to show for it when a paid booking was cancelled
+ * (measured 22 December 2026). One rule for every caller: the receipt becomes creditable, so the
+ * released money is the member's credit and can settle their next invoice.
+ */
+export function voidInvoiceWithRelease(state:GymState,invoice:Invoice){
+  if(invoice.voided)return invoice;
+  invoice.voided=true;
+  for(const allocation of invoice.allocations){
+    const payment=state.payments.find(p=>p.id===allocation.payment&&!p.voided);
+    if(!payment)continue;
+    payment.creditable=true;
+    // A receipt's split is stamped when the money is taken, and a report reads that stamp. Leaving it
+    // alone would keep the released amount filed as membership revenue for an invoice that no longer
+    // exists, while the same money also shows as available credit - the same money counted twice in
+    // two lines of the same report (accounting review, 23 December 2026). The released part moves to
+    // advance; the total does not change, so a closed month is not rewritten.
+    if(payment.split){
+      let left=allocation.minor;
+      const fromMembership=Math.min(left,payment.split.membership);
+      payment.split.membership-=fromMembership;left-=fromMembership;
+      const fromCoaching=Math.min(left,payment.split.coaching);
+      payment.split.coaching-=fromCoaching;left-=fromCoaching;
+      // Only what actually came out of the other two buckets moves: a receipt already stamped as
+      // advance keeps its split, and adding the allocation again would invent money.
+      payment.split.advance+=fromMembership+fromCoaching;
+    }
+  }
+  // The allocations move off the invoice: a voided invoice carrying a live payment is the shape the
+  // backup validator refuses ("voided invoice payment"), and it is the shape that used to make the
+  // void impossible in the first place. The receipt keeps its amount, day and stamped split, so the
+  // cash history is unchanged; only the link to a charge that no longer exists is dropped.
+  invoice.allocations=[];
+  return invoice;
+}
 export function applyMemberCredit(state:GymState,invoice:Invoice){
  for(const payment of state.payments.filter(p=>p.member===invoice.member&&p.branch===invoice.branch&&p.creditable&&!p.voided).sort((a,b)=>a.day.localeCompare(b.day)))
   allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));

@@ -27,6 +27,12 @@ test('every archived row says it is archived', () => {
 });
 
 test('the report counts every outstanding invoice, archived member or not', () => {
-  assert.match(report, /t\('المديونية الحالية','Current outstanding invoices'\),minor\(\(s\.invoices\?\?\[\]\)\.reduce\(\(n,i\)=>n\+outstanding\(s,i\),0\)\)/,
-    'the report is the other half of this number; if it starts filtering by archive the two screens disagree again');
+  // The rule this guards is "leaving the club does not erase the debt". A demo member is not a
+  // member who left: demo is not money anywhere else (MONEY_SCOPE in collections.ts), and counting
+  // their rehearsals here made the report and the drawer disagree with every other money line
+  // (22 December 2026). Archived stays counted, demo does not.
+  assert.match(report, /t\('المديونية الحالية','Current outstanding invoices'\)[\s\S]{0,240}?reduce\(\(n,i\)=>n\+\(s\.members\.find\(m=>m\.id===i\.member\)\?\.demo\?0:outstanding\(s,i\)\),0\)/,
+    'the debt line must still count archived members and must skip demo ones');
+  assert.doesNotMatch(report, /outstanding\(s,i\)[\s\S]{0,60}archived/,
+    'the report must not start filtering the debt by archive; that is what made the two screens disagree');
 });
