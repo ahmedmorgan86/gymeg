@@ -42,7 +42,7 @@ export default async function Downloads() {
           <div className={styles.ctaBand}>
             <div>
               <h2>ابدأ تشغيل ناديك مع GymEG.</h2>
-              <p>جرّب النظام 30 يومًا بدون بطاقة. اختر الباقة بعد التجربة.</p>
+              <p>جرّب النظام 14 يومًا بدون بطاقة. اختر الباقة بعد التجربة.</p>
             </div>
             <div className={styles.actions}>
               <Link className={styles.primary} href="/sign-in?register=1">ابدأ التجربة المجانية</Link>

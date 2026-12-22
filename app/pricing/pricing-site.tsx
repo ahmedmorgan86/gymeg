@@ -68,9 +68,9 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.hero}>
    <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
-   <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 30 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 30 days free before paying anything.')}</p>
+   <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 14 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 14 days free before paying anything.')}</p>
    <div className={styles.heroActions}>
-    <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 30 يوم مجانًا','Start a 30-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
+    <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 14 يوم مجانًا','Start a 14-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
     <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
    </div>
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
@@ -95,7 +95,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <ul className={styles.features}>
      {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
     </ul>
-    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</Link>
+    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('جرّب 14 يوم مجانًا','Try 14 days free')}</Link>
    </article>;})}
   </section>
 
@@ -123,13 +123,13 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.cta}>
    <Zap size={22}/>
-   <div><h2>{t('جرّب 30 يوم مجانًا','Try 30 days free')}</h2><p>{t('من غير كارت ومن غير دفع. ابدأ بنادي واحد، ولو عايز باقة أكبر بنقل بياناتك معاك.','No card and no payment. Start with one club, and if you move to a bigger plan your data comes with you.')}</p></div>
+   <div><h2>{t('جرّب 14 يوم مجانًا','Try 14 days free')}</h2><p>{t('من غير كارت ومن غير دفع. ابدأ بنادي واحد، ولو عايز باقة أكبر بنقل بياناتك معاك.','No card and no payment. Start with one club, and if you move to a bigger plan your data comes with you.')}</p></div>
    <Link className={styles.primary} href={trialHref}>{t('ابدأ الآن','Start now')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
   </section>
 
   <section className={styles.faq}>
    <h2>{t('أسئلة قبل ما تبدأ','Before you start')}</h2>
-   <div><h3>{t('إمتى أدفع؟','When do I pay?')}</h3><p>{t('التجربة 30 يوم من غير دفع. بعد كده التفعيل باتفاق مكتوب مع الدعم، ومفيش خصم تلقائي من غير موافقتك.','The trial is 30 days with no payment. After that, activation is by written agreement with support, and nothing is charged automatically without your approval.')}</p></div>
+   <div><h3>{t('إمتى أدفع؟','When do I pay?')}</h3><p>{t('التجربة 14 يوم من غير دفع. بعد كده التفعيل باتفاق مكتوب مع الدعم، ومفيش خصم تلقائي من غير موافقتك.','The trial is 14 days with no payment. After that, activation is by written agreement with support, and nothing is charged automatically without your approval.')}</p></div>
    <div><h3>{t('أقدر ألغي؟','Can I cancel?')}</h3><p>{t('أيوه، في أي وقت من حساب النادي. الإلغاء بيوقف التجديد، وبيفضل حسابك شغال لحد آخر فترة مدفوعة.','Yes, at any time from the club account. Cancelling stops the renewal and the account keeps working to the end of the paid period.')}</p></div>
    <div><h3>{t('الاسترداد؟','Refunds?')}</h3><p>{t('الاسترداد بيتظبط على شروط الخدمة المكتوبة، وبنوضح المبلغ قبل التفعيل. تقدر تقرا ','Refunds follow the written terms of service, and the amount is shown before activation. You can read ')}<Link href={termLink}>{t('شروط الخدمة','the terms of service')}</Link>{t(' قبل أي دفع.',' before paying anything.')}</p></div>
    <div><h3>{t('أقدر أغير الباقة؟','Can I change plan?')}</h3><p>{t('أيوه، ترقية أو تنزيل بنفس الحساب وبنفس البيانات، والحدود الجديدة بتطبق من يوم التغيير.','Yes, up or down on the same account and the same data, and the new limits apply from the day of the change.')}</p></div>

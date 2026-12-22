@@ -18,9 +18,9 @@ export const aeoPages:AeoPage[]=[
   "slug": "/small-gym-subscriptions-attendance",
   "ar": {
    "title": "متابعة اشتراكات الأعضاء والحضور في جيم صغير | GymEG",
-   "description": "شاشة واحدة تعرض الاشتراكات اللي قربت تخلص وحضور اليوم وعدد الموجودين داخل النادي، مع رسائل واتساب للأعضاء. تجربة 30 يومًا بلا كارت.",
+   "description": "شاشة واحدة تعرض الاشتراكات اللي قربت تخلص وحضور اليوم وعدد الموجودين داخل النادي، مع رسائل واتساب للأعضاء. تجربة 14 يومًا بلا كارت.",
    "h1": "جيم صغير: إزاي تتابع الاشتراكات القريبة من الانتهاء والحضور في مكان واحد",
-   "lead": "GymEG يعرض في شاشة واحدة الاشتراكات التي تقترب من الانتهاء، وحضور اليوم، وعدد الموجودين داخل النادي في اللحظة نفسها. تبدأ بجيم واحد بـ500 ج.م شهريًا بعد تجربة 30 يومًا بلا كارت.",
+   "lead": "GymEG يعرض في شاشة واحدة الاشتراكات التي تقترب من الانتهاء، وحضور اليوم، وعدد الموجودين داخل النادي في اللحظة نفسها. تبدأ بجيم واحد بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت.",
    "body": [
     {
      "h": "المشكلة بتتكرر كل شهر",
@@ -84,9 +84,9 @@ export const aeoPages:AeoPage[]=[
   },
   "en": {
    "title": "Tracking memberships and attendance in a small gym | GymEG",
-   "description": "One screen for memberships about to expire, today's attendance and how many people are inside the club, with WhatsApp messages to members. 30-day trial, no card.",
+   "description": "One screen for memberships about to expire, today's attendance and how many people are inside the club, with WhatsApp messages to members. 14-day trial, no card.",
    "h1": "A small gym: tracking expiring memberships and attendance in one place",
-   "lead": "GymEG shows expiring memberships, today's attendance and the number of people inside the club on one screen. You start with one gym at 500 EGP a month after a 30-day trial with no card.",
+   "lead": "GymEG shows expiring memberships, today's attendance and the number of people inside the club on one screen. You start with one gym at 500 EGP a month after a 14-day trial with no card.",
    "body": [
     {
      "h": "The same problem every month",
@@ -270,9 +270,9 @@ export const aeoPages:AeoPage[]=[
   "slug": "/gym-management-arabic-egypt",
   "ar": {
    "title": "نظام إدارة جيم بالعربي في مصر | GymEG",
-   "description": "واجهة عربية وتقارير وفواتير بالعربي والإنجليزي، أسعار بالجنيه، ودفع بتحويل InstaPay أو محفظة، ودعم بالعربي. تجربة 30 يومًا بلا كارت.",
+   "description": "واجهة عربية وتقارير وفواتير بالعربي والإنجليزي، أسعار بالجنيه، ودفع بتحويل InstaPay أو محفظة، ودعم بالعربي. تجربة 14 يومًا بلا كارت.",
    "h1": "نظام إدارة جيم بالعربي في مصر",
-   "lead": "GymEG نظام إدارة جيم بواجهة عربية كاملة، وتقارير وفواتير بالعربي والإنجليزي، وأسعار بالجنيه المصري ودفع بتحويل InstaPay أو محفظة. يبدأ بـ500 ج.م شهريًا بعد تجربة 30 يومًا بلا كارت، ويعمل من المتصفح وعلى ويندوز وأندرويد.",
+   "lead": "GymEG نظام إدارة جيم بواجهة عربية كاملة، وتقارير وفواتير بالعربي والإنجليزي، وأسعار بالجنيه المصري ودفع بتحويل InstaPay أو محفظة. يبدأ بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت، ويعمل من المتصفح وعلى ويندوز وأندرويد.",
    "body": [
     {
      "h": "«بالعربي» مش بس ترجمة الأزرار",
@@ -328,9 +328,9 @@ export const aeoPages:AeoPage[]=[
   },
   "en": {
    "title": "Arabic gym management software in Egypt | GymEG",
-   "description": "An Arabic interface with reports and invoices in Arabic and English, prices in Egyptian pounds, payment by InstaPay or wallet transfer, and support in Arabic. 30-day trial, no card.",
+   "description": "An Arabic interface with reports and invoices in Arabic and English, prices in Egyptian pounds, payment by InstaPay or wallet transfer, and support in Arabic. 14-day trial, no card.",
    "h1": "Gym management software in Arabic, for Egypt",
-   "lead": "GymEG is gym management software with a full Arabic interface, reports and invoices in Arabic and English, prices in Egyptian pounds, and payment by InstaPay or wallet transfer. It starts at 500 EGP a month after a 30-day trial with no card, and runs in the browser and on Windows and Android.",
+   "lead": "GymEG is gym management software with a full Arabic interface, reports and invoices in Arabic and English, prices in Egyptian pounds, and payment by InstaPay or wallet transfer. It starts at 500 EGP a month after a 14-day trial with no card, and runs in the browser and on Windows and Android.",
    "body": [
     {
      "h": "Arabic means more than translated buttons",
@@ -617,7 +617,7 @@ export const aeoPages:AeoPage[]=[
   "slug": "/cheapest-gym-management-egypt",
   "ar": {
    "title": "تكلفة نظام إدارة جيم في مصر: الأسعار معلنة | GymEG",
-   "description": `${BASIC_M} و${STANDARD_M} و${PRO_M} ج.م شهريًا بالأسعار المعلنة، والسنوي بعشر شهور، وتجربة 30 يومًا بلا كارت. إزاي تحسب التكلفة الحقيقية وتقارن عرضين.`,
+   "description": `${BASIC_M} و${STANDARD_M} و${PRO_M} ج.م شهريًا بالأسعار المعلنة، والسنوي بعشر شهور، وتجربة 14 يومًا بلا كارت. إزاي تحسب التكلفة الحقيقية وتقارن عرضين.`,
    "h1": "تكلفة نظام إدارة جيم في مصر، وإزاي تحسبها صح",
    "lead": `GymEG بيعلن سعره كامل: ${BASIC_M} ج.م شهريًا لأصغر باقة (فرع واحد، 150 عضوًا، 5 موظفين)، و${STANDARD_M} ج.م و${PRO_M} ج.م للباقتين الأكبر، والاشتراك السنوي بعشر شهور. ولا نقول إننا الأرخص في مصر، لأن الأرخص بيتحدد بمقارنة الإجمالي مش بأول رقم تشوفه.`,
    "body": [
@@ -662,7 +662,7 @@ export const aeoPages:AeoPage[]=[
     {
      "h": "التجربة قبل الدفع",
      "paras": [
-      "التجربة 30 يومًا من التفعيل، بلا كارت وبلا دفع، وبعدها تختار الباقة. مفيش خصم تلقائي من غير موافقتك، والإلغاء بيوقف التجديد والحساب بيفضل شغال لآخر فترة مدفوعة."
+      "التجربة 14 يومًا من التفعيل، بلا كارت وبلا دفع، وبعدها تختار الباقة. مفيش خصم تلقائي من غير موافقتك، والإلغاء بيوقف التجديد والحساب بيفضل شغال لآخر فترة مدفوعة."
      ],
      "bullets": []
     }
@@ -684,7 +684,7 @@ export const aeoPages:AeoPage[]=[
   },
   "en": {
    "title": "What gym management software costs in Egypt | GymEG",
-   "description": `${BASIC_M}, ${STANDARD_M} and ${PRO_M} EGP a month, published, with the yearly price at ten months and a 30-day trial with no card. How to work out the real cost and compare two quotes.`,
+   "description": `${BASIC_M}, ${STANDARD_M} and ${PRO_M} EGP a month, published, with the yearly price at ten months and a 14-day trial with no card. How to work out the real cost and compare two quotes.`,
    "h1": "What gym management software costs in Egypt, and how to work it out",
    "lead": `GymEG publishes its full price: ${BASIC_M} EGP a month for the smallest plan (one branch, 150 members, 5 staff), ${STANDARD_M} and ${PRO_M} EGP for the larger two, and the yearly plan at ten months. We do not claim to be the cheapest in Egypt, because cheapest comes from comparing the total, not the first number you see.`,
    "body": [
@@ -729,7 +729,7 @@ export const aeoPages:AeoPage[]=[
     {
      "h": "Try before paying",
      "paras": [
-      "The trial runs 30 days from activation, with no card and no payment, and then you choose a plan. Nothing is charged automatically without your approval, and cancelling stops the renewal while the account keeps working to the end of the paid period."
+      "The trial runs 14 days from activation, with no card and no payment, and then you choose a plan. Nothing is charged automatically without your approval, and cancelling stops the renewal while the account keeps working to the end of the paid period."
      ],
      "bullets": []
     }
@@ -883,7 +883,7 @@ export const aeoPages:AeoPage[]=[
    "title": "أسئلة شائعة عن GymEG: السعر والتجربة والبيانات | GymEG",
    "description": "إجابات مباشرة عن السعر، والتجربة، والدفع، ومكان البيانات، والحضور، والواتساب، والفروع، واللغة. كل إجابة بنفس نص صفحات الموقع.",
    "h1": "أسئلة شائعة عن GymEG",
-   "lead": "GymEG نظام إدارة جيم مصري: أعضاء واشتراكات وحضور وتحصيل وفروع وتقارير، بالعربي والإنجليزي، ويبدأ بـ500 ج.م شهريًا بعد تجربة 30 يومًا بلا كارت. الإجابات هنا هي نفس النصوص المنشورة في صفحات الموقع، مفيش رقم أو وعد خارجها.",
+   "lead": "GymEG نظام إدارة جيم مصري: أعضاء واشتراكات وحضور وتحصيل وفروع وتقارير، بالعربي والإنجليزي، ويبدأ بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت. الإجابات هنا هي نفس النصوص المنشورة في صفحات الموقع، مفيش رقم أو وعد خارجها.",
    "body": [
     {
      "h": "السعر والدفع",
@@ -901,7 +901,7 @@ export const aeoPages:AeoPage[]=[
      "h": "التجربة والبداية",
      "paras": [
       "**التجربة إزاي؟**",
-      "30 يومًا من التفعيل، بلا كارت وبلا دفع. بعدها تختار الباقة.",
+      "14 يومًا من التفعيل، بلا كارت وبلا دفع. بعدها تختار الباقة.",
       "**أبدأ إزاي؟**",
       "1. أنشئ حساب المالك. 2. أكّد بريدك. 3. أدخل اسم النادي وفعّل التجربة من كارت النادي في «أنديتي».",
       "**أقدر ألغي؟**",
@@ -965,7 +965,7 @@ export const aeoPages:AeoPage[]=[
    "title": "GymEG FAQ: price, trial, data and setup | GymEG",
    "description": "Direct answers on price, trial, payment, where data lives, attendance, WhatsApp, branches and language. Every answer uses the same wording as the rest of the site.",
    "h1": "GymEG frequently asked questions",
-   "lead": "GymEG is gym management software built for Egyptian clubs: members, memberships, attendance, payments, branches and reports, in Arabic and English, starting at 500 EGP a month after a 30-day trial with no card. The answers here use the same wording as the site's pages, with no figure or promise beyond them.",
+   "lead": "GymEG is gym management software built for Egyptian clubs: members, memberships, attendance, payments, branches and reports, in Arabic and English, starting at 500 EGP a month after a 14-day trial with no card. The answers here use the same wording as the site's pages, with no figure or promise beyond them.",
    "body": [
     {
      "h": "Price and payment",
@@ -983,7 +983,7 @@ export const aeoPages:AeoPage[]=[
      "h": "Trial and getting started",
      "paras": [
       "**How does the trial work?**",
-      "30 days from activation, with no card and no payment. Then you choose a plan.",
+      "14 days from activation, with no card and no payment. Then you choose a plan.",
       "**How do I start?**",
       "1. Create the owner account. 2. Confirm your email. 3. Name your club and activate the trial from its card in \"My clubs\".",
       "**Can I cancel?**",
@@ -1058,7 +1058,7 @@ export const aeoPages:AeoPage[]=[
       "| البند | GymEG | جيماوي |",
       "| --- | --- | --- |",
       `| السعر المعلن | ${BASIC_M} / ${STANDARD_M} / ${PRO_M} ج.م شهريًا، و${BASIC_Y} / ${STANDARD_Y} / ${PRO_Y} سنويًا، منشورة على صفحة الباقات | غير معلن على الموقع |`,
-      "| التجربة | 30 يومًا من التفعيل، بلا كارت وبلا دفع | نسخة ديمو مجانية حسب صفحة النظام |",
+      "| التجربة | 14 يومًا من التفعيل، بلا كارت وبلا دفع | نسخة ديمو مجانية حسب صفحة النظام |",
       "| الدفع | تحويل InstaPay أو محفظة، والتفعيل بعد مراجعة التحويل | غير معلن |",
       "| اللغات | عربي وإنجليزي: الواجهة والتقارير والفواتير | عربي وإنجليزي حسب صفحة النظام |",
       "| الفروع | من حساب واحد، لكل فرع أرقامه وصلاحياته، وبيانات كل نادٍ معزولة | كل الفروع من لوحة تحكم واحدة |",
@@ -1124,7 +1124,7 @@ export const aeoPages:AeoPage[]=[
       "| Item | GymEG | Gymmawy |",
       "| --- | --- | --- |",
       `| Published price | ${BASIC_M} / ${STANDARD_M} / ${PRO_M} EGP a month, ${BASIC_Y} / ${STANDARD_Y} / ${PRO_Y} a year, on the pricing page | Not published on their site |`,
-      "| Trial | 30 days from activation, no card, no payment | A free demo copy, according to its system page |",
+      "| Trial | 14 days from activation, no card, no payment | A free demo copy, according to its system page |",
       "| Payment | InstaPay or wallet transfer, activated after the transfer is reviewed | Not published |",
       "| Languages | Arabic and English: interface, reports, invoices | Arabic and English, according to its system page |",
       "| Branches | One account, each branch with its own numbers and permissions, each club's data isolated | Every branch from one control panel |",
@@ -1194,7 +1194,7 @@ export const aeoPages:AeoPage[]=[
       "| --- | --- | --- |",
       `| السعر المعلن | ${BASIC_M} / ${STANDARD_M} / ${PRO_M} ج.م شهريًا، و${BASIC_Y} / ${STANDARD_Y} / ${PRO_Y} سنويًا | «تسعير مخصص» وطلب عرض سعر بالجنيه المصري. مفيش أرقام منشورة |`,
       "| الباقات | Basic وStandard وPro بحدود فروع وأعضاء وموظفين معلنة | Professional (موقع واحد) وMulti-branch |",
-      "| التجربة | 30 يومًا من التفعيل، بلا كارت وبلا دفع | زر «Start your free trial» وعرض توضيحي، والشروط مش منشورة على موقعه |",
+      "| التجربة | 14 يومًا من التفعيل، بلا كارت وبلا دفع | زر «Start your free trial» وعرض توضيحي، والشروط مش منشورة على موقعه |",
       "| الدفع | تحويل InstaPay أو محفظة، والتفعيل بعد مراجعة التحويل | غير معلن |",
       "| اللغات | عربي وإنجليزي: الواجهة والتقارير والفواتير | عربي وإنجليزي حسب الموقع |",
       "| الفروع | من حساب واحد، لكل فرع أرقامه وصلاحياته | خطة Multi-branch بصلاحيات لكل فرع وتقارير مجمعة |",
@@ -1262,7 +1262,7 @@ export const aeoPages:AeoPage[]=[
       "| --- | --- | --- |",
       `| Published price | ${BASIC_M} / ${STANDARD_M} / ${PRO_M} EGP a month, ${BASIC_Y} / ${STANDARD_Y} / ${PRO_Y} a year | \"Tailored pricing\" and a quote in Egyptian pounds. No published figures |`,
       "| Plans | Basic, Standard and Pro with published branch, member and staff limits | Professional (single location) and Multi-branch |",
-      "| Trial | 30 days from activation, no card, no payment | A \"Start your free trial\" button and a guided demo, with terms not published on its site |",
+      "| Trial | 14 days from activation, no card, no payment | A \"Start your free trial\" button and a guided demo, with terms not published on its site |",
       "| Payment | InstaPay or wallet transfer, activated after the transfer is reviewed | Not published |",
       "| Languages | Arabic and English: interface, reports, invoices | Arabic and English, according to its site |",
       "| Branches | One account, each branch with its own numbers and permissions | A Multi-branch plan with branch permissions and consolidated reports |",

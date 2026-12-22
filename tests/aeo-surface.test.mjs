@@ -20,7 +20,7 @@ test('robots.txt names the assistant crawlers instead of leaving them to the wil
 });
 
 test('llms.txt states only facts the public pages state', () => {
-  assert.match(llms, /30-day free trial/, 'the trial is described');
+  assert.match(llms, /14-day free trial/, 'the trial is described');
   assert.match(llms, /No card is needed/, 'the trial needs no card');
   assert.match(llms, /InstaPay transfer or by wallet/, 'the payment route is the real one');
   // Prices are formatted from plan-catalogue.ts, never typed here: typed figures are
