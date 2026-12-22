@@ -8,6 +8,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Writing code
+
+Before writing, read `.agents/rules/ponytail.md`: the smallest change that fully works, every place it
+must reach, one test for anything non-trivial, and never a shortcut through validation, security or
+accessibility. It is a rule file, not a tool - nothing here installs or runs anything.
+
 ## Release
 
 Before calling anything live, follow [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md):
