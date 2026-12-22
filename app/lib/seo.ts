@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {planPriceText} from './plan-catalogue.ts';
+import {TRIAL_DAYS} from './licensing.ts';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
 export const publicPaths=['/','/en','/about','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
@@ -73,7 +74,7 @@ export function legalMetadata(kind:'terms'|'privacy',en=false):Metadata{
 }
 export function demoMetadata(en=false):Metadata{
  const origin=siteOrigin(),canonical=origin+'/demo'+(en?'?lang=en':'');
- const title=en?'Start a 14-day GymEG trial | Gym management software':'ابدأ تجربة GymEG ٣٠ يومًا | برنامج إدارة الجيم';
- const description=en?'Create an owner account, confirm your email and run the full system on your own club for 14 days. No invite code; you pay only after the trial.':'أنشئ حساب مالك، أكّد بريدك، وجرّب النظام كاملًا على ناديك ٣٠ يومًا. بدون كود دعوة، والدفع بعد التجربة فقط.';
+ const title=en?`Start a ${TRIAL_DAYS}-day GymEG trial | Gym management software`:`ابدأ تجربة GymEG ${TRIAL_DAYS} يومًا | برنامج إدارة الجيم`;
+ const description=en?`Create an owner account, confirm your email and run the full system on your own club for ${TRIAL_DAYS} days. No invite code; you pay only after the trial.`:`أنشئ حساب مالك، أكّد بريدك، وجرّب النظام كاملًا على ناديك ${TRIAL_DAYS} يومًا. بدون كود دعوة، والدفع بعد التجربة فقط.`;
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical,languages:{ar:origin+'/demo',en:origin+'/demo?lang=en','x-default':origin+'/demo'}},openGraph:{type:'website',siteName:'GymEG',title,description,url:canonical,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:title}]},twitter:{card:'summary_large_image',title,description,images:[origin+shareImage]}};
 }

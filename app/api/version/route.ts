@@ -1,11 +1,11 @@
 import { withShadow } from '../../lib/shadow-route.ts';
+import { servedBuild } from '../../lib/served-build.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Stamped per deployment so an open tab can tell when a newer build is live.
-const build = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || process.env.NEXT_DEPLOYMENT_ID || '';
-
-// Read-only, so it is one of the routes shadow traffic may run twice.
+// Stamped per deployment so an open tab can tell when a newer build is live. The expression lives
+// in lib/served-build because the root layout stamps the document with the same value, and a guard
+// that compares two builds is only worth anything while both come from the same place.
 export const GET = withShadow(async () =>
-  Response.json({ build }, { headers: { 'Cache-Control': 'no-store' } }));
+  Response.json({ build: servedBuild() }, { headers: { 'Cache-Control': 'no-store' } }));

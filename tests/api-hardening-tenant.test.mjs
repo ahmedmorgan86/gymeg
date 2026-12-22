@@ -26,6 +26,7 @@ registerHooks({
     `);
     if (url.endsWith('/app/lib/licensing.ts')) return module(`
       export class CommercialError extends Error {constructor(code,status=409){super(code);this.code=code;this.status=status;}}
+      export const TRIAL_DAYS=14;
       export const licenseState=()=>({writable:true});
     `);
     if (url.endsWith('/app/lib/database.ts')) return module(`
