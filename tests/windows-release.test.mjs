@@ -17,6 +17,14 @@ test('the version label always matches the installer the download link serves',(
 
 test('the release manifest carries the published installer version, URL, size and SHA-256',async()=>{
  const info=await windowsReleaseInfo();
+ // 22 December: while a bump is in flight the repository builds a version that has no release yet.
+ // The manifest then carries nothing at all - the page prints "on its way" - and it must never
+ // carry the previous build under the new version's name.
+ if(record.version!==windowsSourceVersion){
+  assert.equal(info,null,'a build with no release yet has no manifest to print');
+  assert.equal(windowsReleaseState().kind,'pending');
+  return;
+ }
  // The manifest's url is our own origin (it streams the asset), while the record it is derived
  // from is still the GitHub asset. 15 Dec 2026: delivery moved off github.com.
  assert.deepEqual(info,{
@@ -46,6 +54,9 @@ test('an incomplete record is refused rather than half rendered',()=>{
 });
 
 test('the download the site serves is the published installer, and the previous build stays the fallback link',async()=>{
- assert.equal(await windowsDownload(),windowsInstallerUrl);
+ // While the bump is in flight the download falls back to the last published installer, which is
+ // exactly the file a visitor should get: it exists, and it is the build the page calls "on its way".
+ const inFlight=record.version!==windowsSourceVersion;
+ assert.equal(await windowsDownload(),inFlight?windowsPrevious:windowsInstallerUrl);
  assert.ok(windowsPrevious.includes(`windows-${windowsPreviousVersion}`));
 });
