@@ -242,8 +242,8 @@
 /* Landing rebuild (2026-12-17): the dark band is the hero only, the facts under it are product
    facts rather than invented growth numbers, and the plans sit beside the questions people ask
    while they decide. Everything below the band keeps the light identity. */
-.site{--band:#0d0918;--band-mid:#1a1230;--band-ink:#f7f5ff;--band-sub:#c6bcdd;--band-line:color-mix(in srgb,var(--paper) 13%,transparent)}
-.header{background:var(--band);border-bottom-color:var(--band-line);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
+.site,.header{--band:#0d0918;--band-mid:#1a1230;--band-ink:#f7f5ff;--band-sub:#c6bcdd;--band-line:color-mix(in srgb,var(--paper) 13%,transparent)}
+.header{background:var(--band);border-bottom-color:var(--band-line);color:var(--band-ink);--landing-ink:var(--band-ink);--landing-sub:var(--band-sub);--landing-accent:#a855f7;--border:color-mix(in srgb,var(--paper) 16%,transparent);--surface:color-mix(in srgb,var(--paper) 7%,transparent)}
 .heroBand{background:radial-gradient(125% 105% at 72% 0%,#2b1b4f 0%,#1a1230 42%,var(--band) 100%);color:var(--band-ink);position:relative;overflow:hidden}
 .heroBand:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--paper) 7%,transparent) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(70% 65% at 50% 25%,var(--ink) 10%,transparent 100%)}
 .heroBand .hero{padding-block:clamp(34px,4vw,58px) clamp(26px,3vw,40px)}

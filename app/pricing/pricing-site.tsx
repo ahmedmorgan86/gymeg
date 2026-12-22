@@ -1,17 +1,16 @@
 "use client";
 import PublicFx from '../public-fx';
 import PublicThemeSync from '../public-theme-sync';
-import PublicMobileNav from '../public-mobile-nav';
+import PublicSiteHeader from '../public-site-header';
 import PublicMeasurement from '../public-measurement';
 import {usePublicTheme} from '../use-public-theme';
-import Image from 'next/image';
 import {WHATSAPP_NUMBER} from '../whatsapp-contact';
 import Link from 'next/link';
 import {keepUnits} from '../lib/number-text';
 import {limitCount} from '../lib/plan-labels';
 import {quoteSubscription} from '../lib/plan-quote';
 import {useState} from 'react';
-import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Moon,Sun,Users,UserCog,X,Zap} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Building2,Check,Cloud,Headphones,Languages,Lock,Users,UserCog,X,Zap} from 'lucide-react';
 import type {PlanFeature,PublicPlan} from '../lib/public-plans';
 import {siteOrigin} from '../lib/seo';
 import styles from './pricing.module.css';
@@ -48,23 +47,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const termLink='/terms'+(en?'?lang=en':'');
  return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicThemeSync/><PublicFx/><PublicMeasurement/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing'),addOn:{'@type':'Offer',name:en?'Extra branch':'فرع إضافي',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'}}}))}).replaceAll('<','\\u003c')}}/>
-  <header className={styles.header}>
-   <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
-   <nav aria-label={t('القائمة الرئيسية','Main navigation')}><Link href={en?'/en/features':'/features'}>{t('المميزات','Features')}</Link><Link href={en?'/en/pricing':'/pricing'} aria-current="page">{t('الباقات','Pricing')}</Link><a href={en?'/en/downloads':'/#downloads'}>{t('التحميل','Downloads')}</a><a href={en?'/en/about#activation':'/#activation'}>{t('الشراء والدعم','Purchase & support')}</a><Link href={en?'/sign-in?lang=en':'/sign-in'}>{t('تسجيل الدخول','Sign in')}</Link><Link href={en?'/clubs?lang=en':'/clubs'}>{t('أنديتي','My clubs')}</Link></nav>
-   <div style={{display:'flex',alignItems:'center',gap:8}}><button type="button" className={styles.assistantTool} data-testid="assistant-tool" onClick={()=>openAssistant()} aria-label={t('اسأل مساعد GymEG','Ask the GymEG assistant')}>✦</button><button type="button" className={styles.lang} onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t('الوضع النهاري','Light mode')} aria-pressed={theme==='light'} title={theme==='dark'?t('الوضع النهاري','Light mode'):t('الوضع الليلي','Dark mode')} style={{display:'inline-flex',alignItems:'center',background:'none',cursor:'pointer'}}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>   <Link className={styles.lang} href={en?'/pricing':'/en/pricing'} hrefLang={en?'ar':'en'}>{en?'عربي':'EN'}</Link></div>
-   {/* Under 718px the header's inline nav is hidden (pricing.module.css) and this menu is the only
-       way to the other public pages. Every other public page already renders it; the pricing page
-       was the one that kept the hidden nav and no replacement, so a phone saw a header with a brand,
-       two icon buttons and nothing to navigate with (2026-12-21). */}
-   <PublicMobileNav label={t('القائمة','Menu')} items={[
-    {href: en?'/en/features':'/features', label: t('المميزات','Features')},
-    {href: en?'/en/pricing':'/pricing', label: t('الباقات','Pricing'), current: true},
-    {href: en?'/en/downloads':'/#downloads', label: t('التحميل','Downloads')},
-    {href: en?'/en/about#activation':'/#activation', label: t('الشراء والدعم','Purchase & support')},
-    {href: en?'/sign-in?lang=en':'/sign-in', label: t('تسجيل الدخول','Sign in')},
-    {href: en?'/clubs?lang=en':'/clubs', label: t('أنديتي','My clubs')},
-   ]} />
-  </header>
+  <PublicSiteHeader en={en} current="pricing" theme={theme} onToggleTheme={()=>setTheme(theme==='dark'?'light':'dark')}/>
 
   <section className={styles.hero}>
    <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
