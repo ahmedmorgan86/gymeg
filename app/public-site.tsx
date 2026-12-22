@@ -4,6 +4,7 @@ import {usePublicTheme} from './use-public-theme';
 import PublicThemeSync from './public-theme-sync';
 import {planPriceText as P,cataloguePrices} from './lib/plan-catalogue.ts';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
+import {TRIAL_DAYS} from './lib/licensing.ts';
 import PublicAssistantEmbed from './public-assistant-embed';
 import {PublicFooter} from './public-chrome';
 import PublicFx from './public-fx';
@@ -95,7 +96,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
    <svg className={styles.crPulse} viewBox="0 0 560 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 L120 18 L140 6 L160 30 L180 18 L320 18 L340 4 L362 32 L382 18 L560 18"/></svg>
   </div><div className={styles.heroPhone}><Image src="/images/member-app-home.webp" width={390} height={844} sizes="180px" alt={t('تطبيق العضو في وضع المعاينة: كارت العضوية والحضور','Member app in preview mode: membership pass and attendance')}/></div><span className={styles.visualTag}><Monitor size={17}/>{t('إدارة النادي','Club management')}<span/> <Smartphone size={17}/>{t('تطبيق الأعضاء','Member app')}</span></div>
   </section>
-  <div className={styles.statStrip}><ul>{[[t('3','3'),t('تطبيقات: ويندوز، إدارة أندرويد، وتطبيق الأعضاء','apps: Windows, Android management, and the member app')],[t('عربي + EN','AR + EN'),t('لغتان كاملتان في الواجهة والفواتير والتقارير','Two full languages across the interface, invoices and reports')],[t('يوميًا','Daily'),t('نسخة مشفّرة كاملة من قاعدة البيانات','A full encrypted backup of the database')],[t('30','30'),t(`يومًا مجانًا بلا كارت، وبعدها من ${P.basic.m} ج.م`,`days free with no card, then from ${P.basic.m} EGP`)]].map(([value,label])=><li key={value+label}><b>{value}</b><span>{label}</span></li>)}</ul></div>
+  <div className={styles.statStrip}><ul>{[[t('3','3'),t('تطبيقات: ويندوز، إدارة أندرويد، وتطبيق الأعضاء','apps: Windows, Android management, and the member app')],[t('عربي + EN','AR + EN'),t('لغتان كاملتان في الواجهة والفواتير والتقارير','Two full languages across the interface, invoices and reports')],[t('يوميًا','Daily'),t('نسخة مشفّرة كاملة من قاعدة البيانات','A full encrypted backup of the database')],[t(String(TRIAL_DAYS),String(TRIAL_DAYS)),t(`يومًا مجانًا بلا كارت، وبعدها من ${P.basic.m} ج.م`,`days free with no card, then from ${P.basic.m} EGP`)]].map(([value,label])=><li key={value+label}><b>{value}</b><span>{label}</span></li>)}</ul></div>
   </div>
 
   <div className={styles.marquee} dir="ltr" aria-hidden="true">
