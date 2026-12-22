@@ -48,7 +48,7 @@ function shell(input:ShellInput):string{
 <tr><td style="background:${NAVY};border-bottom:3px solid ${ACCENT};padding:18px 24px;">
 <table role="presentation" width="100%"><tr>
 <td align="${rtl?'right':'left'}" style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-.3px;"><img src="${LOGO_URL}" width="30" height="30" alt="" style="vertical-align:middle;border-radius:8px;margin-${rtl?'left':'right'}:10px;display:inline-block;">${BRAND}</td>
-<td align="${rtl?'left':'right'}" style="color:#CFC9E4;font-size:12px;"><bdi dir="ltr">${escapeHtml(input.clubName??'')}</bdi></td>
+<td align="${rtl?'left':'right'}" style="color:#CFC9E4;font-size:12px;"></td>
 </tr></table>
 </td></tr>
 <tr><td dir="${dir}" style="padding:26px 24px 8px;text-align:${align};">
