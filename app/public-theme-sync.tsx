@@ -32,12 +32,14 @@ export default function PublicThemeSync() {
     const onChange = () => apply();
     window.addEventListener('storage', onChange);
     window.addEventListener('gymos-preference', onChange);
-    const media = matchMedia('(prefers-color-scheme: light)');
-    media.addEventListener?.('change', onChange);
+    // A browser without matchMedia (an old WebView, or a DOM without it) still gets the
+    // stored choice and the toggle: the media query is only the default while nothing is stored.
+    const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
+    media?.addEventListener?.('change', onChange);
     return () => {
       window.removeEventListener('storage', onChange);
       window.removeEventListener('gymos-preference', onChange);
-      media.removeEventListener?.('change', onChange);
+      media?.removeEventListener?.('change', onChange);
     };
   }, []);
   return null;
