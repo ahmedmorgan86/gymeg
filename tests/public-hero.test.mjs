@@ -29,7 +29,7 @@ test('the hero note is one short price line, not the whole plan table', () => {
 test('the hero buttons do not pretend to leave the site', () => {
   // The hero carries one primary and one secondary action; the features link lives in
   // the navigation and the footer instead of competing as a third button.
-  for (const label of ['ابدأ تجربة 30 يومًا', 'شوف النظام قبل التسجيل']) {
+  for (const label of ['ابدأ تجربة 14 يومًا', 'شوف النظام قبل التسجيل']) {
     const at = site.indexOf(`{t('${label}'`);
     assert.ok(at > 0, `${label} is rendered`);
     // The button's own children end at the next closing tag; the arrow used to sit there.

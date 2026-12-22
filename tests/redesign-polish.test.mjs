@@ -6,7 +6,7 @@ const read = p => readFileSync(new URL('../'+p, import.meta.url), 'utf8');
 test('marquee is rich: two rows, numbers, trial trio', () => {
   const s = read('app/public-site.tsx');
   assert.match(s, /marqueeReverse/);
-  assert.match(s, /30 يوم مجانًا/);
+  assert.match(s, /14 يوم مجانًا/);
   assert.match(s, /500 /);
 });
 
