@@ -195,7 +195,9 @@ jobs:
           $bmp = New-Object System.Drawing.Bitmap $width, $height
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
-          $out = Join-Path $env:RUNNER_TEMP 'windows-shell.png'
+          # The workspace, not RUNNER_TEMP: an artifact path cannot see ${{ env.RUNNER_TEMP }}, so
+          # this picture had been uploading nothing since the step was added.
+          $out = Join-Path $env:GITHUB_WORKSPACE 'windows-shell.png'
           $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
           $g.Dispose(); $bmp.Dispose()
           Write-Host "captured $width x $height to $out"
@@ -206,7 +208,33 @@ jobs:
         continue-on-error: true
         with:
           name: windows-shell-screenshot
-          path: ${{ env.RUNNER_TEMP }}/windows-shell.png
+          path: ${{ github.workspace }}/windows-shell.png
+          retention-days: 7
+      # The app's own check, against a feed this step serves on loopback. Nothing is downloaded and
+      # nothing is clicked: what is proved is the comparison line the app writes on every check and
+      # the pill it draws for a newer version. That line is the evidence the owner's own machine
+      # carries the first time a release is newer than the build installed on it, so it is proved on
+      # every run instead of being assumed until someone reads his log for him.
+      - name: Prove the app checks for updates and offers the newer version
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          # 9.9.9 is deliberately higher than anything published: the feed only has to be newer for
+          # the comparison and the pill to be real.
+          # powershell.exe, not pwsh: the pill assertion reads the app through UI Automation, which
+          # only the .NET Framework shell carries.
+          powershell.exe -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version -FeedCheck -FeedVersion '9.9.9'
+      # A picture of the pill while it is on screen. The bilingual line is the change, and whoever
+      # reviews it should be able to look at it without running Windows.
+      - name: Keep the picture of the update pill
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: windows-update-pill
+          path: ${{ github.workspace }}/windows-update-pill.png
           retention-days: 7
       # This step hung on the runner for 45 minutes and the job was killed with no log, which is
       # worse than a step that fails for a visible reason: nothing to read, and the whole gate
@@ -218,15 +246,28 @@ jobs:
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
           $version = [string]$project.Project.PropertyGroup.Version
           pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version
-      - name: Keep the update logs when the repro fails
+      - name: Collect the update logs from this machine
+        if: always()
+        shell: pwsh
+        run: |
+          # ${{ env.LOCALAPPDATA }} is empty in a workflow's env context, so the artifact paths used
+          # to point at /GymOS/update.log and upload nothing. The logs are copied into the workspace
+          # first, and the upload reads them from there.
+          $out = Join-Path $env:GITHUB_WORKSPACE 'windows-logs'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          foreach ($name in 'update.log', 'install.log') {
+            $source = Join-Path $env:LOCALAPPDATA "GymOS\$name"
+            if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $out -Force }
+          }
+          Get-ChildItem -LiteralPath $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "kept $($_.Name)" }
+      - name: Keep the update logs when a proof fails
         if: failure()
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
           name: windows-update-logs
-          path: |
-            ${{ env.LOCALAPPDATA }}/GymOS/update.log
-            ${{ env.LOCALAPPDATA }}/GymOS/install.log
+          path: ${{ github.workspace }}/windows-logs
+          if-no-files-found: warn
           retention-days: 7
       # PRs still build the Windows app, but the 60+ MB package is only kept for
       # main releases or an explicit manual run to avoid exhausting artifact storage.
