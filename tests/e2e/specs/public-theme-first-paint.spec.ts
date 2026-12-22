@@ -60,10 +60,9 @@ async function themeAfterHydration(page: Page): Promise<string | null> {
 for (const theme of ['light', 'dark'] as const) {
   for (const path of PAGES) {
     test(`the first paint on ${path} already carries the ${theme} theme`, async ({page}) => {
-      test.fail(
-        true,
-        'the server renders data-public-theme="dark" as a placeholder, so a light visitor paints dark first (measured on cb3801ae)',
-      );
+      // This was recorded as an expected failure while the placeholder was still there (measured on
+      // cb3801ae). The page now declares its theme before hydration, so the case is a real assertion:
+      // if it ever regresses, this fails instead of quietly passing as "expected to fail".
       await seedTheme(page, theme);
       const atDomContentLoaded = await themeAtDomContentLoaded(page, path);
       const settled = await themeAfterHydration(page);
