@@ -321,6 +321,11 @@ const PUBLIC_PAGES = [
   {name: 'features en', path: '/features?lang=en'},
   {name: 'downloads ar', path: '/downloads'},
   {name: 'downloads en', path: '/en/downloads'},
+  // /faq had no <main> at all until this branch gave the shared AEO view one (measured live,
+  // 22 December: main:0 on /faq and /faq?lang=en). Now that the landmark exists, the page can
+  // be measured like the others.
+  {name: 'faq ar', path: '/faq'},
+  {name: 'faq en', path: '/faq?lang=en'},
 ];
 
 // The reader's stored choice is what the site renders from (`usePublicTheme`), so the theme is
