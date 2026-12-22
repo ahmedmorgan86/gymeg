@@ -47,7 +47,7 @@ async function fetchSection(owner:string,sec0:V3Section,w:V3Writer,transform?:(t
 export async function downloadBackupV3(owner:string,recovery:string|undefined,onProgress:(done:number,total:number)=>void):Promise<Blob|null>{
  // Chooser BEFORE any network await: transient activation expires across the downloadStart round-trip, and a picker AbortError then leaves no server session behind at all.
  let handle:SaveHandle|null=null;
- if(v3Streams()){try{handle=await pickHandle('GymEG-backup-'+new Date().toISOString().slice(0,10)+'.json');}catch(e){throw e instanceof Error&&e.name==='AbortError'?Error('cancelled'):e;}}
+ if(v3Streams()){try{handle=await pickHandle('GymEG-backup-'+new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())+'.json');}catch(e){throw e instanceof Error&&e.name==='AbortError'?Error('cancelled'):e;}}
  const start=await request(owner,{action:'downloadStart',format:3,recovery},true);start.tenant=owner; // throws (unsupportedBackend/auth/network) BEFORE any writable exists: nothing created, nothing to clean
  const total=start.core.bytes+start.estimate.photoBytes+start.estimate.eventBytes;
  let done=0;const tick=(n:number)=>{done+=n;onProgress(done,total);};

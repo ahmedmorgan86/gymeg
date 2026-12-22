@@ -13,8 +13,10 @@ export type FinanceBook=z.infer<typeof financeBookSchema>;
 export const emptyFinanceBook=():FinanceBook=>({expenses:[],purchases:[],supplierPayments:[],shifts:[],movements:[]});
 /** Cash day comes from the recording timestamp, never from a client-supplied day. */
 export function bookDay(s:GymState,at:string){return dayAt(at,s.settings.timezone);}
-/** Reject money writes into a closed branch/day instead of rewriting the closure. */
-export function assertCashOpen(s:GymState,branch:string,at:string){if(s.cashClosures?.some(c=>c.branch===branch&&c.day===bookDay(s,at)))throw new RuleError('transition');}
+// The guard itself lives in domain.ts so a cash collection can be checked without the finance
+// book; this import keeps every call below working and the re-export keeps outside callers working.
+import {assertCashOpen} from './domain.ts';
+export {assertCashOpen};
 export function supplierDue(s:GymState,purchaseId:string){const b=s.financeBook??emptyFinanceBook(),p=b.purchases.find(p=>p.id===purchaseId);return p?p.total-b.supplierPayments.filter(x=>x.purchase===p.id&&x.branch===p.branch).reduce((n,x)=>n+x.minor,0):0;}
 export function shiftExpected(s:GymState,shiftId:string){const b=s.financeBook??emptyFinanceBook(),x=b.shifts.find(x=>x.id===shiftId);if(!x)throw new RuleError('notFound');return x.opening+b.movements.filter(m=>m.shift===x.id&&m.branch===x.branch).reduce((n,m)=>n+m.minor,0);}
 export function validateFinanceBook(s:GymState){const b=s.financeBook;if(!b)return;financeBookSchema.parse(b);

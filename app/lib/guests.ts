@@ -1,4 +1,5 @@
 import {RuleError,addDays,type GymState} from './domain.ts';
+import {isRealDay} from './real-day.ts';
 import type {Invoice} from './extensions.ts';
 
 /** A guest invitation: a named visitor the club lets in for a few days without selling
@@ -14,10 +15,10 @@ const fail=(code='invalid'):never=>{throw new RuleError(code);};
 const str=(v:unknown,max=150)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max?v.trim():fail();
 const optStr=(v:unknown,max=150)=>typeof v==='string'&&v.trim().length<=max?v.trim():'';
 const integer=(v:unknown,min=0,max=1e10)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max?v:fail('amount');
-const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?v:fail('dates');
+const date=(v:unknown)=>isRealDay(v)?v:fail('dates');
 
 /** True when the operation belonged to guest invitations or company accounts. */
-export function guestsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,_now:string,newId:()=>string,actor:string):boolean{
+export function guestsOperation(s:GymState,op:{type:string;branch:string;[k:string]:unknown},today:string,now:string,newId:()=>string,actor:string):boolean{
  s.guests??=[];s.companies??=[];
  switch(op.type){
   case 'guest.invite':{
@@ -68,7 +69,7 @@ export function guestsOperation(s:GymState,op:{type:string;branch:string;[k:stri
     const invoice:Invoice={id:newId(),member:member.id,title:`${company.name}`,total:company.minor,due,branch:op.branch,allocations:[],voided:false,company:company.id};
     if(paid>0){
      const payment=newId();
-     s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false});
+     s.payments.push({id:payment,member:member.id,minor:paid,method:String(op.method),day:today,branch:op.branch,voided:false,createdBy:actor||null,at:now});
      invoice.allocations.push({payment,minor:paid});
     }
     s.invoices!.push(invoice);

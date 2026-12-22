@@ -1,22 +1,23 @@
-import {platformOwnerClub} from './platform-owner-access';
+import {platformOwnerClub} from './platform-owner-access.ts';
+import {isRealDay} from './real-day.ts';
 import {readClubPage,readOrderPage,readCommercialAuditPage} from './commercial-lists.ts';
-import {appendPlatformClubs} from './platform-directory';
-import {resolveSupport} from './platform-support';
-import {ownerComplimentary,OWNER_FREE_LIMITS,OWNER_FREE_PLAN} from './platform-owner-license';
+import {appendPlatformClubs} from './platform-directory.ts';
+import {resolveSupport} from './platform-support.ts';
+import {ownerComplimentary,OWNER_FREE_LIMITS,OWNER_FREE_PLAN} from './platform-owner-license.ts';
 import 'server-only';
-import type {CommercialClub,CommercialDirectory,Order} from './commercial-types';
+import type {CommercialClub,CommercialDirectory,Order} from './commercial-types.ts';
 import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
-import {getPool} from './database';
-import {isClubDayNotAfterToday} from './club-day';
-import {CommercialError,graceUntilFor,licenseGrant,limits,priceMinor,type License} from './licensing';
-import {quoteSubscription} from './plan-quote';
-import {activationKind,listedOrderAmount,type SubscriptionEvent} from './subscription-events';
-import {planFeatureSet,PLAN_FEATURES} from './plan-features';
+import {getPool} from './database.ts';
+import {isClubDayNotAfterToday} from './club-day.ts';
+import {CommercialError,graceUntilFor,licenseGrant,limits,priceMinor,type License} from './licensing.ts';
+import {quoteSubscription} from './plan-quote.ts';
+import {activationKind,listedOrderAmount,type SubscriptionEvent} from './subscription-events.ts';
+import {planFeatureSet,PLAN_FEATURES} from './plan-features.ts';
 import type {ChatGPTUser} from '../chatgpt-auth';
-import {emptyState} from './domain';
+import {emptyState} from './domain.ts';
 import {isFirestorePersistence} from './firestore-db.ts';
-import {firebaseAction,firebaseClub,firebaseDirectory} from './firestore-commercial';
+import {firebaseAction,firebaseClub,firebaseDirectory} from './firestore-commercial.ts';
 export const commercialEnabled=()=>process.env.GYMOS_COMMERCIAL==='1';
 export function normalizeLicense(row:License):License{for(const field of ['starts_at','ends_at','maintenance_until','grace_until','cancelled_at'] as const){const value=row[field] as unknown;if(value instanceof Date)row[field]=value.toISOString();}return row;}
 export type Club={id:string;storage_key:string;name:string;role:'owner'|'manager'|'reception'|'coach';branches:string[]|null};
@@ -148,7 +149,11 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    if(!platform)throw new CommercialError('forbidden',403);
    const id=text(body.tenant),note=text(body.note,1000),mode=String(body.mode??'monthly');
    if(!['monthly','annual','trial','perpetual','maintenance'].includes(mode))throw new CommercialError('invalid');
-   const day=(value:unknown)=>{const raw=String(value??'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))throw new CommercialError('invalid');const at=new Date(raw+'T00:00:00.000Z');if(!Number.isFinite(at.getTime()))throw new CommercialError('invalid');return at.toISOString();};
+   const day=(value:unknown)=>{const raw=String(value??'').trim();
+    // A day that does not exist is refused, not rolled forward: '2026-02-31' used to become
+    // 3 March on an order's transfer day without anyone being told.
+    if(!isRealDay(raw))throw new CommercialError('invalid');
+    return new Date(raw+'T00:00:00.000Z').toISOString();};
    const starts=day(body.starts),ends=mode==='perpetual'?null:day(body.ends);
    if(ends&&Date.parse(ends)<=Date.parse(starts))throw new CommercialError('invalid');
    await client.query('SELECT id FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id]);
