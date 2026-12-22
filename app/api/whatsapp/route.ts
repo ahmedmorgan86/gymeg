@@ -1,4 +1,5 @@
 import { licenseState, CommercialError } from '../../lib/licensing';
+import {activeBridge} from '../../lib/whatsapp-bridge';
 import { createHash, randomUUID } from 'node:crypto';
 import { context, readSpaceCore, readSpaceMeta, reply, sameOrigin } from '../../lib/server-workspace';
 import { assertRequestTenant } from '../../lib/request-tenant';
@@ -184,7 +185,8 @@ export async function POST(request: Request) {
     const sessionId = deriveWppSessionId(ctx.owner, branch);
 
     if (body.action === 'provider.select') {
-      const provider = body.provider === 'wppconnect' || body.provider === 'manual' ? body.provider : 'meta';
+      // WAHA is a bridge the app can carry messages on, so it is a provider a club may pick.
+      const provider = body.provider === 'wppconnect' || body.provider === 'manual' || body.provider === 'waha' ? body.provider : 'meta';
       const dailyLimit = typeof body.dailyLimit === 'number' && Number.isFinite(body.dailyLimit) ? Math.min(5000, Math.max(1, Math.round(body.dailyLimit))) : 250;
       await withScope(ctx.owner, (c) =>
         c.query(
@@ -199,6 +201,10 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'wpp.connect') {
+      // Which bridge this connection is for. The default is still wppconnect, so a deploy that
+      // does not set WHATSAPP_BRIDGE behaves exactly as before; a WAHA cutover flips one flag and
+      // the connection the panel creates is a WAHA one, which is what the WAHA worker then claims.
+      const bridge = activeBridge();
       const pairingPhone = body.phone === undefined || body.phone === null || body.phone === '' ? null : normalizePairingPhone(body.phone);
       if (body.phone !== undefined && body.phone !== null && body.phone !== '' && !pairingPhone) return reply({ error: 'invalidPhone' }, 400);
       const refreshed = await withScope(ctx.owner, async (c) => {
@@ -221,9 +227,9 @@ export async function POST(request: Request) {
         }
         await c.query(
           `INSERT INTO gymos.whatsapp_provider_connections(owner_id, branch, provider, session_id, status, desired_action, last_error, qr_data_url, pairing_phone)
-           VALUES($1, $2, 'wppconnect', $3, 'STARTING', 'connect', NULL, NULL, $4)
+           VALUES($1, $2, '${bridge}', $3, 'STARTING', 'connect', NULL, NULL, $4)
            ON CONFLICT(owner_id, branch) DO UPDATE
-           SET provider = 'wppconnect', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, qr_expires_at = NULL, pairing_phone = $4, pairing_code = NULL, pairing_code_expires_at = NULL, updated_at = now()`,
+           SET provider = '${bridge}', session_id = excluded.session_id, status = 'STARTING', desired_action = 'connect', last_error = NULL, qr_data_url = NULL, qr_expires_at = NULL, pairing_phone = $4, pairing_code = NULL, pairing_code_expires_at = NULL, updated_at = now()`,
           [ctx.owner, branch, sessionId, pairingPhone]
         );
         await c.query(

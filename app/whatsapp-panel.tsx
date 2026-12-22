@@ -22,7 +22,7 @@ const kinds = {
 } as const;
 
 type WppConn = {
-  provider: 'meta' | 'wppconnect' | 'manual';
+  provider: 'meta' | 'wppconnect' | 'waha' | 'manual';
   status: 'DISCONNECTED' | 'STARTING' | 'WAITING_FOR_QR' | 'QR_EXPIRED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'FAILED';
   connected_phone: string | null;
   qr_data_url: string | null;
@@ -527,9 +527,9 @@ export function AutomaticWhatsAppPanel({
       )}
       {tab === 'connection' && (
         <>
-          {activeProvider === 'wppconnect' && (
+          {(activeProvider === 'wppconnect' || activeProvider === 'waha') && (
             <section className="card">
-              <h2>{t('ربط واتساب عبر QR Code (WPPConnect)', 'Connect WhatsApp via QR Code (WPPConnect)')}</h2>
+              <h2>{activeProvider === 'waha' ? t('ربط واتساب عبر QR Code (WAHA)', 'Connect WhatsApp via QR Code (WAHA)') : t('ربط واتساب عبر QR Code (WPPConnect)', 'Connect WhatsApp via QR Code (WPPConnect)')}</h2>
               <p>
                 {t('الحالة الحالية:', 'Status:')}{' '}
                 <b>{statusWord(wpp?.status)}</b>
@@ -964,6 +964,7 @@ export function AutomaticWhatsAppPanel({
               <select name="provider" defaultValue={activeProvider}>
                 <option value="meta">Meta Cloud API (Official)</option>
                 <option value="wppconnect">WPPConnect Self-Hosted (QR)</option>
+                <option value="waha">WAHA (QR)</option>
                 <option value="manual">{t('الإرسال اليدوي فقط', 'Manual only')}</option>
               </select>
             </label>
