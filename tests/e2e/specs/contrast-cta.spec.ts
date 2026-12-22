@@ -260,6 +260,27 @@ async function ratioOf(locator: Locator) {
   };
 }
 
+// A page whose palette has not applied yet has no colours to measure: `background:var(--pt-primary)`
+// with `--pt-primary` undefined is invalid at computed-value time, so the control paints nothing and
+// the measurement reads the page behind it. That is how the Windows download button was reported at
+// 1.06:1 on 22 December while the browser painted 5.49:1 - the palette stylesheet had not applied.
+// This waits for the palette, and when it never arrives it says so, which is a different fault from
+// a control that is genuinely below the floor.
+async function waitForPalette(page: Page) {
+  try {
+    await page.waitForFunction(
+      () => getComputedStyle(document.documentElement).getPropertyValue('--pt-primary').trim().length > 0,
+      null,
+      {timeout: 15000},
+    );
+  } catch {
+    throw new Error(
+      'background unresolved: --pt-primary never resolved on this page, so every control using the ' +
+        'palette painted no background and its contrast cannot be measured. This is not a contrast failure.',
+    );
+  }
+}
+
 async function openSignIn(page: Page, path: string, width: number) {
   await page.setViewportSize({width, height: width === 390 ? 844 : 800});
   await page.goto(path, {waitUntil: 'domcontentloaded'});
@@ -344,6 +365,7 @@ for (const entry of PUBLIC_PAGES) {
       await page.setViewportSize({width, height: width === 390 ? 844 : 800});
       await page.goto(entry.path, {waitUntil: 'domcontentloaded'});
       await page.locator('main').first().waitFor({state: 'visible', timeout: 30000});
+      await waitForPalette(page);
       const {lines, failures} = await measureControls(page, 40);
       expect(lines.length, `${entry.name} at ${width}px: no readable control was found, so nothing was measured`).toBeGreaterThan(0);
       for (const line of lines) test.info().annotations.push({type: 'contrast', description: line});
