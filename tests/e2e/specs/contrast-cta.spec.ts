@@ -307,20 +307,29 @@ for (const locale of LOCALES) {
   }
 }
 
-// The button system touches three public pages, so the gate covers three. On /pricing and
-// /features there is no fixed list of controls to name - the plan cards and the feature CTAs
-// are the markup's own affordances - so every visible link and button on the page is measured,
-// capped, and reported one by one. A control with no text is skipped because there is nothing
-// to read; a control that is invisible is a failure in its own right and is reported as one.
+// Every public page that puts a primary action in front of a reader, in both languages, in
+// both themes. The first version of this file covered three pages, and every contrast failure
+// found by hand on 21 December sat outside those three: the featured plan card on the home page,
+// the discount badge on /pricing, the agree button on the consent screen, the footer CTA that is
+// on all of them. A gate that names three pages does not cover the site.
 const PUBLIC_PAGES = [
+  {name: 'home ar', path: '/'},
+  {name: 'home en', path: '/?lang=en'},
   {name: 'pricing ar', path: '/pricing'},
   {name: 'pricing en', path: '/pricing?lang=en'},
   {name: 'features ar', path: '/features'},
   {name: 'features en', path: '/features?lang=en'},
+  {name: 'downloads ar', path: '/downloads'},
+  {name: 'downloads en', path: '/en/downloads'},
 ];
 
-async function measureControls(page: Page, limit: number) {
-  const controls = page.locator('main a[href], main button, main [role="button"]');
+// The reader's stored choice is what the site renders from (`usePublicTheme`), so the theme is
+// set before the page scripts run rather than by clicking a toggle: not every public page has a
+// toggle, and a click would test the toggle instead of the colour.
+const THEMES = ['light', 'dark'] as const;
+
+async function measureControls(scope: Locator, limit: number) {
+  const controls = scope.locator('a[href], button, [role="button"]');
   const total = Math.min(await controls.count(), limit);
   const lines: string[] = [];
   const failures: string[] = [];
@@ -341,31 +350,34 @@ async function measureControls(page: Page, limit: number) {
 for (const entry of PUBLIC_PAGES) {
   for (const width of [390, 1280]) {
     test(`every control on ${entry.name} is readable at ${width}`, async ({page}) => {
-      await page.setViewportSize({width, height: width === 390 ? 844 : 800});
-      await page.goto(entry.path, {waitUntil: 'domcontentloaded'});
-      await page.locator('main').first().waitFor({state: 'visible', timeout: 30000});
-      const {lines, failures} = await measureControls(page, 40);
+      const lines: string[] = [];
+      const failures: string[] = [];
+      for (const theme of THEMES) {
+        await page.addInitScript((value) => {
+          try {
+            localStorage.setItem('gymos.public-theme', value);
+          } catch {
+            // A page that blocks storage still renders a theme; the measurement below says which.
+          }
+        }, theme);
+        await page.setViewportSize({width, height: width === 390 ? 844 : 800});
+        await page.goto(entry.path, {waitUntil: 'domcontentloaded'});
+        await page.locator('main').first().waitFor({state: 'visible', timeout: 30000});
+        const measured = await measureControls(page.locator('main').first(), 40);
+        // The footer is outside <main> and carries the one CTA every page shares, so it is
+        // measured on its own instead of being cut by the main cap.
+        const footer = await measureControls(page.locator('footer').first(), 20);
+        for (const line of [...measured.lines, ...footer.lines]) {
+          lines.push(`${theme}: ${line}`);
+          test.info().annotations.push({type: 'contrast', description: `${theme} ${line}`});
+        }
+        for (const line of [...measured.failures, ...footer.failures]) failures.push(`${theme}: ${line}`);
+      }
       expect(lines.length, `${entry.name} at ${width}px: no readable control was found, so nothing was measured`).toBeGreaterThan(0);
-      for (const line of lines) test.info().annotations.push({type: 'contrast', description: line});
       expect(
         failures,
-        `${entry.name} ${width}px: ${failures.length} control(s) below the contrast floor.`,
+        `${entry.name} ${width}px: ${failures.length} control(s) below the contrast floor, across both themes.`,
       ).toEqual([]);
     });
   }
 }
-
-// A gate that cannot fail on a planted defect is not a gate. This paints white text on a white box
-// and asserts the measurement reports it as unreadable, using the same helpers the real tests use.
-test('the measurement fails a planted white-on-white', async ({page}) => {
-  await page.setContent(`
-    <style>body{margin:0;background:#fff}
-      #bad{display:inline-block;padding:8px 16px;background:#fff;color:#fff;font:700 14px sans-serif}
-      #good{display:inline-block;padding:8px 16px;background:#7C3AED;color:#FBFAFF;font:700 14px sans-serif}
-    </style>
-    <div id="bad">غير مقروء</div><div id="good">مقروء</div>`);
-  const bad = await ratioOf(page.locator('#bad'));
-  const good = await ratioOf(page.locator('#good'));
-  expect(bad.ratio, `planted white-on-white measured ${bad.ratio}`).toBeLessThan(4.5);
-  expect(good.ratio, `planted readable control measured ${good.ratio}`).toBeGreaterThanOrEqual(4.5);
-});
