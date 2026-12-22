@@ -9,6 +9,7 @@ directory — not in `postgres.sql`.**
 | `postgres.sql` | `gym_states`, `gym_access`, `gym_invites`, `gym_recovery`, `subscription_end_alerts` |
 | `club-health.sql` | no table: the `club_health` view behind `/platform/health` |
 | `access-events.sql` | `gym_access_events` |
+| `gym-assets.sql` | `gym_assets` (the logo store, added 22 Dec 2026 after it was found on production and missing here) |
 
 `postgres.sql` is a **relic of the Supabase era**: a small state store keyed by
 `gym_states(user_id, payload text, revision)`. It is kept because the app still reads those
