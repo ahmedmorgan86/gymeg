@@ -18,9 +18,9 @@ test('the app and the site name the same current version, and the fallback is th
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.35');
-  assert.equal(site[1], '1.1.35');
-  assert.equal(previous[1], '1.1.34');
+  assert.equal(app[1], '1.1.36');
+  assert.equal(site[1], '1.1.36');
+  assert.equal(previous[1], '1.1.35');
 });
 
 test('the updater starts the installer, not the app, and only after the app has exited', () => {
