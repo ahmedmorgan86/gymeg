@@ -28,6 +28,24 @@ export function allocateAcrossInvoices(state:GymState,payment:Payment,amount:num
 export function settlePayment(state:GymState,payment:Payment){allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));stampSplit(state,payment);}
 // Credit is allocated the same way cash is: across every open invoice of that member, oldest due
 // first, not only onto the invoice that happened to be created last.
+/** Void an invoice and give its money back to the member as advance credit.
+ *
+ * A receipt that paid an invoice has no other home once the invoice is voided: `paymentAvailable`
+ * ignores voided invoices, so the amount becomes unallocated - but only a creditable receipt counts
+ * as credit, and a receipt created by a sale is not creditable. Leaving that alone is how 150 EGP
+ * of cash stayed collected with nothing to show for it when a paid booking was cancelled
+ * (measured 22 December 2026). One rule for every caller: the receipt becomes creditable, so the
+ * released money is the member's credit and can settle their next invoice.
+ */
+export function voidInvoiceWithRelease(state:GymState,invoice:Invoice){
+  if(invoice.voided)return invoice;
+  invoice.voided=true;
+  for(const allocation of invoice.allocations){
+    const payment=state.payments.find(p=>p.id===allocation.payment&&!p.voided);
+    if(payment)payment.creditable=true;
+  }
+  return invoice;
+}
 export function applyMemberCredit(state:GymState,invoice:Invoice){
  for(const payment of state.payments.filter(p=>p.member===invoice.member&&p.branch===invoice.branch&&p.creditable&&!p.voided).sort((a,b)=>a.day.localeCompare(b.day)))
   allocateAcrossInvoices(state,payment,paymentAvailable(state,payment));

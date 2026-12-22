@@ -14,7 +14,7 @@ import {manualWhatsAppOperation,type ManualWhatsAppTemplate} from './manual-what
 import {financeBookOperation,recordCashChanges,dailyBookOutflow,type FinanceBook} from './finance-book.ts';
 import {engagementOperation,type Engagement} from './engagement.ts';
 import {membershipPeriods,membershipPeriod,type MembershipPeriod} from './membership-periods.ts';
-import {settlePayment} from './member-ledger.ts';
+import {settlePayment,voidInvoiceWithRelease} from './member-ledger.ts';
 import {coachingOperation,shiftIssue,type ClubShift,type Coach,type CoachOffer,type CoachingEnrollment,type CoachPayout} from './coaches-shifts.ts';
 import {healthSchema,vitalsSchema,type MemberHealth,type Vitals} from './member-health.ts';
 import {previewImport,type ImportKind,type ImportRow} from './legacy-import.ts';
@@ -96,7 +96,10 @@ export function applyOperation(source:GymState,op:Operation,now:string,actor:str
   case"card.replace":case"card.restore":{const m=member(op.id);if(op.confirm!==true||typeof op.reason!=="string"||!op.reason.trim()||op.reason.length>500)throw new RuleError("approval");changeCard(s,m,String(op.code),op.type==="card.restore"?"restore":"replace",now,actor,op.reason.trim());subject=m.id;break;}
   case"member.daypass":{const plan=s.plans?.find(p=>p.id===op.plan&&p.branch===op.branch&&!p.archived&&p.visits===1&&p.days<=7);if(!plan)throw new RuleError('invalid');let next=applyOperation(s,{type:'member.save',branch:op.branch,name:op.name,phone:op.phone??'',joined:today,expires:today,awaitingSubscription:true,consent:op.consent===true},now,actor,newId);const m=next.members.at(-1)!;next=applyOperation(next,{type:'plan.assign',branch:op.branch,id:m.id,plan:plan.id,start:today,due:today,paid:op.paid,method:op.method},now,actor,newId);next=applyOperation(next,{type:'visit.add',branch:op.branch,id:m.id},now,actor,newId);Object.assign(s,next);subject=m.id;break;}
   case"legacy.import":{const result=previewImport(s,op.branch,String(op.source),op.kind as ImportKind,op.rows as ImportRow[],today);if(result.errors.length)throw new RuleError("invalid");s.members=result.state.members;s.plans=result.state.plans;s.payments=result.state.payments;break;}
-  case"finance.close":{if(!validDay(op.day)||op.day>today||!Number.isSafeInteger(op.actual)||Number(op.actual)<0||Number(op.actual)>1e10||typeof op.note!=="string"||op.note.length>500)throw new RuleError("invalid");s.cashClosures??=[];if(s.cashClosures.some(c=>c.branch===op.branch&&c.day===op.day))throw new RuleError("transition");let expected=s.payments.filter(p=>p.branch===op.branch&&p.day===op.day&&p.method==="cash"&&!p.voided).reduce((n,p)=>n+p.minor,0);for(const sale of s.shopSales??[]){if(sale.branch!==op.branch||sale.voided||sale.method!=="cash")continue;if(dayAt(sale.at,s.settings.timezone)===op.day)expected+=sale.total;for(const returned of sale.returns??[])if(dayAt(returned.at,s.settings.timezone)===op.day)expected-=returned.quantity*sale.lines[returned.line].price;}expected-=(s.coachPayouts??[]).filter(p=>p.branch===op.branch&&p.day===op.day&&p.method==='cash').reduce((n,p)=>n+p.minor,0);expected-=dailyBookOutflow(s,op.branch,op.day);
+  case"finance.close":{if(!validDay(op.day)||op.day>today||!Number.isSafeInteger(op.actual)||Number(op.actual)<0||Number(op.actual)>1e10||typeof op.note!=="string"||op.note.length>500)throw new RuleError("invalid");s.cashClosures??=[];if(s.cashClosures.some(c=>c.branch===op.branch&&c.day===op.day))throw new RuleError("transition");// Demo is not money (collections.ts MONEY_SCOPE): a demo member's cash is a rehearsal, and counting it
+// made the drawer report a shortage the cashier could never find (2,350 EGP on 22 December 2026).
+const realMembers=new Set(s.members.filter(m=>!m.demo).map(m=>m.id));
+let expected=s.payments.filter(p=>p.branch===op.branch&&p.day===op.day&&p.method==="cash"&&!p.voided&&realMembers.has(p.member)).reduce((n,p)=>n+p.minor,0);for(const sale of s.shopSales??[]){if(sale.branch!==op.branch||sale.voided||sale.method!=="cash")continue;if(dayAt(sale.at,s.settings.timezone)===op.day)expected+=sale.total;for(const returned of sale.returns??[])if(dayAt(returned.at,s.settings.timezone)===op.day)expected-=returned.quantity*sale.lines[returned.line].price;}expected-=(s.coachPayouts??[]).filter(p=>p.branch===op.branch&&p.day===op.day&&p.method==='cash').reduce((n,p)=>n+p.minor,0);expected-=dailyBookOutflow(s,op.branch,op.day);
 // The drawer does not start empty: a shift opened with an opening float holds that cash before
 // any of the day's takings. Without it the expected figure is short by exactly the float and
 // every honest drawer count looks like a surplus (measured on the demo club: a 20,000 float
@@ -188,7 +191,10 @@ case"visit.discard":{const discardMember=typeof op.member==="string"?op.member:"
 }
 
 function chargeClass(s:GymState,c:GymClass,member:string,today:string,newId:()=>string){if(!c.price)return;c.charges??=[];if(c.charges.some(x=>x.member===member&&s.invoices?.some(i=>i.id===x.invoice&&!i.voided)))return;const id=newId();s.invoices??=[];const invoice:Invoice={id,member,branch:c.branch,title:c.title,total:c.price,due:today,voided:false,allocations:[]};s.invoices.push(invoice);applyMemberClassCredit(s,invoice);c.charges.push({member,invoice:id});}
-function cancelClassCharge(s:GymState,c:GymClass,member:string){for(const charge of c.charges??[]){if(charge.member!==member)continue;const invoice=s.invoices?.find(i=>i.id===charge.invoice&&i.member===member&&i.branch===c.branch&&!i.voided);if(invoice&&!invoice.allocations.some(a=>s.payments.some(p=>p.id===a.payment&&!p.voided)))invoice.voided=true;}}
+function cancelClassCharge(s:GymState,c:GymClass,member:string){for(const charge of c.charges??[]){if(charge.member!==member)continue;const invoice=s.invoices?.find(i=>i.id===charge.invoice&&i.member===member&&i.branch===c.branch&&!i.voided);// A booking the member already paid for used to keep its money collected and leave the invoice open: the
+// void was skipped whenever any live payment sat on it (measured 22 December 2026, 150 EGP cash). The
+// invoice is voided either way, and voidInvoiceWithRelease turns its allocations into advance credit.
+if(invoice)voidInvoiceWithRelease(s,invoice);}}
 
 /**
  * One stored shape for a member phone.

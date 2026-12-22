@@ -2,7 +2,7 @@ import {discountTotal,changeCard} from './member-console.ts';
 import {isRealDay} from './real-day.ts';
 import {assertCashOpen} from './finance-book.ts';
 import {membershipPeriods,membershipPeriod,syncMembership,shiftMembership} from './membership-periods.ts';
-import {invoiceOutstanding,allocatePayment,paymentAvailable,applyMemberCredit,memberCredit,settlePayment} from './member-ledger.ts';
+import {invoiceOutstanding,allocatePayment,paymentAvailable,applyMemberCredit,memberCredit,settlePayment,voidInvoiceWithRelease} from './member-ledger.ts';
 import {trainingOperation} from "./training.ts";
 import {renumberMemberships} from './membership-number.ts';
 import {RuleError,addDays,days,type GymState,type Member,type Operation} from './domain.ts';
@@ -48,7 +48,7 @@ if(paid>payable)fail('paidExceeds');if(!['cash','card','transfer'].includes(Stri
  case 'member.unfreeze':{const m=member();const f=m.freezes?.find(f=>!f.cancelled&&f.from<=today&&f.to>=today)??fail('notFound');shiftMembership(m,today,-(days(today,f.to)+1),addDays);if(f.from===today)f.cancelled=true;else f.to=addDays(today,-1);return true;}
  case 'invoice.pay':{const i=s.invoices!.find(i=>i.id===op.id&&i.branch===op.branch&&!i.voided)??fail('notFound');const minor=integer(op.minor,1,outstanding(s,i));if(!['cash','card','transfer'].includes(String(op.method)))fail();if(String(op.method)==='cash')assertCashOpen(s,op.branch,now);const id=newId();s.payments.push({id,member:i.member,minor,day:today,method:String(op.method),branch:op.branch,voided:false,createdBy:actor||null,at:now,...(i.category?{category:i.category}:{})});i.allocations.push({payment:id,minor});return true;}
  case 'invoice.allocate':{const invoice=s.invoices!.find(i=>i.id===op.id&&i.branch===op.branch&&!i.voided)??fail('notFound');const payment=s.payments.find(p=>p.id===op.payment&&p.member===invoice.member&&p.branch===op.branch&&!p.voided)??fail('notFound');const minor=integer(op.minor,1,Math.min(paymentAvailable(s,payment),outstanding(s,invoice)));allocatePayment(s,payment,invoice,minor);return true;}
- case 'invoice.void':{const i=s.invoices!.find(i=>i.id===op.id&&i.branch===op.branch&&!i.voided)??fail('notFound');str(op.reason,500);if(i.allocations.some(a=>s.payments.some(p=>p.id===a.payment&&!p.voided)))fail('hasPayments');i.voided=true;releasePromo(s,i);return true;}
+ case 'invoice.void':{const i=s.invoices!.find(i=>i.id===op.id&&i.branch===op.branch&&!i.voided)??fail('notFound');str(op.reason,500);voidInvoiceWithRelease(s,i);releasePromo(s,i);return true;}
  case 'cards.issue':{if(!Array.isArray(op.ids)||op.ids.length<1||op.ids.length>100)fail();const ids=new Set(op.ids as string[]);const ms=s.members.filter(m=>ids.has(m.id)&&m.branch===op.branch&&!m.archived);if(ms.length!==ids.size)fail('notFound');for(const m of ms)if(!m.card)changeCard(s,m,'GOS'+newId().replaceAll('-','').slice(0,24).toUpperCase(),'issue',now,'batch','إصدار جماعي');return true;}
  case 'pulse.followup':{const p=s.pulse.find(p=>p.id===op.id&&p.branch===op.branch&&p.status==='approved')??fail('approval');if(!['contacted','no-answer','renewed','returned'].includes(String(op.outcome)))fail();s.followUps!.push({id:newId(),pulse:p.id,member:p.member,day:today,outcome:op.outcome as FollowUp['outcome'],note:str(op.note,500),branch:op.branch});return true;}
  default:return false;
