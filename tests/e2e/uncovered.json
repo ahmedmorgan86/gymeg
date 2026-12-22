@@ -1,0 +1,32 @@
+[
+  {
+    "file": "features-trial-bar.spec.ts",
+    "since": "2026-12-22",
+    "why": "reported failing on 2026-12-22 while it was still outside the gate; kept out until the fix lands, then delete this entry so it runs"
+  },
+  {
+    "file": "dark-token-contrast.spec.ts",
+    "since": "2026-12-22",
+    "why": "reported failing on 2026-12-22 while it was still outside the gate; kept out until the fix lands, then delete this entry so it runs"
+  },
+  {
+    "file": "consent-link.spec.ts",
+    "since": "2026-12-22",
+    "why": "never named by any gate script; no reason recorded. Decide to run it or delete it, then delete this entry"
+  },
+  {
+    "file": "footer-badge-focus.spec.ts",
+    "since": "2026-12-22",
+    "why": "never named by any gate script; no reason recorded. Decide to run it or delete it, then delete this entry"
+  },
+  {
+    "file": "pricing-header-menu.spec.ts",
+    "since": "2026-12-22",
+    "why": "never named by any gate script; no reason recorded. Decide to run it or delete it, then delete this entry"
+  },
+  {
+    "file": "windows-version.spec.ts",
+    "since": "2026-12-22",
+    "why": "never named by any gate script; no reason recorded. Decide to run it or delete it, then delete this entry"
+  }
+]

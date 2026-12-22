@@ -17,28 +17,58 @@ const base = (process.env.CRAWL_BASE_URL || 'https://gymeg.com').replace(/\/$/, 
 const outDir = process.env.CRAWL_OUT_DIR || 'test-results/crawl';
 const only = process.env.CRAWL_PAGES ? process.env.CRAWL_PAGES.split(',').map((s) => s.trim()).filter(Boolean) : null;
 
-// The pages that exist for people who are not signed in, plus the surfaces that were
-// reported broken by hand: the sign-in screen (its account menu, and the page scrolling),
-// the public site at both widths.
-const PAGES = [
-  {path: '/', name: 'home'},
-  // The sign-in screen has to fit one viewport at both widths: it is the first screen a new
-  // club owner sees, and a login page that scrolls hides the button under the fold.
-  {path: '/sign-in', name: 'sign-in', fitsViewport: true},
-  {path: '/en/about', name: 'about-en'},
-  {path: '/demo', name: 'demo'},
-  {path: '/demo?lang=en', name: 'demo-en'},
-  {path: '/terms', name: 'terms'},
-  {path: '/privacy', name: 'privacy'},
-  {path: '/downloads', name: 'downloads'},
-];
+// The page set comes from the site's own sitemap, so a public page that is added is crawled by
+// existing. The old set was eight paths typed by hand; on 2026-12-22 it was still the same eight
+// while the sitemap listed every answer page and every guide, so most of the public site had never
+// been crawled. A list of paths does not fail when a page is added - it just covers less.
+//
+// /sign-in is not in the sitemap (it is a form, not content) and is added here: it is the first
+// screen a club owner meets, and it has to fit one viewport at both widths.
+const SIGN_IN = {path: '/sign-in', name: 'sign-in', fitsViewport: true};
+const MAX_PAGES = Number(process.env.CRAWL_MAX_PAGES || 60);
 
-// Negative control, off unless a workflow dispatch asks for it: CRAWL_INJECT_FAILURE=true adds
-// one page this app does not serve, so the crawler records a real 404 and the pass exits 1.
-// That makes the deploy gate's reaction to a red crawl measurable on purpose instead of waited
-// for. The failure is the crawler's own finding, not a step told to exit non-zero.
-if (process.env.CRAWL_INJECT_FAILURE === 'true') {
-  PAGES.push({path: '/__crawl-negative-control', name: 'negative-control'});
+// A name for the report, derived from the path: /guides/foo -> guides-foo.
+const nameFor = (path) => (path === '/' ? 'home' : path.replace(/^\//, '').replace(/[/?=&]+/g, '-'));
+
+async function pathsFromSitemap() {
+  const response = await fetch(`${base}/sitemap.xml`);
+  if (!response.ok) throw new Error(`the sitemap answered ${response.status}`);
+  const xml = await response.text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((match) => {
+      try {
+        const url = new URL(match[1]);
+        return url.pathname + (url.search || '');
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  return [...new Set(paths)];
+}
+
+let PAGES = [SIGN_IN];
+try {
+  const sitemapPaths = await pathsFromSitemap();
+  if (!sitemapPaths.length) throw new Error('the sitemap listed no pages');
+  const crawled = sitemapPaths.slice(0, MAX_PAGES);
+  PAGES = [SIGN_IN, ...crawled.map((path) => ({path, name: nameFor(path)}))];
+  const capped = sitemapPaths.length > crawled.length ? ` (capped at CRAWL_MAX_PAGES=${MAX_PAGES})` : '';
+  console.log(`page set from the sitemap: ${sitemapPaths.length} listed, crawling ${crawled.length}${capped}, plus /sign-in`);
+} catch (error) {
+  // A crawl that cannot read the sitemap still has to crawl something, and it must say so out loud
+  // rather than quietly cover a smaller set.
+  console.warn(`sitemap unavailable (${error.message}); falling back to the fixed public set`);
+  PAGES = [
+    {path: '/', name: 'home'},
+    SIGN_IN,
+    {path: '/en/about', name: 'about-en'},
+    {path: '/demo', name: 'demo'},
+    {path: '/demo?lang=en', name: 'demo-en'},
+    {path: '/terms', name: 'terms'},
+    {path: '/privacy', name: 'privacy'},
+    {path: '/downloads', name: 'downloads'},
+  ];
 }
 
 const VIEWPORTS = [
