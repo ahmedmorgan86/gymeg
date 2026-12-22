@@ -55,6 +55,7 @@ const testSuites = [
   { name: 'Barcode API over a real entity-layout club (slice backend, no state alias)', file: 'tests/barcode-entity.integration.mjs', loader: './tests/barcode-entity-loader.mjs' },
   { name: 'Report API timezone and scope contract', file: 'tests/report-api.integration.mjs', loader: './tests/report-api-loader.mjs' },
   { name: 'Writes never fetch photo bodies: placeholders on the write path, placeholders never stored (PGlite)', file: 'tests/write-read-no-photo-bytes.integration.mjs' },
+  { name: 'Club delete: the runtime role cannot delete a state row, the definer function does, and a survivor fails the delete loudly', file: 'tests/club-delete-state.integration.mjs' },
 ];
 
 // Previously orphaned suites. They are registered explicitly, but a skipped
