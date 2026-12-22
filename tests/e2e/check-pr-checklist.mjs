@@ -32,12 +32,24 @@ if (!body.trim()) {
 
 const missing = [];
 for (const [marker, label] of ITEMS) {
-  const line = body.split(/\r?\n/).find((candidate) => candidate.includes(marker));
-  if (!line) {
-    missing.push(`${label} (the item is not in the pull request body at all)`);
-    continue;
+  // Only a checklist line counts, and a ticked one wins. A pull request that quotes a failing
+  // check in its opening prose ("- [ ] gate:ts ... failed") used to shadow the real, ticked line
+  // further down, because find() took the first line that merely mentioned the marker. Filtering
+  // to checklist-shaped lines is not enough on its own: a quoted line is often shaped like one.
+  // So the ticked line is looked for first, and an unticked mention only counts when there is no
+  // ticked line anywhere in the body (22 December 2026).
+  const lines = body.split(/\r?\n/);
+  const isItem = (candidate) => /^\s*[-*]\s*\[[ xX]\]/.test(candidate);
+  const isTicked = (candidate) => /^\s*[-*]\s*\[[xX]\]/.test(candidate);
+  const withMarker = lines.filter((candidate) => isItem(candidate) && candidate.includes(marker));
+  if (!withMarker.some(isTicked)) {
+    const mentioned = lines.some((candidate) => candidate.includes(marker));
+    missing.push(
+      mentioned
+        ? `${label} (the item is mentioned in the body but never as a ticked "- [x]" checklist line)`
+        : `${label} (the item is not in the pull request body at all)`,
+    );
   }
-  if (!/^\s*[-*]\s*\[[xX]\]/.test(line)) missing.push(label);
 }
 
 if (missing.length) {
