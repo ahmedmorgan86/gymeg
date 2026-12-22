@@ -58,7 +58,7 @@ export async function wahaSendText(
     const id = typeof body.id === 'string' ? body.id : typeof (body as {_data?: {id?: {id?: unknown}}})._data?.id?.id === 'string'
       ? String((body as {_data: {id: {id: string}}})._data.id.id)
       : undefined;
-    return {ok: true, status: response.status, id};
+    return {ok: true, status: response.status, id, retryable: false};
   } catch (error) {
     // A timeout or a refused connection is the network asking again later, never a bad number.
     return {ok: false, status: 0, retryable: true, error: String((error as Error)?.name ?? 'network').slice(0, 60)};
