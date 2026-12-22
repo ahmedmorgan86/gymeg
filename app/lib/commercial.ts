@@ -136,7 +136,10 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    let stateRemoved:unknown;
    try{stateRemoved=(await client.query('SELECT gymos.delete_club_state($1) AS removed',[existing.storage_key])).rows[0]?.removed;}
    catch{throw new CommercialError('clubStateNotDeleted',500);}
-   if(Number(stateRemoved)!==1)throw new CommercialError('clubStateNotDeleted',500);
+   // 0 is "there was no state row": a club created and never opened. The function itself raises when
+   // a row survives the delete, so the only thing this checks is that the answer is a count at all -
+   // anything else (undefined, a string, a negative) means the call did not do what it says.
+   if(!Number.isInteger(Number(stateRemoved))||Number(stateRemoved)<0)throw new CommercialError('clubStateNotDeleted',500);
    for(const tbl of ['gymos.invoice_allocation_refs_state','gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions']){
     await client.query(`SAVEPOINT sp_del`);
     try{await client.query(`DELETE FROM ${tbl} WHERE owner_id=$1 OR user_id=$1`,[existing.storage_key]);}

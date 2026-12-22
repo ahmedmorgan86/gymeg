@@ -24,7 +24,7 @@
 
 CREATE OR REPLACE FUNCTION gymos.delete_club_state(storage_key text) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,gymos AS $$
-DECLARE removed integer;
+DECLARE before_count integer; removed integer; remaining integer;
 BEGIN
   IF storage_key IS NULL OR btrim(storage_key)='' THEN
     RAISE EXCEPTION 'delete_club_state: a storage key is required' USING ERRCODE='22023';
@@ -37,8 +37,21 @@ BEGIN
   IF current_setting('app.gym_owner', true) IS DISTINCT FROM storage_key THEN
     RAISE EXCEPTION 'delete_club_state: not acting for this club' USING ERRCODE='42501';
   END IF;
+  -- Count, delete, count again. The return value alone cannot tell "there was nothing there" from
+  -- "the delete was refused": a club that was created and never opened has no state row at all, and
+  -- its delete removes nothing and must still succeed. What must never pass is a row that survived,
+  -- so that is what the function raises on - a refused or policy-hidden delete cannot come back as
+  -- success, and a partial delete cannot either (22 December 2026).
+  SELECT count(*) INTO before_count FROM gymos.gym_states WHERE user_id=storage_key;
   WITH gone AS (DELETE FROM gymos.gym_states WHERE user_id=storage_key RETURNING 1)
   SELECT count(*) INTO removed FROM gone;
+  SELECT count(*) INTO remaining FROM gymos.gym_states WHERE user_id=storage_key;
+  IF remaining > 0 THEN
+    RAISE EXCEPTION 'delete_club_state: the state row is still there after the delete' USING ERRCODE='P0001';
+  END IF;
+  IF removed <> before_count THEN
+    RAISE EXCEPTION 'delete_club_state: deleted % of % state rows', removed, before_count USING ERRCODE='P0001';
+  END IF;
   RETURN removed;
 END $$;
 

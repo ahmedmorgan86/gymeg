@@ -76,6 +76,19 @@ test('club.delete removes the club, its state row and every row the sweep touche
   assert.ok((await db.query("SELECT count(*)::int AS n FROM gymos.commercial_audit WHERE action='club.deleted'")).rows[0].n>=1,'the deletion is audited');
 });
 
+test('a club that never opened has no state row and still deletes',async()=>{
+  // The function returns how many rows it removed, and 0 means "there was nothing there", not
+  // "the delete was refused". A club created and never opened has no gym_states row at all; its
+  // delete used to be reported as clubStateNotDeleted even though every other row was swept.
+  // What must still fail is a row that survives, which the function raises on itself.
+  await seedClub(db,'t3','gymnever');
+  await db.query("DELETE FROM gymos.gym_states WHERE user_id='gymnever'");
+  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t3',confirm:'DELETE_CLUB',note:'never opened'});
+  assert.equal(result.ok,true,'a club with no state row still deletes');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.tenants WHERE id='t3'")).rows[0].n,0,'the tenant row is gone');
+  assert.deepEqual(await orphans(['gymnever','t3']),[],'and nothing is left behind');
+});
+
 test('the runtime role cannot delete a state row, and the definer function is how one goes',async()=>{
   assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,false,'gymos_app holds no DELETE on gym_states');
   assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','UPDATE') AS yes")).rows[0].yes,true,'UPDATE stays: every save rewrites the row');
