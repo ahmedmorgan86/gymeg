@@ -67,16 +67,20 @@ for (const path of PATHS) {
 // writes that cookie itself on the first load, a reader got it just by reloading after their OS
 // switched to light. The rule: one resolver answers both, and the cookie wins while it exists.
 test('/sign-in paints the theme its cookie names, not the system preference', async ({page, context}): Promise<void> => {
-  await context.addCookies([
-    {name: 'gymos.public-theme', value: 'dark', domain: 'gymeg.com', path: '/', secure: true, sameSite: 'Lax'},
-  ]);
-  await page.emulateMedia({colorScheme: 'light'});
+  // The cookie is set against whatever origin this run uses, not against gymeg.com: the suite also
+  // runs on a local server, and a domain-scoped cookie would silently never arrive there - the test
+  // would then pass or fail for the wrong reason.
   await page.addInitScript(() => {
     try {
       localStorage.clear();
     } catch {}
   });
-  const response = await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
+  await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
+  await context.addCookies([
+    {name: 'gymos.public-theme', value: 'dark', url: new URL(page.url()).origin, path: '/', sameSite: 'Lax'},
+  ]);
+  await page.emulateMedia({colorScheme: 'light'});
+  const response = await page.reload({waitUntil: 'domcontentloaded'});
   expect(response?.status(), `/sign-in answered with HTTP ${response?.status()}`).toBe(200);
   await settle(page);
 
