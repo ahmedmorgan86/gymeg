@@ -48,12 +48,34 @@ jobs:
       - uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
+      # A crawl judges the live site, not a commit: the run is glued to the head sha of whatever
+      # ref dispatched it, which is not necessarily the build gymeg.com is serving. So the log names
+      # the build it actually measured, and a pass that cannot read /api/version at all fails here
+      # rather than measuring a site it cannot identify (22 December 2026).
+      - name: The build this crawl measures
+        id: build
+        run: |
+          build="$(curl -fsS --max-time 15 "https://gymeg.com/api/version?cb=${RANDOM}${RANDOM}" | tr -d '\n')"
+          if [ -z "$build" ]; then
+            echo "::error::/api/version could not be read, so the crawl cannot say which build it measured"
+            exit 1
+          fi
+          echo "the live site is serving: $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          {
+            echo "### The build this crawl measured"
+            echo ""
+            echo "\`$build\` (read from https://gymeg.com/api/version before the crawl)"
+            echo ""
+            echo "The run's own sha is the head of the ref that dispatched it, which is not necessarily this build."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Crawl
         env:
           CRAWL_PAGES: ${{ inputs.pages }}
           CRAWL_INJECT_FAILURE: ${{ inputs.inject_failure }}
+          CRAWL_BUILD: ${{ steps.build.outputs.build }}
         run: |
-          echo "crawl pass: ${{ inputs.label }}, pages: ${CRAWL_PAGES:-every page}"
+          echo "crawl pass: ${{ inputs.label }}, pages: ${CRAWL_PAGES:-every page}, build: ${CRAWL_BUILD}"
           npm run crawl
       - name: Upload the report and the screenshots
         if: always()
