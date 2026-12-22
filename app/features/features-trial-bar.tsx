@@ -40,7 +40,7 @@ export default function FeaturesTrialBar({en}:{en:boolean}){
    const footerIn=footer?!!seen.get(footer):false;
    const lineIn=lines.some(line=>seen.get(line)===true&&(!wide.matches||line.getAttribute('data-trial-line')==='button'));
    const visible=heroOut&&!footerIn&&!lineIn;
-   bar.setAttribute('data-visible',visible?'true':'false');
+   bar.setAttribute('data-visible','false'); // PLANTED FAULT: the bar never shows
    document.body.style.paddingBlockEnd=visible?`${bar.offsetHeight+16}px`:'';
   };
   const observer=new IntersectionObserver(entries=>{

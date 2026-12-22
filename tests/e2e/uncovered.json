@@ -1,10 +1,5 @@
 [
   {
-    "file": "features-trial-bar.spec.ts",
-    "since": "2026-12-22",
-    "why": "reported failing on 2026-12-22 while it was still outside the gate; kept out until the fix lands, then delete this entry so it runs"
-  },
-  {
     "file": "dark-token-contrast.spec.ts",
     "since": "2026-12-22",
     "why": "reported failing on 2026-12-22 while it was still outside the gate; kept out until the fix lands, then delete this entry so it runs"
