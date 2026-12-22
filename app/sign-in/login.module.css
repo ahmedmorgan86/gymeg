@@ -59,10 +59,11 @@
 /* The screen people are stuck on had no way to reach a person: the only contact was in the
    terms. One line, small enough that it does not cost the page a pixel it does not have. */
 .supportLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:5px 0 0;font-size:11px;line-height:1.5;color:var(--pt-muted)}
-/* #A855F7 measured 3.82:1 on this card (2.76 on the 1280 render, 2.85 in dark), under the 4.5:1
-   a line of text needs; #7C3AED is 5.56:1 and is the purple the rest of the system already uses.
-   The change is on this line only - --pt-electric itself is untouched. */
-.supportLine a{color:var(--gx-purple);text-decoration:none}
+/* #A855F7 measured 3.82:1 on the light card and 2.85:1 on the dark one, under the 4.5:1 a line of
+   text needs. The accent the theme already sets for each mode does clear it: #7C3AED is 5.56:1 on
+   the light card, #C4B5FD is 9.5:1 on the dark one. The change is on this line only - --pt-electric
+   itself is untouched, so every other place that uses it keeps it. */
+.supportLine a{color:var(--ink-accent);text-decoration:none}
 .supportLine a:hover{text-decoration:underline}
 .supportLine span{opacity:.5}
 /* The member entrance is its own thing: one quiet line under the owner's form, never a second
