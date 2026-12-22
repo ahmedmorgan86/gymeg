@@ -359,3 +359,24 @@
   .links{margin-top:12px}
   .heroShots{padding:12px 24px 12px}
 }
+/* Wide and short: 1280x720 and 1280x768 are the laptop screens the crawl and real visitors use,
+   and the premium split above still leaves the page taller than the window there. Measured on the
+   served build 88533579 with the support line in place: at 1280x720 the page was 751px against a
+   720px window, the footer ended at 741 and the member strip at 720. The band stops at 820 on
+   purpose: 800 was already exact (page 800, footer 767), and a rule that also caught 800 would
+   re-lay-out a screen that works. Below 900px of width the compact phone layout owns the page. */
+@media(min-width:900px) and (max-height:820px){
+  .shell{padding-block:4px}
+  .formCol{padding-block:6px}
+  .topBar{margin-bottom:6px}
+  .card h1{margin-bottom:4px}
+  .entryTabs{margin-top:8px}
+  .card form{gap:8px;margin-top:8px}
+  .card input{min-height:42px}
+  .card .submit{min-height:44px}
+  .register{min-height:42px;margin-top:8px}
+  .divider{margin:8px 0 6px}
+  .links{margin-top:8px}
+  .legal{margin-top:4px}
+  .heroShots{padding:4px 24px 4px}
+}
