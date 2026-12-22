@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {licenseGrant,licenseState,trialClosed} from '../app/lib/licensing.ts';
 test('Trial lasts exactly 14 days, then three grace days, then closes; paid licenses are unaffected',()=>{
- const now='2026-10-20T18:00:00.000Z';const pending={mode:'monthly',status:'pending',starts_at:null,ends_at:null,maintenance_until:null};const grant=licenseGrant(pending,'trial',now);assert.equal(grant.ends_at,'2026-11-19T18:00:00.000Z');const license={...pending,...grant,status:'active'};
+ const now='2026-10-20T18:00:00.000Z';const pending={mode:'monthly',status:'pending',starts_at:null,ends_at:null,maintenance_until:null};const grant=licenseGrant(pending,'trial',now);assert.equal(grant.ends_at,'2026-11-03T18:00:00.000Z','14 days from 20 October');const license={...pending,...grant,status:'active'};
  assert.equal(trialClosed(license,Date.parse(grant.ends_at)-1),false);assert.equal(trialClosed(license,Date.parse(grant.ends_at)),false);assert.equal(licenseState(license,Date.parse(grant.ends_at)).state,'grace');assert.equal(licenseState(license,Date.parse(grant.ends_at)).writable,true);assert.equal(trialClosed(license,Date.parse(grant.grace_until)),true);assert.equal(licenseState(license,Date.parse(grant.grace_until)).writable,false);assert.equal(trialClosed({...license,mode:'monthly'},Date.parse(grant.ends_at)),false);
 });
 test('Public trial: owner-only, once across clubs, exact server duration, immutable claim',{skip:process.env.GYMOS_DB_TESTS!=='1'},async()=>{
