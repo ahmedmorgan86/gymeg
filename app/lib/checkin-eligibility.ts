@@ -21,5 +21,7 @@ export function checkinEligibility(state:GymState,member:Member,today:string,ar:
   :owed?t('عليه مديونية، وسياسة النادي تمنع الدخول قبل السداد.','The member owes a balance and the club blocks entry until it is paid.')
   :shift?t('خارج موعد شيفت العضو.','Outside the member shift.')
   :null;
- return{state:label,reason,ok:!reason,expires:member.expires};
+ // The end the receptionist needs is the period the member is in, not the last booked one: the
+ // stored Member.expires is the last booked end (member.renew builds the next period from it).
+ return{state:label,reason,ok:!reason,expires:membershipPeriod(member,today)?.end??member.expires};
 }
