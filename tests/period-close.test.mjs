@@ -16,7 +16,10 @@ test('a closed month refuses a write that would change it, and accepts business 
   s=op(s,'book.period.close',{from:'2026-11-01',to:'2026-11-30',note:'November reported'});
   assert.equal(s.financeBook.periods.length,1);
   const before=JSON.stringify(s);
-  assert.throws(()=>op(s,'book.expense.void',{id:expenseId,reason:'wrong amount'}),/transition/,'voiding an expense from a closed month is refused');
+  // A void inside a closed month names the reason: the screen shows the closed-month sentence
+  // instead of "This transition is no longer available. Refresh.", which sent the club round a
+  // refresh-and-retry loop. An open shift and an overlap stay 'transition' (lines below).
+  assert.throws(()=>op(s,'book.expense.void',{id:expenseId,reason:'wrong amount'}),/period_closed/,'voiding an expense from a closed month is refused');
   assert.equal(JSON.stringify(s),before,'and nothing changed');
   s=op(s,'book.expense.add',expense('2026-12-22'));
   assert.equal(s.financeBook.expenses.length,2,'December is still open');
