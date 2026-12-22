@@ -126,13 +126,27 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    await audit(client,user,null,'club.deleted',{tenant_id:id,name:existing.name,note:typeof body.note==='string'?body.note.trim().slice(0,500):''});
    // The state row goes first, for two reasons. It IS the club: if it cannot be deleted, nothing
    // else should be, so the failure comes before any row is touched and the transaction rolls back
-   // with the club whole. And its AFTER DELETE trigger writes a gym_owner_version row for this owner
+   // with the club whole. The one exception is member_code_access, immediately below: it is the only
+   // child that does not cascade, so it has to be gone before the state row can go at all. Both
+   // statements are in the same transaction, so a state row that survives still rolls the codes back. And its AFTER DELETE trigger writes a gym_owner_version row for this owner
    // (20261121190000_owner_change_version.sql), which the sweep below then removes instead of leaving
    // it behind as an orphan - it did leave one, before this ordering.
    // gymos_app holds no DELETE on gym_states (20261222120000_club_delete_state_function.sql), so the
    // row goes through a narrow definer function, and this is the one step not allowed to fail quietly:
    // returning ok with the row still there would be a lie to the platform owner who just confirmed a
    // permanent delete.
+   // member_code_access is the one child of the state row that does not cascade: its owner_id
+   // references gymos.gym_states(user_id) with no ON DELETE action
+   // (20261023213044_member_private_code_sessions.sql:2), while the other eight foreign keys onto
+   // gym_states all cascade. So the state row cannot go while a member code exists - and every club
+   // that ever issued a member code has one - which is what made club.delete fail with a 500 for a
+   // real club while the suite passed on a club that had no codes. It goes first, in this same
+   // transaction; its own children (member_code_sessions, and the sign-in table from
+   // 20261216235500_member_phone_code_signin.sql) cascade from it, so one statement clears the
+   // subtree. The schema is deliberately left alone: ON DELETE CASCADE here is a production schema
+   // change with its own approval, and the ordering does not need it.
+   try{await client.query('DELETE FROM gymos.member_code_access WHERE owner_id=$1',[existing.storage_key]);}
+   catch{throw new CommercialError('clubStateNotDeleted',500);}
    let stateRemoved:unknown;
    try{stateRemoved=(await client.query('SELECT gymos.delete_club_state($1) AS removed',[existing.storage_key])).rows[0]?.removed;}
    catch{throw new CommercialError('clubStateNotDeleted',500);}
@@ -140,7 +154,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    // a row survives the delete, so the only thing this checks is that the answer is a count at all -
    // anything else (undefined, a string, a negative) means the call did not do what it says.
    if(!Number.isInteger(Number(stateRemoved))||Number(stateRemoved)<0)throw new CommercialError('clubStateNotDeleted',500);
-   for(const tbl of ['gymos.invoice_allocation_refs_state','gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions']){
+   for(const tbl of ['gymos.invoice_allocation_refs_state','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions']){
     await client.query(`SAVEPOINT sp_del`);
     try{await client.query(`DELETE FROM ${tbl} WHERE owner_id=$1 OR user_id=$1`,[existing.storage_key]);}
     catch(first){

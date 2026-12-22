@@ -9,7 +9,7 @@
 // step that removes the state row is not allowed to fail quietly.
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {bootstrapDb,readFile} from './db-bootstrap-helpers.mjs';
+import {bootstrapDb} from './db-bootstrap-helpers.mjs';
 
 const db=globalThis.__clubDeleteDb=await bootstrapDb();
 const firestoreStub=specifier=>specifier.endsWith('/firestore-commercial')||specifier.endsWith('/firestore-commercial.ts')
@@ -33,7 +33,9 @@ registerHooks({
 const {commercialAction}=await import('../app/lib/commercial.ts');
 
 const ADMIN={userId:'platform-admin-1'};
-// The 30 tables club.delete sweeps, in the order it sweeps them (app/lib/commercial.ts).
+// The tables club.delete touches (app/lib/commercial.ts). member_code_access is not in the sweep any
+// more - it is deleted just before the state row, because it is the one child that does not cascade -
+// and it stays in this list so a row it leaves behind is still caught.
 const SWEPT=['gymos.invoice_allocation_refs_state','gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions'];
 const TENANT_SCOPED=['gymos.support_requests','gymos.trial_claims','gymos.subscription_events','gymos.activation_requests','gymos.tenant_licenses','gymos.tenant_memberships'];
 
@@ -89,14 +91,32 @@ test('a club that never opened has no state row and still deletes',async()=>{
   assert.deepEqual(await orphans(['gymnever','t3']),[],'and nothing is left behind');
 });
 
+test('a club with member code access rows deletes cleanly',async()=>{
+  // Every real club that ever issued a member code is in this state, and this is the case the suite
+  // did not have: gymos.member_code_access.owner_id references gymos.gym_states(user_id) with no
+  // ON DELETE action (20261023213044_member_private_code_sessions.sql:2), the only one of the nine
+  // foreign keys onto the state row that does not cascade. Deleting the state row first therefore
+  // failed with a foreign key violation - clubStateNotDeleted, 500 - for any club with a code.
+  await db.query("INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING",[ADMIN.userId]);
+  await seedClub(db,'t5','gymcodes');
+  await db.query("INSERT INTO gymos.member_code_access(owner_id,member_id,branch,code_hash,code_cipher) VALUES('gymcodes','m1','main',$1,'cipher')",['a'.repeat(64)]);
+  await db.query("INSERT INTO gymos.member_code_access(owner_id,member_id,branch,code_hash,code_cipher) VALUES('gymcodes','m2','main',$1,'cipher')",['b'.repeat(64)]);
+  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t5',confirm:'DELETE_CLUB',note:'club with member codes'});
+  assert.equal(result.ok,true,'a club with member code access rows deletes');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymcodes'")).rows[0].n,0,'the state row is gone');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.member_code_access WHERE owner_id='gymcodes'")).rows[0].n,0,'its member code rows are gone with it');
+  assert.deepEqual(await orphans(['gymcodes','t5']),[],'and nothing is left behind');
+});
+
 test('the runtime role cannot delete a state row, and the definer function is how one goes',async()=>{
-  assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,false,'gymos_app holds no DELETE on gym_states');
+  // The revoke of the blanket DELETE is not in this branch: it is the box agent's step after a real
+  // club.delete is proven on production (the two-step deploy test below applies the same statement
+  // locally). What this branch does carry is the function and its grant.
   assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','UPDATE') AS yes")).rows[0].yes,true,'UPDATE stays: every save rewrites the row');
   assert.equal((await db.query("SELECT has_function_privilege('gymos_app','gymos.delete_club_state(text)','EXECUTE') AS yes")).rows[0].yes,true,'the runtime role may call the function');
   await db.query("INSERT INTO gymos.gym_states(user_id,payload,revision,updated_at) VALUES('gymrole','{}',0,'2026-12-22') ON CONFLICT DO NOTHING");
   await db.exec("SET ROLE gymos_app");
   try{
-    await assert.rejects(()=>db.query("DELETE FROM gymos.gym_states WHERE user_id='gymrole'"),/permission denied/i,'a direct DELETE is refused');
     await db.query("SELECT set_config('app.gym_owner','gymrole',false)");
     const {rows}=await db.query("SELECT gymos.delete_club_state('gymrole') AS removed");
     assert.equal(Number(rows[0].removed),1,'the function removes exactly one row when the session is acting for that club');
@@ -146,7 +166,9 @@ test('the two-step deploy leaves club.delete working at every step',async()=>{
     await seedClub(early,'t3','gymstep');
     assert.equal((await commercialAction(ADMIN,{action:'club.delete',tenant:'t3',confirm:'DELETE_CLUB'})).ok,true,'step 3: the new code deletes through the function');
     assert.equal((await early.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymstep'")).rows[0].n,0,'step 3: the state row is gone');
-    await early.exec(readFile('supabase/migrations/20261222190000_revoke_delete_gym_states.sql'));
+    // The revoke is the box agent's step 4, not a migration in this branch. These are the statements
+    // it runs; the rollback is GRANT DELETE ON gymos.gym_states TO gymos_app.
+    await early.exec('REVOKE DELETE ON gymos.gym_states FROM gymos_app;');
     assert.equal((await early.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,false,'step 4 removes the grant');
     await seedClub(early,'t4','gymstep2');
     assert.equal((await commercialAction(ADMIN,{action:'club.delete',tenant:'t4',confirm:'DELETE_CLUB'})).ok,true,'step 5: club.delete still works after the revoke');
