@@ -5,15 +5,19 @@ import {PLAN_FEATURES, NO_FEATURES, planFeatureSet, planAllows, mergePlanFeature
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('a plan that says nothing keeps every feature, and an explicit false takes one away', () => {
-  assert.deepEqual(planFeatureSet(undefined), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
-  assert.deepEqual(planFeatureSet(null), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
-  assert.deepEqual(planFeatureSet([]), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
-  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: true, activityExport: true, prioritySupport: true});
-  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: true, activityExport: true, prioritySupport: true});
+test('a plan grants a feature only when it says true, and grants nothing when it says nothing', () => {
+  // The rule changed on 22 December 2026: a feature nobody granted is not a feature the club bought.
+  // `{}`, a string, null and a row that could not be read all used to return the whole matrix.
+  const none = {pulse: false, whatsappAutomation: false, gates: false, sms: false, allBranchReports: false, activityExport: false, prioritySupport: false};
+  assert.deepEqual(planFeatureSet(undefined), none);
+  assert.deepEqual(planFeatureSet(null), none);
+  assert.deepEqual(planFeatureSet([]), none);
+  assert.deepEqual(planFeatureSet({}), none, 'an empty block grants nothing');
+  assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), none, 'a value that is not true grants nothing');
+  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: false, activityExport: false, prioritySupport: false});
+  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: false, activityExport: false, prioritySupport: false});
   assert.equal(planAllows(basic, 'sms'), true);
   assert.equal(planAllows(basic, 'pulse'), false);
-  assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), {pulse: true, whatsappAutomation: true, gates: true, sms: true, allBranchReports: true, activityExport: true, prioritySupport: true});
   assert.deepEqual([...PLAN_FEATURES].sort(), ['activityExport', 'allBranchReports', 'gates', 'prioritySupport', 'pulse', 'sms', 'whatsappAutomation']);
 });
 
@@ -82,5 +86,5 @@ test('a save from the plan editor keeps every key the editor did not send', () =
   for (const key of ['allBranchReports', 'activityExport', 'prioritySupport']) assert.equal(merged[key], false, key + ' is not turned back on by a save that never mentioned it');
   assert.equal(merged.gates, false, 'a key the editor did send is taken as given');
   const fresh = mergePlanFeatures(null, submitted, ['pulse']);
-  assert.equal(fresh.allBranchReports, true, 'a plan with nothing stored keeps the all-on default it had');
+  assert.equal(fresh.allBranchReports, false, 'a plan with nothing stored grants nothing');
 });

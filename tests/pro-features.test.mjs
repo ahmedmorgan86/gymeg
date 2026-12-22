@@ -12,9 +12,15 @@ test('the three Pro features exist as plan flags', () => {
   for (const key of PRO_ONLY) assert.ok(PLAN_FEATURES.includes(key), `${key} is not a plan feature`);
 });
 
-test('a plan that predates the flags keeps them, so no club loses anything', () => {
-  const old = planFeatureSet({sms: true, pulse: true, gates: true, whatsappAutomation: true});
-  for (const key of PRO_ONLY) assert.equal(planAllows(old, key), true);
+test('a plan that predates the flags must state them, so the migration does, and nobody loses one by accident', () => {
+  // Before 22 December the missing keys defaulted to true, which is how a plan row could keep a Pro
+  // difference it never named. The rule is now the other way round: the keys are granted only when
+  // stated, so 20261218190000 states them for basic, standard and pro, and 20261222234000 states the
+  // three for platform-owner-free - the plan two live clubs run on.
+  const stated = planFeatureSet({sms: true, pulse: true, gates: true, whatsappAutomation: true, allBranchReports: false, activityExport: false, prioritySupport: false});
+  for (const key of PRO_ONLY) assert.equal(planAllows(stated, key), false, key + ' is not granted unless the plan says true');
+  const owner = read('supabase/migrations/20261222234000_plan_features_never_empty.sql');
+  for (const key of PRO_ONLY) assert.match(owner, new RegExp('"' + key + '":true'), key + ' is stated for platform-owner-free');
 });
 
 test('a lower plan that switches them off is refused them', () => {
