@@ -217,6 +217,11 @@ function Invoke-FeedCheck([string]$installedRelease) {
   $goodSha = (Get-FileHash -LiteralPath $ToInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
   $goodSize = (Get-Item -LiteralPath $ToInstaller).Length
   $goodName = Split-Path -Leaf $ToInstaller
+  # The feed directory is created by Start-Feed, and this copy ran before it: the file had nowhere
+  # to land and the check failed in ten seconds with "Could not find a part of the path". The name
+  # is not the problem - it is the installer's own leaf name, taken from -ToInstaller, so the build
+  # step and this script already read one source. Create the directory first, then copy.
+  New-Item -ItemType Directory -Force -Path $FeedDirectory | Out-Null
   Copy-Item -LiteralPath $ToInstaller -Destination (Join-Path $FeedDirectory $goodName) -Force
   $goodUrl = "http://127.0.0.1:$FeedPort/$goodName"
 
