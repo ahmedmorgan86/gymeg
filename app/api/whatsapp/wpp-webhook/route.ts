@@ -11,6 +11,7 @@ import { reply, readSpaceCore } from '../../../lib/server-workspace';
 import { ackMessageId, outboxReceiptSql, receiptFromAck } from '../../../lib/whatsapp-receipts';
 import { evaluateAutoReplyWithTrace, renderWhatsAppText, verifyWorkerRequest, wakeWppWorker } from '../../../lib/wppconnect';
 import { whatsappPhone } from '../../../lib/whatsapp';
+import { workerBridge } from '../../../lib/whatsapp-bridge';
 import { clubDay } from '../../../lib/club-day';
 
 /**
@@ -29,6 +30,11 @@ export async function POST(request: Request) {
   if (!verifyWorkerRequest(request, raw)) {
     return reply({ error: 'forbidden' }, 403);
   }
+
+  // Which bridge delivered this event. The worker names itself on the request; a WAHA event
+  // arrives through the waha route, which names it there. Rows then say which provider carried
+  // the message instead of every message claiming to be from the first bridge the app shipped.
+  const provider = workerBridge(request.headers.get('x-whatsapp-bridge'));
 
   try {
     const payload = JSON.parse(raw) as Record<string, unknown>;
@@ -242,7 +248,7 @@ export async function POST(request: Request) {
         const messageId = randomUUID();
         await client.query(
           `INSERT INTO gymos.whatsapp_messages(owner_id, id, inbox_id, branch, direction, provider, provider_message_id, body, status)
-           VALUES($1, $2, $3, $4, 'inbound', 'wppconnect', $5, $6, 'received')`,
+           VALUES($1, $2, $3, $4, 'inbound', '${provider}', $5, $6, 'received')`,
           [conn.owner_id, messageId, inboxId, conn.branch, msgId, bodyText]
         );
 
@@ -288,7 +294,7 @@ export async function POST(request: Request) {
                 .digest('hex');
               await client.query(
                 `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-                 VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'auto_reply', $8)
+                 VALUES($1, $2, $3, $4, $5, $6, 'pending', '${provider}', $7, 'auto_reply', $8)
                  ON CONFLICT DO NOTHING`,
                 [
                   conn.owner_id,
@@ -408,7 +414,7 @@ export async function POST(request: Request) {
               .digest('hex');
             await client.query(
               `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-               VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'auto_reply', $8)
+               VALUES($1, $2, $3, $4, $5, $6, 'pending', '${provider}', $7, 'auto_reply', $8)
                ON CONFLICT DO NOTHING`,
               [
                 conn.owner_id,
