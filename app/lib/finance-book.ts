@@ -8,22 +8,32 @@ const purchase=z.object({id,branch:id,supplier:id,reference:z.string().trim().mi
 const payment=z.object({id,branch:id,purchase:id,minor:amount,method,at:stamp,actor:id}).strict();
 const shift=z.object({id,branch:id,openedAt:stamp,actor:id,opening:zero,closedAt:stamp.optional(),closedBy:id.optional(),actual:zero.optional(),expected:z.number().int().optional(),difference:z.number().int().optional(),note:z.string().max(500)}).strict();
 const movement=z.object({id,branch:id,shift:id.optional(),at:stamp,actor:id,source:id,kind:z.string().max(100),minor:z.number().int().min(-1e10).max(1e10).refine(n=>n!==0)}).strict();
-export const financeBookSchema=z.object({expenses:z.array(expense).max(10000),purchases:z.array(purchase).max(10000),supplierPayments:z.array(payment).max(100000),shifts:z.array(shift).max(10000),movements:z.array(movement).max(100000)}).strict();
+const purchaseReturn=z.object({id,branch:id,supplier:id,purchase:id.optional(),lot:id,quantity:z.number().int().min(1).max(100000),cost:z.number().int().min(0).max(100000000),minor:amount,reason:z.string().trim().min(1).max(300),at:stamp,actor:id}).strict();
+const stockLoss=z.object({id,branch:id,lot:id,product:id,name:z.string().trim().min(1).max(150),quantity:z.number().int().min(1).max(100000),cost:z.number().int().min(0).max(100000000),minor:amount,reason:z.string().trim().min(1).max(300),at:stamp,actor:id}).strict();
+const periodClose=z.object({id,branch:id,from:date,to:date,at:stamp,actor:id,note:z.string().max(300)}).strict();
+export const financeBookSchema=z.object({expenses:z.array(expense).max(10000),purchases:z.array(purchase).max(10000),supplierPayments:z.array(payment).max(100000),purchaseReturns:z.array(purchaseReturn).max(10000).default([]),stockLosses:z.array(stockLoss).max(10000).default([]),periods:z.array(periodClose).max(1200).default([]),shifts:z.array(shift).max(10000),movements:z.array(movement).max(100000)}).strict();
 export type FinanceBook=z.infer<typeof financeBookSchema>;
-export const emptyFinanceBook=():FinanceBook=>({expenses:[],purchases:[],supplierPayments:[],shifts:[],movements:[]});
+export const emptyFinanceBook=():FinanceBook=>({expenses:[],purchases:[],supplierPayments:[],purchaseReturns:[],stockLosses:[],periods:[],shifts:[],movements:[]});
 /** Cash day comes from the recording timestamp, never from a client-supplied day. */
 export function bookDay(s:GymState,at:string){return dayAt(at,s.settings.timezone);}
 // The guard itself lives in domain.ts so a cash collection can be checked without the finance
 // book; this import keeps every call below working and the re-export keeps outside callers working.
-import {assertCashOpen} from './domain.ts';
-export {assertCashOpen};
-export function supplierDue(s:GymState,purchaseId:string){const b=s.financeBook??emptyFinanceBook(),p=b.purchases.find(p=>p.id===purchaseId);return p?p.total-b.supplierPayments.filter(x=>x.purchase===p.id&&x.branch===p.branch).reduce((n,x)=>n+x.minor,0):0;}
+import {assertCashOpen,assertPeriodOpen} from './domain.ts';
+export {assertCashOpen,assertPeriodOpen};
+/** What is still owed on a purchase: the invoice, less payments, less goods returned to the supplier.
+ *  A return is a debit note against the invoice; money the supplier actually hands back is a separate
+ *  cash movement and is deliberately not part of this number. */
+export function supplierDue(s:GymState,purchaseId:string){const b=s.financeBook??emptyFinanceBook(),p=b.purchases.find(p=>p.id===purchaseId);return p?p.total-b.supplierPayments.filter(x=>x.purchase===p.id&&x.branch===p.branch).reduce((n,x)=>n+x.minor,0)-(b.purchaseReturns??[]).filter(x=>x.purchase===p.id&&x.branch===p.branch).reduce((n,x)=>n+x.minor,0):0;}
 export function shiftExpected(s:GymState,shiftId:string){const b=s.financeBook??emptyFinanceBook(),x=b.shifts.find(x=>x.id===shiftId);if(!x)throw new RuleError('notFound');return x.opening+b.movements.filter(m=>m.shift===x.id&&m.branch===x.branch).reduce((n,m)=>n+m.minor,0);}
 export function validateFinanceBook(s:GymState){const b=s.financeBook;if(!b)return;financeBookSchema.parse(b);
  for(const rows of [b.expenses,b.purchases,b.supplierPayments,b.shifts,b.movements]){if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('finance duplicate');for(const row of rows)if(!s.branches.some(x=>x.id===row.branch))throw Error('finance branch');}
  for(const p of b.purchases){if(!s.suppliers?.some(x=>x.id===p.supplier&&x.branch===p.branch)||p.lines.reduce((n,l)=>n+l.cost*l.quantity,0)!==p.total||supplierDue(s,p.id)<0)throw Error('purchase total/supplier');for(const l of p.lines){const lot=s.stockLots?.find(x=>x.id===l.lot&&x.branch===p.branch&&x.product===l.product&&x.supplier===p.supplier);if(!lot||lot.received!==l.quantity||lot.cost!==l.cost||lot.batch!==l.batch||lot.expires!==l.expires)throw Error('purchase lot');}}
  if(new Set(b.purchases.map(p=>p.branch+'|'+p.supplier+'|'+p.reference.toLocaleLowerCase())).size!==b.purchases.length)throw Error('purchase reference duplicate');
  for(const p of b.supplierPayments)if(!b.purchases.some(x=>x.id===p.purchase&&x.branch===p.branch))throw Error('supplier payment reference');
+ for(const l of b.stockLosses??[])if(l.minor!==l.quantity*l.cost)throw Error('stock loss total');
+ for(const p of b.periods??[])if(p.from>p.to)throw Error('period range');
+ for(const [i,p] of (b.periods??[]).entries())for(const q of (b.periods??[]).slice(i+1))if(p.branch===q.branch&&p.from<=q.to&&q.from<=p.to)throw Error('period overlap');
+ for(const r of b.purchaseReturns??[]){const p=b.purchases.find(x=>x.id===r.purchase&&x.branch===r.branch);if(!p)throw Error('purchase return reference');if(r.minor!==r.quantity*r.cost)throw Error('purchase return total');if(supplierDue(s,p.id)<0)throw Error('purchase return exceeds invoice');}
  for(const m of b.movements)if(m.shift&&!b.shifts.some(x=>x.id===m.shift&&x.branch===m.branch))throw Error('shift movement');
  const open=b.shifts.filter(x=>!x.closedAt);if(new Set(open.map(x=>x.branch)).size!==open.length)throw Error('open shift duplicate');
  for(const x of b.shifts)if(x.closedAt&&(x.closedAt<x.openedAt||x.actual===undefined||x.expected===undefined||x.difference!==x.actual-x.expected||x.expected!==shiftExpected(s,x.id)))throw Error('shift close');
@@ -32,7 +42,7 @@ export function financeBookOperation(s:GymState,op:Operation,today:string,now:st
  if(!op.type.startsWith('book.'))return false;const b=s.financeBook??=emptyFinanceBook();
  switch(op.type){
   case'book.expense.add':{const clientDay=date.parse(op.day),day=bookDay(s,now);if(clientDay>day)throw new RuleError('dates');assertCashOpen(s,op.branch,now);const row=expense.parse({id:newId(),branch:op.branch,category:op.category,title:op.title,minor:op.minor,method:op.method,day,at:now,actor,voided:false,reason:''});b.expenses.push(row);break;}
-  case'book.expense.void':{if(s.hr?.payroll.some(x=>x.expense===op.id&&x.status==='paid'))throw new RuleError('transition');const x=b.expenses.find(x=>x.id===op.id&&x.branch===op.branch&&!x.voided);if(!x||typeof op.reason!=='string'||!op.reason.trim()||op.reason.length>500)throw new RuleError('invalid');x.voided=true;x.reason=op.reason.trim();break;}
+  case'book.expense.void':{if(s.hr?.payroll.some(x=>x.expense===op.id&&x.status==='paid'))throw new RuleError('transition');const x=b.expenses.find(x=>x.id===op.id&&x.branch===op.branch&&!x.voided);if(!x)throw new RuleError('invalid');assertPeriodOpen(s,op.branch,x.day+'T12:00:00Z');if(typeof op.reason!=='string'||!op.reason.trim()||op.reason.length>500)throw new RuleError('invalid');x.voided=true;x.reason=op.reason.trim();break;}
   case'book.purchase.add':{
    assertCashOpen(s,op.branch,now);
    if(!s.suppliers?.some(x=>x.id===op.supplier&&x.branch===op.branch&&!x.archived))throw new RuleError('notFound');
@@ -44,7 +54,8 @@ export function financeBookOperation(s:GymState,op:Operation,today:string,now:st
    const paid=zero.parse(op.paid??0);if(paid>row.total)throw new RuleError('amount');if(paid)b.supplierPayments.push(payment.parse({id:newId(),branch:op.branch,purchase:row.id,minor:paid,method:op.method,at:now,actor}));break;
   }
   case'book.supplier.pay':{assertCashOpen(s,op.branch,now);const p=b.purchases.find(x=>x.id===op.id&&x.branch===op.branch);if(!p)throw new RuleError('notFound');const row=payment.parse({id:newId(),branch:op.branch,purchase:p.id,minor:op.minor,method:op.method,at:now,actor});if(row.minor>supplierDue(s,p.id))throw new RuleError('amount');b.supplierPayments.push(row);break;}
-  case'book.shift.open':{if(b.shifts.some(x=>x.branch===op.branch&&!x.closedAt))throw new RuleError('transition');b.shifts.push(shift.parse({id:newId(),branch:op.branch,opening:op.opening,openedAt:now,actor,note:''}));break;}
+  case'book.period.close':{const from=date.parse(op.from),to=date.parse(op.to);if(from>to)throw new RuleError('dates');if(to>bookDay(s,now))throw new RuleError('dates');if(b.periods.some(p=>p.branch===op.branch&&from<=p.to&&p.from<=to))throw new RuleError('transition');if(b.shifts.some(x=>x.branch===op.branch&&!x.closedAt))throw new RuleError('transition');b.periods.push({id:newId(),branch:op.branch,from,to,at:now,actor:String(op.actor??'system'),note:z.string().trim().max(300).parse(op.note??'')});break;}
+ case'book.shift.open':{if(b.shifts.some(x=>x.branch===op.branch&&!x.closedAt))throw new RuleError('transition');b.shifts.push(shift.parse({id:newId(),branch:op.branch,opening:op.opening,openedAt:now,actor,note:''}));break;}
   case'book.shift.close':{const x=b.shifts.find(x=>x.id===op.id&&x.branch===op.branch&&!x.closedAt);if(!x)throw new RuleError('transition');const actual=zero.parse(op.actual),expected=shiftExpected(s,x.id),note=z.string().trim().max(500).parse(op.note??'');if(actual!==expected&&!note)throw new RuleError('invalid');Object.assign(x,{closedAt:now,closedBy:actor,actual,expected,difference:actual-expected,note});break;}
   default:throw new RuleError('invalid');
  }

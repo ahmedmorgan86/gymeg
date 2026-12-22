@@ -73,7 +73,11 @@ export type CountOffset={members:number;visits:number;invoices:number;plans:numb
 /** Reject money writes into a closed branch/day instead of rewriting the closure. It lives here,
  *  beside the state it reads, so a cash collection is guarded without the domain depending on the
  *  finance book (which validates with zod); finance-book.ts re-exports it for its own callers. */
-export function assertCashOpen(s:GymState,branch:string,at:string){if(s.cashClosures?.some(c=>c.branch===branch&&c.day===dayAt(at,s.settings.timezone)))throw new RuleError('transition');}
+export function assertCashOpen(s:GymState,branch:string,at:string){if(s.cashClosures?.some(c=>c.branch===branch&&c.day===dayAt(at,s.settings.timezone)))throw new RuleError('transition');assertPeriodOpen(s,branch,at);}
+/** A closed period is a month the club has already reported on. Nothing may be written into it
+ *  afterwards: a report that can still change is not a report. Business dated after the close is
+ *  untouched - only writes that land inside the closed range are refused. */
+export function assertPeriodOpen(s:GymState,branch:string,at:string){const day=dayAt(at,s.settings.timezone);const closed=((s.financeBook?.periods)??[]).some(p=>p.branch===branch&&day>=p.from&&day<=p.to);if(closed)throw new RuleError('transition');}
 
 export function applyOperation(source:GymState,op:Operation,now:string,actor:string,newId:()=>string,offset?:CountOffset):GymState{
  const s=normalize(closeExpiredVisits(source,now).state);if(!s.branches.some(b=>b.id===op.branch))throw new RuleError("branch");const today=dayAt(now,s.settings.timezone);
