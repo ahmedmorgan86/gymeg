@@ -22,9 +22,9 @@ test('a cash sale inside a closed period is refused, and so is voiding one',()=>
   const saleId=s.shopSales[0].id;
   s=op(s,'book.period.close',{from:'2026-12-01',to:'2026-12-22'});
   const before=JSON.stringify(s);
-  assert.throws(()=>op(s,'shop.sale.add',{items:[{product,quantity:1}],method:'cash'}),/transition/,'a cash sale dated inside the closed period is refused');
+  assert.throws(()=>op(s,'shop.sale.add',{items:[{product,quantity:1}],method:'cash'}),/period_closed/,'a cash sale dated inside the closed period is refused by name');
   assert.equal(JSON.stringify(s),before,'and the refusal moved nothing');
-  assert.throws(()=>op(s,'shop.sale.void',{id:saleId,reason:'after the close'}),/transition/,'voiding a sale inside the closed period is refused too');
+  assert.throws(()=>op(s,'shop.sale.void',{id:saleId,reason:'after the close'}),/period_closed/,'voiding a sale inside the closed period is refused by name too');
   assert.equal(JSON.stringify(s),before,'still byte-identical');
 });
 
