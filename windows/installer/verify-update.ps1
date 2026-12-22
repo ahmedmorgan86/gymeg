@@ -73,7 +73,11 @@ function Start-Feed {
   # server would outlive the script that started it.
   if ($script:feedProcess) { return }
   New-Item -ItemType Directory -Force -Path (Join-Path $FeedDirectory 'api\windows') | Out-Null
-  [System.IO.File]::WriteAllText((Join-Path $FeedDirectory 'index.html'), '<!doctype html><meta charset="utf-8"><title>GymEG update feed</title><p>test feed</p>')
+  # A page that cannot be mistaken for the app, on the shell's own background. The picture this run
+  # keeps is read by a person: a blank white window proves nothing, and a white window over a dark
+  # page would mean the WebView never painted.
+  $page = '<!doctype html><meta charset="utf-8"><title>GymEG update feed</title><body style="margin:0;background:#0D0918;color:#CBC8E0;font:16px system-ui"><p style="padding:28px">GymEG update feed &middot; test page, not the app</p></body>'
+  [System.IO.File]::WriteAllText((Join-Path $FeedDirectory 'index.html'), $page)
   $server = Join-Path $PSScriptRoot 'test-feed.py'
   if (-not (Test-Path -LiteralPath $server)) { throw "the feed server is missing at $server" }
   $out = Join-Path $FeedDirectory 'feed.out.log'
@@ -178,7 +182,10 @@ public class GymEgWindowRect {
     if ($windows.Count -eq 0) { Write-Host 'no window to photograph'; return }
     $handle = $windows[0].MainWindowHandle
     [GymEgWindowRect]::SetForegroundWindow($handle) | Out-Null
-    Start-Sleep -Seconds 2
+    # The pill is drawn by WPF while the page inside WebView2 paints on its own schedule. Two
+    # seconds was enough for the pill and not for the page, which is how a picture of a white
+    # window reached review on 23 December.
+    Start-Sleep -Seconds 6
     $rect = New-Object GymEgWindowRect+RECT
     [GymEgWindowRect]::GetWindowRect($handle, [ref]$rect) | Out-Null
     $width = $rect.Right - $rect.Left
