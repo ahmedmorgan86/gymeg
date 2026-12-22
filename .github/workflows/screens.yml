@@ -5,7 +5,7 @@ name: Screens
 # artifact for any hour of the day and without a preview deployment.
 #
 # The pull request says which routes to look at with a line in its body:
-#   screens: /sign-in,/member,/pricing
+#   screens: /sign-in,/member-preview,/pricing
 # Without that line the public routes are captured.
 on:
   pull_request:
@@ -80,7 +80,10 @@ jobs:
           SCREENS_BASE: http://127.0.0.1:3000
         run: |
           ROUTES=$(printf '%s' "$PR_BODY" | sed -n 's/^[[:space:]]*screens:[[:space:]]*//p' | head -1)
-          if [ -z "$ROUTES" ]; then ROUTES='/pricing,/sign-in,/member'; fi
+          # The member app is captured from /member-preview, its fixture route: /member answers
+          # with the sign-in screen when there is no session, so the captures named "member" were
+          # pictures of the sign-in screen (22 December 2026).
+          if [ -z "$ROUTES" ]; then ROUTES='/pricing,/sign-in,/member-preview'; fi
           echo "capturing: $ROUTES"
           SCREENS_ROUTES="$ROUTES" node tests/e2e/screens.mjs
       - name: Keep the screens

@@ -11,7 +11,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 
 const BASE = process.env.SCREENS_BASE ?? 'http://127.0.0.1:3000';
 const OUT = process.env.SCREENS_OUT ?? 'tests/e2e/screens';
-const ROUTES = (process.env.SCREENS_ROUTES ?? '/,/pricing,/sign-in,/member')
+const ROUTES = (process.env.SCREENS_ROUTES ?? '/,/pricing,/sign-in,/member-preview')
   .split(',').map(r => r.trim()).filter(Boolean);
 const VIEWPORTS = [{width: 390, height: 844, name: '390'}, {width: 1280, height: 900, name: '1280'}];
 const LANGS = ['ar', 'en'];
@@ -21,6 +21,7 @@ const MIN_BYTES = 8_000;
 await mkdir(OUT, {recursive: true});
 const browser = await chromium.launch({channel: 'chrome'});
 const failures = [];
+const captures = [];
 let count = 0;
 
 for (const route of ROUTES) {
@@ -28,9 +29,16 @@ for (const route of ROUTES) {
     for (const lang of LANGS) {
       for (const theme of THEMES) {
         const context = await browser.newContext({viewport: {width: viewport.width, height: viewport.height}});
+        // Every key the app reads for a theme, not one of them. The public site reads
+        // `gymos.public-theme`, the member app reads `gymos.member-theme` and the console reads
+        // `gymos.app-theme`; setting only the first one left the light and dark captures of the
+        // signed-in screens byte-identical, so the gate believed it had looked at two themes when
+        // it had looked at one (22 December 2026).
         await context.addInitScript(([l, t]) => {
           localStorage.setItem('gymos.language', l);
           localStorage.setItem('gymos.public-theme', t);
+          localStorage.setItem('gymos.member-theme', t);
+          localStorage.setItem('gymos.app-theme', t);
         }, [lang, theme]);
         const page = await context.newPage();
         const errors = [];
@@ -63,6 +71,13 @@ for (const route of ROUTES) {
           count += 1;
           if (buffer.length < MIN_BYTES) throw new Error(`blank capture (${buffer.length} bytes)`);
           const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();
+          // What the page actually painted, not what it was asked for. Two captures that claim
+          // different themes and come back the same colour are one capture, and the run says so.
+          const painted = await page.evaluate(() => ({
+            background: getComputedStyle(document.body).backgroundColor,
+            attribute: document.documentElement.dataset.theme ?? null,
+          }));
+          captures.push({name, route, viewport: viewport.name, lang, theme, ...painted, bytes: buffer.length});
           if (text.length < 20) throw new Error('the page rendered no text');
           if (errors.length) throw new Error(`page errors: ${errors.slice(0, 3).join(' | ')}`);
           const serverError = resourceErrors.find(e => /HTTP 5\d\d/.test(e));
@@ -79,7 +94,36 @@ for (const route of ROUTES) {
   }
 }
 
-await writeFile(`${OUT}/report.txt`, failures.length ? failures.join('\n') : `all ${count} captures ok\n`);
+// The theme check: for each route, viewport and language, light and dark must have painted
+// different backgrounds. Identical colours mean the theme never applied, whatever the file is
+// called.
+const byGroup = new Map();
+for (const c of captures) {
+  const key = `${c.route}|${c.viewport}|${c.lang}`;
+  if (!byGroup.has(key)) byGroup.set(key, {});
+  byGroup.get(key)[c.theme] = c;
+}
+for (const [key, pair] of byGroup) {
+  if (!pair.light || !pair.dark) continue;
+  if (pair.light.background === pair.dark.background) {
+    failures.push(`${key}: light and dark painted the same background (${pair.light.background}) - the theme never applied`);
+  }
+}
+
+const lines = captures.map(c =>
+  `${c.name}\t${c.route}\t${c.viewport}\t${c.lang}\t${c.theme}\tbg ${c.background}\tdata-theme ${c.attribute ?? '-'}\t${c.bytes} bytes`);
+const previewNote = captures.some(c => c.route.includes('preview'))
+  ? ['', 'Note: /member-preview is captured with fixture data, not a signed-in member. A capture of that route is the member app rendered by the app, and it is named here as a fixture capture.']
+  : [];
+await writeFile(`${OUT}/report.txt`, [
+  `${count} captures`,
+  '',
+  'route\tviewport\tlang\ttheme\tbackground\tdata-theme\tbytes',
+  ...lines,
+  ...previewNote,
+  '',
+  failures.length ? `FAILURES:\n${failures.join('\n')}` : 'all captures ok, and every light/dark pair painted a different background',
+].join('\n'));
 await browser.close();
 if (failures.length) {
   console.error(`\n${failures.length} capture(s) failed:\n${failures.join('\n')}`);

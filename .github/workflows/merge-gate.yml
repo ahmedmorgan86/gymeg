@@ -101,6 +101,10 @@ jobs:
         # site, where the environment is real.
         env:
           E2E_BASE_URL: http://127.0.0.1:3000
+          # windows-version.spec.ts reads the published release from the GitHub API. Without a
+          # token that call is anonymous, and a shared runner IP gets rate-limited (403) - which
+          # failed this required check on 2026-12-22 with the site correct. Read-only use.
+          GITHUB_TOKEN: ${{ github.token }}
         run: npm run test:public -- ${{ github.event.inputs.filter }}
         working-directory: tests/e2e
       - name: Keep the report, the screenshots and the server log
