@@ -8,6 +8,8 @@
  * path, and the language the document is in. The build comes from the server, so a
  * reporter on an old cached page still files against the build that served it.
  */
+import {isBuildFailure,reloadIfBuildChanged} from './build-guard';
+
 const MAX_PER_SESSION = 5;
 
 type Reason = { message?: string; stack?: string } | string | undefined;
@@ -23,8 +25,13 @@ export function reportClientError(message: unknown, stack?: unknown) {
   sink?.('error', message, stack);
 }
 
-export function installErrorReporter(): () => void {
+export function installErrorReporter(options:{clientBuild?:string} = {}): () => void {
   if (typeof window === 'undefined') return () => {};
+  // The build that served this document. It travels with every failure because the board
+  // stamps the build the *server* is on when the report arrives: for a tab served by an
+  // older build that is the newer one, which is the opposite of what a reader needs to tell
+  // a stale tab from a broken build (22 December 2026, React #419 with nothing to read).
+  const clientBuild = String(options.clientBuild ?? '');
   const sent = new Set<string>();
   let count = 0;
 
@@ -36,10 +43,11 @@ export function installErrorReporter(): () => void {
     if (sent.has(key)) return; // the same failure in a loop is one failure
     sent.add(key);
     count += 1;
+    const context = `${clientBuild ? `clientBuild=${clientBuild}` : 'clientBuild=unknown'} path=${text(window.location.pathname, 120)}`;
     const payload = JSON.stringify({
       screen: text(window.location.pathname, 120),
       message: body,
-      stack: text(stack, 2000),
+      stack: text(`${context}\n${String(stack ?? '')}`, 2000),
       kind,
       lang: document.documentElement.lang === 'en' ? 'en' : 'ar',
     });
@@ -53,6 +61,10 @@ export function installErrorReporter(): () => void {
     } catch {
       /* a reporter that throws is worse than no reporter */
     }
+    // A failure a changed build produces is not left to the visitor: if the server answers
+    // with a different build, this tab loads that one once. A build that matches, or an
+    // unreadable answer, reloads nothing - see build-guard.
+    if (isBuildFailure(body)) void reloadIfBuildChanged(clientBuild);
   };
 
   sink = report;
