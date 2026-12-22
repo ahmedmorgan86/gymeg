@@ -39,24 +39,33 @@ test('Workspace mutation route still gates every operation (incl. period.cancel)
 // of this test used `startMode:'replaceCurrent'` and the fixture guard caught it leaving two live
 // terms, which is not the case under test.
 test('period.cancel accepts a sole booked future term when it is unpaid, and still refuses it once paid',()=>{
+  // The real case Ahmed described: the member still has a month running and has booked the
+  // month after it, then changes their mind about the booked one. "A sole booked future term"
+  // is the only *future* term - the member still has a live term, which is what makes the
+  // cancellation a cancellation rather than leaving them with no membership at all.
   const base=subscribed(2,0);
-  const id=base.members[0].id, invoiceId=base.invoices[0].id;
-  const s=structuredClone(base);
-  s.members[0].membershipPeriods=[{id:'booked-1',plan:base.plans[0].id,start:'2026-12-01',end:'2026-12-30',visits:null,invoice:invoiceId}];
-  s.members[0].expires='2026-12-30';
-  assert.equal(s.members[0].membershipPeriods.filter(p=>!p.cancelled).length,1,'the fixture must leave exactly one live period, or the case is not the sole one');
-  assert.ok(s.members[0].membershipPeriods[0].start>'2026-10-17','the booked term must start in the future');
+  const id=base.members[0].id;
+  const s=op(base,'plan.assign',{id,plan:base.plans[0].id,start:'2026-11-16',due:'2026-11-16',paid:0,method:'cash'});
+  const booked=s.members[0].membershipPeriods.find(p=>!p.cancelled&&p.start>'2026-10-17');
+  assert.ok(booked,'the fixture must carry a booked future term');
+  const invoiceId=booked.invoice;
+  assert.ok(invoiceId,'the booked term must carry the invoice it was booked with');
+  assert.equal(s.members[0].membershipPeriods.filter(p=>!p.cancelled).length,2,'the member still has the running term plus the booked one');
+  assert.ok(booked.start>'2026-10-17','the booked term must start in the future');
 
   // Paid first: refused, and nothing changes.
   const paid=op(s,'invoice.pay',{id:invoiceId,minor:10000,method:'cash'});
   const snapshot=structuredClone(paid);
-  assert.throws(()=>op(paid,'period.cancel',{id,period:'booked-1',reason:'x'}),/hasPayments/);
+  assert.throws(()=>op(paid,'period.cancel',{id,period:booked.id,reason:'x'}),/hasPayments/);
   assert.deepEqual(paid,snapshot,'a refused cancel must not change anything');
 
-  // Unpaid: accepted, the invoice is voided, the term stays in history as cancelled.
-  const cancelled=op(s,'period.cancel',{id,period:'booked-1',reason:'member cancelled before start'});
-  assert.equal(cancelled.members[0].membershipPeriods.filter(p=>!p.cancelled).length,0);
-  assert.equal(cancelled.members[0].membershipPeriods.find(p=>p.id==='booked-1').cancelled,true);
+  // Unpaid: accepted, the invoice is voided, the term stays in history as cancelled, and the
+  // running term is untouched.
+  const cancelled=op(s,'period.cancel',{id,period:booked.id,reason:'member cancelled before start'});
+  assert.equal(cancelled.members[0].membershipPeriods.filter(p=>!p.cancelled).length,1,'the running term survives');
+  assert.equal(cancelled.members[0].membershipPeriods.find(p=>p.id===booked.id).cancelled,true);
   assert.equal(cancelled.invoices.find(i=>i.id===invoiceId).voided,true);
+  assert.equal(cancelled.members[0].expires,'2026-11-15','the expiry follows the term that is still running');
   assert.doesNotThrow(()=>validateBackup(cancelled));
 });
+
