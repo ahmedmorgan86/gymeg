@@ -2,15 +2,35 @@ import type {Metadata} from 'next';
 import {planPriceText} from './plan-catalogue.ts';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
-export const publicPaths=['/','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
+export const publicPaths=['/','/en','/about','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 const shareImage='/images/gymeg-share-20261201.png';
+/** The home page, in each language. `/en` is the English home, not a copy of `/en/about`: it used
+ *  to declare /en/about as its canonical, which told Google the English home was a duplicate of the
+ *  about page and gave it no reason to index it (measured 22 December 2026). */
+export function homeMetadata(en=false):Metadata{
+ const origin=siteOrigin(),path=en?'/en':'/';
+ const title=en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
+ const description=en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial, no card.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 14 يومًا بلا كارت ثم باقات بالجنيه.';
+ const shareTitle=en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/',en:origin+'/en','x-default':origin+'/'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
+}
+
+/** The about page, in each language. `/about` used to declare the home page as its canonical. */
+export function aboutMetadata(en=false):Metadata{
+ const origin=siteOrigin(),path=en?'/en/about':'/about';
+ const title=en?'About GymEG | The company behind the club system':'عن GymEG | الشركة اللي ورا نظام إدارة النادي';
+ const description=en?'Who builds GymEG, where it runs, how support works and how the club data is kept, in Arabic and English for Egyptian clubs.':'مين بيبني GymEG، وفين بيشتغل، وإزاي الدعم شغال، وإزاي بيانات النادي محفوظة، بالعربي والإنجليزي لأندية مصر.';
+ const shareTitle=en?'About GymEG':'عن GymEG';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/about',en:origin+'/en/about','x-default':origin+'/about'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
+}
+
 export function publicMetadata(en=false,trial=false):Metadata{
- const origin=siteOrigin(),path=trial?'/demo':en?'/en/about':'/';
+ const origin=siteOrigin(),path=trial?'/demo':en?'/en':'/';
  const title=trial?'GymEG — تجربة مجانية 30 يومًا':en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
  const description=trial?'أنشئ حساب مالك، أكّد بريدك، وابدأ تجربة 30 يومًا على ناديك ببياناتك. لا تحتاج كود دعوة، والدفع بعد التجربة بتحويل InstaPay أو المحفظة.':en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 30-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 30 يومًا ثم باقات بالجنيه.';
  const shareTitle=trial?title:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';
- return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,...(!trial?{languages:{ar:origin+'/',en:origin+'/en/about','x-default':origin+'/'}}:{})},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG — قوة الإدارة في إيدك'}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,...(!trial?{languages:{ar:origin+'/',en:origin+'/en','x-default':origin+'/'}}:{})},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG — قوة الإدارة في إيدك'}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
 
 export function pricingMetadata(en=false):Metadata{

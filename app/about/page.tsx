@@ -5,8 +5,8 @@
 // the Arabic home page renders, so it cannot claim anything the rest of the site does not already
 // say. Same revalidate window as /en/about.
 export const revalidate=300;
-import {publicMetadata} from '../lib/seo';
+import {aboutMetadata} from '../lib/seo';
 import PublicSite from '../public-site';
 import {publishedPlans} from '../lib/public-plans';
-export const metadata=publicMetadata();
+export const metadata=aboutMetadata();
 export default async function About(){return <PublicSite en={false} plans={await publishedPlans()}/>;}
