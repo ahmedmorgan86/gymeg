@@ -10,10 +10,9 @@
 # fails when the answer is older than that workflow's own window. It reads run history only: it
 # never touches the site, the database or any customer data.
 #
-# The windows are the cadence plus the delay GitHub actually shows here: a 15-minute monitor gets
-# 60 minutes, a 6-hourly one gets 8 hours, a daily one gets 26 hours. GitHub's own scheduling delay
-# in this repository has been measured at 35 minutes, so the slack is deliberately generous: this
-# watchdog is for "it stopped", not for "it is late".
+# The windows are measured, not declared: see the table inside the job. GitHub fires this
+# repository's frequent schedules far less often than their crons ask, so a window taken from the
+# cron would cry wolf hourly. This watchdog is for "it stopped", not for "it is late".
 name: Watchdog
 on:
   schedule:
@@ -37,13 +36,22 @@ jobs:
         run: |
           set -euo pipefail
           # file:window_minutes — window is the cadence plus slack for GitHub's scheduling delay.
+          # The windows come from what GitHub actually delivers here, not from the cron strings.
+          # Measured on 22 December over the previous 30 hours of scheduled runs: the 15-minute
+          # uptime cron fired with gaps of 201, 289, 347, 417 and 575 minutes; the 30-minute
+          # WhatsApp watchdog with gaps up to 741 minutes; the three-a-day crawl with gaps up to
+          # 402. GitHub throttles frequent schedules, and this repository's own
+          # whatsapp-watchdog.yml has said so in its header since it was written. A window equal
+          # to the cron interval would fail every hour for a known behaviour and be ignored within
+          # a day. These windows are the longest gap actually observed, rounded up: they catch a
+          # monitor that has stopped, not one that is late.
           rows='
-          uptime.yml:60
-          whatsapp-watchdog.yml:90
+          uptime.yml:720
+          whatsapp-watchdog.yml:1560
           crawl-smoke.yml:480
-          crawl.yml:600
-          keepalive.yml:1560
-          merge-gate.yml:1560
+          crawl.yml:720
+          keepalive.yml:1800
+          merge-gate.yml:1800
           '
           now=$(date -u +%s)
           failed=0
