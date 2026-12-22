@@ -1,3 +1,5 @@
+import {windowsReleaseRecord as windowsRecord} from './windows-release-record.ts';
+
 /** Version of the published Windows installer that the site links to. Bump with the Windows project version. */
 export const windowsSourceVersion='1.1.35';
 /** Version of the previous published package, used only as the fallback link. */
@@ -20,27 +22,48 @@ export const windowsPrevious=`https://github.com/${releaseRepository}/releases/d
 
 export type WindowsRelease={version:string;url:string;sha256:string;size:number;publishedAt:string};
 
-const releaseApi=`https://api.github.com/repos/${releaseRepository}/releases/tags/windows-${windowsSourceVersion}`;
-const releaseHeaders={Accept:'application/vnd.github+json','User-Agent':'GymEG-download-service'};
+/** The state the page renders. `published` means the record on disk matches the version this
+ *  repository builds; `pending` means the repository already names a newer build than the one that
+ *  was published, which is the one state where the page has no number to print and must say so
+ *  instead of dropping the line; `unknown` means there is no record at all.
+ *
+ *  Nothing here calls the network. The record is written at build time by
+ *  scripts/windows-release-record.mjs from this file's own windowsSourceVersion, so a page render
+ *  can never depend on api.github.com answering within four seconds - the failure that let a
+ *  visitor land on the download page with no version and no size (22 December 2026). */
+export type WindowsReleaseState =
+  | {kind:'published'; release:WindowsRelease}
+  | {kind:'pending'; version:string; published:string}
+  | {kind:'unknown'};
 
-/** Reads the published installer's version, URL, size and SHA-256 from the release record, so the app's
- *  update banner and the download page can never point at a different build than the one that exists. */
-export async function windowsReleaseInfo(fetcher:typeof fetch=fetch):Promise<WindowsRelease|null>{
- try{
-  const response=await fetcher(releaseApi,{headers:releaseHeaders,cache:'force-cache',next:{revalidate:60},signal:AbortSignal.timeout(4000)});
-  if(!response.ok)return null;
-  const release=await response.json();
-  if(release.draft!==false||release.tag_name!==`windows-${windowsSourceVersion}`)return null;
-  const assets:Array<{name?:unknown;state?:unknown;size?:unknown;digest?:unknown;browser_download_url?:unknown}>=Array.isArray(release.assets)?release.assets:[];
-  const asset=assets.find(item=>item.name===windowsInstallerName(windowsSourceVersion)&&item.state==='uploaded'&&typeof item.size==='number'&&item.size>0&&item.browser_download_url===windowsCurrent);
-  if(!asset)return null;
-  const publishedAt=typeof release.published_at==='string'?release.published_at:'';
-  if(!publishedAt)return null;
-  const digest=String(asset.digest??'').replace(/^sha256:/,'').toLowerCase();
-  if(!/^[a-f0-9]{64}$/.test(digest))return null;
-  return {version:windowsSourceVersion,url:windowsInstallerUrl,sha256:digest,size:Number(asset.size),publishedAt};
- }catch{return null;}
+type ReleaseRecord={version?:string;url?:string;sha256?:string;size?:number;publishedAt?:string};
+
+export function windowsReleaseState(
+  sourceVersion:string=windowsSourceVersion,
+  record:ReleaseRecord=windowsRecord as ReleaseRecord,
+):WindowsReleaseState{
+  const version=String(record?.version??'');
+  if(!version)return {kind:'unknown'};
+  if(version!==sourceVersion)return {kind:'pending',version:sourceVersion,published:version};
+  const size=Number(record.size??0), digest=String(record.sha256??'').toLowerCase(), publishedAt=String(record.publishedAt??'');
+  if(!(size>0)||!/^[a-f0-9]{64}$/.test(digest)||!publishedAt)return {kind:'unknown'};
+  return {kind:'published',release:{version,url:windowsInstallerUrl,sha256:digest,size,publishedAt}};
+}
+
+/** The sentence the page prints while a release is in flight. Kept here so the page and its test
+ *  read the same words. */
+export function windowsPendingLine(version:string,en:boolean):string{
+  return en
+    ? `Version ${version} is on its way — this page shows its size and date as soon as it is published.`
+    : `الإصدار ${version} في الطريق — الصفحة هتعرض حجمه وتاريخه أول ما ينشر.`;
+}
+
+/** The published installer, or null when there is nothing published to point at. No network call:
+ *  the answer comes from the record written at build time. */
+export async function windowsReleaseInfo():Promise<WindowsRelease|null>{
+  const state=windowsReleaseState();
+  return state.kind==='published'?state.release:null;
 }
 
 /** The download the site serves: the published installer, or the last known public package. */
-export async function windowsDownload(fetcher:typeof fetch=fetch){const release=await windowsReleaseInfo(fetcher);return release?release.url:windowsPrevious;}
+export async function windowsDownload(){const release=await windowsReleaseInfo();return release?release.url:windowsPrevious;}

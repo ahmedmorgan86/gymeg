@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import '../member-install/install.css';
 import {indexingAllowed, siteOrigin} from '../lib/seo';
-import {windowsReleaseInfo} from '../lib/windows-release';
+import {windowsPendingLine, windowsReleaseInfo, windowsReleaseState} from '../lib/windows-release';
 
 // The install page is real help content: it answers the first-run SmartScreen warning every
 // Windows user meets, with the steps and the labels on the dialog. It is one page in two
@@ -34,6 +34,7 @@ const steps = {
 export default async function Page({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   // The version, size and date come from the published release record, never from a number typed
   // here: a page that names a build the download does not hand out is the failure this prevents.
+  const state = windowsReleaseState();
   const info = await windowsReleaseInfo();
   const release = info ? {
     version: info.version,
@@ -65,6 +66,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
           {t(`الإصدار ${release.version} · ${release.megabytes} ميجا · آخر تحديث ${release.dateAr}`,
              `Version ${release.version} · ${release.megabytes} MB · last updated ${release.dateEn}`)}
         </small>}
+        {/* The one state with no number to print: the repository already names a newer build than
+            the one published. It says so; it never drops the line and leaves the page silent. */}
+        {!release&&state.kind==='pending'&&<small className="install-release">{windowsPendingLine(state.version,!en)}</small>}
       </section>
       <div className="install-platforms">
         <section className="card">
