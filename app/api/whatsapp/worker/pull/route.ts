@@ -3,6 +3,7 @@ import { reply } from '../../../../lib/server-workspace';
 import { automatedRowWindowOk } from '../../../../lib/whatsapp-quiet-hours';
 import { clubDay } from '../../../../lib/club-day';
 import { verifyWorkerRequest } from '../../../../lib/wppconnect';
+import { sendPaused, workerBridge } from '../../../../lib/whatsapp-bridge';
 import { sweepApprovedPulse, syncManualRemindersToWppOutbox, whatsappPhoneDigest } from '../../../../lib/whatsapp-server';
 
 export const maxDuration = 60;
@@ -22,7 +23,7 @@ function longPollBudgetMs() {
 }
 
 /** Returns true when the worker has something to do, or when a session is mid-pairing. */
-async function workerHasWork(): Promise<boolean> {
+async function workerHasWork(bridge: string): Promise<boolean> {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
@@ -32,7 +33,7 @@ async function workerHasWork(): Promise<boolean> {
         SELECT (
           EXISTS (
             SELECT 1 FROM gymos.whatsapp_provider_connections
-            WHERE provider = 'wppconnect'
+            WHERE provider = $1
               AND (
                 desired_action <> 'none'
                 OR status IN ('STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING')
@@ -45,11 +46,11 @@ async function workerHasWork(): Promise<boolean> {
             JOIN gymos.whatsapp_provider_connections c
               ON c.owner_id = o.owner_id AND c.branch = o.branch
             LEFT JOIN gymos.gym_states s ON s.user_id = o.owner_id
-            WHERE o.provider = 'wppconnect' AND o.status = 'pending'
-              AND o.scheduled_at <= now() AND ${automatedRowWindowOk('o', 's')} AND c.provider = 'wppconnect' AND c.status = 'CONNECTED'
+            WHERE o.provider = $1 AND o.status = 'pending'
+              AND o.scheduled_at <= now() AND ${automatedRowWindowOk('o', 's')} AND c.provider = $1 AND c.status = 'CONNECTED'
           )
         ) AS busy
-      `)
+      `, [bridge])
     ).rows[0];
     await client.query('COMMIT');
     return row?.busy === true;
@@ -61,10 +62,10 @@ async function workerHasWork(): Promise<boolean> {
   }
 }
 
-async function holdWhileIdle(budgetMs: number, signal: AbortSignal) {
+async function holdWhileIdle(budgetMs: number, signal: AbortSignal, bridge: string) {
   const until = Date.now() + budgetMs;
   while (Date.now() < until && !signal.aborted) {
-    if (await workerHasWork()) return;
+    if (await workerHasWork(bridge)) return;
     await new Promise((resolve) => setTimeout(resolve, Math.min(LONGPOLL_STEP_MS, Math.max(0, until - Date.now()))));
   }
 }
@@ -76,13 +77,17 @@ const AUTO_SYNC_INTERVAL_MS = 5 * 60_000;
  * - Atomically claims due WPPConnect outbox jobs (respecting opt-outs & per-club daily limits)
  */
 export async function GET(request: Request) {
+  // Which bridge this worker is. It says so on every pull; a worker that does not say is the
+  // active one. A worker only ever receives rows stamped with its own bridge, and rows for the
+  // other bridge stay pending, so the number can never be driven by two senders at once.
+  const bridge = workerBridge(request.headers.get('x-whatsapp-bridge'));
   if (!verifyWorkerRequest(request, '')) {
     return reply({ error: 'forbidden' }, 403);
   }
 
   const holdMs = longPollBudgetMs();
   if (holdMs > 0) {
-    await holdWhileIdle(holdMs, request.signal).catch(() => {});
+    await holdWhileIdle(holdMs, request.signal, bridge).catch(() => {});
   }
 
   const client = await getPool().connect();
@@ -95,7 +100,7 @@ export async function GET(request: Request) {
         SELECT owner_id AS "ownerId", branch, session_id AS "sessionId", pairing_phone AS "pairingPhone",
                CASE WHEN desired_action = 'none' THEN 'status' ELSE desired_action END AS action
         FROM gymos.whatsapp_provider_connections
-        WHERE provider = 'wppconnect'
+        WHERE provider = $1
           AND (
             desired_action <> 'none'
             OR (status IN ('STARTING', 'WAITING_FOR_QR', 'CONNECTING', 'RECONNECTING') AND updated_at < now() - interval '20 seconds')
@@ -109,17 +114,20 @@ export async function GET(request: Request) {
           )
         ORDER BY updated_at ASC
         LIMIT 20
-      `)
+      `, [bridge])
     ).rows;
 
-    const jobs = (
+    // Sending paused stops the claim and nothing else: the rows stay pending in the order they
+    // were queued, and session reconciliation below keeps running so the number stays linked and
+    // inbound messages keep arriving.
+    const jobs = sendPaused() ? [] : (
       await client.query(`
         SELECT o.owner_id, o.id, o.branch, o.member_id, o.payload, c.session_id, c.daily_limit, c.sent_today, c.sent_day
         FROM gymos.whatsapp_outbox o
         JOIN gymos.whatsapp_provider_connections c
           ON c.owner_id = o.owner_id AND c.branch = o.branch
         LEFT JOIN gymos.gym_states s ON s.user_id = o.owner_id
-        WHERE o.provider = 'wppconnect'
+        WHERE o.provider = $1
           AND o.status = 'pending'
           AND o.scheduled_at <= now()
           AND ${automatedRowWindowOk('o', 's')}
@@ -131,12 +139,12 @@ export async function GET(request: Request) {
                  WHERE sc.owner_id = o.owner_id
                    AND sc.phone_hash = gymos_sales.phone_digest(o.payload->>'to')
                    AND sc.state = 'active'))
-          AND c.provider = 'wppconnect'
+          AND c.provider = $1
           AND c.status = 'CONNECTED'
         ORDER BY o.scheduled_at ASC
         FOR UPDATE OF o SKIP LOCKED
         LIMIT 20
-      `)
+      `, [bridge])
     ).rows;
 
     const today = clubDay();
@@ -182,7 +190,8 @@ export async function GET(request: Request) {
 
     const connectedOwners = (
       await client.query(
-        "SELECT DISTINCT owner_id FROM gymos.whatsapp_provider_connections WHERE provider = 'wppconnect' AND status = 'CONNECTED' LIMIT 20"
+        "SELECT DISTINCT owner_id FROM gymos.whatsapp_provider_connections WHERE provider = $1 AND status = 'CONNECTED' LIMIT 20",
+        [bridge],
       )
     ).rows as Array<{ owner_id: string }>;
 
