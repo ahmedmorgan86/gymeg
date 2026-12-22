@@ -38,3 +38,8 @@ test('the extra branch has one clear line under the plans, priced from the catal
 test('the page never invents a crossed-out price, a countdown or a scarcity claim',()=>{
   for(const banned of [/<s>/,/<del>/,/line-through/i,/آخر \d+ مقعد/,/ينتهي العرض/]) assert.doesNotMatch(page,banned);
 });
+
+test('the only gift on the page is the one the product delivers, and nothing is promised about installation or training',()=>{
+  assert.match(page,/تحويل بيانات ناديك القديمة علينا — مجانًا مع أي باقة/);
+  assert.doesNotMatch(page,/تركيب مجاني|تدريب مجاني|هدية التركيب|free installation|free training/i);
+});

@@ -104,6 +104,10 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   {examplePlan&&exampleMonthly&&exampleYearly&&<p className={styles.extraNote}>{keepUnits(t(`مثال محسوب: ${examplePlan.name} + فرع إضافي = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} ج.م شهريًا، أو ${money(exampleYearly.totalMinor)} ج.م سنويًا.`,`Worked example: ${examplePlan.name} + one extra branch = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} EGP a month, or ${money(exampleYearly.totalMinor)} EGP a year.`))}</p>}
 
+  {/* The one gift the product can actually deliver: the legacy import is a built feature
+      (legacy.import, the «نقل البيانات القديمة» tab), not a promise of human setup. Installation and
+      staff training are not services GymEG performs, so they are never called gifts here. */}
+  <p className={styles.gift}>{t('تحويل بيانات ناديك القديمة علينا — مجانًا مع أي باقة','Moving your old club data is on us - free with any plan')}</p>
   {plans[0]&&<p className={styles.extraNote}>{t(`كل فرع زيادة عن عدد فروع باقتك: ${money(plans[0].extraBranchMinor)} ج.م شهريًا، وبيتحسب على نفس أساس الباقة في الدفع السنوي.`,`Every branch past your plan's count: ${money(plans[0].extraBranchMinor)} EGP a month, billed on the same basis as the plan when you pay yearly.`)}</p>}
   <section className={styles.trust} aria-label={t('ضمانات','Assurances')}>
    <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة احتياطية مشفّرة يوميًا من GymEG، وتصدير كامل لبياناتك في أي وقت.','A daily encrypted backup by GymEG, and a full export of your data at any time.')}</span></div>
