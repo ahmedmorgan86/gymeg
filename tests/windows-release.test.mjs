@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName,windowsReleaseState} from '../app/lib/windows-release.ts';
+import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName,windowsReleaseState,windowsServedUrl,windowsServedVersion} from '../app/lib/windows-release.ts';
 import {windowsReleaseRecord as record} from '../app/lib/windows-release-record.ts';
 
 // The published Windows build is resolved once, at build time, into windows-release-record.ts.
@@ -59,4 +59,15 @@ test('the download the site serves is the published installer, and the previous 
  const inFlight=record.version!==windowsSourceVersion;
  assert.equal(await windowsDownload(),inFlight?windowsPrevious:windowsInstallerUrl);
  assert.ok(windowsPrevious.includes(`windows-${windowsPreviousVersion}`));
+});
+
+test('the download serves the published build while a bump is in flight, never a 404',()=>{
+ // The installer route fetches this build from GitHub. While the new release does not exist yet,
+ // asking for it answered 404 and the route passed the 404 to the visitor - a broken download for
+ // every customer during the ten minutes after a merge, and for every pull request that bumps.
+ const inFlight=record.version!==windowsSourceVersion;
+ assert.equal(windowsServedVersion,inFlight?record.version:windowsSourceVersion);
+ assert.ok(windowsServedUrl.endsWith(`/windows-${windowsServedVersion}/${windowsInstallerName(windowsServedVersion)}`));
+ assert.ok(windowsServedUrl.endsWith(`GymEG-Setup-${windowsServedVersion}.exe`));
+ assert.equal(windowsInstallerName(windowsServedVersion),`GymEG-Setup-${windowsServedVersion}.exe`);
 });

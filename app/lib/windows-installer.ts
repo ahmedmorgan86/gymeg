@@ -14,9 +14,11 @@
  * request is buffered up to a cap so the response can carry a real Content-Length, which Next drops
  * on a streamed body and which the desktop updater reads for its progress percentage.
  */
-import {windowsCurrent, windowsInstallerName, windowsSourceVersion} from './windows-release';
+import {windowsInstallerName, windowsServedUrl, windowsServedVersion} from './windows-release';
 
-const FILE_NAME = windowsInstallerName(windowsSourceVersion);
+// The served build, not the built one: while a bump is in flight the new release has no asset yet,
+// and asking GitHub for it answers 404 - which this route used to pass straight to the visitor.
+const FILE_NAME = windowsInstallerName(windowsServedVersion);
 const CACHE = 'public, max-age=300, s-maxage=3600';
 /** Up to this size a 200 body is buffered so the response can carry a real Content-Length.
  *  Above it the body streams and the header is left to the manifest's size field. */
@@ -99,7 +101,7 @@ export async function installerResponse(request: Request): Promise<Response> {
   }
   let upstream: Response;
   try {
-    upstream = await fetch(windowsCurrent, {
+    upstream = await fetch(windowsServedUrl, {
       headers: span ? {range: request.headers.get('range')!, 'accept-encoding': 'identity'} : {'accept-encoding': 'identity'},
       cache: 'no-store',
       redirect: 'follow',
@@ -163,7 +165,7 @@ export async function installerResponse(request: Request): Promise<Response> {
 export async function installerHead(): Promise<Response> {
   let upstream: Response;
   try {
-    upstream = await fetch(windowsCurrent, {method: 'HEAD', cache: 'no-store', redirect: 'follow'});
+    upstream = await fetch(windowsServedUrl, {method: 'HEAD', cache: 'no-store', redirect: 'follow'});
   } catch {
     return new Response(null, {status: 503, headers: {'Cache-Control': 'no-store'}});
   }

@@ -67,3 +67,16 @@ export async function windowsReleaseInfo():Promise<WindowsRelease|null>{
 
 /** The download the site serves: the published installer, or the last known public package. */
 export async function windowsDownload(){const release=await windowsReleaseInfo();return release?release.url:windowsPrevious;}
+
+/** The build the download serves right now.
+ *
+ *  While this repository builds a version whose release does not exist yet - the ten minutes between
+ *  a merge and the publish, and every pull request that carries the bump - the installer route used
+ *  to fetch the new release's asset straight from GitHub, get a 404, and pass the 404 on to the
+ *  visitor. The download card, the QR code and the desktop updater's own download all point at that
+ *  route, so a 404 there is a broken download for every customer, not a cosmetic mismatch. The route
+ *  serves the last published build instead, and the page keeps saying the new one is on its way.
+ */
+const servedState=windowsReleaseState();
+export const windowsServedVersion=servedState.kind==='pending'?servedState.published:windowsSourceVersion;
+export const windowsServedUrl=`https://github.com/${releaseRepository}/releases/download/windows-${windowsServedVersion}/${windowsInstallerName(windowsServedVersion)}`;
