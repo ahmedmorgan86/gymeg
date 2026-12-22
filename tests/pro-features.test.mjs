@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PLAN_FEATURES, planAllows, planFeatureSet} from '../app/lib/plan-flags.ts';
+import {PLAN_FEATURES, planAllows, planFeatureSet, mergePlanFeatures} from '../app/lib/plan-flags.ts';
 
 // Ahmed's decision (18 Dec): Pro has to sell something Standard does not, and the difference is
 // consolidated reports across every branch, an activity-log export and priority support.
@@ -33,3 +33,13 @@ test('the migration switches them off on Basic and Standard and on for Pro', () 
   assert.match(sql, /IS DISTINCT FROM 'true'/);
 });
 
+test('the plan editor no longer erases a Pro difference it did not send', () => {
+  // Before 22 December the save wrote planFeatureSet(body.features) straight to the row, so the first
+  // save of Basic or Standard from the platform panel set allBranchReports, activityExport and
+  // prioritySupport back to true and undid the 18 December migration.
+  const stored = planFeatureSet({allBranchReports: false, activityExport: false, prioritySupport: false});
+  const merged = mergePlanFeatures(stored, planFeatureSet({pulse: true, gates: true}), ['pulse', 'gates']);
+  for (const key of PRO_ONLY) assert.equal(planAllows(merged, key), false, key + ' survives a save that did not mention it');
+  const commercial = read('app/lib/commercial.ts');
+  assert.match(commercial, /mergePlanFeatures\(stored,submitted,sent\)/, 'the save merges the stored row under what the editor sent');
+});
