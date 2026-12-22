@@ -1,0 +1,90 @@
+# The watchdog for the watchdogs.
+#
+# Every monitor in this repository is a scheduled workflow, and a scheduled workflow that stops
+# firing fails silently: it does not go red, it simply does not run. That is how the smoke pass
+# added on 21 December produced no run at all for its first two windows while every dashboard
+# said the repository was healthy, and how an 86-minute production outage on 22 December went
+# unwatched by anything except a person reading the page by hand.
+#
+# This job asks GitHub, once an hour, when each scheduled workflow last ran from its schedule, and
+# fails when the answer is older than that workflow's own window. It reads run history only: it
+# never touches the site, the database or any customer data.
+#
+# The windows are measured, not declared: see the table inside the job. GitHub fires this
+# repository's frequent schedules far less often than their crons ask, so a window taken from the
+# cron would cry wolf hourly. This watchdog is for "it stopped", not for "it is late".
+name: Watchdog
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+jobs:
+  scheduled-workflows:
+    name: watchdog / scheduled workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Every scheduled workflow ran inside its own window
+        run: |
+          set -euo pipefail
+          # file:window_minutes — window is the cadence plus slack for GitHub's scheduling delay.
+          # The windows come from what GitHub actually delivers here, not from the cron strings.
+          # Measured on 22 December over the previous 30 hours of scheduled runs: the 15-minute
+          # uptime cron fired with gaps of 201, 289, 347, 417 and 575 minutes; the 30-minute
+          # WhatsApp watchdog with gaps up to 741 minutes; the three-a-day crawl with gaps up to
+          # 402. GitHub throttles frequent schedules, and this repository's own
+          # whatsapp-watchdog.yml has said so in its header since it was written. A window equal
+          # to the cron interval would fail every hour for a known behaviour and be ignored within
+          # a day. These windows are the longest gap actually observed, rounded up: they catch a
+          # monitor that has stopped, not one that is late.
+          rows='
+          uptime.yml:720
+          whatsapp-watchdog.yml:1560
+          crawl-smoke.yml:480
+          crawl.yml:720
+          keepalive.yml:1800
+          merge-gate.yml:1800
+          '
+          now=$(date -u +%s)
+          failed=0
+          {
+            echo '| workflow | age | last scheduled run | result |'
+            echo '| --- | --- | --- | --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for row in $rows; do
+            file="${row%%:*}"
+            window="${row##*:}"
+            json=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${file}/runs?event=schedule&per_page=1" 2>/dev/null || true)
+            created=$(printf '%s' "$json" | jq -r '.workflow_runs[0].created_at // empty')
+            result=$(printf '%s' "$json" | jq -r '.workflow_runs[0].conclusion // "never"')
+            url=$(printf '%s' "$json" | jq -r '.workflow_runs[0].html_url // empty')
+            if [ -z "$created" ]; then
+              echo "| ${file} | never | — | ${result} |" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error file=.github/workflows/${file}::${file} has never completed a scheduled run"
+              echo "FAIL ${file}: no scheduled run has ever completed"
+              failed=1
+              continue
+            fi
+            age=$(( (now - $(date -u -d "$created" +%s)) / 60 ))
+            echo "| ${file} | ${age}m | ${created} | ${result} |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$age" -gt "$window" ]; then
+              echo "::error file=.github/workflows/${file}::${file} last ran from its schedule ${age} minutes ago, over its ${window}-minute window (${url})"
+              echo "FAIL ${file}: ${age}m since its last scheduled run, window is ${window}m"
+              failed=1
+            else
+              echo "ok   ${file}: ${age}m since its last scheduled run (window ${window}m)"
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo 'A scheduled workflow has stopped firing. A monitor that does not run is not a passing monitor.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Every scheduled workflow ran inside its window.' >> "$GITHUB_STEP_SUMMARY"
