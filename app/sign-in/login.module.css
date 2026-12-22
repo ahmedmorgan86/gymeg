@@ -22,7 +22,7 @@
 .brand>img{width:64px;height:64px;filter:drop-shadow(0 8px 22px #7c3aed33)}
 .wordmark{font-family:Montserrat,sans-serif!important;font-size:26px!important;line-height:1.1!important;font-weight:850!important;letter-spacing:-1.1px;color:var(--pt-text);margin:0!important}
 .brandCaption{font-family:Inter,sans-serif;font-size:9px!important;letter-spacing:2.4px;color:var(--pt-muted);margin:0}
-.tagline{font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
+.tagline{font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:3.4px;color:var(--pt-electric, #A855F7);margin-top:2px;opacity:.85}
 .card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
 .card h1+p{text-align:center;color:var(--pt-muted);font-size:12.5px;line-height:1.85;max-width:330px;margin:0 auto}
 .entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
@@ -35,9 +35,9 @@
 .labelRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card input{line-height:1.25;background:var(--pt-panel-raised);border:1px solid color-mix(in srgb, var(--paper) 7.8%, transparent);width:100%;min-height:46px;padding:8px 12px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
 .card input::placeholder{color:var(--pt-muted);opacity:.55}
-.card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
+.card input:focus{border-color:var(--pt-electric, #A855F7)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
 .passwordToggle{padding:0;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
-.passwordToggle:hover{color:var(--pt-electric)}
+.passwordToggle:hover{color:var(--pt-electric, #A855F7)}
 .card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);border-radius:var(--btn-r);box-shadow:var(--btn-shadow);border:0;color:var(--btn-fg);cursor:pointer;transition:background-color 140ms ease-out,transform 140ms ease-out}
 .card .submit:hover:not(:disabled){background:var(--btn-bg-hover)}
 .card .submit:active:not(:disabled){background:var(--btn-bg-active);transform:scale(.96)!important}
@@ -53,21 +53,21 @@
 .register[hidden]{display:none}
 .links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:11.5px}
 .links a,.legal a{color:var(--pt-muted);text-decoration:none}
-.links a:hover,.legal a:hover{color:var(--pt-electric)}
+.links a:hover,.legal a:hover{color:var(--pt-electric, #A855F7)}
 .links span,.legal span{color:var(--pt-muted);opacity:.5}
 .legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:11px}
 /* The member entrance is its own thing: one quiet line under the owner's form, never a second
    form on the same card. */
 .memberEntry{display:block;text-align:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--pt-line,rgba(255,255,255,.1));font-size:12px;color:var(--pt-muted)}
-.memberEntry a{color:var(--pt-electric);text-decoration:none;font-weight:700}
+.memberEntry a{color:var(--pt-electric, #A855F7);text-decoration:none;font-weight:700}
 .memberEntry a:hover{text-decoration:underline}
 .forgot{display:block;text-align:center;color:var(--pt-muted);font-size:11px;margin-top:12px;text-decoration:none}
-.forgot:hover{color:var(--pt-electric)}
+.forgot:hover{color:var(--pt-electric, #A855F7)}
 .card [role=alert]{padding:11px 12px;background:#ef444414;border:1px solid #ef444440;color:#fca5a5;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
 .confirmation{padding:12px;background:#22c55e12;color:#86efac;border:1px solid #22c55e30;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
 .shell>footer{padding:8px 0 0;font-size:10px;color:var(--pt-muted)}
 .brand[data-support=true] .wordmark{font-size:22px!important}
-.torq{color:var(--pt-electric)}
+.torq{color:var(--pt-electric, #A855F7)}
 @media(max-width:520px){.shell{padding:20px 14px}.card{padding:16px 20px 22px;border-radius:18px}.wordmark{font-size:24px!important}.card input{font-size:16px}.entryTabs button{font-size:12px;padding:13px 3px}}
 .shell[data-color-mode=light] .card{background:var(--pt-panel);border-color:#a855f740;box-shadow:0 18px 60px #4c1d951f}
 .shell[data-color-mode=light] .entryTabs{background:#f5f3ff}
