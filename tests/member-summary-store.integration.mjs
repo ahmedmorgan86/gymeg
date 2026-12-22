@@ -148,11 +148,15 @@ test('stale owner is read-only without refresh:true (no writes), and refresh wai
 test('the stored horizon is taken from the database clock: a caller-supplied FUTURE clock is ignored (a future-dated visit is never folded early)',async()=>{
   await seed('H1',fixture());
   await db.query("SELECT gymos.backfill_member_summaries('H1')");
-  const dbDay=(await db.query("SELECT (now() AT TIME ZONE 'UTC')::date::text d")).rows[0].d;
+  // The horizon comes from the database clock, so the only thing this test can pin is that it is the
+  // database's own day (or the day before it) and never the caller's. It used to assert
+  // `horizon < dbDay`, which was true for part of the day and false for the rest: a test that changes
+  // colour with the hour is a defect, not a warning (22 December 2026).
+  const {d:dbDay,yesterday}=(await db.query("SELECT (now() AT TIME ZONE 'UTC')::date::text d, ((now() AT TIME ZONE 'UTC')::date - 1)::text yesterday")).rows[0];
   await db.transaction(async c=>{await c.query("SELECT set_config('app.gym_owner','H1',true)");return refreshDirtySummaries(c,'H1',500,'2099-01-01T00:00:00.000Z');});
   const rows=(await db.query("SELECT stored FROM gymos.gym_member_summaries WHERE owner_id='H1'")).rows;
   assert.ok(rows.length>=10);
-  for(const r of rows)assert.ok(r.stored.horizon<dbDay,`horizon ${r.stored.horizon} must be before the DB day ${dbDay}`);
+  for(const r of rows)assert.ok(r.stored.horizon>=yesterday&&r.stored.horizon<=dbDay,`horizon ${r.stored.horizon} must come from the database clock (${yesterday}..${dbDay}), not the caller's 2099 clock`);
   // a past clock is honored (more rows stay in the tail)
   await db.query("SELECT gymos.backfill_member_summaries('H1')");
   await db.transaction(async c=>{await c.query("SELECT set_config('app.gym_owner','H1',true)");return refreshDirtySummaries(c,'H1',500,'2026-03-10T00:00:00.000Z');});
