@@ -42,7 +42,7 @@ export function financeBookOperation(s:GymState,op:Operation,today:string,now:st
  if(!op.type.startsWith('book.'))return false;const b=s.financeBook??=emptyFinanceBook();
  switch(op.type){
   case'book.expense.add':{const clientDay=date.parse(op.day),day=bookDay(s,now);if(clientDay>day)throw new RuleError('dates');assertCashOpen(s,op.branch,now);const row=expense.parse({id:newId(),branch:op.branch,category:op.category,title:op.title,minor:op.minor,method:op.method,day,at:now,actor,voided:false,reason:''});b.expenses.push(row);break;}
-  case'book.expense.void':{if(s.hr?.payroll.some(x=>x.expense===op.id&&x.status==='paid'))throw new RuleError('transition');const x=b.expenses.find(x=>x.id===op.id&&x.branch===op.branch&&!x.voided);assertPeriodOpen(s,op.branch,x.day+'T12:00:00Z');if(!x||typeof op.reason!=='string'||!op.reason.trim()||op.reason.length>500)throw new RuleError('invalid');x.voided=true;x.reason=op.reason.trim();break;}
+  case'book.expense.void':{if(s.hr?.payroll.some(x=>x.expense===op.id&&x.status==='paid'))throw new RuleError('transition');const x=b.expenses.find(x=>x.id===op.id&&x.branch===op.branch&&!x.voided);if(!x)throw new RuleError('invalid');assertPeriodOpen(s,op.branch,x.day+'T12:00:00Z');if(typeof op.reason!=='string'||!op.reason.trim()||op.reason.length>500)throw new RuleError('invalid');x.voided=true;x.reason=op.reason.trim();break;}
   case'book.purchase.add':{
    assertCashOpen(s,op.branch,now);
    if(!s.suppliers?.some(x=>x.id===op.supplier&&x.branch===op.branch&&!x.archived))throw new RuleError('notFound');
