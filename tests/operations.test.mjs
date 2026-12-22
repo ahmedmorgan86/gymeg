@@ -50,7 +50,12 @@ test('period.cancel accepts a sole booked future term when it is unpaid, and sti
   assert.ok(booked,'the fixture must carry a booked future term');
   const invoiceId=booked.invoice;
   assert.ok(invoiceId,'the booked term must carry the invoice it was booked with');
-  assert.equal(s.members[0].membershipPeriods.filter(p=>!p.cancelled).length,2,'the member still has the running term plus the booked one');
+  // Count the terms that are live from today, not every term that is not cancelled. A term that
+  // `replaceCurrent` replaced is ENDED, not cancelled: plan.assign sets its end to yesterday and
+  // keeps it as history on purpose (app/lib/extensions.ts, `active.end = addDays(today,-1)`), so
+  // `!p.cancelled` counts it and the fixture looks like it has three live terms when it has two.
+  const liveFrom = (st) => st.members[0].membershipPeriods.filter((p) => !p.cancelled && p.end >= '2026-10-17');
+  assert.equal(liveFrom(s).length,2,'the member still has the running term plus the booked one');
   assert.ok(booked.start>'2026-10-17','the booked term must start in the future');
 
   // Paid first: refused, and nothing changes.
@@ -62,7 +67,7 @@ test('period.cancel accepts a sole booked future term when it is unpaid, and sti
   // Unpaid: accepted, the invoice is voided, the term stays in history as cancelled, and the
   // running term is untouched.
   const cancelled=op(s,'period.cancel',{id,period:booked.id,reason:'member cancelled before start'});
-  assert.equal(cancelled.members[0].membershipPeriods.filter(p=>!p.cancelled).length,1,'the running term survives');
+  assert.equal(liveFrom(cancelled).length,1,'the running term survives');
   assert.equal(cancelled.members[0].membershipPeriods.find(p=>p.id===booked.id).cancelled,true);
   assert.equal(cancelled.invoices.find(i=>i.id===invoiceId).voided,true);
   assert.equal(cancelled.members[0].expires,'2026-11-15','the expiry follows the term that is still running');
