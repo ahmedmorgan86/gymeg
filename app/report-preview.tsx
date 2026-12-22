@@ -7,7 +7,9 @@ import {useDialogFocus} from './lib/use-dialog-focus';
 // so the person used to get the browser's own error page and a Print button that would print it.
 // Every way the frame can come back useless has to end in our sentence instead: a JSON error body,
 // a document with nothing in it, a document we cannot read, or nothing at all within the wait.
-const LOAD_TIMEOUT_MS=10000;
+// The wait is 90 seconds, not 10: a month of records takes 1.5-15 seconds to render on the club's
+// server, and a report that was still on its way was being reported to the club as a failure.
+const LOAD_TIMEOUT_MS=90000;
 
 export default function ReportPreview({url,ar,onClose}:{url:string;ar:boolean;onClose:()=>void}){
  const frame=useRef<HTMLIFrameElement>(null);
@@ -39,7 +41,7 @@ export default function ReportPreview({url,ar,onClose}:{url:string;ar:boolean;on
     </div>
    </div>
    {failed&&<p role="alert">{t('تعذر تجهيز التقرير. حدّث البيانات أو قلل الفترة، واستخدم Excel للتقارير الكبيرة.','Could not prepare report. Refresh data, narrow the period, or use Excel for large reports.')}</p>}
-   {!ready&&!failed&&<p role="status">{t('جارٍ تجهيز كل سجلات التقرير…','Preparing all report records…')}</p>}
+   {!ready&&!failed&&<p role="status">{t('جارٍ تجهيز كل سجلات التقرير… التقرير الكبير ممكن ياخد 15–30 ثانية.','Preparing all report records… a large report can take 15-30 seconds.')}</p>}
    <iframe title={t('التقرير الكامل','Complete report')} ref={frame} src={url} onLoad={loaded}/>
   </section>
  </div>;
