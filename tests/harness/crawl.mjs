@@ -33,6 +33,14 @@ const PAGES = [
   {path: '/downloads', name: 'downloads'},
 ];
 
+// Negative control, off unless a workflow dispatch asks for it: CRAWL_INJECT_FAILURE=true adds
+// one page this app does not serve, so the crawler records a real 404 and the pass exits 1.
+// That makes the deploy gate's reaction to a red crawl measurable on purpose instead of waited
+// for. The failure is the crawler's own finding, not a step told to exit non-zero.
+if (process.env.CRAWL_INJECT_FAILURE === 'true') {
+  PAGES.push({path: '/__crawl-negative-control', name: 'negative-control'});
+}
+
 const VIEWPORTS = [
   {name: 'mobile-390', width: 390, height: 844, isMobile: true},
   {name: 'desktop-1280', width: 1280, height: 800, isMobile: false},
@@ -53,7 +61,9 @@ for (const viewport of VIEWPORTS) {
     reducedMotion: 'reduce',
   });
   for (const spec of PAGES) {
-    if (only && !only.includes(spec.path)) continue;
+    // The negative control runs even when a page filter is set: a proof run must not be able to
+    // pass by filtering the failing page out.
+    if (only && !only.includes(spec.path) && spec.name !== 'negative-control') continue;
     const page = await context.newPage();
     // The Android and iOS shells answer the /__gymeg/ bridge paths inside their webview;
     // in a browser those paths are a deliberate 404, and the browser logs it as a console

@@ -36,6 +36,10 @@ on:
       pages:
         description: 'Optional: comma separated paths, for example /,/sign-in. Overrides the pass.'
         required: false
+      inject_failure:
+        description: 'Negative control: crawl one page that must answer 404, so this pass fails on purpose. Used only to measure whether the deploy gate reacts to a red crawl. Leave empty for a real run.'
+        required: false
+        default: 'false'
 concurrency:
   group: crawl
   cancel-in-progress: false
@@ -48,9 +52,11 @@ jobs:
     with:
       pages: ${{ github.event.inputs.pages || '/,/sign-in' }}
       label: smoke
+      inject_failure: ${{ github.event.inputs.inject_failure || 'false' }}
   sweep:
     if: github.event.schedule == '43 4,12,20 * * *' || (github.event_name == 'workflow_dispatch' && inputs.pass != 'smoke')
     uses: ./.github/workflows/crawl-pass.yml
     with:
       pages: ${{ github.event.inputs.pages || '' }}
       label: sweep
+      inject_failure: ${{ github.event.inputs.inject_failure || 'false' }}
