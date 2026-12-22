@@ -6,6 +6,11 @@ export type License={tenant_id:string;plan_id:string;mode:LicenseMode;status:'pe
 // still extends from the original ends_at. Cancellation keeps the club working until
 // ends_at and then locks with no grace at all.
 export const GRACE_DAYS=3;
+// The free trial is 14 days, decided by Ahmed on 22 December 2026. One constant, because a number
+// written in two places is a number that will disagree with itself: the copy on the site, the
+// terms and this calculation all read the same value. Rows already stored keep the ends_at they
+// were given - this only decides the end of a trial that starts now.
+export const TRIAL_DAYS=14;
 export function graceUntilFor(endsAt:string|null|undefined):string|null{const end=endsAt?Date.parse(endsAt):NaN;return Number.isFinite(end)?new Date(end+GRACE_DAYS*86400000).toISOString():null;}
 export function effectiveGraceUntil(license:License):string|null{
  if(license.mode==='perpetual'||license.cancelled_at)return null;
@@ -50,7 +55,7 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
  const suspended=current.status==='suspended';
  const locked=Number.isFinite(endMs)&&nowMs>endMs&&!state.grace;
  // Carrying paid time forward is about a paid term or a trial the club is leaving; a trial is
- // free time, so a licence switched to trial starts its 30 days today.
+ // free time, so a licence switched to trial starts its 14 days today.
  const paidTimeLeft=mode!=='trial'?paidTimeLeftMs(current,now):0;
  // A renewal in grace stacks from the original ends_at whatever the term is: the grace window is
  // free days, so starting the new term on the approval day would sell them as paid term.
@@ -59,7 +64,7 @@ export function licenseGrant(current:License,mode:'monthly'|'annual'|'perpetual'
   &&(state.grace||(current.mode===mode&&(state.writable||suspended)));
  const continuing=current.mode===mode&&state.writable;
  const start=stacksOnOldEnd?current.ends_at!:now;
- const base=mode==='perpetual'?null:mode==='trial'?new Date(nowMs+30*86400000).toISOString():plusMonths(start,mode==='monthly'?1:12);
+ const base=mode==='perpetual'?null:mode==='trial'?new Date(nowMs+TRIAL_DAYS*86400000).toISOString():plusMonths(start,mode==='monthly'?1:12);
  const ends_at=base!==null&&paidTimeLeft>0&&!stacksOnOldEnd?new Date(Date.parse(base)+paidTimeLeft).toISOString():base;
  return{mode,starts_at:continuing?current.starts_at:now,ends_at,grace_until:graceUntilFor(ends_at),cancelled_at:null,cancel_reason:null,maintenance_until:mode==='perpetual'?plusMonths(now,12):null};
 }
