@@ -86,6 +86,9 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <h2>{plan.name}</h2>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
+    {/* The saving is arithmetic on the two prices this card already prints, never a typed number: a visitor can
+        check it with the numbers above it, and the yearly total stays visible beside it. */}
+    {(()=>{const savings=plan.monthlyMinor*12-plan.annualMinor;return savings>0?<p className={styles.savings}>{t(`توفير ${money(savings)} ج.م في السنة — الإجمالي السنوي ${money(plan.annualMinor)} ج.م`,`Save ${money(savings)} EGP a year - the yearly total is ${money(plan.annualMinor)} EGP`)}</p>:null;})()}
     <p className={styles.extraBranch}>{t(`إضافة فرع: ${money(plan.extraBranchMinor)} ج.م شهريًا`,`Extra branch: ${money(plan.extraBranchMinor)} EGP a month`)}</p>
     <ul className={styles.limits}>
      <li><Building2 size={16}/>{t('الفروع','Branches')}<b>{limitCount(plan.limits.branches)}</b></li>
@@ -101,6 +104,11 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   {examplePlan&&exampleMonthly&&exampleYearly&&<p className={styles.extraNote}>{keepUnits(t(`مثال محسوب: ${examplePlan.name} + فرع إضافي = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} ج.م شهريًا، أو ${money(exampleYearly.totalMinor)} ج.م سنويًا.`,`Worked example: ${examplePlan.name} + one extra branch = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} EGP a month, or ${money(exampleYearly.totalMinor)} EGP a year.`))}</p>}
 
+  {/* The one gift the product can actually deliver: the legacy import is a built feature
+      (legacy.import, the «نقل البيانات القديمة» tab), not a promise of human setup. Installation and
+      staff training are not services GymEG performs, so they are never called gifts here. */}
+  <p className={styles.gift}>{t('تحويل بيانات ناديك القديمة علينا — مجانًا مع أي باقة','Moving your old club data is on us - free with any plan')}</p>
+  {plans[0]&&<p className={styles.extraNote}>{t(`كل فرع زيادة عن عدد فروع باقتك: ${money(plans[0].extraBranchMinor)} ج.م شهريًا، وبيتحسب على نفس أساس الباقة في الدفع السنوي.`,`Every branch past your plan's count: ${money(plans[0].extraBranchMinor)} EGP a month, billed on the same basis as the plan when you pay yearly.`)}</p>}
   <section className={styles.trust} aria-label={t('ضمانات','Assurances')}>
    <div><Lock size={16}/><b>{t('بياناتك ملكك','Your data is yours')}</b><span>{t('نسخة احتياطية مشفّرة يوميًا من GymEG، وتصدير كامل لبياناتك في أي وقت.','A daily encrypted backup by GymEG, and a full export of your data at any time.')}</span></div>
    <div><Languages size={16}/><b>{t('عربي وإنجليزي','Arabic and English')}</b><span>{t('الواجهة والتقارير والفواتير بلغتين، من اليمين لليسار ومن اليسار لليمين.','The interface, reports and invoices in both languages, right-to-left and left-to-right.')}</span></div>
