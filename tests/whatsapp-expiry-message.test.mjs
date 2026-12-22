@@ -58,4 +58,8 @@ test('both message paths read the end through displayExpiry', () => {
   const sender = readFileSync(new URL('../app/lib/whatsapp.ts', import.meta.url), 'utf8');
   assert.match(sender, /renderParameter\(p,m,state\.settings\.name,\{expires:displayExpiry\(m,today\)\}\)/);
   assert.match(sender, /extra\?\.expires\?\?m\.expires/);
+  // The message staff compose and send by hand fills {expires} from the same helper.
+  const manual = readFileSync(new URL('../app/lib/manual-whatsapp.ts', import.meta.url), 'utf8');
+  assert.match(manual, /expires:displayExpiry\(m,dayAt\(now,s\.settings\.timezone\)\)/);
+  assert.doesNotMatch(manual, /expires:m\.expires/);
 });
