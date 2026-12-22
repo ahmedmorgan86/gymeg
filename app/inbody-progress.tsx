@@ -83,7 +83,7 @@ export default function InBodyProgress({ measurements, ar }: { measurements: Bod
             {t('منحنى تطور الوزن (آخر 12 قياس)', 'Weight progress curve (last 12)')}
           </small>
           <svg viewBox="0 0 280 60" style={{ width: '100%', height: 60, overflow: 'visible' }} role="img" aria-label={t('منحنى الوزن', 'Weight trend')}>
-            <polyline fill="none" stroke="var(--pt-primary, #7c3aed)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+            <polyline fill="none" stroke="var(--pt-primary, #7C3AED)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={pts} />
           </svg>
         </div>
       )}
