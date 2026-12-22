@@ -23,6 +23,7 @@ type ShellInput={
 };
 
 const BRAND='GymEG';
+const LOGO_URL='https://gymeg.com/icons/icon-128.png';
 const NAVY='#17233C';
 const ACCENT='#7C3AED';
 const SOFT='#F6F5FA';
@@ -35,16 +36,19 @@ function shell(input:ShellInput):string{
   const align=rtl?'right':'left';
   return `<!DOCTYPE html>
 <html lang="${input.lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <title>${escapeHtml(input.title)}</title></head>
 <body style="margin:0;padding:0;background:${SOFT};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(input.preheader??input.title)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SOFT};padding:24px 12px;">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:${INK};">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;color:${INK};">
 <tr><td style="background:${NAVY};border-bottom:3px solid ${ACCENT};padding:18px 24px;">
 <table role="presentation" width="100%"><tr>
-<td align="${rtl?'right':'left'}" style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-.3px;">${BRAND}</td>
-<td align="${rtl?'left':'right'}" style="color:#CFC9E4;font-size:12px;">${escapeHtml(input.clubName??'')}</td>
+<td align="${rtl?'right':'left'}" style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-.3px;"><img src="${LOGO_URL}" width="30" height="30" alt="" style="vertical-align:middle;border-radius:8px;margin-${rtl?'left':'right'}:10px;display:inline-block;">${BRAND}</td>
+<td align="${rtl?'left':'right'}" style="color:#CFC9E4;font-size:12px;"><bdi dir="ltr">${escapeHtml(input.clubName??'')}</bdi></td>
 </tr></table>
 </td></tr>
 <tr><td dir="${dir}" style="padding:26px 24px 8px;text-align:${align};">
@@ -53,7 +57,7 @@ ${input.eyebrow?`<div style="color:${ACCENT};font-size:11px;font-weight:700;lett
 ${input.bodyHtml}
 </td></tr>
 <tr><td style="padding:8px 24px 26px;">
-<div style="border-top:1px solid #E7E5EE;margin-top:8px;padding-top:14px;color:${MUTED};font-size:11.5px;line-height:1.9;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
+<div style="border-top:1px solid #E7E5EE;margin-top:8px;padding-top:14px;color:${MUTED};font-size:11.5px;line-height:1.9;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;">
 <div dir="rtl" style="text-align:right;">صدرت هذه الرسالة من نظام <b>GymEG</b> بالنيابة عن النادي. للاستفسار: <a href="mailto:support@gymeg.com" style="color:${ACCENT};text-decoration:none;">support@gymeg.com</a></div>
 <div dir="ltr" style="text-align:left;">Sent by <b>GymEG</b> on behalf of the club. Questions: <a href="mailto:support@gymeg.com" style="color:${ACCENT};text-decoration:none;">support@gymeg.com</a></div>
 <div style="margin-top:8px;text-align:center;">
@@ -90,42 +94,53 @@ ${rows.map((row)=>`<tr>
 }
 
 /** A new club: the owner gets the welcome, in Arabic and English in one message. */
-export function welcomeEmail(input:{clubName:string;ownerName?:string}):EmailDocument{
+export function welcomeEmail(input:{clubName:string;ownerName?:string;trialEnd?:string}):EmailDocument{
   const club=clean(input.clubName,120);
   const owner=clean(input.ownerName??'',80);
-  const subject=`أهلاً بك في GymEG — ناديك جاهز / Welcome to GymEG — your club is ready`;
-  const steps=[
-    'أضف فروعك وباقاتك من الإعدادات.',
-    'سجّل أعضاءك وأصدر أول اشتراك.',
-    'اربط رقم واتساب النادي لإرسال التذكيرات والفواتير.',
-    'ثبّت تطبيقات الإدارة والأعضاء من صفحة التحميل.',
-  ];
-  const stepsEn=[
-    'Add your branches and plans in settings.',
-    'Register your members and issue the first subscription.',
-    'Link the club WhatsApp number for reminders and invoices.',
-    'Install the manager and member apps from the download page.',
-  ];
+  const subject='أهلاً بك في GymEG — ناديك جاهز / Welcome to GymEG, your club is ready';
+  const arabicMonth=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const englishMonth=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const iso=/^(\d{4})-(\d{2})-(\d{2})/.exec(clean(input.trialEnd??'',10));
+  const arDate=iso?`${Number(iso[3])} ${arabicMonth[Number(iso[2])-1]} ${iso[1]}`:'';
+  const enDate=iso?`${Number(iso[3])} ${englishMonth[Number(iso[2])-1]} ${iso[1]}`:'';
+  const trialAr=arDate?`، وبتنتهي ${arDate}`:'';
+  const trialEn=enDate?`, ending ${enDate}`:'';
   const bodyHtml=[
-    `<p dir="rtl" style="text-align:right;margin:0 0 14px;font-size:14px;line-height:1.9;">مرحباً${owner?` ${escapeHtml(owner)}`:''}،<br>تم إنشاء نادي <b>${escapeHtml(club)}</b> على GymEG. من لوحة التحكم يمكنك إدارة الأعضاء والاشتراكات والحضور والفواتير من مكان واحد.</p>`,
-    `<ul dir="rtl" style="text-align:right;margin:0 0 16px;padding-inline-start:20px;font-size:13.5px;line-height:2;">${steps.map((step)=>`<li>${escapeHtml(step)}</li>`).join('')}</ul>`,
-    button('افتح لوحة التحكم / Open dashboard','https://gymeg.com'),
-    `<div style="border-top:1px solid #E7E5EE;margin:18px 0 14px;"></div>`,
-    `<p dir="ltr" style="text-align:left;margin:0 0 14px;font-size:14px;line-height:1.9;">Hi${owner?` ${escapeHtml(owner)}`:''},<br>Your club <b>${escapeHtml(club)}</b> is ready on GymEG. Members, subscriptions, attendance and invoices are managed from one dashboard.</p>`,
-    `<ul dir="ltr" style="text-align:left;margin:0;padding-inline-start:20px;font-size:13.5px;line-height:2;">${stepsEn.map((step)=>`<li>${escapeHtml(step)}</li>`).join('')}</ul>`,
+    `<div dir="rtl" style="text-align:right;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;">`,
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.95;color:${INK};">مرحبًا ${escapeHtml(owner)}،</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">نادي «<bdi dir="ltr">${escapeHtml(club)}</bdi>» جاهز على GymEG. تجربتك المجانية 30 يوم، من غير كارت ومن غير التزام${trialAr}.</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">أول 3 خطوات: أضف فرعك وباقاتك من الإعدادات، وسجّل أول أعضاء أو استوردهم، واربط رقم واتساب النادي.</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">ولو عايز، ردّ على الرسالة دي وأنا أعملك مكالمة 10 دقايق نمشي فيها الإعداد خطوة بخطوة.</p>`,
+    `<p style="margin:0 0 4px;font-size:14px;line-height:1.95;color:${NAVY};font-weight:700;">فريق GymEG · <a href="mailto:support@gymeg.com" style="color:${ACCENT};text-decoration:none;">support@gymeg.com</a></p>`,
+    `<p style="margin:10px 0 0;font-size:12.5px;line-height:1.9;color:${MUTED};">ملاحظة: اسم النادي على حسابك مكتوب «<bdi dir="ltr">${escapeHtml(club)}</bdi>». لو ده بالغلط، قوللي وأنا أعدله.</p>`,
+    `</div>`,
+    `<div style="border-top:1px solid #E7E5EE;margin:20px 0 18px;"></div>`,
+    `<div dir="ltr" style="text-align:left;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;">`,
+    `<h2 style="margin:0 0 12px;font-size:19px;line-height:1.6;font-weight:800;color:${NAVY};">Welcome to GymEG, your club is ready</h2>`,
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.95;color:${INK};">Hi ${escapeHtml(owner)},</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">Your club <bdi dir="ltr">${escapeHtml(club)}</bdi> is set up on GymEG. The free trial is 30 days, no card and no commitment${trialEn}.</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">First three steps: add your branch and plans in settings, register or import your first members, and link the club WhatsApp number.</p>`,
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.95;color:${INK};">If you would like, reply to this email and I will do a 10-minute walkthrough with you.</p>`,
+    `<p style="margin:0 0 4px;font-size:14px;line-height:1.95;color:${NAVY};font-weight:700;">The GymEG team · <a href="mailto:support@gymeg.com" style="color:${ACCENT};text-decoration:none;">support@gymeg.com</a></p>`,
+    `<p style="margin:10px 0 0;font-size:12.5px;line-height:1.9;color:${MUTED};">One note: the club name on your account reads "<bdi dir="ltr">${escapeHtml(club)}</bdi>". If that was a slip, tell me and I will change it.</p>`,
+    `</div>`,
   ].join('\n');
   const text=[
-    `مرحباً${owner?' '+owner:''}،`,
-    `تم إنشاء نادي ${club} على GymEG.`,
-    ...steps.map((step)=>`- ${step}`),
-    'لوحة التحكم: https://gymeg.com',
+    `مرحبًا ${owner}،`,
+    `نادي «${club}» جاهز على GymEG. تجربتك المجانية 30 يوم، من غير كارت ومن غير التزام${trialAr}.`,
+    'أول 3 خطوات: أضف فرعك وباقاتك من الإعدادات، وسجّل أول أعضاء أو استوردهم، واربط رقم واتساب النادي.',
+    'ولو عايز، ردّ على الرسالة دي وأنا أعملك مكالمة 10 دقايق نمشي فيها الإعداد خطوة بخطوة.',
+    'فريق GymEG · support@gymeg.com',
+    `ملاحظة: اسم النادي على حسابك مكتوب «${club}». لو ده بالغلط، قوللي وأنا أعدله.`,
     '',
-    `Hi${owner?' '+owner:''},`,
-    `Your club ${club} is ready on GymEG.`,
-    ...stepsEn.map((step)=>`- ${step}`),
-    'Dashboard: https://gymeg.com',
+    `Hi ${owner},`,
+    `Your club <bdi dir="ltr">${escapeHtml(club)}</bdi> is set up on GymEG. The free trial is 30 days, no card and no commitment${trialEn}.`,
+    'First three steps: add your branch and plans in settings, register or import your first members, and link the club WhatsApp number.',
+    'If you would like, reply to this email and I will do a 10-minute walkthrough with you.',
+    'The GymEG team · support@gymeg.com',
+    `One note: the club name on your account reads "${club}". If that was a slip, tell me and I will change it.`,
   ].join('\n');
-  return {subject,text,html:shell({lang:'ar',clubName:club,eyebrow:'Welcome',title:'أهلاً بك في GymEG',bodyHtml,bodyText:text,preheader:`نادي ${club} جاهز على GymEG`})};
+  return {subject,text,html:shell({lang:'ar',clubName:club,title:'أهلاً بك في GymEG',bodyHtml,bodyText:text,preheader:`نادي ${club} جاهز على GymEG — تجربتك 30 يوم`})};
 }
 
 export type InvoiceEmailInput={
