@@ -8,7 +8,7 @@ const home=await p.evaluate(()=>{
   const rr=e=>{const x=e.getBoundingClientRect();return {t:Math.round(x.top),b:Math.round(x.bottom),l:Math.round(x.left),r:Math.round(x.right),w:Math.round(x.width),h:Math.round(x.height)};};
   const all=[...document.querySelectorAll('*')];
   const fixed=all.filter(e=>getComputedStyle(e).position==='fixed'&&e.getBoundingClientRect().width>30&&e.getBoundingClientRect().width<120).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,50),aria:e.getAttribute('aria-label'),r:rr(e),z:getComputedStyle(e).zIndex}));
-  const trust=[...document.querySelectorAll('p,small,span')].filter(e=>/كلّم صاحب المنصة/.test(e.textContent||'')).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,40),r:rr(e)})).sort((a,b)=>a.r.h-b.r.h)[0];
+  const trust=[...document.querySelectorAll('p,small,span')].filter(e=>/كلّم الدعم على واتساب/.test(e.textContent||'')).map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,40),r:rr(e)})).sort((a,b)=>a.r.h-b.r.h)[0];
   const header=document.querySelector('header');
   const hr=header?rr(header):null;
   const h1=document.querySelector('h1');const h1r=h1?rr(h1):null;
