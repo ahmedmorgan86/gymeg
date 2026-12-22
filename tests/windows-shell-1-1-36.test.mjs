@@ -125,3 +125,28 @@ test('every parameter a workflow passes to the update proof is one the script de
     }
   }
 });
+
+test('the picture of the pill proves the pill is on the screen, not that it exists', () => {
+  // 23 December: the step was green and the picture was a pure white window. UI Automation had found
+  // the pill in the tree, and an element drawn over WebView2 is the classic case where the element
+  // exists, the tree sees it, and nothing of it reaches the screen. The capture now reads the pixels
+  // it just took instead of trusting the tree.
+  assert.match(repro, /function Save-PillScreenshot\(\[string\]\$name, \$pill\)/);
+  assert.match(repro, /Save-PillScreenshot 'windows-update-pill\.png' \$pill/);
+  // The client area, not the window: GetWindowRect's invisible resize frame carried eight pixels of
+  // the terminal behind the app down the right edge of the reviewed picture, and that read as the
+  // banner wrapping.
+  assert.match(repro, /GetClientRect/);
+  assert.match(repro, /ClientToScreen/);
+  // The pill's own colour, counted inside the rectangle UI Automation reports for it.
+  assert.match(repro, /124, 58, 237/);
+  assert.match(repro, /BoundingRectangle/);
+  assert.match(repro, /not on the screen/);
+  // And the page inside the WebView has to have painted: the app opens $Site/sign-in, so the feed
+  // answers that path too, and a white window can no longer pass for a page.
+  assert.match(repro, /13, 9, 24/);
+  assert.match(repro, /WriteAllText\(\(Join-Path \$FeedDirectory 'sign-in\\index\.html'\), \$page\)/);
+  assert.match(repro, /the window shows a white page/);
+  // A failed proof still ships the frame it failed on.
+  assert.match(quality, /- name: Keep the picture of the update pill\n\s+if: always\(\)/);
+});

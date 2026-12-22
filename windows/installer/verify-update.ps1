@@ -78,6 +78,11 @@ function Start-Feed {
   # page would mean the WebView never painted.
   $page = '<!doctype html><meta charset="utf-8"><title>GymEG update feed</title><body style="margin:0;background:#0D0918;color:#CBC8E0;font:16px system-ui"><p style="padding:28px">GymEG update feed &middot; test page, not the app</p></body>'
   [System.IO.File]::WriteAllText((Join-Path $FeedDirectory 'index.html'), $page)
+  # The app opens $Site/sign-in, not the root. Serving only index.html meant the window showed the
+  # server's white 404 page, and a white window in the picture cannot be told apart from a WebView
+  # that never painted. The sign-in path answers with the same dark page.
+  New-Item -ItemType Directory -Force -Path (Join-Path $FeedDirectory 'sign-in') | Out-Null
+  [System.IO.File]::WriteAllText((Join-Path $FeedDirectory 'sign-in\index.html'), $page)
   $server = Join-Path $PSScriptRoot 'test-feed.py'
   if (-not (Test-Path -LiteralPath $server)) { throw "the feed server is missing at $server" }
   $out = Join-Path $FeedDirectory 'feed.out.log'
@@ -160,11 +165,12 @@ function Wait-Pill {
 
 # A picture of the pill while it is on screen: the bilingual line is the change, and a person should be
 # able to look at it without running Windows. Best effort - a capture that fails never fails the proof.
-function Save-PillScreenshot([string]$name) {
+function Save-PillScreenshot([string]$name, $pill) {
   # The workspace, not RUNNER_TEMP: a workflow's ${{ env.RUNNER_TEMP }} is empty, so an artifact
   # pointed there uploads nothing (that is exactly what happened on the first run of this step).
   $directory = if ($env:GITHUB_WORKSPACE) { $env:GITHUB_WORKSPACE } else { $env:RUNNER_TEMP }
   if (-not $directory) { return }
+  $box = $null
   try {
     Add-Type -AssemblyName System.Drawing
     if (-not ('GymEgWindowRect' -as [type])) {
@@ -173,8 +179,27 @@ using System;
 using System.Runtime.InteropServices;
 public class GymEgWindowRect {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   public struct RECT { public int Left, Top, Right, Bottom; }
+  public struct POINT { public int X, Y; }
+  // Counted in C#: a PowerShell loop over 700k pixels takes longer than the capture it checks.
+  public static int CountNear(byte[] px, int stride, int width, int height, int r, int g, int b, int tolerance, int left, int top, int right, int bottom) {
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right > width) right = width;
+    if (bottom > height) bottom = height;
+    int found = 0;
+    for (int y = top; y < bottom; y++) {
+      int row = y * stride;
+      for (int x = left; x < right; x++) {
+        int i = row + x * 4;
+        if (Math.Abs(px[i] - b) <= tolerance && Math.Abs(px[i + 1] - g) <= tolerance && Math.Abs(px[i + 2] - r) <= tolerance) found++;
+      }
+    }
+    return found;
+  }
 }
 "@
     }
@@ -186,22 +211,60 @@ public class GymEgWindowRect {
     # seconds was enough for the pill and not for the page, which is how a picture of a white
     # window reached review on 23 December.
     Start-Sleep -Seconds 6
-    $rect = New-Object GymEgWindowRect+RECT
-    [GymEgWindowRect]::GetWindowRect($handle, [ref]$rect) | Out-Null
-    $width = $rect.Right - $rect.Left
-    $height = $rect.Bottom - $rect.Top
+    # The client area, not the window. GetWindowRect includes the invisible resize frame Windows 11
+    # puts around a window, and a capture of it carries eight pixels of whatever sits behind the app:
+    # the picture reviewed on 23 December had a column of terminal text down its right edge for that
+    # reason, and it read as the banner wrapping.
+    $client = New-Object GymEgWindowRect+RECT
+    [GymEgWindowRect]::GetClientRect($handle, [ref]$client) | Out-Null
+    $origin = New-Object GymEgWindowRect+POINT
+    [GymEgWindowRect]::ClientToScreen($handle, [ref]$origin) | Out-Null
+    $width = $client.Right - $client.Left
+    $height = $client.Bottom - $client.Top
     if ($width -le 0 -or $height -le 0) { Write-Host 'the window has no measurable size'; return }
     $bmp = New-Object System.Drawing.Bitmap $width, $height
     $graphics = [System.Drawing.Graphics]::FromImage($bmp)
-    $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
+    $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $bmp.Size)
     $path = Join-Path $directory $name
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    Write-Host "captured the client area, $width x $height, to $path"
+    # Two things this picture has to prove, and the automation tree proves neither:
+    # 1. the page inside the WebView painted. The feed serves a dark page, so a white window means
+    #    the WebView never drew the page it was pointed at.
+    # 2. the pill is on the screen. An element drawn over WebView2 is a known airspace case: it
+    #    exists, UI Automation finds it, and none of it reaches the screen. The 23 December capture
+    #    passed this step with a pure white window, which is the failure these pixels now catch.
+    $area = New-Object System.Drawing.Rectangle 0, 0, $width, $height
+    $locked = $bmp.LockBits($area, [System.Drawing.Imaging.ImageLockMode]::ReadOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $bytes = New-Object byte[] ($locked.Stride * $height)
+    [System.Runtime.InteropServices.Marshal]::Copy($locked.Scan0, $bytes, 0, $bytes.Length)
+    $stride = $locked.Stride
+    $bmp.UnlockBits($locked)
+    $pageInk = [GymEgWindowRect]::CountNear($bytes, $stride, $width, $height, 13, 9, 24, 12, 0, 0, $width, $height)
+    $pillInk = 0
+    if ($pill) {
+      $box = $pill.Current.BoundingRectangle
+      Write-Host ("the pill reports {0},{1} {2}x{3} on screen" -f [int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)
+      if ($box.Width -gt 0 -and $box.Height -gt 0) {
+        $left = [int]($box.X - $origin.X)
+        $top = [int]($box.Y - $origin.Y)
+        $pillInk = [GymEgWindowRect]::CountNear($bytes, $stride, $width, $height, 124, 58, 237, 40, $left, $top, $left + [int]$box.Width, $top + [int]$box.Height)
+      }
+    }
+    Write-Host "the picture holds $pageInk pixels of the feed page and $pillInk pixels of the pill"
     $graphics.Dispose()
     $bmp.Dispose()
-    Write-Host "captured $width x $height to $path"
   } catch {
-    Write-Host "the pill screenshot could not be taken: $($_.Exception.Message)"
+    # The picture is saved before anything is checked, and the artifact upload runs with
+    # if: always(), so a failed proof still ships the frame it failed on.
+    Write-Host "the picture could not be taken: $($_.Exception.Message)"
+    throw
   }
+  # The checks run outside the capture's try block: a picture that does not prove the pill is a
+  # different failure from a picture that could not be taken, and the log should say which.
+  if ($pill -and ($null -eq $box -or $box.Width -le 0 -or $box.Height -le 0)) { throw 'the pill is in the automation tree but reports no rectangle on screen: it is laid out where nothing can be seen' }
+  if ($pageInk -lt 5000) { throw "the window shows a white page: not one pixel of the feed's #0D0918 reached the capture, so the WebView never painted the page it was pointed at" }
+  if ($pillInk -lt 200) { throw "the pill is in the automation tree and not on the screen: the capture holds $pillInk of its #7C3AED pixels, so the page is drawn over it" }
 }
 
 function Invoke-Pill($pill) {
@@ -248,7 +311,7 @@ function Invoke-FeedCheck([string]$installedRelease) {
   # 2. The pill it draws for that newer version.
   $pill = Wait-Pill
   Write-Host 'the pill is on screen for the newer version'
-  Save-PillScreenshot 'windows-update-pill.png'
+  Save-PillScreenshot 'windows-update-pill.png' $pill
   if (-not $ClickThrough) {
     Stop-App
     Stop-Feed
