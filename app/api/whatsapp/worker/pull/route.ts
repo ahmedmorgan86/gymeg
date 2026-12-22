@@ -206,8 +206,13 @@ export async function GET(request: Request) {
     }
 
     return reply({ sessionCommands, outboxJobs });
-  } catch {
-    await client.query('ROLLBACK');
+  } catch (error) {
+    // A 503 must not swallow its own cause: on 2026-12-22 this branch answered three times in
+    // 24 hours and left nothing behind, so the failure could not be diagnosed from any log.
+    console.error('[whatsapp-worker-pull] failed:', error instanceof Error ? (error.stack ?? error.message) : error);
+    // ROLLBACK can throw too - that is often why this branch was reached - and an unguarded throw
+    // here would turn the 503 into a 500 and lose the line just written.
+    await client.query('ROLLBACK').catch(() => {});
     return reply({ error: 'unavailable' }, 503);
   } finally {
     client.release();
