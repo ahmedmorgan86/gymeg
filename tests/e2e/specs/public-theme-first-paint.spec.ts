@@ -11,7 +11,7 @@ import {test, expect, type Page} from '@playwright/test';
 //    renders `main[data-public-theme="dark"]` and `document.documentElement.dataset.theme` is
 //    absent from the server HTML, so a visitor whose stored choice is light sees the dark palette
 //    painted first and the light one arrive with hydration. That is a defect, recorded here with
-//    `test.fail` and tracked as an issue, not fixed in this change: the fix is a server-readable
+//    `test.fail` and tracked as #1081, not fixed in this change: the fix is a server-readable
 //    theme (a cookie) or a palette keyed on `html[data-theme]` set by an inline bootstrap, and
 //    both are wider than the sign-in guard this branch is for. The moment it is fixed this case
 //    starts passing, Playwright reports "passed unexpectedly", and the marker has to go.
@@ -75,7 +75,7 @@ for (const theme of ['light', 'dark'] as const) {
     test(`the first paint on ${path} already carries the ${theme} theme`, async ({page}) => {
       test.fail(
         true,
-        'Public pages paint the server placeholder before hydration: the palette is keyed on main[data-public-theme], which the server cannot know. Tracked separately.',
+        'Public pages paint the server placeholder before hydration: the palette is keyed on main[data-public-theme], which the server cannot know (#1081).',
       );
       await seedTheme(page, theme);
       const atDomContentLoaded = await themeAtDomContentLoaded(page, path);
