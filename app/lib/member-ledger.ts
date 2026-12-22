@@ -44,6 +44,11 @@ export function voidInvoiceWithRelease(state:GymState,invoice:Invoice){
     const payment=state.payments.find(p=>p.id===allocation.payment&&!p.voided);
     if(payment)payment.creditable=true;
   }
+  // The allocations move off the invoice: a voided invoice carrying a live payment is the shape the
+  // backup validator refuses ("voided invoice payment"), and it is the shape that used to make the
+  // void impossible in the first place. The receipt keeps its amount, day and stamped split, so the
+  // cash history is unchanged; only the link to a charge that no longer exists is dropped.
+  invoice.allocations=[];
   return invoice;
 }
 export function applyMemberCredit(state:GymState,invoice:Invoice){
