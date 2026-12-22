@@ -34,7 +34,7 @@ export default async function EnglishDownloads(){
    <PublicMobileNav label="Menu" items={[{href: '/en/features', label: 'Features'}, {href: '/en/pricing', label: 'Pricing'}, {href: '/en/downloads', label: 'Downloads', current: true}, {href: '/sign-in?lang=en', label: 'Sign in'}, {href: '/clubs?lang=en', label: 'My clubs'}]}/>
    <div className={styles.headerTools}><Link href="/#downloads" hrefLang="ar">عربي</Link></div>
   </header>
-  <DownloadsSection en supportCard={supportCard}/>
+  <DownloadsSection en titleAs="h1" supportCard={supportCard}/>
   <footer className={styles.footer}>
    <Link className={styles.brand} href="/en"><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={36} height={36} alt="GymEG logo"/>GymEG</Link>
    <p>Gym and fitness club management software</p>
