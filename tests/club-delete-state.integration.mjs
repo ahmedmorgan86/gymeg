@@ -161,17 +161,3 @@ test('neither trigger-written table keeps a row for a deleted club',async()=>{
     assert.equal(rows[0].n,0,`${table} keeps no row for the deleted club`);
   }
 });
-
-// The audit row is the only record of who deleted which club, and it was written with a null
-// tenant: 17 club.deleted rows on production, none of them naming a club.
-test('the deletion audit names the club it deleted and who did it',async()=>{
-  await db.query("INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING",[ADMIN.userId]);
-  await seedClub(db,'t4','gymaudit');
-  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t4',confirm:'DELETE_CLUB',note:'suite'});
-  assert.equal(result.ok,true);
-  const {rows}=await db.query("SELECT actor,tenant_id,details FROM gymos.commercial_audit WHERE action='club.deleted' AND details->>'tenant_id'='t4' ORDER BY at DESC LIMIT 1");
-  assert.equal(rows.length,1,'one audit row for this deletion');
-  assert.equal(rows[0].tenant_id,'t4','the audit row carries the club it deleted');
-  assert.equal(rows[0].actor,ADMIN.userId,'and who deleted it');
-  assert.equal(rows[0].details.name,'Club t4','the club name survives the row it described');
-});

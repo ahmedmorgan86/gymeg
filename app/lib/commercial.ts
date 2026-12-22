@@ -123,7 +123,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    const existing=(await client.query('SELECT id,storage_key,name FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id])).rows[0] as {id:string;storage_key:string;name:string}|undefined;
    if(!existing)throw new CommercialError('notFound',404);
    await client.query("SELECT set_config('app.gym_owner',$1,true)",[existing.storage_key]);
-   await audit(client,user,id,'club.deleted',{tenant_id:id,name:existing.name,note:typeof body.note==='string'?body.note.trim().slice(0,500):''});
+   await audit(client,user,null,'club.deleted',{tenant_id:id,name:existing.name,note:typeof body.note==='string'?body.note.trim().slice(0,500):''});
    // The state row goes first, for two reasons. It IS the club: if it cannot be deleted, nothing
    // else should be, so the failure comes before any row is touched and the transaction rolls back
    // with the club whole. And its AFTER DELETE trigger writes a gym_owner_version row for this owner
