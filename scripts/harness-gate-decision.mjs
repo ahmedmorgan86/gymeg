@@ -40,5 +40,6 @@ export function decideHarnessGate({ run, jobs = [], maxAttempts = 2 } = {}) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const result = decideHarnessGate(JSON.parse(process.argv[2] || '{}'));
-  process.stdout.write(`${result.decision}\t${result.reason}\n`);
+  // JSON, so the workflow parses one line with jq instead of splitting on a delimiter.
+  process.stdout.write(`${JSON.stringify(result)}\n`);
 }
