@@ -47,17 +47,20 @@
 .footerTop{max-width:1180px;margin:0 auto;padding:clamp(36px,5vw,60px) 22px 30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:36px}
 .footerBrand{display:grid;gap:10px;align-content:start}
 .footerBrand strong{font-size:28px;color:var(--footer-ink-strong)}
-.footerBrand p{margin:0;color:var(--footer-sub);line-height:1.9;max-width:420px}
+.footerBrand p{margin:0;color:var(--footer-sub);font-size:14px;line-height:1.9;max-width:420px}
 .footerBrand span{color:#C6F135;font-weight:800}
 .footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .footerCols div{display:grid;gap:8px;align-content:start}
-.footerCols h3{margin:0 0 4px;font-size:16px;color:var(--footer-head)}
-.footerCols a{color:var(--footer-ink-strong);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.footerCols h3{margin:0 0 4px;font-size:16px;line-height:1.35;color:var(--footer-head)}
+/* 44px was outside the adopted scale and, worse, let each page's inherited font size decide the
+   row height: the same footer measured 480/510/515/522 on four pages. 40 desktop and 48 on a phone
+   are both in the scale and are fixed, so the footer is one height per viewport. */
+.footerCols a{color:var(--footer-ink-strong);font-weight:700;font-size:14px;line-height:1.2;min-height:40px;display:inline-flex;align-items:center}
 .footerCols a:hover{color:#C6F135}
-.footerBar{max-width:1180px;margin:0 auto;padding:18px 22px 24px;border-top:1px solid rgba(168,85,247,.28);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#B2A9C5;font-weight:700}
+.footerBar{font-size:14px;line-height:1.4;max-width:1180px;margin:0 auto;padding:18px 22px 24px;border-top:1px solid rgba(168,85,247,.28);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#B2A9C5;font-weight:700}
 .header{border-bottom:1px solid rgba(168,85,247,.35)}
 .nav a[aria-current="page"]{color:var(--pc-accent)}
-@media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}}
+@media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}.footerCols a{min-height:48px}}
 
 .footerCols{grid-template-columns:repeat(4,minmax(0,1fr))}
 [dir="rtl"] .footer,[dir="rtl"] .header{letter-spacing:0}
