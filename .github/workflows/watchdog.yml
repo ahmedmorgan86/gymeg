@@ -32,6 +32,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The checkout is only for the workflow files: the table below is a hand-written list, and a
+      # scheduled workflow that is not in it is not watched at all. Reading the files lets the job
+      # name those instead of passing quietly over them.
+      - uses: actions/checkout@v4
       - name: Every scheduled workflow ran inside its own window
         run: |
           set -euo pipefail
@@ -58,6 +62,17 @@ jobs:
             echo '| workflow | age | last scheduled run | result |'
             echo '| --- | --- | --- | --- |'
           } >> "$GITHUB_STEP_SUMMARY"
+          # A scheduled workflow missing from the table above is not watched. Say so: silence over
+          # an unwatched monitor reads as coverage. This does not fail the job, because the fix is
+          # to add the row, and a red watchdog on every run would be ignored within a day.
+          listed=$(printf '%s\n' "$rows" | sed '/^$/d' | cut -d: -f1)
+          for file in $(ls .github/workflows/*.yml | xargs -n1 basename); do
+            if grep -q 'cron:' ".github/workflows/${file}" && ! printf '%s\n' "$listed" | grep -qx "$file"; then
+              echo "::warning file=.github/workflows/${file}::${file} has a schedule and is not in the watchdog table, so nothing watches it"
+              echo "| ${file} | not watched | — | add it to the table in watchdog.yml |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
           for row in $rows; do
             file="${row%%:*}"
             window="${row##*:}"
