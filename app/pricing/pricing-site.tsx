@@ -1,5 +1,6 @@
 "use client";
 import PublicFx from '../public-fx';
+import PublicThemeSync from '../public-theme-sync';
 import PublicMobileNav from '../public-mobile-nav';
 import PublicMeasurement from '../public-measurement';
 import {usePublicTheme} from '../use-public-theme';
@@ -45,7 +46,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
  const exampleYearly=examplePlan&&examplePrice?quoteSubscription(examplePrice,'annual',examplePlan.limits.branches+1):null;
  const trialHref=en?'/sign-in?register=1&lang=en':'/sign-in?register=1';
  const termLink='/terms'+(en?'?lang=en':'');
- return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicFx/><PublicMeasurement/>
+ return <main className={`${styles.page} theme-${theme}`} dir={en?'ltr':'rtl'} lang={en?'en':'ar'}><PublicThemeSync/><PublicFx/><PublicMeasurement/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android',url:siteOrigin()+(en?'/en/pricing':'/pricing'),inLanguage:en?'en':'ar',offers:plans.map(plan=>({'@type':'Offer',name:plan.name,price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.monthlyMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'},url:siteOrigin()+(en?'/en/pricing':'/pricing'),addOn:{'@type':'Offer',name:en?'Extra branch':'فرع إضافي',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,priceSpecification:{'@type':'UnitPriceSpecification',price:(plan.extraBranchMinor/100).toFixed(2),priceCurrency:plan.currency,unitCode:'MON'}}}))}).replaceAll('<','\\u003c')}}/>
   <header className={styles.header}>
    <Link href={en?'/en/about':'/'} className={styles.brand}><Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={38} height={38} alt={en?"GymEG logo":"شعار GymEG"}/><span>GymEG<small>{t('نظام إدارة الجيم','GYM MANAGEMENT')}</small></span></Link>
