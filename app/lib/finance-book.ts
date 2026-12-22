@@ -9,9 +9,10 @@ const payment=z.object({id,branch:id,purchase:id,minor:amount,method,at:stamp,ac
 const shift=z.object({id,branch:id,openedAt:stamp,actor:id,opening:zero,closedAt:stamp.optional(),closedBy:id.optional(),actual:zero.optional(),expected:z.number().int().optional(),difference:z.number().int().optional(),note:z.string().max(500)}).strict();
 const movement=z.object({id,branch:id,shift:id.optional(),at:stamp,actor:id,source:id,kind:z.string().max(100),minor:z.number().int().min(-1e10).max(1e10).refine(n=>n!==0)}).strict();
 const purchaseReturn=z.object({id,branch:id,supplier:id,purchase:id.optional(),lot:id,quantity:z.number().int().min(1).max(100000),cost:z.number().int().min(0).max(100000000),minor:amount,reason:z.string().trim().min(1).max(300),at:stamp,actor:id}).strict();
-export const financeBookSchema=z.object({expenses:z.array(expense).max(10000),purchases:z.array(purchase).max(10000),supplierPayments:z.array(payment).max(100000),purchaseReturns:z.array(purchaseReturn).max(10000).default([]),shifts:z.array(shift).max(10000),movements:z.array(movement).max(100000)}).strict();
+const stockLoss=z.object({id,branch:id,lot:id,product:id,name:z.string().trim().min(1).max(150),quantity:z.number().int().min(1).max(100000),cost:z.number().int().min(0).max(100000000),minor:amount,reason:z.string().trim().min(1).max(300),at:stamp,actor:id}).strict();
+export const financeBookSchema=z.object({expenses:z.array(expense).max(10000),purchases:z.array(purchase).max(10000),supplierPayments:z.array(payment).max(100000),purchaseReturns:z.array(purchaseReturn).max(10000).default([]),stockLosses:z.array(stockLoss).max(10000).default([]),shifts:z.array(shift).max(10000),movements:z.array(movement).max(100000)}).strict();
 export type FinanceBook=z.infer<typeof financeBookSchema>;
-export const emptyFinanceBook=():FinanceBook=>({expenses:[],purchases:[],supplierPayments:[],purchaseReturns:[],shifts:[],movements:[]});
+export const emptyFinanceBook=():FinanceBook=>({expenses:[],purchases:[],supplierPayments:[],purchaseReturns:[],stockLosses:[],shifts:[],movements:[]});
 /** Cash day comes from the recording timestamp, never from a client-supplied day. */
 export function bookDay(s:GymState,at:string){return dayAt(at,s.settings.timezone);}
 // The guard itself lives in domain.ts so a cash collection can be checked without the finance
@@ -28,6 +29,7 @@ export function validateFinanceBook(s:GymState){const b=s.financeBook;if(!b)retu
  for(const p of b.purchases){if(!s.suppliers?.some(x=>x.id===p.supplier&&x.branch===p.branch)||p.lines.reduce((n,l)=>n+l.cost*l.quantity,0)!==p.total||supplierDue(s,p.id)<0)throw Error('purchase total/supplier');for(const l of p.lines){const lot=s.stockLots?.find(x=>x.id===l.lot&&x.branch===p.branch&&x.product===l.product&&x.supplier===p.supplier);if(!lot||lot.received!==l.quantity||lot.cost!==l.cost||lot.batch!==l.batch||lot.expires!==l.expires)throw Error('purchase lot');}}
  if(new Set(b.purchases.map(p=>p.branch+'|'+p.supplier+'|'+p.reference.toLocaleLowerCase())).size!==b.purchases.length)throw Error('purchase reference duplicate');
  for(const p of b.supplierPayments)if(!b.purchases.some(x=>x.id===p.purchase&&x.branch===p.branch))throw Error('supplier payment reference');
+ for(const l of b.stockLosses??[])if(l.minor!==l.quantity*l.cost)throw Error('stock loss total');
  for(const r of b.purchaseReturns??[]){const p=b.purchases.find(x=>x.id===r.purchase&&x.branch===r.branch);if(!p)throw Error('purchase return reference');if(r.minor!==r.quantity*r.cost)throw Error('purchase return total');if(supplierDue(s,p.id)<0)throw Error('purchase return exceeds invoice');}
  for(const m of b.movements)if(m.shift&&!b.shifts.some(x=>x.id===m.shift&&x.branch===m.branch))throw Error('shift movement');
  const open=b.shifts.filter(x=>!x.closedAt);if(new Set(open.map(x=>x.branch)).size!==open.length)throw Error('open shift duplicate');
