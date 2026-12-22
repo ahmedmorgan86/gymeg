@@ -63,6 +63,12 @@ test('the published block is flat, aggregate and complete',async()=>{
     outbox_sent_24h:12,
     pending_due:3,
     oldest_pending_minutes:75,
+    // added with the pull probe: the block now says how often the worker pulled and whether
+    // sending is stuck. Work is due and the last send was six days ago, so it says degraded.
+    last_pull_at:null,
+    pull_count_1h:0,
+    pull_age_seconds:null,
+    send_state:'degraded',
   });
   // a database that has never run the job still answers with a shape the watchdog can read
   const empty=whatsappHealth(null,null);
@@ -70,4 +76,7 @@ test('the published block is flat, aggregate and complete',async()=>{
   assert.equal(empty.last_run_age_seconds,null);
   assert.equal(empty.pending_due,0);
   assert.equal(empty.outbox_last_sent_at,null);
+  assert.equal(empty.last_pull_at,null);
+  assert.equal(empty.pull_count_1h,0);
+  assert.equal(empty.send_state,'unknown','nothing is due and the probe has never run, so it cannot say ok');
 });
