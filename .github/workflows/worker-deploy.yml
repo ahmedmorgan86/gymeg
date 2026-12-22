@@ -1,0 +1,136 @@
+name: Edge worker deploy
+
+# Manual only. There is deliberately no push trigger: this workflow uploads the component
+# that answers every request to gymeg.com, so a merge must never be enough to deploy it.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Which worker to deploy'
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - production
+      confirm:
+        description: 'Type the worker name to confirm (gymeg-failover-staging or gymeg-failover)'
+        required: true
+        type: string
+      reason:
+        description: 'Why this deploy, in one line (recorded in the run summary)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-worker-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.pick.outputs.name }}
+    steps:
+      - id: pick
+        name: Resolve the worker name and require the typed confirmation to match it
+        run: |
+          set -euo pipefail
+          case "${{ inputs.environment }}" in
+            production) want="gymeg-failover" ;;
+            staging)    want="gymeg-failover-staging" ;;
+            *) echo "unknown environment: ${{ inputs.environment }}"; exit 1 ;;
+          esac
+          if [ "${{ inputs.confirm }}" != "$want" ]; then
+            echo "confirmation '${{ inputs.confirm }}' does not match the target worker '$want'"
+            exit 1
+          fi
+          echo "name=$want" >> "$GITHUB_OUTPUT"
+          echo "target worker: $want" >> "$GITHUB_STEP_SUMMARY"
+          echo "reason: ${{ inputs.reason }}" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: target
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit test the worker
+        run: node --test tests/failover-worker.test.mjs
+
+      - name: Record the bindings that exist before the upload
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          curl -sS -f -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/${{ needs.target.outputs.name }}/settings" \
+            > /tmp/before.json
+          jq -r '.result.bindings[] | "\(.name)\t\(.type)"' /tmp/before.json | tee /tmp/before.tsv
+          echo "bindings before: $(wc -l < /tmp/before.tsv)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the script with the bindings it already has
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # The metadata must repeat every existing binding, or the upload replaces the set
+          # and drops the secrets. secret_text entries are sent by name and type only, and
+          # Cloudflare keeps the stored value; step "Prove the secrets survived" is what
+          # proves that, and it runs before anything is called done.
+          META=$(jq -c '{main_module:"worker.js", bindings: [.result.bindings[] | {name, type}]}' /tmp/before.json)
+          curl -sS -f -X PUT \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F "metadata=$META;type=application/json" \
+            -F "worker.js=@worker/gymeg-failover.js;type=application/javascript+module" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/${{ needs.target.outputs.name }}"
+
+      - name: Prove the secrets survived
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          curl -sS -f -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/${{ needs.target.outputs.name }}/settings" \
+            > /tmp/after.json
+          jq -r '.result.bindings[] | "\(.name)\t\(.type)"' /tmp/after.json > /tmp/after.tsv
+          echo "bindings after: $(wc -l < /tmp/after.tsv)" >> "$GITHUB_STEP_SUMMARY"
+          diff /tmp/before.tsv /tmp/after.tsv || { echo "::error::bindings changed across the upload"; exit 1; }
+
+      - name: Prove the uploaded bytes are the repo bytes
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          curl -sS -f -H "Authorization: Bearer $CF_TOKEN" -H 'Accept: */*' \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/${{ needs.target.outputs.name }}" \
+            > /tmp/script.multipart
+          # The multipart body holds the file after the first blank line; strip the trailing boundary.
+          python3 -c 'import re; raw=open("/tmp/script.multipart","rb").read(); i=raw.find(b"\r\n\r\n"); body=raw[i+4:] if i>=0 else raw; body=re.sub(rb"\r?\n--[0-9a-f]{40,}--\s*$", b"", body); open("/tmp/deployed.js","wb").write(body)'
+          if ! cmp -s /tmp/deployed.js worker/gymeg-failover.js; then
+            echo "::error::the deployed script does not match worker/gymeg-failover.js byte for byte"
+            sha256sum /tmp/deployed.js worker/gymeg-failover.js
+            exit 1
+          fi
+          echo "deployed bytes match the repo: $(sha256sum worker/gymeg-failover.js)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Production must still answer through the mirror
+        if: inputs.environment == 'production'
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /tmp/v.json -D /tmp/v.h -w '%{http_code}' "https://gymeg.com/api/version?cb=$(date +%s%N)")
+          echo "GET /api/version -> $code"
+          cat /tmp/v.json; echo
+          [ "$code" = "200" ] || { echo "::error::gymeg.com/api/version answers $code after the deploy"; exit 1; }
+          grep -qi '^x-served-by: mirror' /tmp/v.h || { echo "::error::the edge worker is not serving the answer"; exit 1; }
+          code2=$(curl -s -o /dev/null -w '%{http_code}' "https://mirror2.gymeg.com/")
+          echo "mirror2 root -> $code2 (must stay 403: the key gate)"
+          [ "$code2" = "403" ] || { echo "::error::the mirror key gate changed"; exit 1; }
