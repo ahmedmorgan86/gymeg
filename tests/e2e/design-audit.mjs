@@ -11,7 +11,7 @@ const home=await p.evaluate(()=>{
   // the assistant launcher: a fixed button bottom-right with a sparkle icon
   const btns=[...document.querySelectorAll('button,a')].map(e=>({e,r:r(e),t:(e.textContent||'').trim().slice(0,20),aria:e.getAttribute('aria-label')||''}));
   const fab=btns.filter(x=>{const s=getComputedStyle(x.e);return (s.position==='fixed')&&x.r.w>40&&x.r.w<90&&x.r.l>250;}).sort((a,b)=>b.r.b-a.r.b)[0];
-  const trust=[...document.querySelectorAll('p,small,div')].find(e=>/كلّم صاحب المنصة على واتساب/.test(e.textContent||'')&&e.children.length<4);
+  const trust=[...document.querySelectorAll('p,small,div')].find(e=>/كلّم الدعم على واتساب/.test(e.textContent||'')&&e.children.length<4);
   const tr=trust?r(trust):null;
   const header=document.querySelector('header');
   const hr=header?r(header):null;
