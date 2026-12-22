@@ -34,7 +34,7 @@ const {commercialAction}=await import('../app/lib/commercial.ts');
 
 const ADMIN={userId:'platform-admin-1'};
 // The 30 tables club.delete sweeps, in the order it sweeps them (app/lib/commercial.ts).
-const SWEPT=['gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions','gymos.gym_states'];
+const SWEPT=['gymos.invoice_allocation_refs_state','gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions'];
 const TENANT_SCOPED=['gymos.support_requests','gymos.trial_claims','gymos.subscription_events','gymos.activation_requests','gymos.tenant_licenses','gymos.tenant_memberships'];
 
 // Every row still carrying either key, in every table the delete touches. Tables this database does
@@ -139,4 +139,39 @@ test('the two-step deploy leaves club.delete working at every step',async()=>{
     assert.equal((await commercialAction(ADMIN,{action:'club.delete',tenant:'t4',confirm:'DELETE_CLUB'})).ok,true,'step 5: club.delete still works after the revoke');
     assert.equal((await early.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymstep2'")).rows[0].n,0,'step 5: the state row is gone');
   }finally{globalThis.__clubDeleteDb=outer;await early.close();}
+});
+
+// Two tables carry an AFTER DELETE trigger on gymos.gym_states: gym_owner_version (the owner's
+// change counter) and invoice_allocation_refs_state (the allocation epoch). Both INSERT after the
+// delete, so whichever order the sweep runs in, the trigger writes its row after the state row is
+// gone. The only order that leaves neither behind is: state row first, then these two. Production
+// on 2026-12-22 held 11 orphans in each of them, the same 11 deletions, because gym_states used to
+// be swept last.
+test('neither trigger-written table keeps a row for a deleted club',async()=>{
+  await db.query("INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING",[ADMIN.userId]);
+  await seedClub(db,'t3','gymtrig');
+  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t3',confirm:'DELETE_CLUB',note:'suite'});
+  assert.equal(result.ok,true);
+  for(const table of ['gymos.gym_owner_version','gymos.invoice_allocation_refs_state']){
+    const cols=(await db.query("SELECT column_name FROM information_schema.columns WHERE table_schema='gymos' AND table_name=$1",[table.replace('gymos.','')])).rows.map(r=>r.column_name);
+    assert.ok(cols.length>0,`${table} exists in this database, or the test is not testing it`);
+    const col=['owner_id','user_id','tenant_id'].find(c=>cols.includes(c));
+    assert.ok(col,`${table} carries the owner key`);
+    const {rows}=await db.query(`SELECT count(*)::int AS n FROM ${table} WHERE ${col}='gymtrig'`);
+    assert.equal(rows[0].n,0,`${table} keeps no row for the deleted club`);
+  }
+});
+
+// The audit row is the only record of who deleted which club, and it was written with a null
+// tenant: 17 club.deleted rows on production, none of them naming a club.
+test('the deletion audit names the club it deleted and who did it',async()=>{
+  await db.query("INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING",[ADMIN.userId]);
+  await seedClub(db,'t4','gymaudit');
+  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t4',confirm:'DELETE_CLUB',note:'suite'});
+  assert.equal(result.ok,true);
+  const {rows}=await db.query("SELECT actor,tenant_id,details FROM gymos.commercial_audit WHERE action='club.deleted' AND details->>'tenant_id'='t4' ORDER BY at DESC LIMIT 1");
+  assert.equal(rows.length,1,'one audit row for this deletion');
+  assert.equal(rows[0].tenant_id,'t4','the audit row carries the club it deleted');
+  assert.equal(rows[0].actor,ADMIN.userId,'and who deleted it');
+  assert.equal(rows[0].details.name,'Club t4','the club name survives the row it described');
 });
