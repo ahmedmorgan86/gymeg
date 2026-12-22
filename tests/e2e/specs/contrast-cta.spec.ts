@@ -338,12 +338,46 @@ async function measureControls(page: Page, limit: number) {
   return {lines, failures};
 }
 
+// A colour that is still animating is not the colour a person reads. The public pages resolve
+// their theme after hydration and the tokens transition, so a measurement taken the instant the
+// page is visible reports an interpolated colour no visitor ever settles on: on 22 December 2026
+// /features ar at 1280 measured 3.42:1 on rgb(135,129,147), a value that exists only on the ramp
+// between the dark palette's rgb(165,160,177) and the light palette's rgb(33,23,47). The same test
+// passed on its retry seven seconds later, which is the signature of a timing fault, not a
+// contrast fault. So the measurement waits for two consecutive reads to agree, and a page that
+// never stops animating is reported as such instead of being measured mid-flight.
+async function settleColours(page: Page, probes = 40): Promise<boolean> {
+  let previous = '';
+  for (let i = 0; i < probes; i += 1) {
+    const current = await page
+      .evaluate(() => {
+        const el =
+          document.querySelector('main a[href], main button, main [role="button"], main > div, main');
+        if (!el) return '';
+        const s = getComputedStyle(el);
+        return `${s.color}|${s.backgroundColor}`;
+      })
+      .catch(() => '');
+    if (current && current === previous) return true;
+    previous = current;
+    await page.waitForTimeout(50);
+  }
+  return false;
+}
+
 for (const entry of PUBLIC_PAGES) {
   for (const width of [390, 1280]) {
     test(`every control on ${entry.name} is readable at ${width}`, async ({page}) => {
       await page.setViewportSize({width, height: width === 390 ? 844 : 800});
       await page.goto(entry.path, {waitUntil: 'domcontentloaded'});
       await page.locator('main').first().waitFor({state: 'visible', timeout: 30000});
+      // Measure the colour the page settles on, never one taken mid-transition.
+      const settled = await settleColours(page);
+      expect(
+        settled,
+        `${entry.name} at ${width}px: the page never stopped animating its colours, so a measurement ` +
+          `taken here would report an interpolated colour nobody ever sees`,
+      ).toBe(true);
       const {lines, failures} = await measureControls(page, 40);
       expect(lines.length, `${entry.name} at ${width}px: no readable control was found, so nothing was measured`).toBeGreaterThan(0);
       for (const line of lines) test.info().annotations.push({type: 'contrast', description: line});
@@ -354,6 +388,25 @@ for (const entry of PUBLIC_PAGES) {
     });
   }
 }
+
+// The settle helper is a gate too: a control that starts unreadable and animates to a readable
+// colour must be measured on the readable one, and the early read must be the lower number.
+// Without the wait this control reports the interpolation, which is exactly the 3.42:1 failure.
+test('a control that is still animating is measured after it settles', async ({page}) => {
+  await page.setContent(`
+    <style>
+      @keyframes fadeIn{from{color:#878193}to{color:#21172F}}
+      body{margin:0;background:#F5F3FF}
+      #animating{display:inline-block;padding:8px 16px;background:#F5F3FF;font:700 14px sans-serif;
+        animation:fadeIn 400ms linear forwards}
+    </style>
+    <main><div id="animating">الشراء والدعم</div></main>`);
+  const early = await ratioOf(page.locator('#animating'));
+  expect(await settleColours(page), 'the animated control settled').toBe(true);
+  const settled = await ratioOf(page.locator('#animating'));
+  expect(settled.ratio, `settled colour measured ${settled.ratio}`).toBeGreaterThanOrEqual(4.5);
+  expect(early.ratio, `early read measured ${early.ratio}, settled ${settled.ratio}`).toBeLessThan(settled.ratio);
+});
 
 // A gate that cannot fail on a planted defect is not a gate. This paints white text on a white box
 // and asserts the measurement reports it as unreadable, using the same helpers the real tests use.
