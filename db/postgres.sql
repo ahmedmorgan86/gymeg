@@ -18,9 +18,19 @@ REVOKE ALL ON ALL TABLES IN SCHEMA gymos FROM PUBLIC,anon,authenticated;
 
 GRANT USAGE ON SCHEMA gymos TO gymos_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA gymos TO gymos_app;
+-- The state row IS the club, and the blanket DELETE above is taken back for that one table - but not
+-- here. The grant is removed by 20261222190000_revoke_delete_gym_states.sql, on purpose: that file
+-- runs after the release that calls gymos.delete_club_state, so no deploy window leaves code
+-- deleting through a grant that is already gone. This file runs before it, so a bootstrap from the
+-- base files alone still carries the old grant, exactly like the old application.
 DROP POLICY IF EXISTS server_access ON gymos.gym_states;
 DROP POLICY IF EXISTS partition_runtime ON gymos.gym_states;
 CREATE POLICY partition_runtime ON gymos.gym_states TO gymos_app USING(user_id=current_setting('app.gym_owner',true)) WITH CHECK(user_id=current_setting('app.gym_owner',true));
+-- The messaging worker reads the settings row under its own session setting on the same
+-- gymos_app connection. SELECT only: DELETE is governed by USING alone, so widening the owner
+-- policy would have made every club's row deletable from a worker session.
+DROP POLICY IF EXISTS worker_read ON gymos.gym_states;
+CREATE POLICY worker_read ON gymos.gym_states FOR SELECT TO gymos_app USING(current_setting('app.messaging_worker',true)='1');
 DROP POLICY IF EXISTS server_access ON gymos.gym_access;
 DROP POLICY IF EXISTS partition_runtime ON gymos.gym_access;
 CREATE POLICY partition_runtime ON gymos.gym_access TO gymos_app USING(owner_id=current_setting('app.gym_owner',true)) WITH CHECK(owner_id=current_setting('app.gym_owner',true));

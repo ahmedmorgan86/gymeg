@@ -1,0 +1,142 @@
+// The club.delete path against a real database (PGlite): the runtime role cannot delete a state
+// row, the definer function can, and a state row that survives makes the whole delete fail loudly.
+//
+// Why this suite exists: on 2026-12-22 gymos_app held DELETE on gymos.gym_states (db/postgres.sql
+// line 20, blanket), and the only production path that used it - the platform owner's club.delete
+// in app/lib/commercial.ts - ran it inside a savepoint whose catch was empty. A refused DELETE
+// would have been swallowed, the club's data rows deleted, the state row left behind, and the
+// platform owner told the club was gone. The grant is narrowed to a definer function now, and the
+// step that removes the state row is not allowed to fail quietly.
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {bootstrapDb,readFile} from './db-bootstrap-helpers.mjs';
+
+const db=globalThis.__clubDeleteDb=await bootstrapDb();
+const firestoreStub=specifier=>specifier.endsWith('/firestore-commercial')||specifier.endsWith('/firestore-commercial.ts')
+  ?{url:'data:text/javascript,const no=async()=>{throw new Error("firestore is not used in this suite")};export const firebaseAction=no,firebaseClub=no,firebaseDirectory=no;',shortCircuit:true}
+  :specifier.endsWith('/firestore-db')||specifier.endsWith('/firestore-db.ts')
+  ?{url:'data:text/javascript,export const isFirestorePersistence=()=>false;export const getFirestoreDb=()=>{throw new Error("firestore is not used in this suite")};',shortCircuit:true}
+  :null;
+registerHooks({
+  resolve(specifier,context,next){
+    if(specifier==='server-only')return{url:'data:text/javascript,export{}',shortCircuit:true};
+    const stubbed=firestoreStub(specifier);if(stubbed)return stubbed;
+    try{return next(specifier,context);}catch(error){if(error.code==='ERR_MODULE_NOT_FOUND'&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier))return next(specifier+'.ts',context);throw error;}
+  },
+  load(url,context,next){
+    // The app asks for one pool; this suite hands it the embedded database the same way the other
+    // PGlite suites do.
+    if(url.endsWith('/app/lib/database.ts'))return{format:'module',shortCircuit:true,source:'export const getPool=()=>({connect:async()=>({query:(sql,values)=>globalThis.__clubDeleteDb.query(sql,values),release(){}})});export const isFirebaseConfigured=()=>false;'};
+    return next(url,context);
+  }
+});
+const {commercialAction}=await import('../app/lib/commercial.ts');
+
+const ADMIN={userId:'platform-admin-1'};
+// The 30 tables club.delete sweeps, in the order it sweeps them (app/lib/commercial.ts).
+const SWEPT=['gymos.member_code_access','gymos.member_portal_access','gymos.push_subscriptions','gymos.gym_photos','gymos.gym_entities','gymos.gym_activity_archive','gymos.gym_recovery_photos','gymos.gym_recovery','gymos.gym_access','gymos.workspace_events','gymos.workspace_outbox','gymos.member_faces','gymos.whatsapp_outbox','gymos.whatsapp_rules','gymos.whatsapp_connections','gymos.whatsapp_sessions','gymos.whatsapp_messages','gymos.whatsapp_inbound_dedup','gymos.gym_invites','gymos.gym_entity_counters','gymos.gym_member_summaries','gymos.gym_owner_version','gymos.membership_cards','gymos.card_number_counters','gymos.invoice_allocation_refs','gymos.gym_backup_transfers','gymos.gym_backup_sections','gymos.gym_backup_sessions','gymos.gym_states'];
+const TENANT_SCOPED=['gymos.support_requests','gymos.trial_claims','gymos.subscription_events','gymos.activation_requests','gymos.tenant_licenses','gymos.tenant_memberships'];
+
+// Every row still carrying either key, in every table the delete touches. Tables this database does
+// not have are reported as absent rather than silently skipped.
+async function rowsForKey(table,key){
+  const name=table.replace('gymos.','');
+  const cols=(await db.query("SELECT column_name FROM information_schema.columns WHERE table_schema='gymos' AND table_name=$1",[name])).rows.map(r=>r.column_name);
+  if(!cols.length)return{table,absent:true};
+  const col=['user_id','owner_id','tenant_id'].find(c=>cols.includes(c));
+  if(!col)return{table,col:null,rows:0};
+  const {rows}=await db.query(`SELECT count(*)::int AS n FROM ${table} WHERE ${col}=$1`,[key]);
+  return{table,col,rows:rows[0].n};
+}
+
+async function orphans(keys){
+  const left=[];
+  for(const table of [...SWEPT,...TENANT_SCOPED])for(const key of keys){const found=await rowsForKey(table,key);if(found.rows>0)left.push(`${table}.${found.col}=${key} (${found.rows})`);}
+  return left;
+}
+
+async function seedClub(target,id,key){
+  await target.query('INSERT INTO gymos.tenants(id,storage_key,name,created_by) VALUES($1,$2,$3,$4)',[id,key,'Club '+id,'fixture']);
+  await target.query('INSERT INTO gymos.tenant_memberships(tenant_id,user_id,role) VALUES($1,$2,$3)',[id,'owner-'+id,'owner']);
+  await target.query("INSERT INTO gymos.tenant_licenses(tenant_id,plan_id,mode,status,starts_at,ends_at,limits) VALUES($1,'custom','monthly','active','2026-01-01T00:00:00Z','2027-06-01T00:00:00Z','{\"branches\":5,\"members\":1000,\"staff\":20}')",[id]);
+  await target.query("INSERT INTO gymos.gym_states(user_id,payload,revision,updated_at) VALUES($1,'{}',3,'2026-12-22')",[key]);
+  await target.query("INSERT INTO gymos.gym_entities(owner_id,collection,entity_id,position,branch,payload) VALUES($1,'members','m1',0,'main','{\"id\":\"m1\"}')",[key]);
+  await target.query("INSERT INTO gymos.gym_access(owner_id,user_id,name,role,branches) VALUES($1,'staff-1','Staff','manager','[\"main\"]')",[key]);
+  await target.query("INSERT INTO gymos.gym_activity_archive(owner_id,event_id,branch,at,payload) VALUES($1,'e1','main','2026-12-22','{}')",[key]);
+}
+
+test('club.delete removes the club, its state row and every row the sweep touches',async()=>{
+  await db.query("INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING",[ADMIN.userId]);
+  await seedClub(db,'t1','gymdel');
+  const result=await commercialAction(ADMIN,{action:'club.delete',tenant:'t1',confirm:'DELETE_CLUB',note:'suite'});
+  assert.equal(result.ok,true);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymdel'")).rows[0].n,0,'the state row is gone');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.tenants WHERE id='t1'")).rows[0].n,0,'the tenant row is gone');
+  assert.deepEqual(await orphans(['gymdel','t1']),[],'no row survives the sweep');
+  assert.ok((await db.query("SELECT count(*)::int AS n FROM gymos.commercial_audit WHERE action='club.deleted'")).rows[0].n>=1,'the deletion is audited');
+});
+
+test('the runtime role cannot delete a state row, and the definer function is how one goes',async()=>{
+  assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,false,'gymos_app holds no DELETE on gym_states');
+  assert.equal((await db.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','UPDATE') AS yes")).rows[0].yes,true,'UPDATE stays: every save rewrites the row');
+  assert.equal((await db.query("SELECT has_function_privilege('gymos_app','gymos.delete_club_state(text)','EXECUTE') AS yes")).rows[0].yes,true,'the runtime role may call the function');
+  await db.query("INSERT INTO gymos.gym_states(user_id,payload,revision,updated_at) VALUES('gymrole','{}',0,'2026-12-22') ON CONFLICT DO NOTHING");
+  await db.exec("SET ROLE gymos_app");
+  try{
+    await assert.rejects(()=>db.query("DELETE FROM gymos.gym_states WHERE user_id='gymrole'"),/permission denied/i,'a direct DELETE is refused');
+    await db.query("SELECT set_config('app.gym_owner','gymrole',false)");
+    const {rows}=await db.query("SELECT gymos.delete_club_state('gymrole') AS removed");
+    assert.equal(Number(rows[0].removed),1,'the function removes exactly one row when the session is acting for that club');
+  }finally{await db.exec('RESET ROLE');}
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymrole'")).rows[0].n,0);
+});
+
+test('a state row that cannot be deleted fails club.delete instead of reporting success',async()=>{
+  // A tenant whose storage key is empty: the function refuses it (22023), which is the one way to
+  // make this step fail on a database where the delete would otherwise succeed.
+  await seedClub(db,'t2','');
+  const before=(await db.query("SELECT count(*)::int AS n FROM gymos.gym_entities WHERE owner_id=''")).rows[0].n;
+  await assert.rejects(()=>commercialAction(ADMIN,{action:'club.delete',tenant:'t2',confirm:'DELETE_CLUB'}),error=>error.code==='clubStateNotDeleted'&&error.status===500,'the caller is told which step failed');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.tenants WHERE id='t2'")).rows[0].n,1,'the club is still there');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_entities WHERE owner_id=''")).rows[0].n,before,'nothing was deleted on the way to the failure');
+});
+
+test('the function will not delete a club the session is not acting for',async()=>{
+  // EXECUTE belongs to the role, not to a session condition, so the role alone must not be enough:
+  // a worker connection running as gymos_app has to stay unable to empty a club.
+  await db.query("INSERT INTO gymos.gym_states(user_id,payload,revision,updated_at) VALUES('gymother','{}',0,'2026-12-22') ON CONFLICT DO NOTHING");
+  await db.exec("SET ROLE gymos_app");
+  try{
+    await db.query("SELECT set_config('app.gym_owner','gymrole',false)");
+    await assert.rejects(()=>db.query("SELECT gymos.delete_club_state('gymother')"),/not acting for this club/i,'a different club is refused');
+    await db.query("SELECT set_config('app.gym_owner','',false)");
+    await assert.rejects(()=>db.query("SELECT gymos.delete_club_state('gymother')"),/not acting for this club/i,'no club in session is refused');
+  }finally{await db.exec('RESET ROLE');}
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymother'")).rows[0].n,1,'the row is still there');
+});
+
+test('the function refuses a missing key rather than deleting nothing quietly',async()=>{
+  await assert.rejects(()=>db.query('SELECT gymos.delete_club_state($1)',[null]),/storage key is required/);
+  await assert.rejects(()=>db.query("SELECT gymos.delete_club_state('')"),/storage key is required/);
+});
+
+test('the two-step deploy leaves club.delete working at every step',async()=>{
+  // Step 1: the function lands, the old grant is untouched, so the code deployed at that moment keeps
+  // working. Step 4: the grant goes only after a real club.delete has been proven with the new code.
+  const early=await bootstrapDb({through:'20261222120000_club_delete_state_function.sql'});
+  const outer=globalThis.__clubDeleteDb;
+  globalThis.__clubDeleteDb=early;
+  try{
+    assert.equal((await early.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,true,'after step 1 the old grant is still in place');
+    assert.equal((await early.query("SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='gymos' AND p.proname='delete_club_state'")).rows[0].n,1,'after step 1 the function exists');
+    await early.query('INSERT INTO gymos.platform_admins(user_id) VALUES($1) ON CONFLICT DO NOTHING',[ADMIN.userId]);
+    await seedClub(early,'t3','gymstep');
+    assert.equal((await commercialAction(ADMIN,{action:'club.delete',tenant:'t3',confirm:'DELETE_CLUB'})).ok,true,'step 3: the new code deletes through the function');
+    assert.equal((await early.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymstep'")).rows[0].n,0,'step 3: the state row is gone');
+    await early.exec(readFile('supabase/migrations/20261222190000_revoke_delete_gym_states.sql'));
+    assert.equal((await early.query("SELECT has_table_privilege('gymos_app','gymos.gym_states','DELETE') AS yes")).rows[0].yes,false,'step 4 removes the grant');
+    await seedClub(early,'t4','gymstep2');
+    assert.equal((await commercialAction(ADMIN,{action:'club.delete',tenant:'t4',confirm:'DELETE_CLUB'})).ok,true,'step 5: club.delete still works after the revoke');
+    assert.equal((await early.query("SELECT count(*)::int AS n FROM gymos.gym_states WHERE user_id='gymstep2'")).rows[0].n,0,'step 5: the state row is gone');
+  }finally{globalThis.__clubDeleteDb=outer;await early.close();}
+});

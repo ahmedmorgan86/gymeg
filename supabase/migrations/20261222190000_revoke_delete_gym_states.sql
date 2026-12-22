@@ -1,0 +1,13 @@
+-- The second half of the gym_states narrowing, applied after the application that calls
+-- gymos.delete_club_state is deployed. Order matters and it is the reverse of the usual one:
+--
+--   1. 20261222120000 adds the function. The old grant stays, so the old code keeps working.
+--   2. The application is deployed; club.delete calls the function and never issues a raw DELETE.
+--   3. A club is deleted on the live site: the row goes, the club goes, no row is left behind.
+--   4. This file runs.
+--
+-- Running this before the deploy would revoke the grant under code that still needs it, and that
+-- code's empty savepoint catch would turn the refusal into a silent orphan.
+--
+-- INSERT and UPDATE stay: every save rewrites the state row.
+REVOKE DELETE ON gymos.gym_states FROM gymos_app;
