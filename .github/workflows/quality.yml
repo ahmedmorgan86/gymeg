@@ -114,8 +114,9 @@ jobs:
               '{run: $run, jobs: $jobs, maxAttempts: 2}')
             # The decision lives in a tested script, not in this shell: a cancelled install must
             # never read as a failed commit, and a harness that ran the suite and failed must.
-            verdict=$(node scripts/harness-gate-decision.mjs "$input" | jq -r .decision)
-            reason=$(node scripts/harness-gate-decision.mjs "$input" | jq -r .reason)
+            decision=$(node scripts/harness-gate-decision.mjs "$input")
+            verdict=$(echo "$decision" | jq -r .decision)
+            reason=$(echo "$decision" | jq -r .reason)
             echo "harness-gate: ${verdict} - ${reason}"
             case "$verdict" in
               pass)
