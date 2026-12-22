@@ -361,7 +361,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 18px;
-  background: var(--accent, var(--pt-primary, #7C3AED));
+  background: var(--accent, var(--pt-primary));
   color: var(--paper); /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
   font-family: 'Cairo', sans-serif;

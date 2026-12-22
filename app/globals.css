@@ -1179,12 +1179,12 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
    everything else reads the ::-webkit-scrollbar rules, and both carry the same three values. */
 :root{
   --scroll-thumb:color-mix(in srgb, var(--muted) 52%, transparent);
-  --scroll-thumb-hover:color-mix(in srgb, var(--pt-primary, #7C3AED) 82%, transparent);
+  --scroll-thumb-hover:color-mix(in srgb, var(--pt-primary) 82%, transparent);
   --scroll-track:transparent;
 }
 .theme-dark{
   --scroll-thumb:color-mix(in srgb, var(--text) 26%, transparent);
-  --scroll-thumb-hover:color-mix(in srgb, var(--pt-primary, #7C3AED) 92%, transparent);
+  --scroll-thumb-hover:color-mix(in srgb, var(--pt-primary) 92%, transparent);
   --scroll-track:transparent;
 }
 *{scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-width:thin}
