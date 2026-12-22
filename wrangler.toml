@@ -1,9 +1,12 @@
-# Workers Builds deploys this file straight from the repository, so the code that
-# runs at the edge is the code that passed CI instead of something pasted into the
-# dashboard. The routes and bindings live on the Cloudflare side and are not declared
-# here: a build must never replace them. Point `name` at the production worker only
-# after the staging worker has proven the build.
+# Two workers, named explicitly. The default target is staging: a plain `wrangler deploy`
+# in this repo must never be able to touch the worker that answers gymeg.com.
 name = "gymeg-failover-staging"
 main = "worker/gymeg-failover.js"
 compatibility_date = "2026-12-19"
 workers_dev = true
+
+# Production. Deployed only by `.github/workflows/worker-deploy.yml` with
+# environment=production, or by `wrangler deploy --env production` from a person who means it.
+[env.production]
+name = "gymeg-failover"
+workers_dev = false
