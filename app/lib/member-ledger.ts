@@ -42,7 +42,23 @@ export function voidInvoiceWithRelease(state:GymState,invoice:Invoice){
   invoice.voided=true;
   for(const allocation of invoice.allocations){
     const payment=state.payments.find(p=>p.id===allocation.payment&&!p.voided);
-    if(payment)payment.creditable=true;
+    if(!payment)continue;
+    payment.creditable=true;
+    // A receipt's split is stamped when the money is taken, and a report reads that stamp. Leaving it
+    // alone would keep the released amount filed as membership revenue for an invoice that no longer
+    // exists, while the same money also shows as available credit - the same money counted twice in
+    // two lines of the same report (accounting review, 23 December 2026). The released part moves to
+    // advance; the total does not change, so a closed month is not rewritten.
+    if(payment.split){
+      let left=allocation.minor;
+      const fromMembership=Math.min(left,payment.split.membership);
+      payment.split.membership-=fromMembership;left-=fromMembership;
+      const fromCoaching=Math.min(left,payment.split.coaching);
+      payment.split.coaching-=fromCoaching;left-=fromCoaching;
+      // Only what actually came out of the other two buckets moves: a receipt already stamped as
+      // advance keeps its split, and adding the allocation again would invent money.
+      payment.split.advance+=fromMembership+fromCoaching;
+    }
   }
   // The allocations move off the invoice: a voided invoice carrying a live payment is the shape the
   // backup validator refuses ("voided invoice payment"), and it is the shape that used to make the

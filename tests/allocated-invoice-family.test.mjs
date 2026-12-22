@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';
 import {emptyState,applyOperation} from '../app/lib/domain.ts';
 import {outstanding} from '../app/lib/extensions.ts';
-import {memberCredit} from '../app/lib/member-ledger.ts';
+import {memberCredit,paymentBreakdown} from '../app/lib/member-ledger.ts';
 import {buildReport} from '../app/lib/full-report.ts';
 
 // One family, one rule (22 December 2026): an invoice that carries live payment allocations can be
@@ -78,4 +78,45 @@ test('the report\'s debt line does not count demo members',()=>{
   const report=buildReport(s,['main'],day,day,true,now);
   const row=report.tables.find(t=>t.key==='summary').rows.find(r=>r[0]==='المديونية الحالية');
   assert.equal(row[1],0,'demo is not money, here as everywhere else');
+});
+
+test('a released payment is filed as advance credit, not as revenue for a cancelled invoice',()=>{
+  // The sale path stamps the split when the money is taken (membership). Without re-stamping, the
+  // released amount stays filed as membership revenue for an invoice that no longer exists while the
+  // same money is available as credit (accounting review, 23 December 2026).
+  const sale=assign(club(),50000);
+  assert.equal(paymentBreakdown(sale,sale.payments[0]).membership,50000,'stamped as membership when the sale took it');
+  const afterSale=op(sale,'invoice.void',{id:sale.invoices[0].id,reason:'test'});
+  const saleSplit=paymentBreakdown(afterSale,afterSale.payments[0]);
+  assert.equal(saleSplit.credit,50000,'the whole receipt is advance now');
+  assert.equal(saleSplit.membership,0,'and none of it is membership revenue');
+  assert.equal(saleSplit.credit+saleSplit.membership+saleSplit.coaching,50000,'the total never changes');
+  assert.equal(memberCredit(afterSale,afterSale.members[0].id,'main'),50000);
+});
+
+test('a partial release moves only the released part to advance',()=>{
+  // 300 of a 500 sale paid at the counter: the receipt is stamped membership 300, the invoice keeps
+  // 200 owed. Voiding it must move exactly 300 to advance and leave the total alone.
+  const s=assign(club(),30000);
+  assert.equal(outstanding(s,s.invoices[0]),20000,'200 still owed on the sale');
+  assert.equal(paymentBreakdown(s,s.payments[0]).membership,30000);
+  const after=op(s,'invoice.void',{id:s.invoices[0].id,reason:'test'});
+  const split=paymentBreakdown(after,after.payments[0]);
+  assert.equal(split.membership,0,'no membership revenue for a cancelled invoice');
+  assert.equal(split.credit,30000,'exactly the released part is advance');
+  assert.equal(memberCredit(after,after.members[0].id,'main'),30000);
+});
+
+test('a receipt that was already advance keeps its split when its invoice is voided',()=>{
+  // Stamped as advance at the counter, spent later on a sale: the spend is a new movement, not a
+  // rewrite, so voiding the sale must not add the same money to advance twice.
+  let s=club();
+  s=op(s,'payment.add',{id:s.members[0].id,minor:50000,method:'cash'});
+  s=assign(s,0);
+  const before=paymentBreakdown(s,s.payments[0]);
+  assert.equal(before.credit,50000,'stamped advance');
+  const after=op(s,'invoice.void',{id:s.invoices[0].id,reason:'test'});
+  const split=paymentBreakdown(after,after.payments[0]);
+  assert.equal(split.credit,50000,'still 500, not 1000');
+  assert.equal(memberCredit(after,after.members[0].id,'main'),50000);
 });
