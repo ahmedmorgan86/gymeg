@@ -77,7 +77,10 @@ export function assertCashOpen(s:GymState,branch:string,at:string){if(s.cashClos
 /** A closed period is a month the club has already reported on. Nothing may be written into it
  *  afterwards: a report that can still change is not a report. Business dated after the close is
  *  untouched - only writes that land inside the closed range are refused. */
-export function assertPeriodOpen(s:GymState,branch:string,at:string){const day=dayAt(at,s.settings.timezone);const closed=((s.financeBook?.periods)??[]).some(p=>p.branch===branch&&day>=p.from&&day<=p.to);if(closed)throw new RuleError('transition');}
+// A write inside a closed month is refused by the name of its reason. It used to throw
+// 'transition', so the screen said "This transition is no longer available. Refresh." and
+// the club refreshed and tried again instead of learning the month was closed.
+export function assertPeriodOpen(s:GymState,branch:string,at:string){const day=dayAt(at,s.settings.timezone);const closed=((s.financeBook?.periods)??[]).some(p=>p.branch===branch&&day>=p.from&&day<=p.to);if(closed)throw new RuleError('period_closed');}
 
 export function applyOperation(source:GymState,op:Operation,now:string,actor:string,newId:()=>string,offset?:CountOffset):GymState{
  const s=normalize(closeExpiredVisits(source,now).state);if(!s.branches.some(b=>b.id===op.branch))throw new RuleError("branch");const today=dayAt(now,s.settings.timezone);
