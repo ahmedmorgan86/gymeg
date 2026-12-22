@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PLAN_FEATURES, planFeatureSet, planAllows} from '../app/lib/plan-flags.ts';
+import {PLAN_FEATURES, NO_FEATURES, planFeatureSet, planAllows, mergePlanFeatures} from '../app/lib/plan-flags.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -24,6 +24,7 @@ test('every gated server route refuses a feature the plan does not include', () 
     'app/api/invoices/send/route.ts': 'whatsappAutomation',
     'app/api/whatsapp/segment/route.ts': 'whatsappAutomation',
     'app/api/device-events/route.ts': 'gates',
+    'app/api/adms/[token]/iclock/cdata/route.ts': 'gates',
   };
   for (const [file, feature] of Object.entries(routes)) {
     const source = read(file);
@@ -50,4 +51,36 @@ test('changing what a plan includes is written to the platform audit with before
   assert.match(source, /const before=\(await client\.query\('SELECT features,limits/, 'the previous plan row is read before the write');
   assert.match(source, /'plan\.saved',\{id,features:\{before:beforeFeatures,after:features\},changedFeatures/, 'the audit carries both sides and what changed');
   assert.match(source, /PLAN_FEATURES\.filter/, 'only real features are reported as changed');
+});
+
+test('a plan that cannot be read entitles a club to nothing, and says so', () => {
+  // Fail closed: a missing plan row, a NULL features block and a read that threw all used to return
+  // every feature on. That handed the whole matrix to every custom, legacy and platform-owner club,
+  // including the two live ones. The fallback is now the empty set, and every key of it is false.
+  for (const key of PLAN_FEATURES) assert.equal(NO_FEATURES[key], false, `${key} is not off in NO_FEATURES`);
+  const source = read('app/lib/plan-features.ts');
+  assert.match(source, /'no-plan'\);return \{features:\{\.\.\.NO_FEATURES\}/, 'a missing plan falls back to NO_FEATURES');
+  assert.match(source, /'unreadable'\);return \{features:\{\.\.\.NO_FEATURES\}/, 'a failed read falls back to NO_FEATURES');
+  assert.doesNotMatch(source, /features:\{\.\.\.allOn\},source:'(no-plan|unreadable)'/, 'no fallback returns all-on any more');
+  // Commercial mode off is a different thing: it keeps the legacy clubs exactly as they were.
+  assert.match(source, /!=='1'\)return \{features:\{\.\.\.allOn\},source:'commercial-off'\}/, 'commercial mode off still keeps everything on');
+});
+
+test('the three plans that carry no features block are filled in the same change that fails closed', () => {
+  const sql = read('supabase/migrations/20261222230000_plan_features_fail_closed.sql');
+  assert.match(sql, /WHERE id IN \('custom','legacy','platform-owner-free'\)/, 'the three plans are named');
+  for (const key of ['pulse', 'whatsappAutomation', 'gates', 'sms']) assert.match(sql, new RegExp('"' + key + '":true'), key + ' stays on for them');
+  assert.match(sql, /RAISE EXCEPTION 'plan features are missing or off for/, 'the deploy stops if a row is still unfilled');
+});
+
+test('a save from the plan editor keeps every key the editor did not send', () => {
+  // The editor sends four keys; planFeatureSet starts from all-on. Writing the submitted block
+  // straight to the row turned the three Pro differences back on for Basic and Standard.
+  const stored = planFeatureSet({pulse: true, whatsappAutomation: true, gates: false, sms: true, allBranchReports: false, activityExport: false, prioritySupport: false});
+  const submitted = planFeatureSet({pulse: true, whatsappAutomation: true, gates: false, sms: true});
+  const merged = mergePlanFeatures(stored, submitted, Object.keys({pulse: true, whatsappAutomation: true, gates: false, sms: true}));
+  for (const key of ['allBranchReports', 'activityExport', 'prioritySupport']) assert.equal(merged[key], false, key + ' is not turned back on by a save that never mentioned it');
+  assert.equal(merged.gates, false, 'a key the editor did send is taken as given');
+  const fresh = mergePlanFeatures(null, submitted, ['pulse']);
+  assert.equal(fresh.allBranchReports, true, 'a plan with nothing stored keeps the all-on default it had');
 });

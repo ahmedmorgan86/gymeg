@@ -6,6 +6,10 @@ export type PlanFeatureSet=Record<PlanFeature,boolean>;
 
 const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,prioritySupport:true};
 
+// The other end: a club whose plan cannot be read is entitled to nothing until it can be read.
+// An entitlement lookup that fails open hands every feature to a licence nobody can name.
+export const NO_FEATURES:PlanFeatureSet={pulse:false,whatsappAutomation:false,gates:false,sms:false,allBranchReports:false,activityExport:false,prioritySupport:false};
+
 // A plan that declares no features block restricts nothing: every existing licence
 // keeps everything it has today. Only an explicit false on a plan takes a feature
 // away from the clubs on that plan.
@@ -18,5 +22,17 @@ export function planFeatureSet(value:unknown):PlanFeatureSet{
 }
 
 export function planAllows(set:PlanFeatureSet,feature:PlanFeature){return set[feature]!==false;}
+
+// A plan editor that sends only the keys it shows must not change the ones it does not show: the
+// submitted block starts from all-on, so writing it straight to the row turns every unshown feature
+// back on (the three Pro differences were erased this way on the first save of Basic or Standard).
+// Keys the caller sent are taken as given; every other key keeps the stored value, and a plan with
+// nothing stored keeps the all-on default it had before.
+export function mergePlanFeatures(stored:PlanFeatureSet|null,submitted:PlanFeatureSet,sent:Iterable<string>):PlanFeatureSet{
+ const sentKeys=new Set(sent);
+ const out={...submitted};
+ if(stored)for(const key of PLAN_FEATURES)if(!sentKeys.has(key))out[key]=stored[key];
+ return out;
+}
 
 export function featuresForPlan(plan:{features?:unknown}|null|undefined){return planFeatureSet(plan?.features);}
