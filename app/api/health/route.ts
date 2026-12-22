@@ -4,7 +4,13 @@ import { firestoreCheckHealth ,isFirestorePersistence} from '../../lib/firestore
 import { dbSize } from '../../lib/db-size.ts';
 import { readDiskSpace } from '../../lib/disk-space.ts';
 import { readCronRun } from '../../lib/cron-heartbeat.ts';
-import { WHATSAPP_OUTBOX_SQL, whatsappHealth, type WhatsappOutboxSummary } from '../../lib/whatsapp-health-summary.ts';
+import {
+  WHATSAPP_OUTBOX_SQL,
+  WHATSAPP_PULL_SQL,
+  whatsappHealth,
+  type WhatsappOutboxSummary,
+  type WhatsappPullProbe,
+} from '../../lib/whatsapp-health-summary.ts';
 import { recordHealth } from '../../lib/service-incidents.ts';
 import { rateLimitKeyMode } from '../../lib/request-origin.ts';
 import { deployHealthTick } from '../../lib/deploy-health.ts';
@@ -35,6 +41,7 @@ const declaredDataBackend = () => {
 async function whatsappBlock() {
   const client = await getPool().connect();
   let outbox: WhatsappOutboxSummary | null = null;
+  let pull: WhatsappPullProbe | null = null;
   try {
     await client.query('BEGIN');
     // The outbox is FORCE RLS: an aggregate across clubs is only visible to the
@@ -42,13 +49,20 @@ async function whatsappBlock() {
     await client.query("SELECT set_config('app.messaging_worker','1',true)");
     outbox = ((await client.query(WHATSAPP_OUTBOX_SQL)).rows[0] as WhatsappOutboxSummary | undefined) ?? null;
     await client.query('COMMIT');
+    // After the commit, and in its own catch: the probe table arrives with its own migration, and
+    // until that is applied the query fails with 42P01. The block then says "unknown" instead of
+    // taking down the health route that clubs and the watchdog both depend on.
+    pull = await client
+      .query(WHATSAPP_PULL_SQL)
+      .then((result) => (result.rows[0] as WhatsappPullProbe | undefined) ?? null)
+      .catch(() => null);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;
   } finally {
     client.release();
   }
-  return whatsappHealth(await readCronRun('whatsapp'), outbox);
+  return whatsappHealth(await readCronRun('whatsapp'), outbox, pull);
 }
 
 async function health() {
