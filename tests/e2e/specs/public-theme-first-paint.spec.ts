@@ -44,15 +44,25 @@ async function themeAtDomContentLoaded(page: Page, path: string): Promise<string
   );
 }
 
+// The server renders main[data-public-theme] with a placeholder, so waiting for the attribute to
+// exist is not waiting for hydration: the placeholder is already there in the HTML and the wait
+// returns before React runs. Waiting on presence made this helper read the server's value and call
+// it the settled one. Wait until the value stops changing instead, then read it.
 async function themeAfterHydration(page: Page): Promise<string | null> {
-  await page.waitForFunction(
-    () => document.readyState === 'complete' && !!document.querySelector('main[data-public-theme]'),
-    undefined,
-    {timeout: 30_000},
-  );
-  return page.evaluate(
-    () => (document.querySelector('main[data-public-theme]') as HTMLElement | null)?.dataset.publicTheme ?? null,
-  );
+  await page.waitForFunction(() => document.readyState === 'complete', undefined, {timeout: 30_000});
+  return page.evaluate(async () => {
+    const read = () =>
+      (document.querySelector('main[data-public-theme]') as HTMLElement | null)?.dataset.publicTheme ?? null;
+    let last = read();
+    let stable = 0;
+    for (let i = 0; i < 100 && stable < 3; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const now = read();
+      stable = now === last ? stable + 1 : 0;
+      last = now;
+    }
+    return last;
+  });
 }
 
 for (const theme of ['light', 'dark'] as const) {
