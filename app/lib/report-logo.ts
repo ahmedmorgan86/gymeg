@@ -17,6 +17,10 @@ export async function reportLogo(logo: string | null | undefined, max = 128): Pr
   try {
     const bytes = Buffer.from(logo.slice('data:image/png;base64,'.length), 'base64');
     const small = await sharp(bytes).resize(max, max, {fit: 'inside', withoutEnlargement: true}).png({compressionLevel: 9}).toBuffer();
+    // A re-encode is not always smaller: a logo already at or below the box can come back a few
+    // bytes larger, and shipping that would make the document bigger for no gain. Keep the one we
+    // have unless the copy actually wins.
+    if (small.length >= bytes.length) return logo;
     return `data:image/png;base64,${small.toString('base64')}`;
   } catch {
     return logo;
