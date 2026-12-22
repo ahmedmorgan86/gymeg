@@ -13,29 +13,33 @@ test('Backdated cash expense shares one authoritative day across record, outflow
  assert.equal(day,'2026-10-26');
  s=op(s,'book.expense.add',{title:'Backdated utility',category:'utilities',minor:1200,method:'cash',day:'2026-10-25'});
  const expense=s.financeBook.expenses[0];
- assert.equal(expense.day,day);
- assert.equal(expense.at,now);
- assert.equal(dailyBookOutflow(s,'main',day),1200);
- assert.equal(dailyBookOutflow(s,'main','2026-10-25'),0);
+ // The club typed 25 October and the club's books say 25 October. The instant follows the day, so the
+ // outflow, the report and the ledger cannot disagree with the date on the record.
+ assert.equal(expense.day,'2026-10-25');
+ assert.equal(dayAt(expense.at,s.settings.timezone),'2026-10-25');
+ assert.equal(dailyBookOutflow(s,'main','2026-10-25'),1200);
+ assert.equal(dailyBookOutflow(s,'main',day),0);
  const movement=s.financeBook.movements.find(m=>m.source==='expense:'+expense.id);
  assert.ok(movement);
- assert.equal(dayAt(movement.at,s.settings.timezone),day);
- const report=buildReport(s,['main'],day,day,false,now);
+ assert.equal(dayAt(movement.at,s.settings.timezone),'2026-10-25');
+ const report=buildReport(s,['main'],'2026-10-25','2026-10-25',false,now);
  assert.equal(expenseRows(report).length,1);
- assert.equal(expenseRows(report)[0][2],day);
+ assert.equal(expenseRows(report)[0][2],'2026-10-25');
  assert.equal(summary('Recorded operating expenses')(report),12);
- assert.equal(expenseRows(buildReport(s,['main'],'2026-10-25','2026-10-25',false,now)).length,0);
+ assert.equal(expenseRows(buildReport(s,['main'],day,day,false,now)).length,0);
 });
 
-test('Cash closure expected total follows the timestamp day of a backdated expense',()=>{
+test('a cash closure counts a backdated expense on the day the club recorded it for',()=>{
  let s=state();
  s=op(s,'payment.add',{id:s.members[0].id,minor:10000,method:'cash'});
  s=op(s,'book.expense.add',{title:'Backdated rent',category:'rent',minor:1500,method:'cash',day:'2026-10-25'});
  const day=dayAt(now,s.settings.timezone);
- s=op(s,'finance.close',{day,actual:8500,note:''});
- assert.equal(dailyBookOutflow(s,'main',day),1500);
+ assert.equal(day,'2026-10-26');
+ assert.equal(dailyBookOutflow(s,'main','2026-10-25'),1500,'the expense belongs to the day the club typed');
+ assert.equal(dailyBookOutflow(s,'main',day),0,'not to the day it happened to be keyed in');
+ s=op(s,'finance.close',{day,actual:10000,note:''});
  assert.equal(s.cashClosures[0].day,day);
- assert.equal(s.cashClosures[0].expected,8500);
+ assert.equal(s.cashClosures[0].expected,10000,'the drawer for the 26th holds the payment only');
 });
 
 test('Future days are rejected against the timestamp day in the club timezone',()=>{

@@ -84,3 +84,17 @@ test('a branch report carries only its own losses, returns and periods',()=>{
   assert.equal((only.financeBook.stockLosses??[]).length,1,'the second branch still shows its own 1,200 loss');
   assert.equal(only.financeBook.stockLosses[0].minor,1200);
 });
+
+test('an expense keeps the day the club typed, and a closed month refuses it by name',()=>{
+  let s=emptyState();
+  s=op(s,'book.expense.add',{category:'rent',title:'November rent',minor:50000,method:'transfer',day:'2026-11-05'});
+  const row=s.financeBook.expenses[0];
+  assert.equal(row.day,'2026-11-05','the record carries the day the club chose, not today');
+  assert.throws(()=>op(s,'book.expense.add',{category:'rent',title:'Future rent',minor:100,method:'cash',day:'2027-01-01'}),/dates/,'a future expense is still refused');
+  s=op(s,'book.period.close',{from:'2026-11-01',to:'2026-11-30'});
+  const before=JSON.stringify(s);
+  assert.throws(()=>op(s,'book.expense.add',{category:'rent',title:'Late November',minor:100,method:'cash',day:'2026-11-15'}),/period_closed/,'an expense inside a closed month is refused by its own name, not rewritten to today');
+  assert.equal(JSON.stringify(s),before,'and the refusal writes nothing');
+  s=op(s,'book.expense.add',{category:'rent',title:'December rent',minor:100,method:'cash',day:'2026-12-22'});
+  assert.equal(s.financeBook.expenses.length,2,'a day outside the closed month is still accepted');
+});
