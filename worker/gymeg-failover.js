@@ -117,8 +117,81 @@ async function toPrimary(request, env, safe) {
   }
   return out;
 }
+// The Windows installer is one 56 MB file behind one extensionless path, and the edge
+// cache does not keep extensionless paths, so every download lands on the only origin
+// server. Keep that single file in the Worker's own cache: the request URL is the key,
+// the entry lives at most an hour, and only a real 200 attachment is ever stored.
+const INSTALLER_PATH = '/downloads/windows';
+const INSTALLER_VERSIONED_PREFIX = '/downloads/windows/';
+// The bare path is republished under the same name when a new build ships, so it is held
+// for minutes. The versioned path carries the version in its name, so a new release is a
+// new cache key and an hour is safe - and not longer, because this project has rebuilt the
+// same version number from a different commit before.
+const INSTALLER_MAX_AGE_S = 300;
+const INSTALLER_VERSIONED_MAX_AGE_S = 3600;
+
+function installerMaxAge(pathname) {
+  if (pathname === INSTALLER_PATH) return INSTALLER_MAX_AGE_S;
+  if (pathname.startsWith(INSTALLER_VERSIONED_PREFIX)) return INSTALLER_VERSIONED_MAX_AGE_S;
+  return null;
+}
+
+function installerCacheKey(request) {
+  const url = new URL(request.url);
+  return new Request(url.toString(), { method: 'GET' });
+}
+
+function isInstallerFile(res) {
+  const type = (res.headers.get('content-type') || '').toLowerCase();
+  const disposition = (res.headers.get('content-disposition') || '').toLowerCase();
+  // An encoded copy would be handed to clients that never asked for that encoding, so
+  // only the plain bytes are ever stored.
+  return res.status === 200 && !res.headers.get('content-encoding')
+    && type.startsWith('application/octet-stream') && disposition.includes('attachment');
+}
+
+function edgeMaxAge(cacheControl, cap) {
+  const smax = String(cacheControl || '').match(/s-maxage=(\d+)/i);
+  const max = String(cacheControl || '').match(/max-age=(\d+)/i);
+  const wanted = Number((smax || max || [])[1] || cap);
+  return Math.min(wanted || cap, cap);
+}
+
+async function cachedInstaller(request, env, ctx, maxAge) {
+  const cache = caches.default;
+  const key = installerCacheKey(request);
+  const hit = await cache.match(key);
+  if (hit) {
+    const headers = new Headers(hit.headers);
+    const stored = Number(headers.get('x-gymeg-stored-at') || 0);
+    const browserCacheControl = headers.get('x-gymeg-browser-cc');
+    if (browserCacheControl) headers.set('cache-control', browserCacheControl);
+    headers.delete('x-gymeg-browser-cc');
+    if (stored) headers.set('age', String(Math.max(0, Math.floor(Date.now() / 1000) - stored)));
+    headers.set('x-gymeg-cache', 'HIT');
+    return new Response(request.method === 'HEAD' ? null : hit.body, { status: 200, headers });
+  }
+  const answer = await toPrimary(request, env, true);
+  if (request.method === 'HEAD' || !isInstallerFile(answer)) return answer;
+  const origin = answer.headers;
+  // What the edge keeps: the origin's own lifetime, never more than an hour.
+  const edgeHeaders = new Headers(origin);
+  edgeHeaders.set('cache-control', `public, max-age=${edgeMaxAge(origin.get('cache-control'), maxAge)}`);
+  edgeHeaders.set('cloudflare-cdn-cache-control', `public, max-age=${maxAge}`);
+  edgeHeaders.set('x-gymeg-browser-cc', origin.get('cache-control') || 'public, max-age=300');
+  edgeHeaders.set('x-gymeg-stored-at', String(Math.floor(Date.now() / 1000)));
+  edgeHeaders.delete('vary');
+  const kept = new Response(answer.body, { status: 200, headers: edgeHeaders });
+  const write = cache.put(key, kept.clone()).catch(() => {});
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write);
+  // What the browser gets: the origin's own Cache-Control, untouched.
+  const clientHeaders = new Headers(origin);
+  clientHeaders.set('x-gymeg-cache', 'MISS');
+  return new Response(kept.body, { status: 200, headers: clientHeaders });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // One canonical host: the apex. A session cookie set on www.gymeg.com is not
     // sent to gymeg.com, so a member who landed on www looked signed out after
@@ -136,6 +209,16 @@ export default {
     }
     const safe = ['GET', 'HEAD'].includes(request.method);
     try {
+      // One path is served from the Worker's own cache: the installer. Every other
+      // request takes the same route it took before this branch existed.
+      // A resumed download sends Range: it must reach the origin and get a real 206,
+      // exactly as it did before this branch existed, so those requests skip the cache.
+      const installerTtl = installerMaxAge(url.pathname);
+      if (installerTtl !== null && ['GET', 'HEAD'].includes(request.method) && !request.headers.has('range')) {
+        const cached = await cachedInstaller(request, env, ctx, installerTtl);
+        if (cached.status === 502 || cached.status === 504) return maintenanceResponse();
+        return cached;
+      }
       const answer = await toPrimary(request, env, safe);
       // A proxy-level failure is the origin being unreachable, not the app saying
       // something: Caddy answers 502/504 when the container is not there. Those get
