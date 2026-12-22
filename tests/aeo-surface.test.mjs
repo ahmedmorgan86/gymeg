@@ -38,3 +38,13 @@ test('llms.txt states only facts the public pages state', () => {
   assert.match(llms, /noindex/, 'the file itself is not a search result');
   assert.match(llms, /indexingAllowed\(\)/, 'a preview deploy serves nothing');
 });
+
+// A public page without a <main> landmark gives a screen reader no way past the
+// header, and every AEO page (/faq, /downloads, /demo, and their /en twins) is
+// rendered by AeoPageView. Measured on the live site 22 Dec 14:00: /faq,
+// /faq?lang=en and /en/faq all answered 200 with zero <main> elements.
+test('the AEO page view gives every public page a main landmark', () => {
+  const view = readFileSync(new URL('../app/aeo-page.tsx', import.meta.url), 'utf8');
+  assert.match(view, /<main>\s*<article className=\{styles\.page\}>/, 'content sits inside <main>');
+  assert.match(view, /<\/article>\s*<\/main>/, '<main> closes after the content');
+});
