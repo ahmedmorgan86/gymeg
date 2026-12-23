@@ -137,8 +137,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Classes & bookings',
     doesAr: 'جدول الحصص، والسعة، وحجوزات الأعضاء فيها.',
     doesEn: 'The class schedule, capacity and member bookings.',
-    tasksAr: ['إضافة حصة', 'معرفة حجوزات حصة', 'تعديل موعد حصة'],
-    tasksEn: ['add a class', 'see a class booking list', 'change a class time'],
+    tasksAr: ['إضافة حصة', 'معرفة حجوزات حصة', 'تعديل سعر حصة', 'إلغاء حصة'],
+    tasksEn: ['add a class', 'see a class booking list', 'change a class price', 'cancel a class'],
+    // Labels read out of app/classes-calendar.tsx.
+    stepsAr: [
+      'افتح «الحصص والحجوزات» من القائمة الجانبية، ولف على الأسبوع بـ «الأسبوع السابق» و«الأسبوع التالي».',
+      'ضيف حصة من «حصة جديدة / متكررة».',
+      'افتح حصة تلاقي «الحجوزات والانتظار»: المحجوز و«انتظار» و«ملغاة».',
+      'غيّر السعر أو المدة من «تعديل السعر والمدة» («سعر الحجز الجديد» و«مدة الحصة بالدقائق») واضغط «حفظ». الفواتير القديمة مش بتتغير.',
+      '«إلغاء الحصة» بتلغي الحصة كلها. قائمة الانتظار بتتحول لحجز لو مكان فضي والاشتراك لسه صالح.',
+    ],
+    stepsEn: [
+      'Open «الحصص والحجوزات» (Classes & bookings) from the sidebar, and move weeks with «الأسبوع السابق» (Previous week) and «الأسبوع التالي» (Next week).',
+      'Add one with «حصة جديدة / متكررة» (New / recurring class).',
+      'Open a class to see «الحجوزات والانتظار» (Bookings & waitlist): booked, «انتظار» (waiting) and «ملغاة» (cancelled).',
+      'Change the price or length from «تعديل السعر والمدة» (Edit price & length) with «سعر الحجز الجديد» and «مدة الحصة بالدقائق», then «حفظ» (Save). Past invoices do not change.',
+      '«إلغاء الحصة» (Cancel the class) cancels it outright. The waitlist turns into a booking when a place frees up and the membership is still valid.',
+    ],
   },
   {
     id: 'training',
@@ -182,8 +197,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Cash desk & expenses',
     doesAr: 'الخزنة اليومية، والمصروفات، والموردون، والورديات المالية.',
     doesEn: 'The daily cash desk, expenses, suppliers and financial shifts.',
-    tasksAr: ['تسجيل مصروف', 'مراجعة الخزنة', 'إضافة مورد'],
-    tasksEn: ['record an expense', 'review the cash desk', 'add a supplier'],
+    tasksAr: ['تسجيل مصروف', 'مراجعة الخزنة', 'إضافة مورد', 'إقفال شيفت', 'إقفال شهر'],
+    tasksEn: ['record an expense', 'review the cash desk', 'add a supplier', 'close a shift', 'close a month'],
+    // Labels read out of app/finance-book-page.tsx.
+    stepsAr: [
+      'افتح «الخزنة والمصروفات» من القائمة الجانبية. فيه تابات: «الخزنة والوردية» و«المصروفات» و«المشتريات وسداد الموردين» و«الفترات المقفولة».',
+      'الشيفت: «فتح شيفت» برصيد افتتاحي، وفي الآخر «إقفال وتسليم الشيفت» بتكتب «النقد الفعلي» و«سبب الفرق إن وجد» وبعدها «تأكيد الإقفال».',
+      'المصروف: من «إضافة مصروف» اكتب «الوصف» و«التصنيف» و«المبلغ» و«تاريخ المصروف».',
+      'المشتريات: «فواتير الشراء» و«مستحق للموردين»، والبحث في «بحث في المصروفات والمشتريات».',
+      'إقفال الشهر من «الفترات المقفولة». مش هيتقفل لو فيه شيفت مفتوح أو الشهر لسه ما خلصش، وبعد الإقفال أي كتابة بتاريخ جوّاه بتترفض.',
+    ],
+    stepsEn: [
+      'Open «الخزنة والمصروفات» (Cash desk & expenses) from the sidebar. The tabs are «الخزنة والوردية» (Cash & shift), «المصروفات» (Expenses), «المشتريات وسداد الموردين» (Purchases & supplier payments) and «الفترات المقفولة» (Closed periods).',
+      'Shift: «فتح شيفت» (Open a shift) with a starting balance, then at the end «إقفال وتسليم الشيفت» (Close & hand over) with «النقد الفعلي» (actual cash), «سبب الفرق إن وجد» (reason for any difference) and «تأكيد الإقفال» (Confirm).',
+      'Expense: from «إضافة مصروف» (Add an expense) fill «الوصف» (description), «التصنيف» (category), «المبلغ» (amount) and «تاريخ المصروف» (date).',
+      'Purchases: «فواتير الشراء» (purchase invoices) and «مستحق للموردين» (owed to suppliers), searched from «بحث في المصروفات والمشتريات» (search expenses and purchases).',
+      'Close a month from «الفترات المقفولة» (Closed periods). It will not close while a shift is open or the month has not ended, and once closed any write dated inside it is refused.',
+    ],
   },
   {
     id: 'finance',

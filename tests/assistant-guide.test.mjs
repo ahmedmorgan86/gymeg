@@ -181,3 +181,22 @@ test('the passes and reports steps name controls that exist in their own files',
     assert.ok(reportSteps.some((step) => step.includes(label)), `a step names «${label}»`);
   }
 });
+
+test('the classes and cash desk steps name controls that exist in their own files', () => {
+  const files = {
+    classes: readFileSync(new URL('../app/classes-calendar.tsx', import.meta.url), 'utf8'),
+    book: readFileSync(new URL('../app/finance-book-page.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    classes: ['حصة جديدة / متكررة', 'الحجوزات والانتظار', 'تعديل السعر والمدة', 'إلغاء الحصة', 'الأسبوع السابق'],
+    book: ['فتح شيفت', 'إقفال وتسليم الشيفت', 'تأكيد الإقفال', 'إضافة مصروف', 'الفترات المقفولة', 'فواتير الشراء'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
