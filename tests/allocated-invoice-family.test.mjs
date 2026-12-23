@@ -120,3 +120,23 @@ test('a receipt that was already advance keeps its split when its invoice is voi
   assert.equal(split.credit,50000,'still 500, not 1000');
   assert.equal(memberCredit(after,after.members[0].id,'main'),50000);
 });
+
+test('a voided invoice keeps the released links in its event, so the sheet can say who paid it',()=>{
+  // The auditor's follow-up (23 December 2026): once an invoice is voided its allocations are gone,
+  // so the "instalments linked to invoices" sheet had no way to say which receipts paid it. The
+  // event records the pairs before the release clears them.
+  let s=assign(club(),50000);
+  const receipt=s.payments[0].id;
+  s=op(s,'invoice.void',{id:s.invoices[0].id,reason:'wrong member'});
+  const event=s.events.at(-1);
+  assert.equal(event.kind,'invoice.void');
+  assert.match(event.detail??'',new RegExp(`${receipt}:50000`),'the receipt and the amount released are in the detail');
+  assert.match(event.detail??'',/wrong member/,'the reason staff typed is still there');
+});
+
+test('an invoice with nothing on it writes no released pairs',()=>{
+  let s=assign(club(),0);
+  s=op(s,'invoice.void',{id:s.invoices[0].id,reason:'duplicate sale'});
+  const event=s.events.at(-1);
+  assert.equal(event.detail,'duplicate sale','no empty pair list is appended');
+});
