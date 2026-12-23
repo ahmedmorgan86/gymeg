@@ -61,12 +61,23 @@ test('an inline size in a component is on the scale too', () => {
 });
 
 test('a size written as a calc with the reading scale is on the scale too', () => {
+  // The scale may multiply two kinds of thing, and only two. A text size - a font-size
+  // declaration or a --text-* / --display-* token - has to be on the declared scale. A layout
+  // dimension may scale with the text as well, but only as its own named custom property, which
+  // is how the sidebar grows with the reading setting instead of staying 276px while the words
+  // inside it get bigger. A number multiplied by the scale anywhere else is a stray: it hides a
+  // size in the middle of a shorthand where nothing checks it.
   const strays = [];
   for (const file of cssFiles()) {
     const css = readFileSync(file, 'utf8');
-    for (const match of css.matchAll(/calc\(\s*([0-9.]+)px\s*\*\s*var\(--reading-scale/g)) {
-      const size = `${match[1]}px`;
-      if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${size}`);
+    for (const match of css.matchAll(/([a-zA-Z-]+)\s*:\s*[^;{}]*?calc\(\s*([0-9.]+)px\s*\*\s*var\(--reading-scale/g)) {
+      const [, property, number] = match;
+      const size = `${number}px`;
+      if (/^(font-size|--text-|--display-)/.test(property)) {
+        if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${property}: ${size}`);
+      } else if (!property.startsWith('--')) {
+        strays.push(`${file} -> ${property}: ${size} (the scale is only for text sizes and named layout sizes)`);
+      }
     }
   }
   assert.deepEqual([...new Set(strays)], [], 'the reading scale multiplies a declared size, not a stray');
