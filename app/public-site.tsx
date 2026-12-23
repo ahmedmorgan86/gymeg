@@ -97,8 +97,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
    <svg className={styles.crPulse} viewBox="0 0 560 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 L120 18 L140 6 L160 30 L180 18 L320 18 L340 4 L362 32 L382 18 L560 18"/></svg>
   </div><div className={styles.heroPhone}><Image src="/images/member-app-home.webp" width={390} height={844} sizes="180px" alt={t('تطبيق العضو في وضع المعاينة: كارت العضوية والحضور','Member app in preview mode: membership pass and attendance')}/></div><span className={styles.visualTag}><Monitor size={17}/>{t('إدارة النادي','Club management')}<span/> <Smartphone size={17}/>{t('تطبيق الأعضاء','Member app')}</span></div>
   </section>
-  <div className={styles.statStrip}><ul>{[[t('3','3'),t('تطبيقات: ويندوز، إدارة أندرويد، وتطبيق الأعضاء','apps: Windows, Android management, and the member app')],[t('عربي + EN','AR + EN'),t('لغتان كاملتان في الواجهة والفواتير والتقارير','Two full languages across the interface, invoices and reports')],[t('يوميًا','Daily'),t('نسخة مشفّرة كاملة من قاعدة البيانات','A full encrypted backup of the database')],[t(String(TRIAL_DAYS),String(TRIAL_DAYS)),t(`يومًا مجانًا بلا كارت، وبعدها من ${P.basic.m} ج.م`,`days free with no card, then from ${P.basic.m} EGP`)]].map(([value,label])=><li key={value+label}><b>{value}</b><span>{label}</span></li>)}</ul></div>
-  </div>
+    </div>
 
   <div className={styles.marquee} dir="ltr" aria-hidden="true">
    <div className={styles.marqueeTrack}>{[0,1].map(copy=><span key={copy} className={styles.marqueeChunk}>{[[t('عضويات وتجديد','Memberships & renewals'),t('سجل كامل','Full history')],[t('حضور QR','QR attendance'),t('دخول وخروج','Check-in & out')],[t('تحصيل','Collections'),t('فواتير عربي + EN','AR + EN invoices')],[t('واتساب تلقائي','Automated WhatsApp'),'Standard + Pro'],[t('فروع','Branches'),t('صلاحيات منفصلة','Separate roles')],[t('تقارير','Reports'),t('يوميًا','Daily')]].map(([w,n])=><b key={w}>{w}<small>{n}</small><i>✦</i></b>)}</span>)}</div>
