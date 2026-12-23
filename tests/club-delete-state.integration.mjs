@@ -196,3 +196,35 @@ test('neither trigger-written table keeps a row for a deleted club',async()=>{
     assert.equal(rows[0].n,0,`${table} keeps no row for the deleted club`);
   }
 });
+
+test('a club deleted from SQL directly is still audited, and leaves no version row behind',async()=>{
+  // The hole this closes: commercial_audit is written by three functions and by the application's own
+  // club.delete. A club removed from a script or from SQL directly wrote nothing, so there was no row,
+  // no actor and no time - and the AFTER DELETE trigger's gym_owner_version row stayed behind for
+  // ever, because nothing in the database removes it and the application's sweep never ran.
+  await seedClub(db,'t9','gymdirect');
+  await db.exec("SET ROLE gymos_app");
+  try{
+    await db.query("SELECT set_config('app.gym_owner','gymdirect',false)");
+    await db.query("SELECT set_config('app.actor','',false)");
+    const {rows}=await db.query("SELECT gymos.delete_club_state('gymdirect') AS removed");
+    assert.equal(Number(rows[0].removed),1,'the state row went');
+  }finally{await db.exec('RESET ROLE');}
+  const audit=(await db.query("SELECT actor,details FROM gymos.commercial_audit WHERE action='club.deleted' AND details->>'storage_key'='gymdirect'")).rows;
+  assert.equal(audit.length,1,'exactly one club.deleted row, for a delete that never went through the application');
+  assert.match(String(audit[0].actor),/^role:/,'with no actor in the session, the role that did it is recorded');
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM gymos.gym_owner_version WHERE owner_id='gymdirect'")).rows[0].n,0,'the version row is not left behind as an orphan');
+});
+
+test('the application writes one club.deleted row per delete, not two',async()=>{
+  // The function writes the row now, so the application must stop writing its own - otherwise every
+  // real delete is recorded twice and the audit becomes noise.
+  await seedClub(db,'t10','gymone');
+  const before=(await db.query("SELECT count(*)::int AS n FROM gymos.commercial_audit WHERE action='club.deleted'")).rows[0].n;
+  await commercialAction(ADMIN,{action:'club.delete',tenant:'t10',confirm:'DELETE_CLUB',note:'one row'});
+  const after=(await db.query("SELECT count(*)::int AS n FROM gymos.commercial_audit WHERE action='club.deleted'")).rows[0].n;
+  assert.equal(after-before,1,'one row, not the application row plus the function row');
+  const row=(await db.query("SELECT actor,details FROM gymos.commercial_audit WHERE action='club.deleted' AND details->>'storage_key'='gymone'")).rows[0];
+  assert.equal(row.actor,ADMIN.userId,'the signed-in platform user is the actor');
+  assert.equal(row.details.note,'one row','the confirmation note still lands on the row');
+});
