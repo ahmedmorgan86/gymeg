@@ -219,3 +219,22 @@ test('the users and training steps name controls that exist in their own files',
     }
   }
 });
+
+test('the coach and shift steps name controls that exist in their own files', () => {
+  const files = {
+    coaches: readFileSync(new URL('../app/coaches-page.tsx', import.meta.url), 'utf8'),
+    shifts: readFileSync(new URL('../app/shifts-page.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    coaches: ['مدرب جديد', 'حفظ المدرب', 'تأكيد الاشتراك والفاتورة', 'تسجيل تسوية مدفوعة', 'حسابات المدربين والتسويات', 'إنشاء أو تعديل البرنامج التدريبي'],
+    shifts: ['شيفت جديد', 'حفظ الشيفت', 'ربط الأعضاء بالشيفت', 'بدون شيفت', 'توزيع الأعضاء'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
