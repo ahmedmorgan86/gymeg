@@ -10,7 +10,7 @@ import {clubDay} from '../../lib/club-day';
 /** Club manager SMS settings. Passwords are write-only: no response, log line or error ever carries them. Roles: owner and manager, limited to their own branches. */
 async function gate(request:Request,write:boolean){
   if(write&&!sameOrigin(request))return{res:reply({error:'origin'},403)};
-  const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return{res:reply({error:'forbidden'},403)};
+  const ctx=await context();if(!ctx)return{res:reply({error:'auth'},401)};if(!['owner','manager'].includes(ctx.role))return{res:reply({error:'forbidden'},403)};
   assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
   if(write&&ctx.license&&!licenseState(ctx.license).writable)return{res:reply({error:'licenseReadOnly'},403)};
   if(!secretsKey())return{res:reply({error:'notConfigured'},503)};

@@ -13,7 +13,7 @@ export async function POST(request:Request){
  let dispatched=false;
  try{
   if(!sameOrigin(request))return reply({error:'origin'},403);
-  const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
+  const ctx=await context();if(!ctx)return reply({error:'auth'},401);if(!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
   assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));if(ctx.license&&!licenseState(ctx.license).writable)return reply({error:'licenseReadOnly'},403);
   if(process.env.GYMOS_SMS_ENABLED!=='1')return reply({error:'notConfigured'},503);
   if(!await clubAllows(ctx.owner,'sms'))return reply({error:'featureUnavailable'},403);
