@@ -326,3 +326,13 @@ test('the start-here and activity steps name controls that exist in their own fi
     }
   }
 });
+
+test('the voice-call steps name controls that exist in the announcements screen', () => {
+  const file = readFileSync(new URL('../app/announcements.tsx', import.meta.url), 'utf8');
+  const steps = GUIDE_SECTIONS.find((s) => s.id === 'announcements')?.stepsAr ?? [];
+  assert.ok(steps.length, 'announcements has steps');
+  for (const label of ['إضافة نداء جديد', 'اسم النداء', 'ملف النداء الصوتي الأساسي', 'حفظ وجدولة النداء', 'تجربة التسلسل كاملًا', 'تفعيل الصوت التلقائي للنداءات', 'سجل تشغيل النداءات', 'الحد الأقصى: 30.0 ثانية']) {
+    assert.ok(file.includes(label), `«${label}» is in app/announcements.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});

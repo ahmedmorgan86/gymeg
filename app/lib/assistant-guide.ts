@@ -455,8 +455,25 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Voice announcements',
     doesAr: 'إعلانات صوتية داخل النادي تُشغَّل على السماعات.',
     doesEn: 'In-club voice announcements played on the speakers.',
-    tasksAr: ['إرسال إعلان صوتي', 'تجربة صوت'],
-    tasksEn: ['send a voice announcement', 'test the sound'],
+    tasksAr: ['إرسال إعلان صوتي', 'تجربة صوت', 'جدولة نداء يومي'],
+    tasksEn: ['send a voice announcement', 'test the sound', 'schedule a daily call'],
+    // Labels read out of app/announcements.tsx.
+    stepsAr: [
+      'افتح «الرسائل الصوتية» (إدارة النداءات الصوتية المجدولة)، واضغط «إضافة نداء جديد».',
+      'اكتب «اسم النداء»، وارفع «ملف النداء الصوتي الأساسي» (WAV أو MP3). لازم ملف أساسي عشان تحفظ.',
+      '«نغمة التنبيه» بتتظبط لوحدها، وتقدر ترفع «رفع نغمة مخصصة (WAV/MP3)». خلي بالك من «الحد الأقصى: 30.0 ثانية» للنداء كله.',
+      '«جدولة النداء وتحديد أوقات البث»: «نوع الجدولة» (يوميًا / أيام محددة أسبوعيًا / يوم واحد فقط / كل عدد معين من الأيام)، وبعدين «+ إضافة موعد» للأوقات، وآخر حاجة «حفظ وجدولة النداء».',
+      'قبل ما تحفظ جرّب «تجربة التسلسل كاملًا»، وفي القائمة «تشغيل تجريبي» و«تعديل» و«حذف» لكل نداء.',
+      'التشغيل المجدول محتاج «تفعيل الصوت التلقائي للنداءات» والصفحة مفتوحة في الواجهة، وحالة كل نداء في «سجل تشغيل النداءات» (مجدول / قيد التشغيل / مكتمل / فشل التشغيل).',
+    ],
+    stepsEn: [
+      'Open «الرسائل الصوتية» (the scheduled voice-call screen) and press «إضافة نداء جديد» (Add a new call).',
+      'Type «اسم النداء» (the call name) and upload «ملف النداء الصوتي الأساسي» (the main audio file, WAV or MP3). A main file is required to save.',
+      '«نغمة التنبيه» (the chime) is set for you, and «رفع نغمة مخصصة (WAV/MP3)» uploads your own. Watch «الحد الأقصى: 30.0 ثانية» (the 30-second ceiling) for the whole sequence.',
+      'In «جدولة النداء وتحديد أوقات البث» (scheduling) pick «نوع الجدولة» (daily, chosen weekdays, one day only, every N days), add times with «+ إضافة موعد», then «حفظ وجدولة النداء» (Save and schedule).',
+      'Before saving, try «تجربة التسلسل كاملًا» (test the whole sequence). Each call in the list has «تشغيل تجريبي» (test run), «تعديل» (edit) and «حذف» (delete).',
+      'A scheduled call needs «تفعيل الصوت التلقائي للنداءات» (enable automatic audio) with the page open in front, and each call status is in «سجل تشغيل النداءات» (scheduled / playing / completed / failed).',
+    ],
   },
   {
     id: 'music',
