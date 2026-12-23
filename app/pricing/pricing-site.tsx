@@ -53,16 +53,12 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <section className={styles.hero}>
    <h1>{t('السعر والحدود مكتوبين قبل ما تدفع','The price and the limits are written before you pay')}</h1>
    <p className={styles.lead}>{t('٣ باقات تناسب حجم ناديك، تشمل الفروع والأعضاء والموظفين. اختر خطتك الشهرية أو السنوية.','Three plans for the size of your club, covering branches, members and staff. Choose monthly or yearly.')}</p>
-   <div className={styles.heroActions}>
-    <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 14 يوم مجانًا','Start a 14-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
-    <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
-   </div>
+   
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
    <p className={styles.trialStrip}><Zap size={16} aria-hidden="true"/>{t('14 يوم تجربة مجانية · بدون بطاقة الدفع · إلغاء في أي وقت','14 days free · no card · cancel anytime')}</p>
-   <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
    <div className={styles.toggle} role="group" aria-label={t('طريقة الدفع','Billing period')}>
-    <button type="button" aria-pressed={cycle==='monthly'} data-measure="billing_cycle" data-measure-cycle="monthly" onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
-    <button type="button" aria-pressed={cycle==='yearly'} data-measure="billing_cycle" data-measure-cycle="yearly" onClick={()=>setCycle('yearly')}>{t('سنوي','Yearly')}</button>
+    <button type="button" aria-pressed={cycle==='monthly'} data-measure="billing_cycle" data-measure-cycle="monthly" onClick={()=>setCycle('monthly')}>{t('الدفع شهري','Pay monthly')}</button>
+    <button type="button" aria-pressed={cycle==='yearly'} data-measure="billing_cycle" data-measure-cycle="yearly" onClick={()=>setCycle('yearly')}>{t('الدفع سنوي (توفير شهرين)','Pay yearly (two months free)')}</button>
    </div>
   </section>
 

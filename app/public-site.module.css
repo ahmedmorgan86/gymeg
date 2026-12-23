@@ -968,3 +968,96 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The render, corrected against his board (23 December 2026):
+   1. the three stat cards were clipped by the dashboard's overflow and piled on top of each other;
+      they are complete cards now, stacked down its start side and fully readable;
+   2. the filled trial button comes first, the outlined one second;
+   3. the block under the hero is three separate cards with gaps, no shared bar and no fourth cell. */
+.controlRoom {
+  overflow: visible;
+}
+
+.productVisual {
+  overflow: visible;
+  padding-inline-start: 56px;
+}
+
+.crKpis {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 186px;
+  margin: 0;
+}
+
+.crKpi {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--kit-border);
+  border-radius: 16px;
+  background: var(--kit-bg-2);
+  box-shadow: 0 18px 40px rgba(4, 2, 14, 0.55);
+  overflow: visible;
+}
+
+.crKpi b {
+  font-size: var(--text-20);
+  line-height: 1.2;
+}
+
+.crKpi span {
+  font-size: var(--text-13);
+  line-height: 1.4;
+}
+
+.actions {
+  flex-direction: row;
+}
+
+.actions .primary {
+  order: 1;
+}
+
+.actions .secondary {
+  order: 2;
+}
+
+.actions .askAssistant {
+  order: 3;
+}
+
+.compatibility {
+  border: 0;
+  padding: 0;
+  background: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+@media (max-width: 900px) {
+  .productVisual {
+    padding-inline-start: 0;
+  }
+
+  .crKpis {
+    position: static;
+    transform: none;
+    width: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 12px;
+  }
+
+  .compatibility {
+    grid-template-columns: 1fr;
+  }
+}

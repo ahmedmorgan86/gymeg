@@ -248,3 +248,24 @@
   justify-content: center;
   font-size: var(--text-16);
 }
+
+/* His pricing controls (23 December 2026): the trial strip is its own centred row above the
+   monthly/yearly control, and the yearly saving lives inside that control as one of its two
+   choices, not as a separate green line. */
+.trialStrip {
+  display: flex;
+  width: fit-content;
+  margin: 22px auto 0;
+  justify-content: center;
+}
+
+.toggle {
+  margin: 14px auto 0;
+  width: fit-content;
+  display: flex;
+  justify-content: center;
+}
+
+.toggle button {
+  padding: 10px 18px;
+}
