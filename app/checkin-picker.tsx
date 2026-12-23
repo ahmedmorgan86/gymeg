@@ -7,17 +7,22 @@ import type {GymState,Member} from './lib/domain';
 import {checkinEligibility} from './lib/checkin-eligibility';
 import {displayDate} from './lib/display-date';
 
-export default function CheckinPicker({state,members,today,value,onChange,query,onQuery,ar,label,id='checkin'}:{
- state:GymState;members:Member[];today:string;value:string;onChange:(id:string)=>void;query:string;onQuery:(q:string)=>void;ar:boolean;label:(m:Member)=>string;id?:string;
+export default function CheckinPicker({state,members,today,value,onChange,query,onQuery,ar,label,member=null,id='checkin'}:{
+ state:GymState;members:Member[];today:string;value:string;onChange:(id:string)=>void;query:string;onQuery:(q:string)=>void;ar:boolean;label:(m:Member)=>string;member?:Member|null;id?:string;
 }){
  const t=(a:string,e:string)=>ar?a:e;
  const term=query.trim().toLowerCase();
  const options=members.filter(m=>!m.archived&&(!term||[m.name,m.membershipNumber,m.card,...(m.cards??[]).map(c=>c.code)].filter(Boolean).some(v=>String(v).toLowerCase().includes(term))));
- const picked=members.find(m=>m.id===value)??null,info=picked?checkinEligibility(state,picked,today,ar):null;
+ const picked=member??members.find(m=>m.id===value)??null,info=picked?checkinEligibility(state,picked,today,ar):null;
+ const notice=info?<div className={'operation-notice'+(info.ok?'':' checkin-blocked')} role="status" data-eligible={info.ok?'yes':'no'}><b>{t('حالة العضوية','Membership state')}: {info.state}</b>{' · '}{t('ينتهي','Ends')} {displayDate(info.expires)}{info.reason&&<><br/>{info.reason}</>}</div>:null;
+ // The member is already chosen when attendance is opened from their own file: there is nothing to search or
+ // pick, but the state line and the reason are exactly what the receptionist needs before confirming. Hiding the
+ // whole picker for that case hid the sentence too (Ahmed, 2026-12-17).
+ if(member)return <>{notice}</>;
  return <>
   <label>{t('ابحث عن العضو','Find the member')}<input type="search" value={query} onChange={e=>{onQuery(e.target.value);onChange('');}} placeholder={t('الاسم أو رقم العضوية أو الكارنيه','Name, membership number or card')} autoComplete="off"/></label>
   <label>{t('العضو','Member')}<select name="member" id={id} required value={value} onChange={e=>onChange(e.target.value)}><option value="" disabled>{t('اختار عضو...','Select a member...')}</option>{options.map(m=><option value={m.id} key={m.id}>{label(m)}{m.demo?t(' · تجريبي',' · Demo'):''}</option>)}</select></label>
-  {picked&&info&&<div className={'operation-notice'+(info.ok?'':' checkin-blocked')} role="status" data-eligible={info.ok?'yes':'no'}><b>{t('حالة العضوية','Membership state')}: {info.state}</b>{' · '}{t('ينتهي','Ends')} {displayDate(info.expires)}{info.reason&&<><br/>{info.reason}</>}</div>}
+  {notice}
   {term&&!options.length&&<p className="operation-notice">{t('لا عضو بهذا الاسم أو الرقم.','No member matches that name or number.')}</p>}
  </>;
 }
