@@ -1,4 +1,5 @@
 "use client";
+import ConfirmButton from '../components/ui/confirm-button';
 import DateField from './date-field';
 import ManualWhatsApp from './manual-whatsapp';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -552,18 +553,17 @@ export function AutomaticWhatsAppPanel({
                   )}
                   {handshakeStuck && (
                     <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button
+                      <ConfirmButton question={t('تحاول الربط تاني؟', 'Try linking again?')} detail={t('طلب ربط جديد بيتفتح، والكود القديم بيتلغي.', 'A new link request opens and the old code stops working.')} confirmLabel={t('حاول الربط تاني', 'Retry linking')}
                         type="button"
                         className="button secondary"
                         disabled={busy}
-                        onClick={() => {
+                       onConfirm={() => {
                           setHandshakeSince(Date.now());
                           setWatching(true);
                           void send({ action: 'wpp.connect' });
-                        }}
-                      >
+                        }}>
                         {t('حاول الربط تاني', 'Retry linking')}
-                      </button>
+                      </ConfirmButton>
                     </div>
                   )}
                 </div>
@@ -575,9 +575,9 @@ export function AutomaticWhatsAppPanel({
                   {!qrExpired && <img src={wpp.qr_data_url} alt="WhatsApp QR" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--line)' }} />}
                   <p className="small muted" role="status">{qrCountdown}</p>
                   {qrExpired && (
-                    <button type="button" className="button secondary" disabled={busy} onClick={() => { setWatching(true); void send({ action: 'wpp.connect' }); }}>
+                    <ConfirmButton question={t('تطلب كود جديد؟', 'Request a new code?')} detail={t('الكود القديم بيتلغي، وكود جديد بيظهر هنا.', 'The old code stops working and a new one appears here.')} confirmLabel={t('اطلب كود جديد', 'Request a new code')}  type="button" className="button secondary" disabled={busy} onConfirm={() => { setWatching(true); void send({ action: 'wpp.connect' }); }}>
                       {t('اطلب كود جديد', 'Request a new code')}
-                    </button>
+                    </ConfirmButton>
                   )}
                 </div>
               )}
@@ -624,32 +624,30 @@ export function AutomaticWhatsAppPanel({
               )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                 {wpp?.status !== 'CONNECTED' && (
-                  <button
+                  <ConfirmButton question={t('تربط رقم واتساب للنادي؟', 'Link a WhatsApp number for the club?')} detail={t('جلسة واتساب جديدة بتتفتح على جهاز النادي.', 'A new WhatsApp session opens on the club device.')} confirmLabel={t('ربط الرقم', 'Connect the number')}
                     type="button"
                     className="button primary"
                     disabled={busy}
-                    onClick={() => {
+                   onConfirm={() => {
                       setWatching(true);
                       void send({ action: 'wpp.connect' });
-                    }}
-                  >
+                    }}>
                     {t('ربط رقم واتساب', 'Connect WhatsApp number')}
-                  </button>
+                  </ConfirmButton>
                 )}
-                <button
+                <ConfirmButton question={t('تحدّث حالة الربط؟', 'Refresh the link status?')} detail={t('بنقرأ الحالة من واتساب من غير ما تربط من جديد.', 'Reads the state from WhatsApp without linking again.')} confirmLabel={t('تحديث الحالة', 'Refresh status')}
                   type="button"
                   className="button secondary"
                   disabled={busy}
-                  onClick={() => {
+                 onConfirm={() => {
                     setWatching(true);
                     void send({ action: 'wpp.refresh' });
-                  }}
-                >
+                  }}>
                   {t('تحديث الحالة', 'Refresh status')}
-                </button>
-                <button type="button" className="button secondary" disabled={busy || wpp?.status === 'DISCONNECTED'} onClick={() => void send({ action: 'wpp.disconnect' })}>
+                </ConfirmButton>
+                <ConfirmButton question={t('تفصل جلسة واتساب؟', 'Disconnect the WhatsApp session?')} detail={t('الإرسال من رقم النادي بيقف لحد ما تربط تاني.', 'Sending from the club number stops until it is linked again.')} irreversible confirmLabel={t('فصل الجلسة', 'Disconnect session')}  type="button" className="button secondary" disabled={busy || wpp?.status === 'DISCONNECTED'} onConfirm={() => void send({ action: 'wpp.disconnect' })}>
                   {t('فصل الجلسة', 'Disconnect session')}
-                </button>
+                </ConfirmButton>
               </div>
               {wpp?.status === 'CONNECTED' && (
                 <form
@@ -920,7 +918,7 @@ export function AutomaticWhatsAppPanel({
           {(data?.autoReplies ?? []).map((r) => (
             <div className="preference-row" key={r.id}>
               <span>{r.name} · [{r.keywords.join(', ')}] · {r.enabled ? t('مفعل', 'On') : t('متوقف', 'Off')}</span>
-              <button className="text-button" disabled={busy} onClick={() => void send({ action: 'autoreply.delete', id: r.id })}>{t('حذف', 'Delete')}</button>
+              <ConfirmButton question={t('تحذف الرد التلقائي "' + r.name + '"?', 'Delete the auto-reply "' + r.name + '"?')} detail={t('الرد بيتشال من القايمة، والرسائل الجديدة مش هتاخده.', 'The reply leaves the list and new messages stop getting it.')} irreversible confirmLabel={t('حذف', 'Delete')}  className="text-button" disabled={busy} onConfirm={() => void send({ action: 'autoreply.delete', id: r.id })}>{t('حذف', 'Delete')}</ConfirmButton>
             </div>
           ))}
         </section>
