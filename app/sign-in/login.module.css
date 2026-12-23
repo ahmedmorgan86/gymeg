@@ -16,29 +16,29 @@
    the split: the pair now moves as one with data-color-mode. */
 .shell[data-color-mode=light]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-text:#21172F;--pt-muted:#675B77}
 .shell[data-color-mode=dark]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-panel:#1B1729;--pt-text:#F5F3FF;--pt-muted:#B2A9C5}
-.language{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 12px;border:1px solid var(--line);background:color-mix(in srgb, var(--paper) 2%, transparent);color:var(--pt-muted);font-size:11.5px;font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
+.language{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 12px;border:1px solid var(--line);background:color-mix(in srgb, var(--paper) 2%, transparent);color:var(--pt-muted);font-size:var(--text-13);font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
 .language:hover{color:var(--pt-text);border-color:#a855f74d}
 .brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:10px 0 12px;gap:6px}
 .brand>img{width:64px;height:64px;filter:drop-shadow(0 8px 22px #7c3aed33)}
-.wordmark{font-family:Montserrat,sans-serif!important;font-size:26px!important;line-height:1.1!important;font-weight:850!important;letter-spacing:-1.1px;color:var(--pt-text);margin:0!important}
-.brandCaption{font-family:Inter,sans-serif;font-size:9px!important;letter-spacing:2.4px;color:var(--pt-muted);margin:0}
-.tagline{font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
+.wordmark{font-family:Montserrat,sans-serif!important;font-size:var(--text-24)!important;line-height:1.1!important;font-weight:850!important;letter-spacing:-1.1px;color:var(--pt-text);margin:0!important}
+.brandCaption{font-family:Inter,sans-serif;font-size:var(--text-13)!important;letter-spacing:2.4px;color:var(--pt-muted);margin:0}
+.tagline{font-family:Montserrat,sans-serif;font-size:var(--text-13);letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
 .card h1{text-align:center;font-size:21px;line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
-.card h1+p{text-align:center;color:var(--pt-muted);font-size:12.5px;line-height:1.85;max-width:330px;margin:0 auto}
+.card h1+p{text-align:center;color:var(--pt-muted);font-size:var(--text-13);line-height:1.85;max-width:330px;margin:0 auto}
 .entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
-.entryTabs button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--pt-text);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entryTabs button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:var(--text-13);font-weight:600;color:var(--pt-text);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entryTabs button:hover{color:var(--pt-text)}
 .entryTabs button[aria-pressed=true]{background:linear-gradient(105deg,#7C3AED,#8B2FE0);color:var(--on-accent);box-shadow:0 4px 16px #7c3aed33}
 .card form{margin:14px 0 0;gap:12px;display:grid}
-.card form p{font-size:12px;line-height:1.5;margin:0;color:var(--pt-muted)}
-.card label{line-height:1.3;font-size:12px;font-weight:600;color:var(--pt-text);gap:8px;display:flex;flex-direction:column}
+.card form p{font-size:var(--text-13);line-height:1.5;margin:0;color:var(--pt-muted)}
+.card label{line-height:1.3;font-size:var(--text-13);font-weight:600;color:var(--pt-text);gap:8px;display:flex;flex-direction:column}
 .labelRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card input{line-height:1.25;background:var(--pt-panel-raised);border:1px solid color-mix(in srgb, var(--paper) 7.8%, transparent);width:100%;min-height:46px;padding:8px 12px;color:var(--pt-text);border-radius:12px;font-size:14px;transition:border-color .15s,box-shadow .15s}
 .card input::placeholder{color:var(--pt-muted);opacity:.55}
 .card input:focus{border-color:var(--pt-electric)!important;box-shadow:0 0 0 3px #7c3aed26;outline:none}
-.passwordToggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:var(--pt-muted);font-size:11px;font-weight:600;background:none;border:0;cursor:pointer}
+.passwordToggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:var(--pt-muted);font-size:var(--text-13);font-weight:600;background:none;border:0;cursor:pointer}
 .passwordToggle:hover{color:var(--pt-electric)}
-.card .submit{min-height:50px;width:100%;font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);border-radius:var(--btn-r);box-shadow:var(--btn-shadow);border:0;color:var(--btn-fg);cursor:pointer;transition:background-color 140ms ease-out,transform 140ms ease-out}
+.card .submit{min-height:50px;width:100%;font-size:var(--text-14);font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);border-radius:var(--btn-r);box-shadow:var(--btn-shadow);border:0;color:var(--btn-fg);cursor:pointer;transition:background-color 140ms ease-out,transform 140ms ease-out}
 .card .submit:hover:not(:disabled){background:var(--btn-bg-hover)}
 .card .submit:active:not(:disabled){background:var(--btn-bg-active);transform:scale(.96)!important}
 .card .submit[aria-busy="true"]{cursor:progress}
@@ -46,19 +46,19 @@
 .card .submit:disabled{opacity:1;cursor:not-allowed;box-shadow:none;background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg))}
 .card .submit:disabled[aria-busy="true"]{background:var(--btn-bg);color:var(--btn-fg)}
 @media(prefers-reduced-motion:reduce){.card .submit{transition:none}.card .submit:active:not(:disabled){transform:none!important}.card .submit[aria-busy="true"]::after{animation-duration:2s}}
-.divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:11px}
+.divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:var(--text-13)}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
 .register:hover{border-color:#a855f766;background:color-mix(in srgb, var(--paper) 5.9%, transparent)}
 .register[hidden]{display:none}
-.links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:11.5px}
+.links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:var(--text-13)}
 .links a,.legal a{color:var(--pt-muted);text-decoration:none}
 .links a:hover,.legal a:hover{color:var(--pt-electric)}
 .links span,.legal span{color:var(--pt-muted);opacity:.5}
-.legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:11px}
+.legal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-size:var(--text-13)}
 /* The screen people are stuck on had no way to reach a person: the only contact was in the
    terms. One line, small enough that it does not cost the page a pixel it does not have. */
-.supportLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:5px 0 0;font-size:11px;line-height:1.5;color:var(--pt-muted)}
+.supportLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:5px 0 0;font-size:var(--text-13);line-height:1.5;color:var(--pt-muted)}
 /* #A855F7 measured 3.82:1 on the light card and 2.85:1 on the dark one, under the 4.5:1 a line of
    text needs. The accent the theme already sets for each mode does clear it: #7C3AED is 5.56:1 on
    the light card, #C4B5FD is 9.5:1 on the dark one. The change is on this line only - --pt-electric
@@ -68,17 +68,17 @@
 .supportLine span{opacity:.5}
 /* The member entrance is its own thing: one quiet line under the owner's form, never a second
    form on the same card. */
-.memberEntry{display:block;text-align:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--pt-line,rgba(255,255,255,.1));font-size:12px;color:var(--pt-muted)}
+.memberEntry{display:block;text-align:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--pt-line,rgba(255,255,255,.1));font-size:var(--text-13);color:var(--pt-muted)}
 .memberEntry a{color:var(--pt-electric);text-decoration:none;font-weight:700}
 .memberEntry a:hover{text-decoration:underline}
-.forgot{display:block;text-align:center;color:var(--pt-muted);font-size:11px;margin-top:12px;text-decoration:none}
+.forgot{display:block;text-align:center;color:var(--pt-muted);font-size:var(--text-13);margin-top:12px;text-decoration:none}
 .forgot:hover{color:var(--pt-electric)}
-.card [role=alert]{padding:11px 12px;background:#ef444414;border:1px solid #ef444440;color:#fca5a5;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
-.confirmation{padding:12px;background:#22c55e12;color:#86efac;border:1px solid #22c55e30;border-radius:10px;font-size:12px;line-height:1.8;margin:0}
-.shell>footer{padding:8px 0 0;font-size:10px;color:var(--pt-muted)}
-.brand[data-support=true] .wordmark{font-size:22px!important}
+.card [role=alert]{padding:11px 12px;background:#ef444414;border:1px solid #ef444440;color:#fca5a5;border-radius:10px;font-size:var(--text-13);line-height:1.8;margin:0}
+.confirmation{padding:12px;background:#22c55e12;color:#86efac;border:1px solid #22c55e30;border-radius:10px;font-size:var(--text-13);line-height:1.8;margin:0}
+.shell>footer{padding:8px 0 0;font-size:var(--text-13);color:var(--pt-muted)}
+.brand[data-support=true] .wordmark{font-size:var(--text-21)!important}
 .torq{color:var(--pt-electric)}
-@media(max-width:520px){.shell{padding:20px 14px}.card{padding:16px 20px 22px;border-radius:18px}.wordmark{font-size:24px!important}.card input{font-size:16px}.entryTabs button{font-size:12px;padding:13px 3px}}
+@media(max-width:520px){.shell{padding:20px 14px}.card{padding:16px 20px 22px;border-radius:18px}.wordmark{font-size:24px!important}.card input{font-size:16px}.entryTabs button{font-size:var(--text-13);padding:13px 3px}}
 .shell[data-color-mode=light] .card{background:var(--pt-panel);border-color:#a855f740;box-shadow:0 18px 60px #4c1d951f}
 .shell[data-color-mode=light] .entryTabs{background:#f5f3ff}
 .shell[data-color-mode=light] .language{background:var(--paper)}
@@ -94,23 +94,23 @@
   .shell{padding:10px 12px;justify-content:center}
   .card{padding:12px 16px 14px;border-radius:18px}
   .topBar{min-height:26px}
-  .language{padding:2px 9px;font-size:10.5px}
+  .language{padding:2px 9px;font-size:var(--text-13)}
   .brand{margin:4px 0 6px;gap:2px}
   .brand>img{width:44px;height:44px}
-  .wordmark{font-size:19px!important}
+  .wordmark{font-size:var(--text-18)!important}
   .brandCaption,.tagline{display:none}
   .card h1{font-size:18px;margin:0 0 4px}
-  .card h1+p{font-size:11.5px;line-height:1.55;max-width:290px}
+  .card h1+p{font-size:var(--text-13);line-height:1.55;max-width:290px}
   .entryTabs{margin-top:10px;padding:3px}
-  .entryTabs button{padding:12px 4px;font-size:11.5px}
+  .entryTabs button{padding:12px 4px;font-size:var(--text-13)}
   .card form{margin:10px 0 0;gap:9px}
-  .card label{font-size:11px;gap:5px}
+  .card label{font-size:var(--text-13);gap:5px}
   .card input{min-height:42px;padding:7px 12px;font-size:16px}
-  .card .submit{min-height:44px;font-size:13.5px}
+  .card .submit{min-height:44px;font-size:var(--text-13)}
   .divider{margin:9px 0 7px}
   .register{min-height:44px;font-size:13px}
-  .links{margin-top:9px;font-size:11px;gap:7px}
-  .legal{margin-top:6px;font-size:10.5px}
+  .links{margin-top:9px;font-size:var(--text-13);gap:7px}
+  .legal{margin-top:6px;font-size:var(--text-13)}
 }
 
 /* Keep all controls and links reachable on short viewports. Stack only the
@@ -155,8 +155,8 @@
   .shell>footer{padding-top:4px;line-height:1.3}
   .card{padding:7px 10px}
   .card h1{font-size:16px}
-  .card h1+p{font-size:11px;line-height:1.25}
-  .entryTabs button{font-size:11px;padding:13px 3px}
+  .card h1+p{font-size:var(--text-13);line-height:1.25}
+  .entryTabs button{font-size:var(--text-13);padding:13px 3px}
   .card input{min-height:40px;padding-block:6px}
   .card .submit,.register{min-height:40px}
   .divider{margin-block:3px}
@@ -190,9 +190,9 @@
   .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,0.8fr);padding:0;overflow:hidden;width:100%;max-width:940px}
   .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px}
   .panel{display:flex;flex-direction:column;gap:10px;min-width:0;padding:24px 22px 0;background:#171126;color:#efe7fb;border-inline-start:1px solid #a855f72e;overflow:hidden}
-  .panelKicker{margin:0;font-size:11px;letter-spacing:2px;color:#a78bfa}
+  .panelKicker{margin:0;font-size:var(--text-13);letter-spacing:2px;color:#a78bfa}
   .panelTitle{margin:0;font-size:21px;line-height:1.5;color:#f6f1ff}
-  .panelCopy{margin:0;font-size:12px;line-height:1.85;color:#c9bce2}
+  .panelCopy{margin:0;font-size:var(--text-13);line-height:1.85;color:#c9bce2}
   /* The capture is the panel's picture, not a thumbnail pinned to its bottom: it runs from under
    the copy to the bottom edge, full-bleed to both side edges (the negative margin cancels the
    panel's own padding) and is cropped rather than letterboxed. The panel clips it, so it keeps
@@ -207,7 +207,7 @@
    and the phone takes the rest of the panel. */
 .panelShots img:not(.panelPhone){position:static;width:100%;height:auto;max-width:none;transform:none;border-radius:0;box-shadow:none}
   .panelShots img.panelPhone{position:static;inset:auto;width:auto;height:100%;max-height:none;margin-block-end:0;border:2px solid #171126;border-radius:12px;box-shadow:0 10px 26px #000000aa}
-  .panelNote{margin:18px 0 0;font-size:10px;line-height:1.7;color:#a99cbf}
+  .panelNote{margin:18px 0 0;font-size:var(--text-13);line-height:1.7;color:#a99cbf}
 }
 
 /* 24px between fields on a phone, not the 38-45 the label margin plus the grid gap produced, and
@@ -224,7 +224,7 @@
 /* The support sign-in's page header: the mark, then the language and theme toggles beside each
    other in the order the public header puts them, and no section menu. */
 .siteHeader{width:100%;max-width:1120px;margin:0 auto;padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.siteBrand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--pt-text)}
+.siteBrand{font-weight:800;font-size:var(--text-18);letter-spacing:-.02em;color:var(--pt-text)}
 .siteTools{display:flex;align-items:center;gap:8px}
 
 /* ---- The split sign-in (2026-12-19) -------------------------------------------------------
@@ -243,18 +243,18 @@
 .heroShot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;z-index:-2}
 .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(10,8,16,.94) 12%,rgba(10,8,16,.62) 46%,rgba(10,8,16,.12) 78%)}
 .heroBody{position:relative;padding:16px 20px 18px;color:#fbfaff;min-width:0}
-.heroMark{display:inline-flex;align-items:center;gap:9px;font-family:Montserrat,sans-serif;font-weight:850;font-size:19px;letter-spacing:-.6px;line-height:1}
+.heroMark{display:inline-flex;align-items:center;gap:9px;font-family:Montserrat,sans-serif;font-weight:850;font-size:var(--text-18);letter-spacing:-.6px;line-height:1}
 .heroMark img{border-radius:11px;background:transparent}
 .heroWord{color:#fbfaff}
 .heroWord .torq{color:inherit}
-.heroKicker{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3px;color:#cdb6ff;margin:10px 0 0}
+.heroKicker{font-family:Inter,sans-serif;font-size:var(--text-13);letter-spacing:3px;color:#cdb6ff;margin:10px 0 0}
 .heroTitle{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:-1.2px;line-height:1.02;font-size:clamp(30px,8.4vw,44px);margin:6px 0 0;color:#fbfaff}
-.heroCopy{font-size:12.5px;line-height:1.7;color:#ded6ee;margin:8px 0 0;max-width:34ch}
-.heroFoot{font-family:Inter,sans-serif;font-size:9px;letter-spacing:3.2px;color:#b9a6e6;margin:10px 0 0}
+.heroCopy{font-size:var(--text-13);line-height:1.7;color:#ded6ee;margin:8px 0 0;max-width:34ch}
+.heroFoot{font-family:Inter,sans-serif;font-size:var(--text-13);letter-spacing:3.2px;color:#b9a6e6;margin:10px 0 0}
 @media(min-width:900px){
   .hero{min-height:100%;border-radius:0;align-items:flex-end}
   .heroBody{padding:34px 32px 34px}
-  .heroKicker{font-size:10px;margin-top:16px}
+  .heroKicker{font-size:var(--text-13);margin-top:16px}
   .heroTitle{font-size:clamp(40px,4.4vw,60px);margin-top:10px}
   .heroCopy{font-size:14px;margin-top:12px;max-width:30ch}
   .heroFoot{margin-top:16px}
@@ -308,7 +308,7 @@
 .heroTitle{font-family:inherit;font-weight:800;letter-spacing:0;line-height:1.35;font-size:clamp(26px,2.6vw,34px);margin:18px 0 0;max-width:16ch}
 .heroCopy{font-size:14px;line-height:1.9;color:#D8CCF2;margin:10px 0 0;max-width:42ch}
 .heroChips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:18px 0 0;padding:0}
-.heroChips li{font-size:12px;font-weight:600;color:#EDE7FF;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.4);border-radius:999px;padding:6px 12px}
+.heroChips li{font-size:var(--text-13);font-weight:600;color:#EDE7FF;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.4);border-radius:999px;padding:6px 12px}
 .heroShots{position:relative;margin:auto 0 0;padding:28px 36px 36px}
 .heroShots .heroShot{width:100%;height:auto;object-fit:contain;border-radius:16px;border:1px solid rgba(196,167,255,.45);box-shadow:0 28px 70px rgba(0,0,0,.5)}
 .heroPhone{position:absolute;inset-inline-end:52px;bottom:52px;width:92px;height:auto;border-radius:16px;border:1px solid rgba(196,167,255,.6);box-shadow:0 18px 44px rgba(0,0,0,.55)}
@@ -317,9 +317,9 @@
   .formCol{padding:36px 40px 30px;justify-content:center}
   .formCol .brand{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;margin:0 0 18px;text-align:start}
   .formCol .brand>img{width:40px;height:40px}
-  .formCol .wordmark{font-size:22px!important}
-  .card h1{text-align:start;font-size:26px;margin:0 0 8px}
-  .card h1+p{text-align:start;font-size:13.5px;line-height:1.9;max-width:none;margin:0}
+  .formCol .wordmark{font-size:var(--text-21)!important}
+  .card h1{text-align:start;font-size:var(--text-24);margin:0 0 8px}
+  .card h1+p{text-align:start;font-size:var(--text-13);line-height:1.9;max-width:none;margin:0}
   .entryTabs{margin-top:22px;padding:5px;border-radius:14px}
   .entryTabs button{padding:12px 8px;font-size:13px;border-radius:10px}
   .register{min-height:52px;margin-top:14px;border-radius:14px}
@@ -328,7 +328,7 @@
   .card label{font-size:13px;gap:8px}
   .card input{min-height:52px;padding:10px 14px;border-radius:14px;font-size:15px}
   .card .submit{min-height:54px;border-radius:var(--btn-r);font-size:15px;margin-top:4px}
-  .links{margin-top:18px;font-size:12.5px}
+  .links{margin-top:18px;font-size:var(--text-13)}
   .legal{margin-top:10px}
   .topBar{margin-bottom:14px}
 }
@@ -339,7 +339,7 @@
   .formCol{padding:24px 22px 22px;display:flex;flex-direction:column}
   .formCol .brand{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:10px;margin:6px 0 14px}
   .formCol .brand>img{width:42px;height:42px}
-  .card h1{font-size:23px}
+  .card h1{font-size:var(--text-24)}
   .card input{min-height:52px;font-size:16px}
   .card .submit,.register{min-height:52px}
   .memberStrip{padding:0 12px}
@@ -358,7 +358,7 @@
   .shell{padding:10px 12px}
   .formCol{padding:14px 24px 12px}
   .topBar{margin-bottom:10px}
-  .card h1{font-size:23px;margin:0 0 6px}
+  .card h1{font-size:var(--text-24);margin:0 0 6px}
   .entryTabs{margin-top:14px}
   .card form{gap:12px}
   .card input{min-height:46px}

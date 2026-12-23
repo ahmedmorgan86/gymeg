@@ -1,28 +1,91 @@
-// Typography rules, 2026-12-17: four text sizes (14/16/20/28) plus a declared display pair for
-// headings (32/42/46). Anything else is a stray. Arabic headings keep 1.5-1.6 leading on purpose;
-// English headings use 1.2. See the note in globals.css before changing either.
+// Typography rules. DESIGN.md §2 is the reference and it is data: tests/harness/design-spec.mjs holds
+// the sizes, and design-gate.mjs measures the live page against the same file. Before 23 December
+// there were two answers - the gate carried one family and a seven-step scale, this test carried the
+// sizes - and the gate reported the specification as a defect.
+//
+// 23 December: the rule now covers every stylesheet in app/, not just the public site's, and the
+// minimum is 13px. 18 files carried hand-written sizes below it (10, 10.5, 11, 11.5, 12) and
+// fractional ones (13.5, 14.5, 19, 23) next to the scale; a field label at 11px on a 390 phone is
+// the reason the floor exists.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync, statSync} from 'node:fs';
+import {join} from 'node:path';
+import {ALLOWED_FONT_SIZES, MIN_TEXT_PX} from './harness/design-spec.mjs';
 
-// 2026-12-19: Ahmed's design is the reference, and it uses 13/18/21/24/48 as well. The list is
-// still closed - a size that is not here is a stray - it is just the reference's set now.
-// 2026-12-23: the sets moved to tests/harness/design-spec.mjs, which design-gate.mjs reads too: the
-// test and the gate used to carry two different scales, and the gate reported the specification as a
-// defect. One source, two readers.
-import {ALLOWED_FONT_SIZES, DISPLAY_SIZES, TEXT_SIZES} from './harness/design-spec.mjs';
+function sourceFiles(dir = 'app') {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return name.endsWith('.tsx') || name.endsWith('.ts') ? [path] : [];
+  });
+}
 
-test('the public site uses only the declared text and display sizes', () => {
-  const css = readFileSync('app/public-site.module.css', 'utf8');
-  const strays = [...css.matchAll(/font-size:(\d+px)/g)]
-    .map((m) => m[1])
-    .filter((size) => !ALLOWED_FONT_SIZES.has(size));
-  assert.deepEqual([...new Set(strays)], [], 'use the 14/16/20/28 scale or the display pair');
+function cssFiles(dir = 'app') {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return cssFiles(path);
+    return name.endsWith('.css') ? [path] : [];
+  });
+}
+
+test('every stylesheet uses only the declared sizes, and none below the floor', () => {
+  const strays = [];
+  for (const file of cssFiles()) {
+    const css = readFileSync(file, 'utf8');
+    for (const match of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
+      const size = `${match[1]}px`;
+      if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${size}`);
+      else if (Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (below ${MIN_TEXT_PX}px)`);
+    }
+  }
+  assert.deepEqual([...new Set(strays)], [], 'use the declared scale; nothing below 13px');
+});
+
+test('an inline size in a component is on the scale too', () => {
+  // The stylesheets were only half of it: error pages and a few components set fontSize inline,
+  // and one of them was 11px. A rule that only reads CSS would have passed while a user still saw it.
+  const strays = [];
+  for (const file of sourceFiles()) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/fontSize:\s*'([0-9.]+)px'/g)) {
+      const size = `${match[1]}px`;
+      if (!ALLOWED_FONT_SIZES.has(size) || Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size}`);
+    }
+    for (const match of source.matchAll(/calc\(\s*([0-9.]+)px\s*\*\s*var\(--reading-scale/g)) {
+      const size = `${match[1]}px`;
+      if (!ALLOWED_FONT_SIZES.has(size) || Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (inline calc)`);
+    }
+  }
+  assert.deepEqual([...new Set(strays)], [], 'inline sizes follow the same scale and the same floor');
+});
+
+test('a size written as a calc with the reading scale is on the scale too', () => {
+  // The scale may multiply two kinds of thing, and only two. A text size - a font-size
+  // declaration or a --text-* / --display-* token - has to be on the declared scale. A layout
+  // dimension may scale with the text as well, but only as its own named custom property, which
+  // is how the sidebar grows with the reading setting instead of staying 276px while the words
+  // inside it get bigger. A number multiplied by the scale anywhere else is a stray: it hides a
+  // size in the middle of a shorthand where nothing checks it.
+  const strays = [];
+  for (const file of cssFiles()) {
+    const css = readFileSync(file, 'utf8');
+    for (const match of css.matchAll(/([a-zA-Z-]+)\s*:\s*[^;{}]*?calc\(\s*([0-9.]+)px\s*\*\s*var\(--reading-scale/g)) {
+      const [, property, number] = match;
+      const size = `${number}px`;
+      if (/^(font-size|--text-|--display-)/.test(property)) {
+        if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${property}: ${size}`);
+      } else if (!property.startsWith('--')) {
+        strays.push(`${file} -> ${property}: ${size} (the scale is only for text sizes and named layout sizes)`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(strays)], [], 'the reading scale multiplies a declared size, not a stray');
 });
 
 test('the display tokens exist and English headings take the 1.2 leading', () => {
   const css = readFileSync('app/globals.css', 'utf8');
-  for (const token of ['--display-1:32px', '--display-2:42px', '--display-3:46px']) {
+  for (const token of ['--display-32:', '--display-42:', '--display-46:']) {
     assert.ok(css.includes(token), token + ' must be declared');
   }
   assert.match(css, /html\[lang=en\] h1,html\[lang=en\] h2,html\[lang=en\] h3\{line-height:1\.2\}/);

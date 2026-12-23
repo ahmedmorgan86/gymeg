@@ -20,7 +20,10 @@ export const FAMILIES = {
 export const ALLOWED_FAMILIES = new Set(Object.values(FAMILIES));
 
 /** Text sizes (DESIGN.md §2, widened 2026-12-19 to the reference's set) and the display pair. */
+// The minimum is 13px (DESIGN.md §2, 23 December 2026): below it a field label on a 390 phone
+// stops being readable. Every stylesheet is checked against this set, not just the public site's.
 export const TEXT_SIZES = new Set(['13px', '14px', '15px', '16px', '18px', '20px', '21px', '24px', '28px']);
+export const MIN_TEXT_PX = 13;
 export const DISPLAY_SIZES = new Set(['32px', '42px', '46px', '48px']);
 export const ALLOWED_FONT_SIZES = new Set([...TEXT_SIZES, ...DISPLAY_SIZES]);
 

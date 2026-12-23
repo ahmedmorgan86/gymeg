@@ -44,8 +44,11 @@ typography:
     fontFamily: Inter
   font-latin-display:
     fontFamily: Montserrat
-  text-scale: ["14px", "16px", "20px", "28px"]
-  display-scale: ["32px", "42px", "46px"]
+  # 23 December 2026: the minimum is 13px. A field label at 11px on a 390 phone is not readable,
+  # and 18 files carried hand-written sizes below it (10, 10.5, 11, 11.5, 12) next to 13.5/14.5/19/23.
+  # Everything below 13 became 13; the strays moved to the nearest step, ties downward.
+  text-scale: ["13px", "14px", "15px", "16px", "18px", "20px", "21px", "24px", "28px"]
+  display-scale: ["32px", "42px", "46px", "48px"]
   heading-arabic:
     lineHeight: 1.6
     fontWeight: 800

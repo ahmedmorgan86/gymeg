@@ -26,7 +26,7 @@
 
 .kbd {
   font-family: inherit;
-  font-size: 11px;
+  font-size:var(--text-13);
   font-weight: 700;
   color: var(--muted, #6c6b80);
   border: 1px solid var(--line, #e3e1ec);
@@ -95,7 +95,7 @@
 
 .headText small {
   display: block;
-  font-size: 11px;
+  font-size:var(--text-13);
   color: var(--muted, #6c6b80);
   margin-top: 2px;
 }
@@ -140,7 +140,7 @@
 
 .chips button {
   font-family: inherit;
-  font-size: 12px;
+  font-size:var(--text-13);
   padding: 7px 11px;
   border-radius: 999px;
   border: 1px solid var(--line, #e3e1ec);
@@ -175,7 +175,7 @@
 
 .error {
   margin: 0;
-  font-size: 12px;
+  font-size:var(--text-13);
   color: #ad3346;
 }
 
@@ -194,7 +194,7 @@
 
 .note p {
   margin: 0;
-  font-size: 12.5px;
+  font-size:var(--text-13);
   line-height: 1.8;
   color: var(--muted, #6c6b80);
 }
@@ -206,7 +206,7 @@
 .tag {
   display: inline-block;
   margin-block-start: 7px;
-  font-size: 11px;
+  font-size:var(--text-13);
   padding: 3px 8px;
   border-radius: 999px;
   border: 1px solid var(--line, #e3e1ec);
@@ -218,7 +218,7 @@
   align-items: center;
   gap: 6px;
   margin-block-start: 9px;
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 600;
   color: var(--pt-primary, #7c3aed);
 }
@@ -228,7 +228,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 12.5px;
+  font-size:var(--text-13);
   color: var(--muted, #6c6b80);
 }
 
@@ -421,7 +421,7 @@
     background: var(--surface, var(--paper));
     color: var(--text, #172540);
     font-family: 'Cairo', sans-serif;
-    font-size: 10px;
+    font-size:var(--text-13);
     font-weight: 800;
     line-height: 1.35;
     text-align: center;

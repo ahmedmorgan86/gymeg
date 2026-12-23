@@ -21,13 +21,13 @@
 
 .card h1 {
   margin: 0 0 14px;
-  font-size: 22px;
+  font-size:var(--text-21);
   font-weight: 700;
 }
 
 .lead {
   margin: 0 0 10px;
-  font-size: 17px;
+  font-size:var(--text-16);
   line-height: 1.7;
 }
 

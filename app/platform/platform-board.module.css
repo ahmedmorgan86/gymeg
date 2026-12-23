@@ -63,7 +63,7 @@
   font-size: 13px;
 }
 .card b {
-  font-size: 26px;
+  font-size:var(--text-24);
   font-variant-numeric: tabular-nums;
 }
 .tableWrap {
@@ -91,7 +91,7 @@
   background: #171426;
   color: #b9b2d6;
   font-weight: 600;
-  font-size: 12px;
+  font-size:var(--text-13);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -107,7 +107,7 @@
 }
 .mono {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12.5px;
+  font-size:var(--text-13);
   color: #cfc8ea;
   word-break: break-all;
 }
@@ -118,7 +118,7 @@
   border-radius: 6px;
   background: #241f3b;
   color: #b7a9ee;
-  font-size: 11px;
+  font-size:var(--text-13);
 }
 .stack {
   margin: 8px 0 0;
@@ -127,7 +127,7 @@
   padding: 8px;
   border-radius: 8px;
   background: #0d0c15;
-  font-size: 11.5px;
+  font-size:var(--text-13);
   line-height: 1.5;
   white-space: pre-wrap;
 }

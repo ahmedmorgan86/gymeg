@@ -33,7 +33,7 @@
 }
 
 .back {
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 700;
   color: var(--btn-bg);
   text-decoration: underline;
@@ -44,7 +44,7 @@
   border: 1px solid var(--line, #efeff5);
   border-radius: 8px;
   background: var(--surface, var(--paper));
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 700;
   color: var(--text, #242338);
 }
@@ -71,13 +71,13 @@
 }
 
 .muted {
-  font-size: 12px;
+  font-size:var(--text-13);
   color: var(--muted, #9393a5);
   line-height: 1.9;
 }
 
 .note {
-  font-size: 12px;
+  font-size:var(--text-13);
   color: #6b6580;
   background: var(--surface-soft, #fafbfe);
   border: 1px solid var(--line, #efeff5);
@@ -126,7 +126,7 @@
   min-height: 38px;
   border-radius: 8px;
   border: 1px solid transparent;
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -156,7 +156,7 @@
 .startButton:disabled {background:color-mix(in srgb,var(--btn-bg) 18%,var(--surface,#FCFCFE));color:color-mix(in srgb,var(--text,#242338) 62%,var(--btn-bg));cursor:not-allowed}
 
 .startReason {
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 800;
   color: #9a6412;
 }
@@ -188,7 +188,7 @@
 .gridHead {
   padding: 0 0 8px;
   border-bottom: 1px solid var(--line, #efeff5);
-  font-size: 11px;
+  font-size:var(--text-13);
   font-weight: 800;
   color: #a19aaf;
 }
@@ -216,14 +216,14 @@
   /* Digits read left to right, but the number must sit under the gym name: an inline-block takes
      the page's own start edge, so RTL puts it on the right and LTR on the left. */
   display: inline-block;
-  font-size: 11px;
+  font-size:var(--text-13);
   color: var(--muted, #9393a5);
   direction: ltr;
   unicode-bidi: isolate;
 }
 
 .cell {
-  font-size: 12px;
+  font-size:var(--text-13);
   color: #5f5975;
   min-width: 0;
 }
@@ -248,7 +248,7 @@
   border: 1px solid var(--line, #efeff5);
   border-radius: 7px;
   background: var(--surface, var(--paper));
-  font-size: 11px;
+  font-size:var(--text-13);
   font-weight: 700;
   color: var(--pt-primary, #7956f6);
 }
@@ -262,14 +262,14 @@
 }
 
 .nextStep {
-  font-size: 12px;
+  font-size:var(--text-13);
   font-weight: 800;
   color: #4b4560;
   margin-bottom: 10px;
 }
 
 .bodyLabel {
-  font-size: 11px;
+  font-size:var(--text-13);
   font-weight: 800;
   color: #6b6580;
   margin-bottom: 4px;
@@ -294,7 +294,7 @@
   border: 1px solid #f0d7a8;
   border-radius: 8px;
   background: #fdf7ea;
-  font-size: 11px;
+  font-size:var(--text-13);
   color: #8a5b12;
 }
 
@@ -319,7 +319,7 @@
 }
 
 .leadBody {
-  font-size: 12px;
+  font-size:var(--text-13);
   color: #5f5975;
   margin-top: 4px;
   line-height: 1.9;
@@ -337,7 +337,7 @@
   border: 1px solid var(--line, #efeff5);
   border-radius: 6px;
   background: var(--surface, var(--paper));
-  font-size: 11px;
+  font-size:var(--text-13);
   font-weight: 700;
 }
 
@@ -369,7 +369,7 @@
   }
 
   .cell {
-    font-size: 12px;
+    font-size:var(--text-13);
   }
 }
 
