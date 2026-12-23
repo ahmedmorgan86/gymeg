@@ -15,6 +15,12 @@ test('the close snapshot button is disabled until a counted amount is entered', 
 
 test('the screen says what is missing instead of staying silent', () => {
   assert.match(page, /!closeCashValid&&<p className="form-note" role="status">/, 'a status line names the precondition');
-  assert.match(page, /النقدية الفعلية الأول/, 'the line is in the panel language');
+  assert.match(page, /النقدية الفعلية الأول كرقم عادي زي 1250 أو 1250\.50/, 'the line says what a valid amount looks like, not just that one is required');
   assert.match(page, /value=\{closeCash\} onChange=\{e=>setCloseCash\(e\.target\.value\)\}/, 'the field is controlled, so validity tracks what is typed');
+});
+
+test('the profile archive button needs a modal that can actually open', () => {
+  const ws = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+  // ModalContent() returns null when !canEdit, so a visible button there opens nothing.
+  assert.match(ws, /onArchive=\{canEdit\?\(m\)=>\{setProfileId\(null\);setModal\(\{type:"archive",member:m\}\);\}:undefined\}/, 'the handler is only passed when the workspace can open the archive modal');
 });
