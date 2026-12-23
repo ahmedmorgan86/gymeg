@@ -51,13 +51,14 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <PublicHeader en={en}/>
 
   <section className={styles.hero}>
-   <h1>{t('باقة واحدة لكل نادٍ، والسعر واضح من الأول','One plan per club, with the price clear from the start')}</h1>
-   <p className={styles.lead}>{t('تلات باقات بالجنيه المصري، ورسائل SMS في كل واحدة. الفرق في عدد الفروع والأعضاء والموظفين، وفي Pulse والواتساب التلقائي والبوابات. جرّب 14 يوم مجانًا قبل أي دفع.','Three plans in Egyptian pounds, with SMS in every one. The difference is the number of branches, members and staff, plus Pulse, automated WhatsApp and gates. Try 14 days free before paying anything.')}</p>
+   <h1>{t('السعر والحدود مكتوبين قبل ما تدفع','The price and the limits are written before you pay')}</h1>
+   <p className={styles.lead}>{t('٣ باقات تناسب حجم ناديك، تشمل الفروع والأعضاء والموظفين. اختر خطتك الشهرية أو السنوية.','Three plans for the size of your club, covering branches, members and staff. Choose monthly or yearly.')}</p>
    <div className={styles.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ تجربة 14 يوم مجانًا','Start a 14-day free trial')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
     <a className={styles.secondary} href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t('الشراء والتفعيل','Purchase and activation')}</a><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
    </div>
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
+   <p className={styles.trialStrip}><Zap size={16} aria-hidden="true"/>{t('14 يوم تجربة مجانية · بدون بطاقة الدفع · إلغاء في أي وقت','14 days free · no card · cancel anytime')}</p>
    <p className={styles.discountNote}>{t('خصم شهرين على السنوي','Two months off the yearly plan')}</p>
    <div className={styles.toggle} role="group" aria-label={t('طريقة الدفع','Billing period')}>
     <button type="button" aria-pressed={cycle==='monthly'} data-measure="billing_cycle" data-measure-cycle="monthly" onClick={()=>setCycle('monthly')}>{t('شهري','Monthly')}</button>
@@ -67,9 +68,10 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
    {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
-    <h2>{en?plan.name:plan.nameAr}</h2>
+    <div className={styles.cardHead}><h2>{en?plan.name:plan.nameAr}</h2><span className={styles.planPill}>{plan.id==='basic'?t('لنادٍ واحد','For one club'):plan.id==='standard'?t('الأكثر اختيارًا','Most chosen'):t('لسلاسل النوادي','For club chains')}</span></div>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
+    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('ابدأ 14 يوم تجربة','Start a 14-day trial')}</Link>
     {/* The saving is arithmetic on the two prices this card already prints, never a typed number: a visitor can
         check it with the numbers above it, and the yearly total stays visible beside it. */}
     {(()=>{const savings=plan.monthlyMinor*12-plan.annualMinor;return savings>0?<p className={styles.savings}>{t(`توفير ${money(savings)} ج.م في السنة — الإجمالي السنوي ${money(plan.annualMinor)} ج.م`,`Save ${money(savings)} EGP a year - the yearly total is ${money(plan.annualMinor)} EGP`)}</p>:null;})()}
@@ -82,7 +84,6 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <ul className={styles.features}>
      {featureOrder.map(key=>{const on=plan.features[key];return <li key={key} data-on={on}>{on?<Check size={16}/>:<X size={16}/>}{t(featureLabel[key].ar,featureLabel[key].en)}</li>;})}
     </ul>
-    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('جرّب 14 يوم مجانًا','Try 14 days free')}</Link>
    </article>;})}
   </section>
 

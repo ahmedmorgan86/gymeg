@@ -197,3 +197,54 @@
     backdrop-filter: blur(6px);
   }
 }
+
+/* His pricing page, composition first (design kit v2, 23 December 2026):
+   the trial strip above the control, the pill on each card beside its name, and the card's own
+   button above the list rather than under it. */
+.trialStrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px auto 0;
+  padding: 8px 16px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+.trialStrip svg {
+  color: var(--kit-purple-glow);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.planPill {
+  padding: 4px 12px;
+  border: 1px solid var(--kit-border);
+  border-radius: 999px;
+  background: var(--kit-glass);
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.card[data-featured='true'] .planPill {
+  border-color: var(--kit-border-strong);
+  background: var(--kit-purple);
+  color: #ffffff;
+}
+.cardAction {
+  margin: 16px 0 4px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-16);
+}
