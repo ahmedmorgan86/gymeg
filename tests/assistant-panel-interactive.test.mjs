@@ -12,6 +12,17 @@ test('the public embed turns a path in an answer into a pressable link', () => {
   assert.match(src, /renderReply\(pending, result\.data\.reply\)/, 'the answer goes through it');
 });
 
+// 23 December 2026: the anchor was there and the picture showed plain text — same colour, same
+// weight as the sentence around it. A link a reader cannot see is an address to copy.
+test('a path in an answer is a link a person can see, not just an anchor', () => {
+  const src = read('public/embed/gymeg-assistant.js');
+  assert.doesNotMatch(src, /\.gymeg-embed__link\{color:inherit/, 'not the colour of the sentence around it');
+  const rule = src.match(/\.gymeg-embed__link\{([^}]*)\}/)[1];
+  assert.match(rule, /color:#7c3aed/, 'the accent colour');
+  assert.match(rule, /text-decoration:underline/, 'underlined');
+  assert.match(rule, /font-weight:600/, 'heavier than the sentence around it');
+});
+
 test('the public embed offers the same suggestions, as buttons that send themselves', () => {
   const src = read('public/embed/gymeg-assistant.js');
   assert.match(src, /suggestions: \['إيه الباقات والأسعار؟'/, 'Arabic suggestions');
