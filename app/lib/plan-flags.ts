@@ -27,10 +27,11 @@ export function planAllows(set:PlanFeatureSet,feature:PlanFeature){return set[fe
 
 // A plan editor that sends only the keys it shows must not change the ones it does not show: the
 // submitted block starts from all-off, so writing it straight to the row turns every unshown feature
-// back on. On 23 December 2026 three keys the editor never showed (allBranchReports, activityExport,
+// OFF. Keys the caller sent are taken as given; every other key keeps the stored value it already
+// had. A plan with nothing stored has no value to keep, so it ends up all-off - not the all-on
+// default this function produced before the switch to all-off.
+// On 23 December 2026 three keys the editor never showed (allBranchReports, activityExport,
 // prioritySupport) were removed from the catalogue altogether, because no code enforced them.
-// Keys the caller sent are taken as given; every other key keeps the stored value, and a plan with
-// nothing stored keeps the all-on default it had before.
 export function mergePlanFeatures(stored:PlanFeatureSet|null,submitted:PlanFeatureSet,sent:Iterable<string>):PlanFeatureSet{
  const sentKeys=new Set(sent);
  const out={...submitted};

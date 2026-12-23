@@ -36,7 +36,12 @@ export default function SystemTour({open,en,onClose}:{open:boolean;en:boolean;on
       if(e.key==='Escape'){e.preventDefault();onClose();return;}
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
         e.preventDefault();
-        setIndex(i=>e.key==='ArrowRight'?(i+1)%SCREENS.length:(i-1+SCREENS.length)%SCREENS.length);
+        // The arrow that points forward is the one that follows the reading direction: in Arabic
+        // that is the left arrow, in English the right one. Before this, ArrowRight always went
+        // forward, so on the Arabic page the arrow pointing forward moved the tour backwards
+        // (23 December 2026).
+        const forward=e.key===(en?'ArrowRight':'ArrowLeft');
+        setIndex(i=>forward?(i+1)%SCREENS.length:(i-1+SCREENS.length)%SCREENS.length);
         return;
       }
       if(e.key==='Tab'&&panel.current){
@@ -51,7 +56,7 @@ export default function SystemTour({open,en,onClose}:{open:boolean;en:boolean;on
     const overflow=document.body.style.overflow;
     document.body.style.overflow='hidden';
     return ()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=overflow;previous?.focus();};
-  },[open,onClose]);
+  },[open,onClose,en]);
 
   if(!open)return null;
   const screen=SCREENS[index];
