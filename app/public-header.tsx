@@ -59,7 +59,7 @@ export default function PublicHeader({
   return (
     <header className={variant === 'marketing' ? styles.bar : styles.barDocument}>
       <div className={variant === 'marketing' ? styles.header : styles.headerDocument}>
-        <Link href={en ? '/en/about' : '/'} className={styles.brand}>
+        <Link prefetch={false} href={en ? '/en/about' : '/'} className={styles.brand}>
           <span className={styles.brandTile} aria-hidden="true">
             <Image
               src="/icons/brand-main.svg?v=20261029-gymeg-r2"
@@ -78,7 +78,7 @@ export default function PublicHeader({
           <>
             <nav aria-label={t('القائمة الرئيسية', 'Main navigation')}>
               {links.map((link) => (
-                <Link key={link.href} href={link.href}>
+                <Link prefetch={false} key={link.href} href={link.href}>
                   {link.label}
                 </Link>
               ))}
@@ -101,11 +101,11 @@ export default function PublicHeader({
               >
                 {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
               </button>
-              <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+              <Link prefetch={false} href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
                 {en ? 'عربي' : 'EN'}
               </Link>
-              <Link href={signInHref} className={styles.signIn}>{t('تسجيل الدخول', 'Sign in')}</Link>
-              <Link href={trialHref} className={styles.trial}>{trialLabel}</Link>
+              <Link prefetch={false} href={signInHref} className={styles.signIn}>{t('تسجيل الدخول', 'Sign in')}</Link>
+              <Link prefetch={false} href={trialHref} className={styles.trial}>{trialLabel}</Link>
             </div>
             <details className={styles.mobileNav}>
               <summary aria-label={t('القائمة', 'Menu')}>
@@ -113,23 +113,23 @@ export default function PublicHeader({
               </summary>
               <div className={styles.mobilePanel}>
                 {links.map((link) => (
-                  <Link key={link.href} href={link.href}>
+                  <Link prefetch={false} key={link.href} href={link.href}>
                     {link.label}
                   </Link>
                 ))}
-                <Link href={signInHref}>{t('تسجيل الدخول', 'Sign in')}</Link>
-                <Link href={trialHref} className={styles.mobileTrial}>{trialLabel}</Link>
+                <Link prefetch={false} href={signInHref}>{t('تسجيل الدخول', 'Sign in')}</Link>
+                <Link prefetch={false} href={trialHref} className={styles.mobileTrial}>{trialLabel}</Link>
               </div>
             </details>
           </>
         ) : (
           <div className={styles.documentLinks}>
             {links.map((link) => (
-              <Link key={link.href} href={link.href}>
+              <Link prefetch={false} key={link.href} href={link.href}>
                 {link.label}
               </Link>
             ))}
-            <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+            <Link prefetch={false} href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
               {en ? 'العربية' : 'English'}
             </Link>
           </div>

@@ -37,9 +37,9 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
     <p style={{lineHeight:1.75}}>{en?s.enBody:s.arBody}</p>
    </section>)}
    <div style={{display:'flex',gap:'12px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'}}>
-    <Link className="button secondary" href={en?'/en/about':'/'}>{t('العودة للموقع الرئيسي','Back to main website')}</Link>
-    <Link className="button secondary" href="/sign-in">{t('تسجيل الدخول','Sign in')}</Link>
-    <Link className="button secondary" href="/member">{t('دخول العضو','Member sign-in')}</Link>
+    <Link prefetch={false} className="button secondary" href={en?'/en/about':'/'}>{t('العودة للموقع الرئيسي','Back to main website')}</Link>
+    <Link prefetch={false} className="button secondary" href="/sign-in">{t('تسجيل الدخول','Sign in')}</Link>
+    <Link prefetch={false} className="button secondary" href="/member">{t('دخول العضو','Member sign-in')}</Link>
    </div>
   </div>
  </main><PublicFooter en={en}/></>;

@@ -67,7 +67,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     <div className={styles.cardHead}><h2>{en?plan.name:plan.nameAr}</h2><span className={styles.planPill}>{plan.id==='basic'?t('لنادٍ واحد','For one club'):plan.id==='standard'?t('الأكثر اختيارًا','Most chosen'):t('لسلاسل النوادي','For club chains')}</span></div>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
-    <Link className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('ابدأ 14 يوم تجربة','Start a 14-day trial')}</Link>
+    <Link prefetch={false} className={styles.cardAction} data-measure-plan={plan.id} href={trialHref}>{t('ابدأ 14 يوم تجربة','Start a 14-day trial')}</Link>
     {/* The saving is arithmetic on the two prices this card already prints, never a typed number: a visitor can
         check it with the numbers above it, and the yearly total stays visible beside it. */}
     {(()=>{const savings=plan.monthlyMinor*12-plan.annualMinor;return savings>0?<p className={styles.savings}>{t(`توفير ${money(savings)} ج.م في السنة — الإجمالي السنوي ${money(plan.annualMinor)} ج.م`,`Save ${money(savings)} EGP a year - the yearly total is ${money(plan.annualMinor)} EGP`)}</p>:null;})()}
@@ -113,14 +113,14 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <section className={styles.cta}>
    <Zap size={22}/>
    <div><h2>{t('جرّب 14 يوم مجانًا','Try 14 days free')}</h2><p>{t('من غير كارت ومن غير دفع. ابدأ بنادي واحد، ولو عايز باقة أكبر بنقل بياناتك معاك.','No card and no payment. Start with one club, and if you move to a bigger plan your data comes with you.')}</p></div>
-   <Link className={styles.primary} href={trialHref}>{t('ابدأ الآن','Start now')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
+   <Link prefetch={false} className={styles.primary} href={trialHref}>{t('ابدأ الآن','Start now')}{en?<ArrowRight size={17}/>:<ArrowLeft size={17}/>}</Link>
   </section>
 
   <section className={styles.faq}>
    <h2>{t('أسئلة قبل ما تبدأ','Before you start')}</h2>
    <div><h3>{t('إمتى أدفع؟','When do I pay?')}</h3><p>{t('التجربة 14 يوم من غير دفع. بعد كده التفعيل باتفاق مكتوب مع الدعم، ومفيش خصم تلقائي من غير موافقتك.','The trial is 14 days with no payment. After that, activation is by written agreement with support, and nothing is charged automatically without your approval.')}</p></div>
    <div><h3>{t('أقدر ألغي؟','Can I cancel?')}</h3><p>{t('أيوه، في أي وقت من حساب النادي. الإلغاء بيوقف التجديد، وبيفضل حسابك شغال لحد آخر فترة مدفوعة.','Yes, at any time from the club account. Cancelling stops the renewal and the account keeps working to the end of the paid period.')}</p></div>
-   <div><h3>{t('الاسترداد؟','Refunds?')}</h3><p>{t('الاسترداد بيتظبط على شروط الخدمة المكتوبة، وبنوضح المبلغ قبل التفعيل. تقدر تقرا ','Refunds follow the written terms of service, and the amount is shown before activation. You can read ')}<Link href={termLink}>{t('شروط الخدمة','the terms of service')}</Link>{t(' قبل أي دفع.',' before paying anything.')}</p></div>
+   <div><h3>{t('الاسترداد؟','Refunds?')}</h3><p>{t('الاسترداد بيتظبط على شروط الخدمة المكتوبة، وبنوضح المبلغ قبل التفعيل. تقدر تقرا ','Refunds follow the written terms of service, and the amount is shown before activation. You can read ')}<Link prefetch={false} href={termLink}>{t('شروط الخدمة','the terms of service')}</Link>{t(' قبل أي دفع.',' before paying anything.')}</p></div>
    <div><h3>{t('أقدر أغير الباقة؟','Can I change plan?')}</h3><p>{t('أيوه، ترقية أو تنزيل بنفس الحساب وبنفس البيانات، والحدود الجديدة بتطبق من يوم التغيير.','Yes, up or down on the same account and the same data, and the new limits apply from the day of the change.')}</p></div>
    <div><h3>{t('الأسعار شاملة الضريبة؟','Do the prices include tax?')}</h3><p>{t('لأ، الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل، وأي مبلغ إضافي بيتوضح قبل التفعيل.','No. Prices are in Egyptian pounds before any tax or transfer fee, and any extra amount is shown before activation.')}</p></div>
   </section>

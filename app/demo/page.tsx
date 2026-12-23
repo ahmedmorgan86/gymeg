@@ -22,7 +22,7 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
         {/* The primary action sits above the card so it is on the first screen at 390: the
             card's own button is below several paragraphs of explanation. */}
         <div className="auth-cta-top">
-          <Link className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
+          <Link prefetch={false} className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
             {t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')}
           </Link>
         </div>
@@ -36,10 +36,10 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
           </ol>
           <p>{t('التجربة مرة واحدة للمالك. بعد انتهائها يتوقف التشغيل وفق الترخيص. للاستمرار اختر Basic أو Standard أو Pro بالأسعار المعلنة في صفحة الباقات، والدفع بالتحويل بدون تحصيل تلقائي.', 'The trial is available once per owner. After it ends, operation stops according to the license. To continue, choose Basic, Standard or Pro at the prices on the Pricing page. You pay by transfer, with no automatic charge.')}</p>
           <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', marginTop: '20px'}}>
-            <Link className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
+            <Link prefetch={false} className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
               {t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')}
             </Link>
-            <Link href={en ? '/en' : '/'} style={{padding: '10px 4px'}}>{t('العودة للرئيسية', 'Back to home')}</Link>
+            <Link prefetch={false} href={en ? '/en' : '/'} style={{padding: '10px 4px'}}>{t('العودة للرئيسية', 'Back to home')}</Link>
           </div>
         </section>
       </main>

@@ -23,8 +23,8 @@ export default function NotFoundView() {
           )}
         </p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href={en ? '/en' : '/'}>{t('العودة للرئيسية', 'Back to home')}</Link>
-          <Link className={styles.secondary} href={en ? '/sign-in?lang=en' : '/clubs'}>
+          <Link prefetch={false} className={styles.primary} href={en ? '/en' : '/'}>{t('العودة للرئيسية', 'Back to home')}</Link>
+          <Link prefetch={false} className={styles.secondary} href={en ? '/sign-in?lang=en' : '/clubs'}>
             {t('أنديتي', 'Sign in')}
           </Link>
         </div>

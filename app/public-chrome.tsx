@@ -22,17 +22,17 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
   return (
     <header className={styles.header}>
       <PublicThemeSync/>
-      <Link className={styles.brand} href={en ? '/en/about' : '/'}>
+      <Link prefetch={false} className={styles.brand} href={en ? '/en/about' : '/'}>
         <span>GymEG<small>{t(en, 'نظام إدارة الجيم', 'GYM MANAGEMENT')}</small></span>
       </Link>
       <nav className={styles.nav} aria-label={t(en, 'القائمة الرئيسية', 'Main navigation')}>
         {links.map(link => (
-          <Link key={link.href} href={link.href} aria-current={current === link.href ? 'page' : undefined}>{link.label}</Link>
+          <Link prefetch={false} key={link.href} href={link.href} aria-current={current === link.href ? 'page' : undefined}>{link.label}</Link>
         ))}
         {otherHref ? (
           // lang says which language the word itself is in, so a screen reader voices "English"
           // as English on an Arabic page instead of reading it with Arabic phonetics.
-          <Link className={styles.lang} href={otherHref} hrefLang={en ? 'ar' : 'en'} lang={en ? 'ar' : 'en'}>{en ? 'عربي' : 'English'}</Link>
+          <Link prefetch={false} className={styles.lang} href={otherHref} hrefLang={en ? 'ar' : 'en'} lang={en ? 'ar' : 'en'}>{en ? 'عربي' : 'English'}</Link>
         ) : null}
       </nav>
     </header>
@@ -48,7 +48,7 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
       <footer className={styles.footer} data-compact="true">
         <div className={styles.footerBar}>
           <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
-          <span><Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms')}</Link> · <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'الخصوصية', 'Privacy')}</Link></span>
+          <span><Link prefetch={false} href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms')}</Link> · <Link prefetch={false} href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'الخصوصية', 'Privacy')}</Link></span>
         </div>
       </footer>
     );
@@ -59,7 +59,7 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
         <div className={styles.footerBrand}>
           <strong>GymEG</strong>
           <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في Standard وPro.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
-          <Link className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
+          <Link prefetch={false} className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
             {t(en, 'ابدأ 14 يوم مجانًا', 'Start 14 days free')}
             <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
           </Link>
@@ -67,23 +67,23 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
         </div>
         <nav className={styles.footerCols} aria-label={t(en, 'روابط الموقع', 'Site links')}>
           <div><h3>{t(en, 'المنتج', 'Product')}</h3>
-            <Link href={en ? '/en/features' : '/features'}>{t(en, 'المميزات', 'Features')}</Link>
-            <Link href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
-            <Link href={en ? '/en/downloads' : '/downloads'}>{t(en, 'تحميل التطبيقات', 'Downloads')}</Link>
-            <Link href={en ? '/en/faq' : '/faq'}>{t(en, 'الأسئلة الشائعة', 'FAQ')}</Link>
+            <Link prefetch={false} href={en ? '/en/features' : '/features'}>{t(en, 'المميزات', 'Features')}</Link>
+            <Link prefetch={false} href={en ? '/en/pricing' : '/pricing'}>{t(en, 'الباقات', 'Pricing')}</Link>
+            <Link prefetch={false} href={en ? '/en/downloads' : '/downloads'}>{t(en, 'تحميل التطبيقات', 'Downloads')}</Link>
+            <Link prefetch={false} href={en ? '/en/faq' : '/faq'}>{t(en, 'الأسئلة الشائعة', 'FAQ')}</Link>
           </div>
           <div><h3>{t(en, 'الدخول', 'Sign in')}</h3>
-            <Link href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'إدارة النادي', 'Club management')}</Link>
-            <Link href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
-            <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
+            <Link prefetch={false} href={en ? '/sign-in?lang=en' : '/sign-in'}>{t(en, 'إدارة النادي', 'Club management')}</Link>
+            <Link prefetch={false} href="/member">{t(en, 'دخول العضو', 'Member sign-in')}</Link>
+            <Link prefetch={false} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
           </div>
           <div><h3>{t(en, 'تواصل', 'Contact')}</h3>
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t(en, 'واتساب', 'WhatsApp')}</a>
             <a href="https://www.facebook.com/1456163137578933" target="_blank" rel="noopener noreferrer">{t(en, 'فيسبوك', 'Facebook')}</a>
           </div>
           <div><h3>{t(en, 'قانوني', 'Legal')}</h3>
-            <Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
-            <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
+            <Link prefetch={false} href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms of Service')}</Link>
+            <Link prefetch={false} href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'سياسة الخصوصية', 'Privacy Policy')}</Link>
           </div>
         </nav>
       </div>

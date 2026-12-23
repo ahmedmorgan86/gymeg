@@ -50,8 +50,8 @@ export default async function Downloads() {
               <p>جرّب النظام 14 يومًا بدون بطاقة. اختر الباقة بعد التجربة.</p>
             </div>
             <div className={styles.actions}>
-              <Link className={styles.primary} href="/sign-in?register=1">ابدأ التجربة المجانية</Link>
-              <Link className={styles.secondary} href="/demo">شاهد النظام</Link>
+              <Link prefetch={false} className={styles.primary} href="/sign-in?register=1">ابدأ التجربة المجانية</Link>
+              <Link prefetch={false} className={styles.secondary} href="/demo">شاهد النظام</Link>
             </div>
           </div>
         </section>
