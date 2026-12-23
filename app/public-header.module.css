@@ -1,0 +1,192 @@
+/* One header geometry for every public page. The numbers are the home header's, measured on
+   the live site on 23 December: 1320px container, 21px/30px padding, a 42px logo drawn in a
+   150x63 box, 26px between the brand, the links and the tools. The pricing header was 82px
+   with 51.2px side padding and a 139px logo, and the legal pages had a 30px bar with no logo:
+   all three were the same component with different numbers, which is how they drifted. */
+
+.header,
+.headerDocument {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  max-width: 1320px;
+  margin: auto;
+  padding: 21px 30px;
+  border-bottom: 1px solid var(--line, var(--border, #efeff5));
+  position: relative;
+  z-index: 60;
+}
+
+.headerDocument {
+  gap: 16px;
+  padding: 14px 30px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+  color: var(--text, #242338);
+  text-decoration: none;
+  letter-spacing: -0.5px;
+}
+
+.brand span {
+  display: grid;
+  line-height: 1.05;
+}
+
+.brand small {
+  font-size: var(--text-13);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--muted, #9393a5);
+}
+
+.header nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.header nav a {
+  color: var(--muted, #9393a5);
+  font-size: var(--text-14);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header nav a:hover,
+.header nav a:focus-visible {
+  color: var(--purple, #7c3aed);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line, var(--border, #efeff5));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted, #9393a5);
+  cursor: pointer;
+}
+
+/* On a phone the floating assistant button is hidden (public/embed/gymeg-assistant.js hides it at
+   850px) so the header icon is the phone's entry, and on a wider screen the floating button is the
+   entry, so the header icon is not drawn there. This is the rule the per-page headers carried before
+   they were unified; the unification must not move the entry off the phone. */
+.tools .iconButton[data-testid='assistant-tool'] {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .tools .iconButton[data-testid='assistant-tool'] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.iconButton:hover,
+.iconButton:focus-visible {
+  color: var(--purple, #7c3aed);
+  border-color: var(--purple, #7c3aed);
+}
+
+.lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line, var(--border, #efeff5));
+  border-radius: 8px;
+  font-size: var(--text-13);
+  font-weight: 700;
+  color: var(--muted, #9393a5);
+  text-decoration: none;
+}
+
+.documentLinks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.documentLinks a:not(.lang) {
+  font-size: var(--text-13);
+  font-weight: 700;
+  color: var(--purple, #7c3aed);
+  text-decoration: none;
+}
+
+.mobileNav {
+  display: none;
+}
+
+.mobilePanel {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-start: 64px;
+  display: grid;
+  gap: 4px;
+  min-width: 210px;
+  padding: 12px;
+  border: 1px solid var(--line, var(--border, #efeff5));
+  border-radius: 12px;
+  background: var(--surface, #fcfcfe);
+  box-shadow: 0 18px 40px #19112520;
+  z-index: 70;
+}
+
+.mobilePanel a {
+  padding: 10px 8px;
+  border-radius: 8px;
+  color: var(--text, #242338);
+  font-size: var(--text-14);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .header,
+  .headerDocument {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .header nav {
+    display: none;
+  }
+
+  .mobileNav {
+    display: block;
+    position: relative;
+  }
+
+  .mobileNav summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--line, var(--border, #efeff5));
+    border-radius: 10px;
+    color: var(--muted, #9393a5);
+    cursor: pointer;
+    list-style: none;
+  }
+}

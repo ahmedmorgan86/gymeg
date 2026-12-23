@@ -1,0 +1,127 @@
+'use client';
+
+import Link from 'next/link';
+import Image from 'next/image';
+import {Menu, MessageCircle, Moon, Sun} from 'lucide-react';
+import {usePublicTheme} from './use-public-theme';
+import styles from './public-header.module.css';
+
+// One header for every public page, in two variants, because the pages drifted apart:
+// on 23 December the home header measured 96px tall inside a 1320px container with a 150px
+// logo, the pricing header 82px with a 139px logo and no container, the features header
+// carried no "Start here", and the legal pages had a 30px bar with no logo at all. Four
+// headers meant four places to change, so the differences were never a decision - they were
+// drift. Every public page now renders this component; the variant is the only difference
+// between a marketing page and a document page, and the variant is a prop, not a copy.
+//
+// marketing: full logo, the seven marketing links, the assistant, the theme toggle, EN.
+// document: the same logo smaller, no marketing links, only the links the document needs,
+//           which the page passes in because they depend on which document it is.
+
+export type PublicHeaderLink = {href: string; label: string; current?: boolean};
+
+function openAssistant() {
+  const w = window as unknown as {gymegAssistantOpen?: () => void};
+  if (typeof w.gymegAssistantOpen === 'function') w.gymegAssistantOpen();
+}
+
+export default function PublicHeader({
+  en,
+  variant = 'marketing',
+  documentLinks = [],
+}: {
+  en: boolean;
+  variant?: 'marketing' | 'document';
+  documentLinks?: PublicHeaderLink[];
+}) {
+  const [theme, setTheme] = usePublicTheme();
+  const t = (ar: string, english: string) => (en ? english : ar);
+
+  // Anchors are absolute so the same link works on every page: on the home page the browser
+  // treats "/#start" as a jump to the section it is already on.
+  const marketing: PublicHeaderLink[] = [
+    {href: en ? '/en/features' : '/features', label: t('المميزات', 'Features')},
+    {href: en ? '/en/pricing' : '/pricing', label: t('الباقات', 'Pricing')},
+    {href: '/#start', label: t('ابدأ هنا', 'Start here')},
+    {href: '/#downloads', label: t('التحميل', 'Downloads')},
+    {href: '/#activation', label: t('الشراء والدعم', 'Purchase & support')},
+    {href: en ? '/sign-in?lang=en' : '/sign-in', label: t('تسجيل الدخول', 'Sign in')},
+    {href: en ? '/clubs?lang=en' : '/clubs', label: t('أنديتي', 'My clubs')},
+  ];
+  const links = variant === 'marketing' ? marketing : documentLinks;
+  const langHref = variant === 'marketing' ? (en ? '/' : '/en/about') : en ? '/en/about' : '/';
+
+  return (
+    <header className={variant === 'marketing' ? styles.header : styles.headerDocument}>
+      <Link href={en ? '/en/about' : '/'} className={styles.brand}>
+        <Image
+          src="/icons/brand-main.svg?v=20261029-gymeg-r2"
+          width={variant === 'marketing' ? 42 : 26}
+          height={variant === 'marketing' ? 42 : 26}
+          alt={t('شعار GymEG', 'GymEG logo')}
+        />
+        <span>
+          GymEG
+          <small>{variant === 'marketing' ? t('نظام إدارة الجيم', 'GYM MANAGEMENT') : ''}</small>
+        </span>
+      </Link>
+
+      {variant === 'marketing' ? (
+        <>
+          <nav aria-label={t('القائمة الرئيسية', 'Main navigation')}>
+            {links.map((link) => (
+              <Link key={link.href} href={link.href}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className={styles.tools}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              data-testid="assistant-tool"
+              onClick={() => openAssistant()}
+              aria-label={t('اسأل مساعد GymEG', 'Ask the GymEG assistant')}
+            >
+              <MessageCircle size={18}/>
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? t('الوضع النهاري', 'Light mode') : t('الوضع الليلي', 'Dark mode')}
+            >
+              {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
+            </button>
+            <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+              {en ? 'عربي' : 'EN'}
+            </Link>
+          </div>
+          <details className={styles.mobileNav}>
+            <summary aria-label={t('القائمة', 'Menu')}>
+              <Menu size={20}/>
+            </summary>
+            <div className={styles.mobilePanel}>
+              {links.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+        </>
+      ) : (
+        <div className={styles.documentLinks}>
+          {links.map((link) => (
+            <Link key={link.href} href={link.href}>
+              {link.label}
+            </Link>
+          ))}
+          <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+            {en ? 'العربية' : 'English'}
+          </Link>
+        </div>
+      )}
+    </header>
+  );
+}
