@@ -1,11 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName,windowsReleaseState,windowsServedUrl,windowsServedVersion} from '../app/lib/windows-release.ts';
+import {forgetPublishedWindowsRelease,windowsDownload,windowsReleaseInfo,windowsCurrent,windowsInstallerUrl,windowsPrevious,windowsVersion,windowsSourceVersion,windowsPreviousVersion,windowsInstallerName,windowsReleaseState,windowsServedUrl,windowsServedVersion} from '../app/lib/windows-release.ts';
 import {windowsReleaseRecord as record} from '../app/lib/windows-release-record.ts';
 
-// The published Windows build is resolved once, at build time, into windows-release-record.ts.
-// Nothing here touches the network: these tests are about the record and the download the site
-// serves, and tests/windows-release-record.test.mjs proves a render makes no fetch at all.
+// The published Windows build is asked of the release itself, with the record written at build time
+// as the fallback. The tests below stub fetch, so nothing here depends on api.github.com answering.
 
 test('the version label always matches the installer the download link serves',()=>{
  assert.equal(windowsVersion,windowsSourceVersion);
@@ -15,26 +14,35 @@ test('the version label always matches the installer the download link serves',(
  assert.notEqual(windowsVersion,windowsPreviousVersion);
 });
 
-test('the release manifest carries the published installer version, URL, size and SHA-256',async()=>{
- const info=await windowsReleaseInfo();
- // 22 December: while a bump is in flight the repository builds a version that has no release yet.
- // The manifest then carries nothing at all - the page prints "on its way" - and it must never
- // carry the previous build under the new version's name.
- if(record.version!==windowsSourceVersion){
-  assert.equal(info,null,'a build with no release yet has no manifest to print');
-  assert.equal(windowsReleaseState().kind,'pending');
-  return;
+test('the manifest is the release GitHub says is published, not a snapshot written at build time',async()=>{
+ // 23 December 2026: the served version was a file written into the repository at build time, so two
+ // origins answered two versions for the same URL. The release is the only thing that knows which
+ // build is published, so it is asked directly, with the record kept as the fallback.
+ const realFetch=globalThis.fetch;
+ const digest='b'.repeat(64);
+ const list=[
+  {tag_name:'windows-1.1.35',published_at:'2026-12-21T12:58:20Z',assets:[{name:'GymEG-Setup-1.1.35.exe',size:56730321,digest:'sha256:'+'a'.repeat(64)}]},
+  {tag_name:'windows-1.1.36',published_at:'2026-12-22T23:28:02Z',assets:[{name:'GymEG-Setup-1.1.36.exe',size:56736368,digest:'sha256:'+digest}]},
+ ];
+ globalThis.fetch=async()=>({ok:true,json:async()=>list});
+ try{
+  forgetPublishedWindowsRelease();
+  const info=await windowsReleaseInfo();
+  assert.ok(info,'a published release is a manifest');
+  assert.equal(info.version,'1.1.36','the newest windows-* release wins, not the file in the repository');
+  assert.equal(info.sha256,digest);
+  assert.equal(info.size,56736368);
+  assert.equal(info.url,'https://gymeg.com/downloads/windows/GymEG-Setup-1.1.36.exe','the app downloads from our own origin');
+  // A release with no digest cannot be announced: the app verifies the SHA-256 before installing, so
+  // announcing one would be a refused install with no explanation on screen.
+  globalThis.fetch=async()=>({ok:true,json:async()=>([{tag_name:'windows-9.9.9',published_at:'2026-12-23T00:00:00Z',assets:[{name:'GymEG-Setup-9.9.9.exe',size:1}]}])});
+  forgetPublishedWindowsRelease();
+  const withoutDigest=await windowsReleaseInfo();
+  assert.notEqual(withoutDigest?.version,'9.9.9','a release without a digest is not announced');
+ }finally{
+  globalThis.fetch=realFetch;
+  forgetPublishedWindowsRelease();
  }
- // The manifest's url is our own origin (it streams the asset), while the record it is derived
- // from is still the GitHub asset. 15 Dec 2026: delivery moved off github.com.
- assert.deepEqual(info,{
-  version:record.version,
-  url:windowsInstallerUrl,
-  sha256:record.sha256,
-  size:record.size,
-  publishedAt:record.publishedAt,
- });
- assert.equal(info.version,windowsSourceVersion,'the record and the version this repository builds cannot disagree');
 });
 
 test('an incomplete record is refused rather than half rendered',()=>{
@@ -53,12 +61,20 @@ test('an incomplete record is refused rather than half rendered',()=>{
  assert.equal(windowsReleaseState('9.9.9',base).kind,'pending');
 });
 
-test('the download the site serves is the published installer, and the previous build stays the fallback link',async()=>{
- // While the bump is in flight the download falls back to the last published installer, which is
- // exactly the file a visitor should get: it exists, and it is the build the page calls "on its way".
- const inFlight=record.version!==windowsSourceVersion;
- assert.equal(await windowsDownload(),inFlight?windowsPrevious:windowsInstallerUrl);
- assert.ok(windowsPrevious.includes(`windows-${windowsPreviousVersion}`));
+test('when GitHub cannot be asked, the record is the fallback and the download still resolves',async()=>{
+ const realFetch=globalThis.fetch;
+ globalThis.fetch=async()=>{throw new Error('offline');};
+ try{
+  forgetPublishedWindowsRelease();
+  const info=await windowsReleaseInfo();
+  const expected=record.version===windowsSourceVersion?windowsSourceVersion:null;
+  assert.equal(info?.version??null,expected,'offline falls back to the record written at build time');
+  assert.equal(await windowsDownload(),info?windowsInstallerUrl:windowsPrevious,'and the download never becomes a 404');
+  assert.ok(windowsPrevious.includes(`windows-${windowsPreviousVersion}`));
+ }finally{
+  globalThis.fetch=realFetch;
+  forgetPublishedWindowsRelease();
+ }
 });
 
 test('the download serves the published build while a bump is in flight, never a 404',()=>{
