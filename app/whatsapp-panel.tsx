@@ -444,9 +444,9 @@ export function AutomaticWhatsAppPanel({
                     )}
                   </p>
                   <div className="consent-batch">
-                    <button type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onClick={() => void requestConsentBatch()}>
+                    <ConfirmButton question={t('تجهيز طلب موافقة لـ'+(neverAsked[0]?.name??'')+(Math.min(20,neverAsked.length)>1?' و'+(Math.min(20,neverAsked.length)-1)+' غيرهم':'')+'؟','Prepare consent requests for '+(neverAsked[0]?.name??'')+(Math.min(20,neverAsked.length)>1?' and '+(Math.min(20,neverAsked.length)-1)+' more':'')+'?')} detail={t('بيتجهز لينك موقّع لكل عضو، وبيتحسب من حد الطلبات النهارده. مفيش رسالة واتساب بتتبعت من الزرار ده.','A signed link is prepared for each member and it counts against today request limit. No WhatsApp message is sent by this button.')} confirmLabel={t('جهّز الطلبات','Prepare the requests')}  type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onConfirm={() => void requestConsentBatch()}>
                       {consentBatchBusy ? t('جارٍ التحضير…', 'Preparing…') : t(`ابعت طلب الموافقة (${Math.min(20, neverAsked.length)})`, `Send consent requests (${Math.min(20, neverAsked.length)})`)}
-                    </button>
+                    </ConfirmButton>
                     <p className="small">{t('الطلب بيطلع لينكات موقّعة لللي لسه مردّش، بيتسلّموا في الاستقبال أو على الشاشة — مش رسالة واتساب، لأن الرسالة نفسها هي اللي بناخد إذن عليها.', 'The batch produces signed links for the members who have not answered, to hand over at reception — not a WhatsApp message, since the message is what the consent is for.')}</p>
                     {consentBatchError && <p className="operation-notice" role="alert">{t(`تعذر تجهيز الطلبات: ${consentBatchError}`, `Could not prepare the requests: ${consentBatchError}`)}</p>}
                     {consentBatch && (

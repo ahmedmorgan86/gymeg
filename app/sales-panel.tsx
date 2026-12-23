@@ -1,4 +1,5 @@
 'use client';
+import ConfirmButton from '../components/ui/confirm-button';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import styles from './sales-panel.module.css';
 
@@ -158,14 +159,14 @@ export default function SalesPanel(){
           {connected?(
             <div className={styles.lineRow}>
               <span className={styles.muted} dir="ltr">{session?.connected_phone??'CONNECTED'}</span>
-              <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'disconnect'},'disconnect')} className={styles.button+' '+styles.secondary}>{t.disconnect}</button>
+              <ConfirmButton question="تفصل خط المبيعات؟" detail="الإرسال من الخط بيقف لحد ما تربطه تاني." irreversible confirmLabel="افصل الرقم"  disabled={busy!==''} className={styles.button+' '+styles.secondary} onConfirm={()=>post('/api/sales/session',{action:'disconnect'},'disconnect')}>{t.disconnect}</ConfirmButton>
             </div>
           ):(
             <div>
               <p className={styles.muted}>{t.noLine}</p>
               <div className={styles.lineRow} style={{marginTop:10}}>
                 <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" aria-label={t.line} dir="ltr" className={styles.input} />
-                <button disabled={busy!==''} onClick={()=>post('/api/sales/session',{action:'connect',phone},'connect')} className={styles.button+' '+styles.primary}>{t.connect}</button>
+                <ConfirmButton question={"تربط خط المبيعات برقم "+phone+"؟"} detail="الرسايل هتطلع من الرقم ده." confirmLabel="اربط الرقم"  disabled={busy!==''} className={styles.button+' '+styles.primary} onConfirm={()=>post('/api/sales/session',{action:'connect',phone},'connect')}>{t.connect}</ConfirmButton>
                 {session?.pairing_code?<span className={styles.startReason} dir="ltr">{String(session.pairing_code)}</span>:null}
               </div>
             </div>
@@ -186,7 +187,7 @@ export default function SalesPanel(){
                   <p className={styles.leadBody}>{lead.last_body_preview}</p>
                   <div className={styles.leadActions}>
                     {['interested','not_interested','signed_up'].map((status)=>(
-                      <button key={status} disabled={busy!==''} onClick={()=>post('/api/sales/lead',{leadId:lead.id,status},'lead-'+status)} className={styles.tinyButton}>{status.replace('_',' ')}</button>
+                      <ConfirmButton question={"تنقل العميل "+(lead.contact_name||lead.display_phone)+" للحالة "+status+"؟"} detail="الحالة الجديدة بتتسجل على العميل في السجل." confirmLabel="غيّر الحالة"  key={status} disabled={busy!==''} className={styles.tinyButton} onConfirm={()=>post('/api/sales/lead',{leadId:lead.id,status},'lead-'+status)}>{status.replace('_',' ')}</ConfirmButton>
                     ))}
                   </div>
                 </div>
@@ -200,15 +201,14 @@ export default function SalesPanel(){
           <div className={styles.sectionHead} style={{marginTop:14}}>
             <h2 className={styles.cardTitle} style={{marginBottom:0}}>{t.list} ({groups.length})</h2>
             <div className={styles.headActions}>
-              <button
+              <ConfirmButton question={running?"توقف متابعة المبيعات؟":"تشغّل متابعة المبيعات؟"} detail={running?"مفيش رسالة جديدة هتتبعت لحد ما تشغّلها تاني.":"الرسايل المستحقة هتتبعت من خط المبيعات."} confirmLabel={running?"وقّف":"ابدأ"}
                 disabled={startDisabled}
                 aria-disabled={startDisabled}
                 aria-describedby={startDisabled&&!running?'start-reason':undefined}
-                onClick={()=>post('/api/sales/settings',{enabled:!running},'toggle')}
                 className={styles.startButton}
-              >
+               onConfirm={()=>post('/api/sales/settings',{enabled:!running},'toggle')}>
                 {running?t.pause:t.start}
-              </button>
+              </ConfirmButton>
               {startDisabled&&!running?<span id="start-reason" className={styles.startReason}>{t.startNeedsLine}</span>:null}
             </div>
           </div>
@@ -261,7 +261,7 @@ export default function SalesPanel(){
 
                 {broken.map((s)=>(
                   <div key={'r'+s.position} className={styles.retryRow}>
-                    <button disabled={busy!==''} onClick={()=>post('/api/sales/retry',{contactId:contact.id,position:s.position},'retry-'+contact.id+'-'+s.position)} className={styles.tinyButton}>{t.retry}</button>
+                    <ConfirmButton question={"تعيد المحاولة لـ"+(contact.gym_name||contact.phone_e164)+"؟"} detail="لو الرسالة وصلت فعلًا، الإعادة هتبعتها تاني." confirmLabel="أعد المحاولة"  disabled={busy!==''} className={styles.tinyButton} onConfirm={()=>post('/api/sales/retry',{contactId:contact.id,position:s.position},'retry-'+contact.id+'-'+s.position)}>{t.retry}</ConfirmButton>
                     <span style={{marginInlineStart:8}}>{t.retryWarn}</span>
                   </div>
                 ))}
