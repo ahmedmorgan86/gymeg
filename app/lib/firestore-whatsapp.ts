@@ -15,8 +15,8 @@ const key = () => {
   return Buffer.from(hkdfSync('sha256', secret, Buffer.from('gymeg-whatsapp'), Buffer.from('connection-token-v1'), 32));
 };
 export function whatsappEncryptionReady() { try { key(); return true; } catch { return false; } }
-function seal(token: string) { const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', key(), iv); const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]); return [iv, cipher.getAuthTag(), body].map(x => x.toString('base64url')).join('.'); }
-function open(value: string) { const parts = value.split('.'); if (parts.length !== 3) throw Error('invalid WhatsApp credential'); const cipher = createDecipheriv('aes-256-gcm', key(), Buffer.from(parts[0], 'base64url')); cipher.setAuthTag(Buffer.from(parts[1], 'base64url')); return Buffer.concat([cipher.update(Buffer.from(parts[2], 'base64url')), cipher.final()]).toString('utf8'); }
+function seal(token: string) { const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', key(), iv,{authTagLength:16}); const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]); return [iv, cipher.getAuthTag(), body].map(x => x.toString('base64url')).join('.'); }
+function open(value: string) { const parts = value.split('.'); if (parts.length !== 3) throw Error('invalid WhatsApp credential'); const cipher = createDecipheriv('aes-256-gcm', key(), Buffer.from(parts[0], 'base64url'),{authTagLength:16}); cipher.setAuthTag(Buffer.from(parts[1], 'base64url')); return Buffer.concat([cipher.update(Buffer.from(parts[2], 'base64url')), cipher.final()]).toString('utf8'); }
 const id = (...parts: string[]) => createHash('sha256').update(parts.join('\0')).digest('hex');
 const db = () => getFirestoreDb();
 const connection = (owner: string, branch: string) => db().collection('whatsapp_connections').doc(id(owner, branch));

@@ -20,7 +20,7 @@ export function pinMatches(pin: string, stored: { pin_hash?: string; pin_salt?: 
   return timingSafeEqual(Buffer.from(stored.pin_hash, 'hex'), Buffer.from(pinDigest(pin, stored.pin_salt), 'hex'));
 }
 export function protectPin(pin: string) {
-  const salt = randomBytes(16).toString('hex'), iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', derived('gymeg-member-pin-display-v1'), iv);
+  const salt = randomBytes(16).toString('hex'), iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', derived('gymeg-member-pin-display-v1'), iv,{authTagLength:16});
   const payload = Buffer.concat([cipher.update(pin, 'utf8'), cipher.final()]);
   return { pin_hash: pinDigest(pin, salt), pin_salt: salt, pin_cipher: [iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), payload.toString('base64url')].join('.') };
 }
@@ -28,7 +28,7 @@ export function revealPin(value: string | null | undefined) {
   if (!value) return null;
   const [iv, tag, ciphertext] = value.split('.');
   if (!iv || !tag || !ciphertext) throw Error('Invalid member PIN ciphertext');
-  const decipher = createDecipheriv('aes-256-gcm', derived('gymeg-member-pin-display-v1'), Buffer.from(iv, 'base64url'));
+  const decipher = createDecipheriv('aes-256-gcm', derived('gymeg-member-pin-display-v1'), Buffer.from(iv, 'base64url'),{authTagLength:16});
   decipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([decipher.update(Buffer.from(ciphertext, 'base64url')), decipher.final()]).toString('utf8');
 }
