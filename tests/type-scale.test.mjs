@@ -29,17 +29,22 @@ function cssFiles(dir = 'app') {
   });
 }
 
-test('every stylesheet uses only the declared sizes, and none below the floor', () => {
+test('every stylesheet uses the tokens, and none below the floor', () => {
+  // Being on the scale is not enough. A literal 13px is a declared size and it still ignored the
+  // reading setting: on the live site the floor held at 13 in normal, large and extra, because a
+  // number written into the stylesheet never multiplies --reading-scale. Only the token does. So
+  // the rule is the token, and the number itself is checked where the tokens are declared.
   const strays = [];
   for (const file of cssFiles()) {
     const css = readFileSync(file, 'utf8');
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
       const size = `${match[1]}px`;
-      if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${size}`);
-      else if (Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (below ${MIN_TEXT_PX}px)`);
+      if (Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (below ${MIN_TEXT_PX}px)`);
+      else if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${size} (not on the scale)`);
+      else strays.push(`${file} -> ${size} (write var(--text-${match[1]}) so the reading setting can raise it)`);
     }
   }
-  assert.deepEqual([...new Set(strays)], [], 'use the declared scale; nothing below 13px');
+  assert.deepEqual([...new Set(strays)], [], 'use the tokens, not a number: a literal size never grows with the reading setting');
 });
 
 test('an inline size in a component is on the scale too', () => {

@@ -13,10 +13,10 @@
 .duesFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
 .duesFacts>div{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
 .duesFacts dt{font-size:var(--text-13);color:var(--muted)}
-.duesFacts dd{margin:5px 0 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.duesFacts dd{margin:5px 0 0;font-size:var(--text-14);font-weight:600;overflow-wrap:anywhere}
 .duesForm{display:grid;gap:12px}
 .duesAmount{display:flex;align-items:center;gap:6px}
-.duesRemaining{font-size:13px;color:var(--muted);margin:0}
+.duesRemaining{font-size:var(--text-13);color:var(--muted);margin:0}
 .duesActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 @media(max-width:720px){
   .duesOverlay{align-items:flex-end}

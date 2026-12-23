@@ -2,7 +2,7 @@
 .page{max-width:760px;margin:0 auto;padding:32px 20px 80px;line-height:1.9;color:var(--pc-ink,#242338)}
 .page h1{font-size:clamp(26px,4vw,38px);line-height:1.4;margin-bottom:16px}
 .page h2{font-size:clamp(19px,2.6vw,24px);margin:32px 0 10px}
-.lead{font-size:18px;color:var(--pc-ink,#242338)}
+.lead{font-size:var(--text-18);color:var(--pc-ink,#242338)}
 .page ul{margin:8px 0 8px 22px}
 .page li{margin:6px 0}
 .faq details{border-top:1px solid var(--pc-line,#efeff5);padding:12px 0}
@@ -20,11 +20,11 @@
 @media(min-width:1100px){
  .tableWrap{width:min(1120px,calc(100vw - 24px));margin-inline:calc(50% - min(560px,calc(50vw - 12px)))}
 }
-.table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.85}
+.table{width:100%;border-collapse:collapse;font-size:var(--text-15);line-height:1.85}
 .table th,.table td{border-bottom:1px solid var(--pc-line,#efeff5);padding:11px 13px;text-align:start;vertical-align:top}
 .table th{font-weight:800;background:rgba(127,127,127,.07);white-space:nowrap}
 .table tr:last-child td{border-bottom:0}
-.table code{font-size:13px;padding:1px 4px;border-radius:4px;background:rgba(127,127,127,.12)}
+.table code{font-size:var(--text-13);padding:1px 4px;border-radius:4px;background:rgba(127,127,127,.12)}
 
 /* Redesign polish: purple Club Control Room titles and cards on answer/FAQ pages. */
 .page h1{letter-spacing:0}

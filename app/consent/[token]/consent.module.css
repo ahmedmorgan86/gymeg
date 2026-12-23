@@ -33,7 +33,7 @@
 
 .small {
   margin: 0 0 20px;
-  font-size: 13px;
+  font-size:var(--text-13);
   line-height: 1.6;
   color: #9393a5;
 }
@@ -48,7 +48,7 @@
   min-height: 52px;
   border-radius: 12px;
   font: inherit;
-  font-size: 16px;
+  font-size:var(--text-16);
   font-weight: 600;
   cursor: pointer;
 }
@@ -76,13 +76,13 @@
   padding: 16px;
   border-radius: 12px;
   background: #f2f6f2;
-  font-size: 16px;
+  font-size:var(--text-16);
   line-height: 1.7;
 }
 
 .failed {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size:var(--text-14);
   line-height: 1.6;
   color: #a3402f;
 }
