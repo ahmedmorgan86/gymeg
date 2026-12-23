@@ -77,8 +77,9 @@
   width: 34px;
   height: 34px;
   border-radius: var(--kit-radius-sm);
-  background: linear-gradient(135deg, var(--kit-purple), #4c1d95);
-  box-shadow: 0 0 18px rgba(124, 58, 237, 0.45);
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
 }
 
 .intro {

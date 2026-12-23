@@ -369,3 +369,21 @@
   background: var(--kit-glass, transparent);
   color: var(--kit-text, var(--text));
 }
+
+/* The mark is the asset's own tile: public/icons/brand-main.svg is a dark rounded square with the
+   purple hexagon inside it. Drawing it inside a purple gradient tile hid the mark - at 24px the
+   purple hexagon sat on purple - which is what made the logo read as an empty square in the frames.
+   The asset is drawn as it is, at 36px, with nothing behind it. */
+.brandTile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--kit-radius-sm, 10px);
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.brandTile img {
+  width: 36px;
+  height: 36px;
+}

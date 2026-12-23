@@ -128,10 +128,6 @@ export default function FeaturesSite({en}:{en:boolean}){
   <section className={own.hero} data-trial-hero>
    <span className={own.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
    <h1>{t('كل ما يحتاجه النادي ','Everything the club needs ')}<span className={styles.heroAccent}>{t('في مكان واحد','in one place')}</span></h1>
-   <div className={own.heroActions}>
-    <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
-    <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
-   </div>
    {/* On a phone the page opened on four text blocks and the first product image sat past the
        fold, so a visitor read what the system does before seeing it. The screenshot goes right
        under the hero actions there, and stays out of the way above 850px where the page has

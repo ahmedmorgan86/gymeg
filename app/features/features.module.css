@@ -378,3 +378,10 @@
   grid-column: 1 / -1;
   justify-self: start;
 }
+
+/* His features hero carries no buttons and no assistant line: the header already holds the trial
+   button and sign-in, and his board goes label, headline, subtitle, cards. The subtitle therefore
+   sits directly under the headline, which is what the removal above leaves. */
+.heroActions {
+  display: none !important;
+}
