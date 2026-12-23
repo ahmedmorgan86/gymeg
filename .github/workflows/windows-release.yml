@@ -142,3 +142,20 @@ jobs:
           WINDOWS_VERSION: ${{ steps.build.outputs.version }}
           WINDOWS_PACKAGE_PATH: ${{ steps.installer.outputs.package }}
         run: node scripts/publish-windows-release.mjs
+
+      # The record the site falls back to when api.github.com does not answer. It is generated from
+      # the release that was just published, so it has to be committed after every publish: on
+      # 23 December 2026 it still named 1.1.35 while 1.1.36 and 1.1.37 were live, and a build
+      # without network would have offered the wrong installer. `main` is protected and this job
+      # cannot push, so the generated file leaves as an artifact and lands in a small PR.
+      - name: Regenerate the release record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/windows-release-record.mjs
+
+      - name: Keep the generated release record
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-record
+          path: ${{ github.workspace }}/app/lib/windows-release-record.ts
+          retention-days: 14
