@@ -117,7 +117,9 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    const endsRaw=typeof body.ends_at==='string'?body.ends_at.trim():'';
    const endsAt=mode==='perpetual'||!endsRaw?null:(Number.isFinite(Date.parse(endsRaw))?new Date(endsRaw.length===10?endsRaw+'T23:59:59.000Z':endsRaw).toISOString():(()=>{throw new CommercialError('date');})());
    await client.query('UPDATE gymos.tenants SET name=$1 WHERE id=$2',[name,id]);
-   await client.query('UPDATE gymos.tenant_licenses SET mode=$1,status=$2,ends_at=$3,grace_until=$4,limits=$5,revision=revision+1,updated_at=now() WHERE tenant_id=$6',[mode,status,endsAt,current.cancelled_at?null:graceUntilFor(endsAt),JSON.stringify(cap),id]);
+   // Activating a licence with no start date used to leave starts_at NULL, and a NULL start is a
+// licence that never locks (licensing.ts, missingStart). The moment of activation is the start.
+   await client.query("UPDATE gymos.tenant_licenses SET mode=$1,status=$2,ends_at=$3,grace_until=$4,limits=$5,starts_at=CASE WHEN $2='active' AND starts_at IS NULL THEN now() ELSE starts_at END,revision=revision+1,updated_at=now() WHERE tenant_id=$6",[mode,status,endsAt,current.cancelled_at?null:graceUntilFor(endsAt),JSON.stringify(cap),id]);
    await audit(client,user,id,'club.updated',{name,mode,status,ends_at:endsAt,limits:cap});
    return{ok:true};
   }

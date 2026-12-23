@@ -145,3 +145,27 @@ test('a term change inside grace stacks from the original end, not from the appr
  const inGrace=licenseGrant(ended,'annual','2026-02-02T00:00:00.000Z');
  assert.equal(inGrace.ends_at,'2027-02-01T00:00:00.000Z');
 });
+
+test('an active licence with no start date is closed, not open for ever',async()=>{
+ const {closedCode}=await import('../app/lib/licensing.ts');
+ // The hole this closes: `missingStart` is not `expired`, so closedCode answered null and a
+ // licence with no start date was readable and writable for ever. It is now closed, with the
+ // trial code for a trial and the subscription code for a paid term.
+ const noStart={...base,status:'active',mode:'monthly',starts_at:null,ends_at:'2099-01-01T00:00:00.000Z'};
+ assert.equal(closedCode(noStart),'subscriptionEnded');
+ assert.equal(closedCode({...noStart,mode:'trial'}),'trialExpired');
+ // A start date puts it back: the gate must not close a licence that is simply running.
+ assert.equal(closedCode({...noStart,starts_at:'2020-01-01T00:00:00.000Z'}),null);
+ // Perpetual is untouched, and a pending licence is not "closed" - it is not open yet.
+ assert.equal(closedCode({...noStart,mode:'perpetual'}),null);
+ assert.equal(closedCode({...noStart,status:'pending'}),null);
+});
+
+test('activating a licence with no start date stamps the start (club.update)',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../app/lib/commercial.ts',import.meta.url),'utf8');
+ // The write side of the same hole: the platform panel's "activate" used to leave starts_at NULL.
+ const sql=source.split('\n').find(line=>line.includes("UPDATE gymos.tenant_licenses SET mode=$1,status=$2"));
+ assert.ok(sql,'the club.update licence statement is still in commercial.ts');
+ assert.match(sql,/starts_at=CASE WHEN \$2='active' AND starts_at IS NULL THEN now\(\) ELSE starts_at END/);
+});
