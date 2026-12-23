@@ -28,9 +28,11 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
 
   const club = state.settings?.name?.trim() || 'GymEG';
   const firstName = member.name.trim().split(/\s+/)[0];
-  // What is on record, and who put it there. The page shows both to the member and offers the
-  // two choices in every state, so a no - the member's own or one the club recorded - can still
-  // become a yes from a fresh link. "never" stays "never" until the member answers.
+  // What is on record, and who put it there. A link that can still take an answer shows both to the
+  // member and offers the two choices, so a no - the member's own or one the club recorded - can
+  // still become a yes from a fresh link. A link that has been answered shows the confirmation
+  // alone: the question belongs to the state that can still change (23 December 2026).
+  // "never" stays "never" until the member answers.
   const current = member.whatsapp?.enabled === true ? 'yes' : member.whatsapp?.enabled === false ? 'no' : 'never';
 
   return (

@@ -3,14 +3,17 @@ import {useState} from 'react';
 import styles from './consent.module.css';
 
 /**
- * The two choices, always.
+ * The two choices, while the link can still take an answer.
  *
- * The page used to open on the member's current answer: a yes or a no showed the "recorded"
- * line and no buttons at all. A member who said no once - or whose answer the club recorded
- * for them - could therefore never say yes again from a link; the only way back was a staff
- * switch, which is the club's word, not the member's. Now the page says what is on record and
- * who recorded it, and both buttons stay on the screen so a fresh link can change the answer
- * in either direction. The server still writes the answer, the time and the actor.
+ * The page used to open on the member's current answer: a yes or a no showed the "recorded" line and
+ * no buttons at all. A member who said no once - or whose answer the club recorded for them - could
+ * therefore never say yes again from a link; the only way back was a staff switch, which is the
+ * club's word, not the member's. Now the page says what is on record and who recorded it, and both
+ * buttons stay on the screen so a fresh link can change the answer in either direction. The server
+ * still writes the answer, the time and the actor.
+ *
+ * What happens after a press is the card's business, not this component's: it reports the answer it
+ * got and the card replaces the question with the confirmation (23 December 2026).
  */
 export default function ConsentButtons({
   token,
@@ -18,17 +21,17 @@ export default function ConsentButtons({
   answeredAt,
   byMember,
   lang,
-  spent = false,
+  onAnswered,
 }: {
   token: string;
   current: string;
   answeredAt: string;
   byMember: boolean;
   lang: 'ar' | 'en';
-  spent?: boolean;
+  onAnswered: (enabled: boolean) => void;
 }) {
   const t = (ar: string, en: string) => (lang === 'en' ? en : ar);
-  const [state, setState] = useState<'idle' | 'busy' | 'done-yes' | 'done-no' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
 
   async function answer(enabled: boolean) {
     setState('busy');
@@ -41,34 +44,11 @@ export default function ConsentButtons({
       const data = await r.json().catch(() => ({}));
       // A spent token answers with the member's own recorded answer (`already`), and that is a
       // confirmation too: the person pressed on a link they had already used (23 December 2026).
-      if (r.ok && data?.ok) setState(data.already ? (data.enabled ? 'done-yes' : 'done-no') : enabled ? 'done-yes' : 'done-no');
+      if (r.ok && data?.ok) onAnswered(data.already ? data.enabled === true : enabled);
       else setState('failed');
     } catch {
       setState('failed');
     }
-  }
-
-  // A spent link shows the answer that is on record and nothing to press. The two buttons are for a
-  // link that can still take an answer; on this one a second press can only ever be refused, so
-  // offering it invites the member to do something the page cannot honour.
-  if (spent) {
-    const recorded = current === 'yes';
-    return (
-      <p role="status" className={styles.done}>
-        {recorded
-          ? t('شكرًا، سجّلنا موافقتك وهتوصلك رسائل النادي.', 'Thank you, your yes is recorded and the club can message you.')
-          : t('شكرًا، سجّلنا إنك مش عايز رسائل، ومش هتوصلك.', 'Thank you, your no is recorded and you will not be messaged.')}
-      </p>
-    );
-  }
-  if (state === 'done-yes' || state === 'done-no') {
-    return (
-      <p role="status" className={styles.done}>
-        {state === 'done-yes'
-          ? t('شكرًا، سجّلنا موافقتك وهتوصلك رسائل النادي.', 'Thank you, your yes is recorded and the club can message you.')
-          : t('شكرًا، سجّلنا إنك مش عايز رسائل، ومش هتوصلك.', 'Thank you, your no is recorded and you will not be messaged.')}
-      </p>
-    );
   }
 
   // The date is the answer's own date, not today's: a member reading "you said no" needs to
