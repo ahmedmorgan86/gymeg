@@ -54,7 +54,7 @@ export async function readCounters(c:{query(sql:string,values?:unknown[]):Promis
   if(!(await c.query("SELECT to_regclass('gymos.gym_entity_counters') IS NOT NULL AS ok")).rows.some(r=>(r as {ok:boolean}).ok))return null;
   const rows=(await c.query('SELECT collection,row_count,payload_bytes FROM gymos.gym_entity_counters WHERE owner_id=$1',[owner])).rows as {collection:string;row_count:string|number;payload_bytes:string|number}[];
   if(!rows.some(r=>r.collection==='_ready'))return null;
-  const counts=new Map<string,number>();let n=0,bytes=0;for(const r of rows){if(r.collection==='_ready')continue;if(!collections.includes(r.collection as Collection))return null; // a name outside the known collections is corrupt: fail closed, and never index with an unvetted key
+  const counts=new Map<string,number>();let n=0,bytes=0;for(const r of rows){if(r.collection==='_ready')continue;if(r.collection!=='photos'&&!collections.includes(r.collection as Collection))return null; // a name outside the known collections is corrupt: fail closed, and never index with an unvetted key ('photos' has its own counter row and is deliberately outside collections)
     const rc=Number(r.row_count),pb=Number(r.payload_bytes);if(!Number.isSafeInteger(rc)||!Number.isSafeInteger(pb)||rc<0||pb<0)return null; // corrupt or half-applied counters: fail closed
     counts.set(r.collection,rc);if(r.collection!=='photos'){n+=rc;bytes+=pb;}if(!Number.isSafeInteger(n)||!Number.isSafeInteger(bytes))return null;}
   return{counts:Object.fromEntries(counts),rows:n,bytes};
