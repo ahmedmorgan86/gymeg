@@ -341,3 +341,25 @@
     display: none;
   }
 }
+
+/* The two quiet controls the chooser was missing: the palette toggle (the language is the link in
+   the bar), at the 44px target everything else in the bar has. */
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--kit-radius-sm);
+  background: transparent;
+  color: var(--kit-text-3);
+  cursor: pointer;
+}
+
+.quiet:hover,
+.quiet:focus-visible {
+  border-color: var(--kit-border);
+  background: var(--kit-glass);
+  color: var(--kit-text);
+}

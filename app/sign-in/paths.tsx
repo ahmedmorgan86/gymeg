@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import {ArrowLeft, ArrowRight, BadgeCheck, Check, Dumbbell, ShieldCheck} from 'lucide-react';
+import {ArrowLeft, ArrowRight, BadgeCheck, Check, Dumbbell, Moon, ShieldCheck, Sun} from 'lucide-react';
 import {usePublicTheme} from '../use-public-theme';
 import PublicThemeSync from '../public-theme-sync';
 import {TRIAL_DAYS} from '../lib/licensing';
@@ -13,7 +13,7 @@ import styles from './paths.module.css';
 // first step. The forms underneath are untouched - "manager or staff" and "new club" open the
 // same Login component the page has always rendered, and the member path goes to the members app.
 export default function SignInPaths({lang}: {lang: 'ar' | 'en'}) {
-  const [theme] = usePublicTheme();
+  const [theme, setTheme] = usePublicTheme();
   const en = lang === 'en';
   const t = (ar: string, english: string) => (en ? english : ar);
   const suffix = en ? '&lang=en' : '';
@@ -82,6 +82,18 @@ export default function SignInPaths({lang}: {lang: 'ar' | 'en'}) {
           {t('العودة للرئيسية', 'Back to home')}
         </Link>
         <span className={styles.context}>{t('إدارة الجيمات والنوادي', 'Gym management')}</span>
+        {/* The chooser carried no way to change the palette or the language, so a visitor who
+            landed here had neither - and nothing to store. Both live in the bar now, and the
+            choice is the one usePublicTheme already persists (localStorage and the cookie the
+            server reads), so it follows the reader to the next page. */}
+        <button
+          type="button"
+          className={styles.quiet}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? t('الوضع النهاري', 'Light mode') : t('الوضع الليلي', 'Dark mode')}
+        >
+          {theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}
+        </button>
         <Link className={styles.brand} href={en ? '/en/about' : '/'} aria-label="GymEG">
           <span className={styles.brandTile} aria-hidden="true">
             <Image src="/icons/brand-main.svg?v=20261029-gymeg-r2" width={24} height={24} alt=""/>
