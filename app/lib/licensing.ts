@@ -111,6 +111,31 @@ export function closedCode(license:License|null|undefined,now=Date.now()):Closed
 }
 export function subscriptionClosed(license:License|null|undefined,now=Date.now()){return closedCode(license,now)!==null;}
 
+/**
+ * Whether an account may hold a session at all (23 December 2026).
+ *
+ * Ahmed's words: a club whose subscription has ended «ميسمحش بالدخول ليه نهائيا» - not let in at all.
+ * What shipped before was a workspace lock: the club could still sign in and look around the account
+ * area, which is not what he asked for. This decides the sign-in itself, and it decides it from the
+ * licence rows on every attempt, so nothing is cached and no row is touched: the moment the platform
+ * owner activates the club, the same credentials work again.
+ *
+ * Never refused: a platform administrator, an account with no club yet (sign-up has to be able to
+ * sign in), a club on the owner's free plan, and an account that still has one open club - that
+ * person signs in to the club that is running, and the closed one answers with its own lock screen.
+ */
+export function loginRefusalFrom(clubs: readonly {plan_id?: string | null; license: License | null | undefined}[], now = Date.now()): ClosedCode | null {
+  if (!clubs.length) return null;
+  let refused: ClosedCode | null = null;
+  for (const club of clubs) {
+    if (club.plan_id === 'platform-owner-free') return null;
+    const code = closedCode(club.license ?? null, now);
+    if (!code) return null;
+    refused = refused ?? code;
+  }
+  return refused;
+}
+
 // Whole days left, rounded up, so the last day reads "1 day left" and the day it ends
 // reads 0. Null when the licence has no end (perpetual, or no date yet).
 export function daysLeft(license:{mode?:string;ends_at?:string|null}|null|undefined,now=Date.now()):number|null{
