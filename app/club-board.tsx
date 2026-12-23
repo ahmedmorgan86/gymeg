@@ -3,7 +3,7 @@ import {Activity, AlertTriangle, CalendarClock, ChevronLeft, Clock, UserCheck, U
 import type {ReactNode} from 'react';
 import type {GymState, Member} from './lib/domain';
 import {branchTotals} from './lib/branch-totals';
-import {branchMembers} from './lib/member-scope.ts';
+import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
 import {membershipIssue} from './lib/extensions';
 import {displayTime} from './lib/display-date';
 import styles from './club-board.module.css';
@@ -85,12 +85,17 @@ export default function ClubBoard({
     const previous = lastVisit.get(v.member);
     if (!previous || v.day > previous) lastVisit.set(v.member, v.day);
   }
-  const failedRenewals = members.filter((m) => m.awaitingSubscription);
-  const endingSoon = members.filter((m) => {
+  // The work list below is NOT the same population as the denominator above, and that is on
+  // purpose: "in the club now" counts the members the members screen counts, but "needs
+  // attention" is a list of jobs - who to call today - and a demo member is not a job. Do not
+  // "fix" this back to one scope for consistency; a club cannot phone a sample record.
+  const workList = branchMembers(state, branch, REAL_SCOPE);
+  const failedRenewals = workList.filter((m) => m.awaitingSubscription);
+  const endingSoon = workList.filter((m) => {
     const left = daysBetween(today, m.expires);
     return left >= 0 && left <= 2;
   });
-  const absent = members.filter((m) => {
+  const absent = workList.filter((m) => {
     const last = lastVisit.get(m.id) ?? m.joined;
     return last < today && daysBetween(last, today) >= 21;
   });
