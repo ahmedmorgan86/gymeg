@@ -2,7 +2,8 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import DownloadsSection from '../downloads-section';
 import {arDownloadsMetadata} from '../lib/seo';
-import {PublicChrome} from '../public-chrome';
+import PublicHeader from '../public-header';
+import {PublicFooter} from '../public-chrome';
 import styles from '../public-site.module.css';
 import {authState} from '../chatgpt-auth';
 import {commercialTransaction} from '../lib/commercial';
@@ -32,7 +33,8 @@ async function platformOwnerViewing() {
 export default async function Downloads() {
   const supportCard = await platformOwnerViewing();
   return (
-    <PublicChrome en={false} otherHref="/en/downloads" current="/downloads">
+    <div dir="rtl" lang="ar">
+     <PublicHeader en={false}/>
       <main>
         {/* The downloads block draws its own heading, so this page does not repeat it: the
             first render of this page showed the same title twice with an empty band between
@@ -51,6 +53,7 @@ export default async function Downloads() {
           </div>
         </section>
       </main>
-    </PublicChrome>
+     <PublicFooter en={false}/>
+    </div>
   );
 }

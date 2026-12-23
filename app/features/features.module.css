@@ -246,3 +246,48 @@
     gap: 12px;
   }
 }
+
+/* The render, corrected against his board (23 December 2026):
+   1. the filled purple trial button first, the outlined download button second - the order home
+      already has, pinned by position so no class name can flip it again;
+   2. the desktop hero is two columns: the text on one side and the system screenshot beside it.
+      The screenshot was only drawn under 850px, which left the widest viewport with an empty half. */
+.heroActions {
+  flex-direction: row;
+}
+
+.heroActions > a:nth-child(1) {
+  order: 1;
+}
+
+.heroActions > a:nth-child(2) {
+  order: 2;
+}
+
+.heroActions > button {
+  order: 3;
+}
+
+@media (min-width: 1000px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-rows: auto auto auto auto auto;
+    column-gap: 36px;
+    align-items: start;
+  }
+
+  .hero > :not(.heroShot) {
+    grid-column: 1;
+  }
+
+  .heroShot {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+}
