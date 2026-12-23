@@ -17,7 +17,9 @@ test('1.1.35 is the version in the app and on the site, and 1.1.34 is the fallba
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.36');
-  assert.equal(site[1], '1.1.36');
-  assert.equal(previous[1], '1.1.35');
+  // The newest release moves these numbers; each bump updates the previous release's test rather
+  // than deleting it, so the file keeps guarding the shape it was written for.
+  assert.equal(app[1], '1.1.37');
+  assert.equal(site[1], '1.1.37');
+  assert.equal(previous[1], '1.1.36');
 });
