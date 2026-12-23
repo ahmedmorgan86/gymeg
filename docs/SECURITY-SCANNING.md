@@ -102,3 +102,22 @@ Project `gymeg-mobile-notifications` holds two auto-created keys.
   `gymeg.com` is the remaining hardening step.
 - **Gemini API (`generativelanguage.googleapis.com`) is not enabled on this project**, and neither
   is the Firebase AI Logic API. So the key in the APK cannot spend Gemini quota.
+
+## Lesson: a fail-closed check has to know every legitimate name first
+
+The hardening patch made `readCounters` refuse any counter row whose collection is not in the
+entity list, so the key can never be used to index a map before it is vetted. It is the right
+shape of fix — and it took down the size bound for every club that has photos.
+
+`photos` is a real counter row that is deliberately **not** one of the 25 entity collections: the
+accounting has always added it separately (`if (r.collection !== 'photos')`), so it never appeared
+in `collections` and the new check rejected it. `readCounters` returned `null`, the bound vanished,
+and the hot path would have fallen back to a full read for every club with photos — a silent
+degradation, not a visible error.
+
+The integration test caught it before merge: `after seed: bound undefined must be >= exact 204324`.
+
+**Before shipping a fail-closed check, enumerate the legitimate values and write them down** — not
+the values the type says, the values the data actually contains. `photos` was invisible to the
+type because it is handled by an explicit exception elsewhere. A check that fails closed on an
+unknown name is only as good as that list; a missing name turns a security fix into an outage.
