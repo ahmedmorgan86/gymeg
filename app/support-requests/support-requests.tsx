@@ -1,5 +1,6 @@
 'use client';
 
+import ConfirmButton from '../../components/ui/confirm-button';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {actionReason} from '../lib/action-reasons';
 import Link from 'next/link';
@@ -155,10 +156,8 @@ export default function SupportRequests({ platform, userId, available }: { platf
       <h2>{current.request.title}</h2>
       <p><strong>الحالة:</strong> {statusLabels[current.request.status]}</p>
       <div style={{display:'flex',gap:'8px',flexWrap:'wrap',marginBottom:'12px'}}>
-      {canAccessSupportRequest(current.request, actor, 'claim') && <button type="button" className="button secondary" disabled={busy}
-        onClick={() => void mutate({ id: selected, action: 'claim' })}>تولّي الطلب</button>}
-      {canAccessSupportRequest(current.request, actor, 'resolve') && <button type="button" className="button secondary" disabled={busy}
-        onClick={() => void mutate({ id: selected, action: 'resolve' })}>تحديد كمحلول</button>}
+      {canAccessSupportRequest(current.request, actor, 'claim') && <ConfirmButton question="تولّي الطلب ده؟" detail="هيتسجل إن فريق الدعم بدأ المتابعة، وصاحب الطلب هيشوف التحديث." confirmLabel="تولّي الطلب"  type="button" className="button secondary" disabled={busy} onConfirm={() => void mutate({ id: selected, action: 'claim' })}>تولّي الطلب</ConfirmButton>}
+      {canAccessSupportRequest(current.request, actor, 'resolve') && <ConfirmButton question="تحديد الطلب كمحلول؟" detail="الطلب هيتقفل كمحلول، وصاحب الطلب هيشوف النتيجة." irreversible confirmLabel="تحديد كمحلول"  type="button" className="button secondary" disabled={busy} onConfirm={() => void mutate({ id: selected, action: 'resolve' })}>تحديد كمحلول</ConfirmButton>}
       </div>
       <ol style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:'10px'}}>{current.messages.map(item => <li key={item.id} style={{padding:'10px 12px',borderRadius:'10px',background:'rgba(124,58,237,0.08)'}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:'8px',marginBottom:'4px'}}>

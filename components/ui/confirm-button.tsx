@@ -6,7 +6,7 @@
 // the question names the person or document and the outcome. Destructive actions also say that they
 // cannot be undone. The dialog is the app's own accessible one (useConfirmDialog), so keyboard and
 // screen readers behave the same everywhere.
-import {useState, type ReactNode} from "react";
+import {useState, type CSSProperties, type ReactNode} from "react";
 import {useConfirmDialog} from "./use-confirm-dialog";
 
 export default function ConfirmButton({
@@ -19,6 +19,8 @@ export default function ConfirmButton({
   className,
   disabled,
   type = "button",
+  style,
+  pressed,
   children,
 }: {
   question: string;
@@ -30,6 +32,10 @@ export default function ConfirmButton({
   className?: string;
   disabled?: boolean;
   type?: "button" | "submit";
+  // A themed swatch keeps its own colours, and a toggle keeps its pressed state; both are
+  // presentation, so they pass through untouched.
+  style?: CSSProperties;
+  pressed?: boolean;
   children: ReactNode;
 }) {
   const {confirm, dialog} = useConfirmDialog();
@@ -56,7 +62,7 @@ export default function ConfirmButton({
 
   return (
     <>
-      <button type={type} className={className} disabled={disabled || busy} onClick={ask}>
+      <button type={type} className={className} style={style} aria-pressed={pressed} disabled={disabled || busy} onClick={ask}>
         {children}
       </button>
       {dialog}
