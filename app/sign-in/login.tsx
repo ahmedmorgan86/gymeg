@@ -48,5 +48,5 @@ export default function Login({returnTo="/clubs",allowRegistration=true,initialS
     <Image className={styles.heroShot} src={ar?"/images/app-overview-demo-ar.webp":"/images/app-overview-demo-en.webp"} width={1512} height={788} priority alt={t('شاشة إدارة النادي الحقيقية في GymEG','The real GymEG club management screen')}/>
     <Image className={styles.heroPhone} src="/images/member-app-home.webp" width={390} height={844} alt={t('تطبيق العضو في وضع المعاينة','Member app in preview mode')}/>
    </div>}
-  </aside></section>{allowRegistration&&<p className={styles.memberStrip}>{t('تدخل بصفة عضو في النادي؟','Signing in as a club member?')} <Link href="/member">{t('دخول بوابة الأعضاء','Open the member portal')}</Link></p>}<div className="auth-footer"><PublicFooter en={!ar}/></div></main>;
+  </aside></section>{allowRegistration&&<p className={styles.memberStrip}>{t('تدخل بصفة عضو في النادي؟','Signing in as a club member?')} <Link href="/member">{t('دخول بوابة الأعضاء','Open the member portal')}</Link></p>}<div className="auth-footer"><PublicFooter en={!ar} compact /></div></main>;
 }
