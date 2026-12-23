@@ -100,7 +100,11 @@
 }
 
 /* Internal polish: member consent page joins the purple system. */
-.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.3),transparent 60%),var(--gx-night,#07090D);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+/* The backdrop follows the member's theme, like the card already did: it was pinned to night, so a
+   member on a light theme got a white card floating on a near-black page - the one combination that
+   looks broken in both themes (Ahmed, 23 December 2026). --kit-bg is the theme's own page colour and
+   flips with data-theme; the glow stays purple in both. */
+.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.22),transparent 60%),var(--kit-bg,#0b0816);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
 .card{background:linear-gradient(160deg,rgba(124,58,237,.16),transparent 55%),var(--gx-panel,#171126);border:1px solid rgba(168,85,247,.38);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.55)}
 .card h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
 .small{color:var(--gx-sub,#B2A9C5)}
