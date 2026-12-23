@@ -244,7 +244,9 @@ jobs:
         # against a usual 3-4) and blocked merges that had nothing to do with Windows. A hang is not
         # a result, so each attempt gets its own hard limit and only a timeout is retried: a real
         # failure returns immediately and keeps its own exit code, which is what a broken build is.
-        timeout-minutes: 25
+        # 240s per attempt: the usual run is 3-4 minutes, so two attempts plus cleanup stay inside
+        # the ten minutes this step has always had.
+        timeout-minutes: 10
         shell: pwsh
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
@@ -254,8 +256,8 @@ jobs:
           for ($i = 1; $i -le $attempts; $i++) {
             Write-Host "verify-update: attempt $i of $attempts"
             $process = Start-Process -FilePath 'pwsh' -ArgumentList $cmdArgs -NoNewWindow -PassThru
-            if (-not $process.WaitForExit(600000)) {
-              Write-Host "::warning::verify-update attempt $i timed out after 600s - a hang, not a result"
+            if (-not $process.WaitForExit(240000)) {
+              Write-Host "::warning::verify-update attempt $i timed out after 240s - a hang, not a result"
               try { $process.Kill($true) } catch {}
               if ($i -eq $attempts) { throw 'verify-update timed out on both attempts: the update proof never returned' }
               Start-Sleep -Seconds 10
