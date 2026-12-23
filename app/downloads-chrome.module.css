@@ -1,0 +1,93 @@
+/* His downloads board, the blocks around the three cards (design kit v2, 23 December 2026). */
+.sync {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 4px auto 22px;
+  padding: 8px 16px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+
+.sync svg {
+  color: var(--kit-purple-glow);
+}
+
+.browser {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 26px auto 0;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.browser b {
+  color: var(--kit-text);
+  font-weight: 800;
+}
+
+.browser a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--kit-purple-glow);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.compat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 16px auto 0;
+  padding: 0;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.compat li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.compat svg {
+  color: var(--kit-purple);
+}
+
+.checks {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+  text-align: start;
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checks svg {
+  color: var(--kit-teal);
+  flex-shrink: 0;
+}

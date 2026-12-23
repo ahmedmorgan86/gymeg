@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import DownloadsSection from '../../downloads-section';
+import {DownloadsAfter, DownloadsSync} from '../../downloads-chrome';
 import {downloadsMetadata} from '../../lib/seo';
 import styles from '../../public-site.module.css';
 import PublicHeader from '../../public-header';
@@ -28,7 +29,9 @@ export default async function EnglishDownloads(){
  const supportCard = await platformOwnerViewing();
  return <main className={styles.site} lang="en" dir="ltr">
   <PublicHeader en/>
+  <DownloadsSync en/>
   <DownloadsSection en supportCard={supportCard}/>
+  <DownloadsAfter en/>
   <PublicFooter en/>
  </main>;
 }
