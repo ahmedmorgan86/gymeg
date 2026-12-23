@@ -58,7 +58,7 @@ import {ICON} from './lib/icon-size';
 import ClubBoard from './club-board';
 import {addDays,dayAt,days,newPulseInsights,type GymState,type Member,type Operation,type Pulse,type GymClass,type Visit} from "./lib/domain";
 import {collectionsIn,MONEY_SCOPE} from "./lib/collections";
-import {moneyVisible} from './lib/workspace-packet';
+import {moneyVisible} from './lib/money-visibility';
 import {duesTabVisible} from './lib/access';
 import {useLastVisits,LAST_VISITS_ON} from "./use-last-visits";
 import {useQuotaIssues,QUOTA_ISSUES_ON} from "./use-quota-issues";

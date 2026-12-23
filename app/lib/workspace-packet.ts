@@ -8,6 +8,9 @@ import type {GymState} from './domain.ts';
 import {collections} from './entity-state.ts';
 import type {SliceQuery} from './workspace-slice.ts';
 import type {Context} from './server-workspace';
+// The money rule lives on its own so the console can import it without this module's node:crypto.
+import {MONEY_GRANTS, moneyVisible} from './money-visibility.ts';
+export {MONEY_GRANTS, moneyVisible};
 /** Collections the packet may leave out on demand - visits only, because the home can page them.
  *  Payments and invoices are never omitted here; they are withheld from a role that may not see
  *  money at all, by moneyVisible() below. Two different decisions: this one is about size, that one
@@ -15,12 +18,6 @@ import type {Context} from './server-workspace';
 /** The one rule for who may see money at all. The packet uses it to decide what to strip, and the
  *  console uses the same function to decide whether to render a figure - so there is exactly one
  *  copy of the rule and the screen cannot promise what the server refuses. */
-export const MONEY_GRANTS=['payment.add','invoice.pay','member.register'] as const;
-export function moneyVisible(role:string,grants:readonly string[]=[]):boolean{
-  if(role==='coach')return false;
-  if(role==='reception')return grants.some(g=>MONEY_GRANTS.includes(g as (typeof MONEY_GRANTS)[number]));
-  return true;
-}
 export const OMITTABLE=['visits'] as const;
 export type PacketOmit=readonly (typeof OMITTABLE)[number][];
 /** Default ON (GYMOS_PACKET_OMIT_VISITS=0 turns it off). A packet omits visits only when the server env is on AND the request carries the lazy-client header; a client that does not send the header still gets the full packet. */
