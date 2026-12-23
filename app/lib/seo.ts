@@ -3,7 +3,7 @@ import {planPriceText} from './plan-catalogue.ts';
 import {TRIAL_DAYS} from './licensing.ts';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
-export const publicPaths=['/','/en','/about','/features','/en/features','/pricing','/en/pricing','/en/about','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
+export const publicPaths=['/','/en','/about','/features','/en/features','/pricing','/en/pricing','/en/about','/downloads','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 const shareImage='/images/gymeg-share-20261201.png';
 /** The home page, in each language. `/en` is the English home, not a copy of `/en/about`: it used
@@ -41,19 +41,24 @@ const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standa
  const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
-// The English downloads page has no Arabic twin page (the Arabic site keeps its downloads block on
-// the home page), so it is canonical on its own and the Arabic home anchor is the alternate.
+// The downloads pages exist in both languages, each canonical on its own route with the other as its
+// alternate. Until 23 December the English page still pointed its Arabic alternate at the home page's
+// #downloads anchor while /downloads pointed at itself, so the pair disagreed; both now name each other.
+// Neither builder carried an openGraph or twitter card, so the page a gym owner is sent (the download
+// page) had no preview card at all.
 export function downloadsMetadata():Metadata{
  const origin=siteOrigin(),path='/en/downloads';
  const title='Download the GymEG apps | Windows, Android and iPhone';
  const description='Download GymEG for club management on Windows and Android, and the members app for Android or iPhone. Same club, same account, same data.';
- return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/#downloads',en:origin+path,'x-default':origin+'/#downloads'}}};
+ const shareTitle='GymEG — download the apps';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/downloads',en:origin+path,'x-default':origin+'/downloads'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:'en_US',alternateLocale:['ar_EG'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
 export function arDownloadsMetadata():Metadata{
  const origin=siteOrigin(),path='/downloads';
  const title='تحميل تطبيقات GymEG | Windows وأندرويد وآيفون';
  const description='حمّل GymEG لإدارة النادي على Windows وأندرويد، وتطبيق الأعضاء على أندرويد وآيفون. نفس النادي، ونفس الحساب، ونفس البيانات.';
- return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+path,en:origin+'/en/downloads','x-default':origin+path}}};
+ const shareTitle='GymEG — حمّل التطبيقات';
+ return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+path,en:origin+'/en/downloads','x-default':origin+path}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:'ar_EG',alternateLocale:['en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
 export function featureMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/features':'/features';

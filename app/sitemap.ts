@@ -4,7 +4,7 @@ import {aeoPages} from './lib/aeo-pages.ts';
 import {publicGuideSlugs} from './lib/guide-visibility.ts';
 import {aeoOwner,guideOwner,lastModifiedForPage,ownerDates} from './lib/content-dates.ts';
 // Each public page declares its Arabic/English pair; the features page has its own pair.
-const languagePair:Record<string,[string,string]>={'/':['/','/en'],'/en':['/','/en'],'/about':['/about','/en/about'],'/en/about':['/about','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/en/downloads':['/#downloads','/en/downloads'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/en/terms'],'/en/terms':['/terms','/en/terms'],'/privacy':['/privacy','/en/privacy'],'/en/privacy':['/privacy','/en/privacy']};
+const languagePair:Record<string,[string,string]>={'/':['/','/en'],'/en':['/','/en'],'/about':['/about','/en/about'],'/en/about':['/about','/en/about'],'/features':['/features','/en/features'],'/en/features':['/features','/en/features'],'/pricing':['/pricing','/en/pricing'],'/en/pricing':['/pricing','/en/pricing'],'/downloads':['/downloads','/en/downloads'],'/en/downloads':['/downloads','/en/downloads'],'/demo':['/demo','/demo?lang=en'],'/terms':['/terms','/en/terms'],'/en/terms':['/terms','/en/terms'],'/privacy':['/privacy','/en/privacy'],'/en/privacy':['/privacy','/en/privacy']};
 export default function sitemap():MetadataRoute.Sitemap{
   if(!indexingAllowed())return[];
   const origin=siteOrigin();
