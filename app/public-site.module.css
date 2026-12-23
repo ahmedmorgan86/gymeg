@@ -747,3 +747,65 @@
 .primary:hover{background:var(--btn-bg-hover);border-color:var(--btn-bg-hover)}
 .primary:active{background:var(--btn-bg-active);transform:scale(.96)}
 .secondary{background:transparent;border:1px solid var(--btn-secondary-line);color:var(--text)}
+
+/* --- design kit v2 (23 December 2026) ---------------------------------------
+   The home page and the downloads section on the owner's palette: his #0B0816 night instead of
+   the old #12101C, his two radial glows behind the page, his glass on the cards, his radii.
+   Nothing structural moves: the same sections, the same cards, the same copy. */
+.site {
+  --landing-accent: var(--kit-purple);
+  --mint: var(--kit-teal);
+}
+:global(html[data-theme='dark']) .site,
+:global(html:not([data-theme])) .site {
+  --landing-ink: var(--kit-text);
+  --landing-sub: var(--kit-text-3);
+  --surface: var(--kit-bg-2);
+  --soft: var(--kit-bg-3);
+  --border: var(--kit-border);
+  background: var(--kit-bg);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(124, 58, 237, 0.16), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(20, 184, 166, 0.1), transparent 40%);
+  background-attachment: fixed;
+}
+:global(html[data-theme='light']) .site {
+  --landing-ink: var(--kit-text);
+  --landing-sub: var(--kit-text-3);
+  --surface: var(--kit-bg-2);
+  --soft: var(--kit-bg-3);
+  --border: var(--kit-border);
+  background: var(--kit-bg);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(124, 58, 237, 0.06), transparent 42%),
+    radial-gradient(circle at 85% 90%, rgba(20, 184, 166, 0.06), transparent 42%);
+  background-attachment: fixed;
+}
+
+/* The download cards, the feature cards and every panel the landing draws, on the kit's glass. */
+.dlCard {
+  background: var(--kit-glass);
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-md);
+  -webkit-backdrop-filter: var(--kit-blur);
+  backdrop-filter: var(--kit-blur);
+  box-shadow: var(--kit-shadow-card);
+}
+
+.dlIcon {
+  background: var(--kit-glass);
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-sm);
+  color: var(--kit-purple);
+}
+
+.dlVersion {
+  color: var(--kit-text-3);
+}
+
+@media (max-width: 768px) {
+  .dlCard {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}

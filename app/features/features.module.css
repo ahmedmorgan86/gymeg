@@ -126,3 +126,34 @@
 .heroShot{border:1px solid rgba(168,85,247,.45);border-radius:20px;box-shadow:0 24px 70px rgba(124,58,237,.3)}
 .site section h2{letter-spacing:0}
 .site article{border-top:3px solid var(--gx-purple,#7C3AED)}
+
+/* --- design kit v2 (23 December 2026) ---------------------------------------
+   His feature grid: glass cards with the icon in a rounded tile, alternating purple and teal
+   exactly as his image draws them. The markup is unchanged; the alternation rides the card's
+   position in the grid. */
+.card {
+  background: var(--kit-glass);
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-md);
+  -webkit-backdrop-filter: var(--kit-blur);
+  backdrop-filter: var(--kit-blur);
+  box-shadow: var(--kit-shadow-card);
+}
+.icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--kit-purple), var(--kit-purple-glow));
+  box-shadow: var(--kit-glow-primary);
+}
+.cards > *:nth-child(3n + 2) .icon {
+  background: linear-gradient(135deg, #0d9488, var(--kit-teal));
+  box-shadow: 0 6px 20px rgba(20, 184, 166, 0.3);
+}
+@media (max-width: 768px) {
+  .card {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
