@@ -24,19 +24,22 @@ const repro = read('windows/installer/verify-update.ps1');
 const quality = read('.github/workflows/quality.yml');
 const e2e = read('.github/workflows/windows-update-e2e.yml');
 
-test('1.1.36 is the version in the app and on the site, and 1.1.35 is the fallback', () => {
+test('1.1.37 is the version in the app and on the site, and 1.1.36 is the fallback', () => {
   const app = project.match(/<Version>([0-9]+\.[0-9]+\.[0-9]+)<\/Version>/);
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.36');
-  assert.equal(site[1], '1.1.36');
-  assert.equal(previous[1], '1.1.35');
+  assert.equal(app[1], '1.1.37');
+  assert.equal(site[1], '1.1.37');
+  assert.equal(previous[1], '1.1.36');
 });
 
 test('the pill and its failure line carry the Arabic and the English, in the shell’s usual shape', () => {
   // The Arabic stays first, exactly as in the tray menu and the splash: "عربي / English".
-  assert.match(update, /ShowPill\("تحديث "\+check\.Manifest\.Version\+" \/ Update "\+check\.Manifest\.Version/);
+  // 23 December 2026: the Arabic phrase and its version are one right-to-left run (RLM before the
+  // word, LRM around each number), so the pill reads "تحديث 1.1.37" instead of letting the number
+  // jump to the front of the Arabic word.
+  assert.match(update, /ShowPill\("\\u200Fتحديث \\u200E"\+check\.Manifest\.Version\+"\\u200F \/ Update \\u200E"\+check\.Manifest\.Version/);
   assert.match(update, /"جارٍ تنزيل التحديث… \/ Downloading update…"/);
   assert.match(update, /"جارٍ تثبيت التحديث… \/ Installing update…"/);
   assert.match(update, /"تعذر التحديث \("\+reason\+"\) \/ Update failed/);
