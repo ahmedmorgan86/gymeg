@@ -68,6 +68,21 @@ for (const route of ROUTES) {
           await page.waitForTimeout(1500);
           const file = `${OUT}/${name}.png`;
           const buffer = await page.screenshot({path: file, fullPage: true});
+          // The member app is a fixed-height shell: `min-height:100dvh` with its own scroll
+          // container, so a 390x844 capture ends at the fold and `fullPage` cannot reach past it.
+          // The panel's lower sections - the terms list and the cancel box - were never in the
+          // artifact, which is why "the terms are listed" had no picture behind it. Scroll the
+          // shell's own scroller to the bottom and keep a second capture for the panel route.
+          if (route === '/member-preview') {
+            await page.evaluate(() => {
+              const scrollers = Array.from(document.querySelectorAll('*')).filter(el => el.scrollHeight > el.clientHeight + 40);
+              const deepest = scrollers.sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+              if (deepest) deepest.scrollTop = deepest.scrollHeight;
+              else window.scrollTo(0, document.body.scrollHeight);
+            });
+            await page.waitForTimeout(700);
+            await page.screenshot({path: `${OUT}/${name}-scrolled.png`, fullPage: true});
+          }
           count += 1;
           if (buffer.length < MIN_BYTES) throw new Error(`blank capture (${buffer.length} bytes)`);
           const text = (await page.evaluate(() => document.body?.innerText ?? '')).trim();

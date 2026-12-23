@@ -27,3 +27,50 @@ test('period.cancel refuses paid, current, non-tail, visited, sole, foreign-bran
 test('period.cancel fails closed on legacy periods without a verifiable invoice link and keeps reason+actor in the event log; role gates hold',()=>{let s=subscribed();const id=s.members[0].id;s=op(s,'plan.assign',{id,plan:s.plans[0].id,start:'2026-10-20',due:'2026-10-20',paid:0,method:'cash'});const t=s.members[0].membershipPeriods.at(-1);const legacy=structuredClone(s);delete legacy.members[0].membershipPeriods.at(-1).invoice;const snap=structuredClone(legacy);assert.throws(()=>op(legacy,'period.cancel',{id,period:t.id,reason:'x'}),/billingLink/);assert.deepEqual(legacy,snap);const dangling=structuredClone(s);dangling.members[0].membershipPeriods.at(-1).invoice='00000000-0000-4000-8000-000000000000';assert.throws(()=>op(dangling,'period.cancel',{id,period:t.id,reason:'x'}),/billingLink/);const done=applyOperation(s,{type:'period.cancel',branch:'main',id,period:t.id,reason:'mistaken renewal'},now,'Ahmed Test',randomUUID);const e=done.events.at(-1);assert.equal(e.kind,'period.cancel');assert.equal(e.detail,'mistaken renewal');assert.equal(e.actor,'Ahmed Test');assert.equal(e.subject,id);assert.equal(e.branch,'main');assert.equal(permitted('reception','period.cancel'),false);assert.equal(receptionPermitted('reception','period.cancel',['period.cancel']),false);assert.equal(permitted('manager','period.cancel'),true);assert.equal(permitted('owner','period.cancel'),true);});
 test('Backup round-trip preserves period invoice link, cancelled flag and voided invoice; a strict-schema unknown period field is still rejected',()=>{let s=subscribed();const id=s.members[0].id;s=op(s,'plan.assign',{id,plan:s.plans[0].id,start:'2026-10-20',due:'2026-10-20',paid:0,method:'cash'});const t=s.members[0].membershipPeriods.at(-1);const link=t.invoice;assert.ok(link);let rt=validateBackup(JSON.parse(JSON.stringify(s)));assert.equal(rt.members[0].membershipPeriods.at(-1).invoice,link);s=op(s,'period.cancel',{id,period:t.id,reason:'mistaken'});rt=validateBackup(JSON.parse(JSON.stringify(s)));const p=rt.members[0].membershipPeriods.at(-1);assert.equal(p.cancelled,true);assert.equal(p.invoice,link);assert.equal(rt.invoices.find(i=>i.id===link).voided,true);assert.equal(rt.members[0].expires,'2026-11-15');assert.equal(rt.events.at(-1).detail,'mistaken');const bad=JSON.parse(JSON.stringify(s));bad.members[0].membershipPeriods.at(-1).bogus=1;assert.throws(()=>validateBackup(bad));});
 test('Workspace mutation route still gates every operation (incl. period.cancel) by role grant and branch scope before applyOperation (static source guard)',async()=>{const {readFileSync}=await import('node:fs');const src=readFileSync(new URL('../app/api/workspace/route.ts',import.meta.url),'utf8');const guard=src.indexOf('receptionPermitted(ctx.role,body.operation.type');const branch=src.indexOf('ctx.branches.includes(body.operation.branch)');const apply=src.indexOf('applyOperation(current.state,body.operation');assert.ok(guard>0&&branch>0&&apply>0&&guard<apply&&branch<apply);assert.match(src.slice(guard,apply),/forbidden'\},403/);assert.equal(permitted('reception','period.cancel'),false);});
+
+// A member can book a term before they start, then change their mind before it begins. That term
+// used to be uncancellable: the rule refused any cancel that would leave the member with fewer
+// than two live periods, and the console hid the button on the same condition. The narrow case is
+// now allowed - future, no attendance, unpaid invoice - and every other case is still refused
+// (Ahmed, 2026-12-21).
+//
+// The state is built by hand rather than by plan.assign: the case is "exactly one live term, and
+// it has not started", and a sequence of operations reaches it only by accident. The first version
+// of this test used `startMode:'replaceCurrent'` and the fixture guard caught it leaving two live
+// terms, which is not the case under test.
+test('period.cancel accepts a sole booked future term when it is unpaid, and still refuses it once paid',()=>{
+  // The real case Ahmed described: the member still has a month running and has booked the
+  // month after it, then changes their mind about the booked one. "A sole booked future term"
+  // is the only *future* term - the member still has a live term, which is what makes the
+  // cancellation a cancellation rather than leaving them with no membership at all.
+  const base=subscribed(2,0);
+  const id=base.members[0].id;
+  const s=op(base,'plan.assign',{id,plan:base.plans[0].id,start:'2026-11-16',due:'2026-11-16',paid:0,method:'cash'});
+  const booked=s.members[0].membershipPeriods.find(p=>!p.cancelled&&p.start>'2026-10-17');
+  assert.ok(booked,'the fixture must carry a booked future term');
+  const invoiceId=booked.invoice;
+  assert.ok(invoiceId,'the booked term must carry the invoice it was booked with');
+  // Count the terms that are live from today, not every term that is not cancelled. A term that
+  // `replaceCurrent` replaced is ENDED, not cancelled: plan.assign sets its end to yesterday and
+  // keeps it as history on purpose (app/lib/extensions.ts, `active.end = addDays(today,-1)`), so
+  // `!p.cancelled` counts it and the fixture looks like it has three live terms when it has two.
+  const liveFrom = (st) => st.members[0].membershipPeriods.filter((p) => !p.cancelled && p.end >= '2026-10-17');
+  assert.equal(liveFrom(s).length,2,'the member still has the running term plus the booked one');
+  assert.ok(booked.start>'2026-10-17','the booked term must start in the future');
+
+  // Paid first: refused, and nothing changes.
+  const paid=op(s,'invoice.pay',{id:invoiceId,minor:10000,method:'cash'});
+  const snapshot=structuredClone(paid);
+  assert.throws(()=>op(paid,'period.cancel',{id,period:booked.id,reason:'x'}),/hasPayments/);
+  assert.deepEqual(paid,snapshot,'a refused cancel must not change anything');
+
+  // Unpaid: accepted, the invoice is voided, the term stays in history as cancelled, and the
+  // running term is untouched.
+  const cancelled=op(s,'period.cancel',{id,period:booked.id,reason:'member cancelled before start'});
+  assert.equal(liveFrom(cancelled).length,1,'the running term survives');
+  assert.equal(cancelled.members[0].membershipPeriods.find(p=>p.id===booked.id).cancelled,true);
+  assert.equal(cancelled.invoices.find(i=>i.id===invoiceId).voided,true);
+  assert.equal(cancelled.members[0].expires,'2026-11-15','the expiry follows the term that is still running');
+  assert.doesNotThrow(()=>validateBackup(cancelled));
+});
+
