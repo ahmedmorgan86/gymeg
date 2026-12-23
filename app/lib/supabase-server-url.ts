@@ -1,22 +1,23 @@
 /**
- * Which auth server URL the app's own server code uses.
+ * The auth base the app's own server code calls.
  *
- * NEXT_PUBLIC_SUPABASE_URL points at the public domain, because the browser bundle needs it and the
- * browser must keep talking to gymeg.com. Server code has no such need: when it uses the public
- * address, every session check leaves the box, crosses Cloudflare, comes back through Caddy into
- * GoTrue on the same machine, and bills a Worker invocation for a service that is already here.
+ * NEXT_PUBLIC_SUPABASE_URL is the project's public address, and the browser bundle needs it: the
+ * browser must keep talking to gymeg.com. Server code does not. When it uses the public address,
+ * every session check leaves the box, crosses Cloudflare, comes back through Caddy into GoTrue on
+ * the same machine, and bills a Worker invocation for a service that never left.
  *
- * GYMEG_SUPABASE_SERVER_URL is that same auth server on the box's own network. It is server-only
- * (no NEXT_PUBLIC_ prefix, so it never reaches a browser bundle), and it is unset by default: with
- * nothing set, this falls back to the public URL and behaviour is exactly what it was.
+ * GYMEG_SUPABASE_AUTH_URL is the same GoTrue, reached locally, written as the base its paths hang
+ * off - so it ends in `/auth/v1` only if the address it names expects that prefix. On this box
+ * Caddy's public route strips `/auth/v1` before GoTrue sees it, so the local value is GoTrue's own
+ * base (`http://127.0.0.1:9999`) and no second proxy is needed. That is why this variable carries
+ * the full auth base rather than a project URL: the two addresses do not share a path shape.
  *
- * The value must be a base that serves the same `/auth/v1/...` paths - Supabase's own gateway
- * (Kong, port 8000) or whatever Caddy proxies to, not GoTrue's internal port unless that port serves
- * the same paths.
+ * Unset, this returns the public base and behaviour is exactly what it was.
  */
-export function supabaseServerUrl(env: NodeJS.ProcessEnv = process.env): string | null {
-  const configured = (env.GYMEG_SUPABASE_SERVER_URL ?? '').trim();
-  const publicUrl = (env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim();
-  const url = configured || publicUrl;
-  return url ? url.replace(/\/+$/, '') : null;
+export function supabaseAuthBase(env: NodeJS.ProcessEnv = process.env): string | null {
+  const configured = (env.GYMEG_SUPABASE_AUTH_URL ?? '').trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  const projectUrl = (env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim();
+  if (!projectUrl) return null;
+  return projectUrl.replace(/\/+$/, '') + '/auth/v1';
 }

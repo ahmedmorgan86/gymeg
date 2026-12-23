@@ -67,7 +67,7 @@ export async function planSupabaseSessionRefresh(args: {
     deadRefresh.delete(session.r);
   }
   try {
-    const response = await fetch(url.replace(/\/+$/, '') + '/auth/v1/token?grant_type=refresh_token', {
+    const response = await fetch(url.replace(/\/+$/, '') + '/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { apikey: key, 'content-type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.r }),

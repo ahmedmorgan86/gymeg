@@ -3,7 +3,7 @@ import {ServiceUnavailable} from './service-unavailable.ts';
 import type { cookies } from 'next/headers';
 import { logAuthDiagnostic, sessionCookieOptions } from './auth-backend.ts';
 import { decodeSession, encodeSession, SESSION_COOKIE_MAX_BYTES } from './supabase-session-codec.ts';
-import { supabaseServerUrl } from './supabase-server-url.ts';
+import { supabaseAuthBase } from './supabase-server-url.ts';
 
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 
@@ -14,8 +14,8 @@ type CookieStore = Awaited<ReturnType<typeof cookies>>;
 // server-side at the auth server, never by decoding a token locally.
 
 function supabaseConfig(): { url: string; key: string } | null {
-  // The server's own address for auth, not the public one: see supabase-server-url.ts.
-  const url = supabaseServerUrl();
+  // The auth base, local to this box when GYMEG_SUPABASE_AUTH_URL is set: see supabase-server-url.ts.
+  const url = supabaseAuthBase();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
   return { url, key };
@@ -31,7 +31,7 @@ async function gotrue(
   opts: { method?: string; token?: string; body?: unknown } = {},
 ): Promise<GoTrueResult> {
   try {
-    const response = await fetch(config.url + '/auth/v1' + path, {
+    const response = await fetch(config.url + path, {
       method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
       headers: {
         apikey: config.key,
