@@ -27,7 +27,7 @@
 }
 
 .brand strong {
-  font-size: 18px;
+  font-size:var(--text-18);
   font-weight: 800;
   letter-spacing: -0.2px;
 }
@@ -65,7 +65,7 @@
 }
 
 .cardTitle {
-  font-size: 15px;
+  font-size:var(--text-15);
   font-weight: 800;
   margin-bottom: 12px;
 }
@@ -98,7 +98,7 @@
   background: #fdf7ea;
   color: #8a5b12;
   border-radius: 10px;
-  font-size: 13px;
+  font-size:var(--text-13);
 }
 
 .lineRow {
@@ -114,7 +114,7 @@
   border: 1px solid var(--line, #efeff5);
   border-radius: 8px;
   background: var(--surface, var(--paper));
-  font-size: 13px;
+  font-size:var(--text-13);
 }
 
 .button {
@@ -148,7 +148,7 @@
   border: 1px solid var(--btn-bg);
   background: var(--btn-bg);
   color: var(--paper);
-  font-size: 13px;
+  font-size:var(--text-13);
   font-weight: 800;
   box-shadow: var(--btn-shadow);
 }
@@ -207,7 +207,7 @@
 }
 
 .gymName {
-  font-size: 13px;
+  font-size:var(--text-13);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -282,7 +282,7 @@
   border-radius: 8px;
   background: var(--surface, var(--paper));
   font-family: inherit;
-  font-size: 13px;
+  font-size:var(--text-13);
   line-height: 1.95;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -314,7 +314,7 @@
 }
 
 .leadName {
-  font-size: 13px;
+  font-size:var(--text-13);
   font-weight: 700;
 }
 

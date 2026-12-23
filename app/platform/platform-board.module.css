@@ -24,14 +24,14 @@
   margin: 0;
   max-width: 62ch;
   color: #a9a3c4;
-  font-size: 14px;
+  font-size:var(--text-14);
   line-height: 1.6;
 }
 .links {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size:var(--text-14);
 }
 .links a {
   color: #c9b8ff;
@@ -60,7 +60,7 @@
 }
 .card span {
   color: #a9a3c4;
-  font-size: 13px;
+  font-size:var(--text-13);
 }
 .card b {
   font-size:var(--text-24);
@@ -75,7 +75,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size:var(--text-14);
   min-width: 760px;
 }
 .table th,
@@ -134,7 +134,7 @@
 .empty,
 .note {
   color: #a9a3c4;
-  font-size: 14px;
+  font-size:var(--text-14);
 }
 .note {
   margin-block-start: 16px;
