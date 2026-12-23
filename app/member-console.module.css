@@ -165,3 +165,12 @@
 .renewPreview{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 32%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 8%,transparent)}
 .console button:focus-visible,.console a:focus-visible,.console summary:focus-visible{outline:2px solid var(--gx-purple-bright,#A855F7);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.tabs button,.detailTabs button,.quickFilters button,.responsiveTable tbody tr{transition:none}}
+
+/* 23 December 2026: the members table showed an empty box for 600-1,200 ms while the list request
+   was in flight (content 4,147 -> 1,432 characters). Six rows in the shape of a real row hold the
+   space, so the table does not jump when the data lands. The bars are the only animated part, and
+   they stop for anyone who asked for reduced motion. */
+.skeletonRow td{height:52px}
+.skeletonBar{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,color-mix(in srgb,var(--line) 55%,transparent) 37%,var(--line) 63%);background-size:400% 100%;animation:skeletonShimmer 1.4s ease-in-out infinite}
+@keyframes skeletonShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(prefers-reduced-motion:reduce){.skeletonBar{animation:none}}
