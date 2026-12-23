@@ -78,10 +78,14 @@ test('the page render makes no network call at all', async () => {
 });
 
 test('a repository version newer than the published record is a pending release, not silence', () => {
-  const pending = windowsReleaseState('1.1.37', record);
+  // Built from a record one patch behind, instead of leaning on whichever build happens to be
+  // committed: on 23 December 2026 the committed record became 1.1.37 and this test failed while
+  // the behaviour it guards was right. The state, not the repository, is what is under test.
+  const older = {...record, version: '1.1.36', url: 'https://gymeg.com/downloads/windows/GymEG-Setup-1.1.36.exe'};
+  const pending = windowsReleaseState('1.1.37', older);
   assert.equal(pending.kind, 'pending');
   assert.equal(pending.version, '1.1.37');
-  assert.equal(pending.published, record.version);
+  assert.equal(pending.published, '1.1.36');
   const line = windowsPendingLine('1.1.37', false);
   assert.match(line, /1\.1\.37/, "the sentence names the version that is coming");
   assert.match(line, /الطريق/);
