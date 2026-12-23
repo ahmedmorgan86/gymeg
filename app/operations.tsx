@@ -30,7 +30,6 @@ import type {Invoice} from './lib/extensions';
 import {membershipIssue,outstanding,planAssignStart} from './lib/extensions';
 import {membershipPeriods} from './lib/membership-periods';
 import type {Role} from './lib/access';import {useConfirmDialog} from '../components/ui/use-confirm-dialog';
-import ConfirmButton from '../components/ui/confirm-button';
 type Props={issueFor?:(m:Member)=>string|null;onMember?:(id:string)=>void;initialTab?:string;initialMember?:string;state:GymState;owner:string;branch:string;ar:boolean;role:Role;grants?:string[];revision:number;busy:boolean;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>;reload:()=>Promise<void>;checkIn:(code:string,branch?:string)=>Promise<'saved'|'queued'|false>;online:boolean;pendingCount:number;sync:()=>Promise<void>};
 export default function Operations({initialTab='reception',initialMember='',issueFor,onMember,state:s,owner,branch,ar,role,grants=[],revision,busy,mutate,reload,checkIn,online,pendingCount,sync}:Props){
  const [task,setTask]=useState(0);
