@@ -7,10 +7,17 @@ const css = readFileSync(new URL('../app/public-site.module.css', import.meta.ur
 const tokens = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
 
 test('redesign hero leads with a clear benefit headline, price as support', () => {
-  assert.match(site, /دير جيمك كله من مكان واحد/);
-  assert.match(site, /Run your whole gym from one place/);
+  // The headline is one sentence in two spans (the second line carries the accent, as his design
+  // board draws it), so the guard checks the two halves rather than the joined string.
+  assert.match(site, /دير جيمك كله /);
+  assert.match(site, /من مكان واحد/);
+  assert.match(site, /Run your whole gym /);
+  assert.match(site, /from one place/);
   assert.doesNotMatch(site, /نظام تشغيل الجيم بتاعك|السعر النهائي، من غير مكالمة/);
-  assert.match(site, /14 يوم مجانًا — من غير كارت — إلغاء في أي وقت/);
+  // The trial claim moved from a line of its own into the hero's own button: the page no longer
+  // carries the separate «14 يوم مجانًا — من غير كارت» paragraph, by the owner's instruction
+  // (23 December 2026), so the guard follows the claim to where it now lives.
+  assert.match(site, /ابدأ تجربة 14 يومًا/);
   assert.match(site, /data-testid="hero-price"/);
 });
 

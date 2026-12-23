@@ -21,7 +21,11 @@ test('The owner portal follows the stored theme choice instead of forcing a ligh
  assert.match(hook,/resolvePublicTheme\(\)/,'the hook asks the one resolver');
  assert.match(shared,/localStorage\.getItem\(PUBLIC_THEME_COOKIE\)/,'the stored choice is read first');
  assert.match(shared,/document\.cookie/,'then the cookie the bootstrap and the server both read');
- assert.match(shared,/prefers-color-scheme: light/,'and the system preference decides only while nothing is stored');
+ // 23 December 2026: the owner's design kit makes dark the default, so a reader who has not chosen
+ // gets the dark palette instead of whatever their operating system is set to. The stored choice
+ // still wins, and that is what the two assertions above pin.
+ assert.match(shared,/return 'dark';/,'dark is the default while nothing is stored');
+ assert.doesNotMatch(shared,/prefers-color-scheme: light\]?\.matches \? 'light'/,'the system preference no longer decides the default');
 });
 test('The page around the portal matches the shell in both modes',()=>{
  assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=light\]\)\{background:#F5F3FF;color-scheme:light\}/);
