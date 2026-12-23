@@ -124,7 +124,10 @@ test('every parameter a workflow passes to the update proof is one the script de
     .filter((line) => line.includes('verify-update.ps1') && !line.startsWith('#'));
   assert.ok(callers.length >= 2, 'both workflows still call the proof');
   for (const line of callers) {
-    const passed = [...line.matchAll(/(?:^|\s)-([A-Za-z][A-Za-z0-9]*)/g)]
+    // The call may be a single command line or an argument array; 23 December 2026 the update proof
+    // was wrapped in Start-Process so a hang could be retried, and its arguments moved into an array
+    // where each one is quoted. The rule is that the parameters are passed, not how they are spelled.
+    const passed = [...line.matchAll(/(?:^|[\s'])-([A-Za-z][A-Za-z0-9]*)/g)]
       .map((m) => m[1])
       .filter((name) => !['NoProfile', 'File'].includes(name));
     assert.ok(passed.length > 0, `no parameters found in: ${line}`);

@@ -249,10 +249,7 @@ jobs:
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
           $version = [string]$project.Project.PropertyGroup.Version
-          $cmdArgs = @('-NoProfile','-File','windows/installer/verify-update.ps1',
-                       '-FromInstaller','${{ steps.previous.outputs.package }}',
-                       '-ToInstaller','${{ steps.installer.outputs.package }}',
-                       '-ExpectVersion',$version)
+          $cmdArgs = @('-NoProfile','-File','windows/installer/verify-update.ps1','-FromInstaller','${{ steps.previous.outputs.package }}','-ToInstaller','${{ steps.installer.outputs.package }}','-ExpectVersion',$version)
           $attempts = 2
           for ($i = 1; $i -le $attempts; $i++) {
             Write-Host "verify-update: attempt $i of $attempts"
