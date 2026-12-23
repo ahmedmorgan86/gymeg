@@ -80,7 +80,7 @@ test('/sign-in paints the theme its cookie names, not the system preference', as
   });
   await page.goto('/sign-in', {waitUntil: 'domcontentloaded'});
   await context.addCookies([
-    {name: 'gymos.public-theme', value: 'dark', url: new URL(page.url()).origin, path: '/', sameSite: 'Lax'},
+    {name: 'gymos.public-theme', value: 'dark', url: new URL(page.url()).origin, sameSite: 'Lax'},
   ]);
   await page.emulateMedia({colorScheme: 'light'});
   const response = await page.reload({waitUntil: 'domcontentloaded'});
