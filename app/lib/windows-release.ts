@@ -1,7 +1,7 @@
 import {windowsReleaseRecord as windowsRecord} from './windows-release-record.ts';
 
 /** Version of the published Windows installer that the site links to. Bump with the Windows project version. */
-export const windowsSourceVersion='1.1.36';
+export const windowsSourceVersion='1.1.37';
 /** Version of the previous published package, used only as the fallback link. */
 export const windowsPreviousVersion='1.1.35';
 /** The label the site shows. It is the same value the download link serves, so the two cannot drift apart. */
