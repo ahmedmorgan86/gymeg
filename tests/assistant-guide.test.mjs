@@ -378,3 +378,16 @@ test('the settings steps name controls that exist in the settings screen', () =>
     assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
   }
 });
+
+test('the assistant prompt stays inside the size budget we chose', () => {
+  // guideText goes into every assistant request. On 23 December the steps took it from
+  // about 5k characters to 16.7k (Arabic) and 24k (English), so the budget is written down
+  // here: past these numbers the prompt is a cost and a dilution problem, not a guide.
+  const ar = guideText('ar');
+  const en = guideText('en');
+  assert.ok(ar.length <= 20000, `Arabic guide is ${ar.length} characters`);
+  assert.ok(en.length <= 28000, `English guide is ${en.length} characters`);
+  // The steps have to reach the prompt, not sit in the data unused.
+  assert.match(ar, /الخطوات: 1\)/);
+  assert.match(en, /steps: 1\)/);
+});
