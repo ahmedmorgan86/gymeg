@@ -104,7 +104,7 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .gx-kpis{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gx-space-2)}
 .gx-kpi{border:1px solid var(--gx-line);border-radius:var(--gx-radius-card);background:color-mix(in srgb,var(--gx-night) 42%,transparent);padding:var(--gx-space-2);display:grid;gap:4px}
 .gx-kpi span{color:var(--gx-sub);font-size:var(--text-13);font-weight:700}
-.gx-kpi strong{font-family:var(--gx-font-display);font-size:clamp(30px,4.5vw,46px);line-height:1.1;color:var(--gx-ink);font-variant-numeric:tabular-nums}
+.gx-kpi strong{font-family:var(--gx-font-display);font-size:clamp(var(--text-28), calc(4.5vw * var(--reading-scale,1)), var(--display-46));line-height:1.1;color:var(--gx-ink);font-variant-numeric:tabular-nums}
 .gx-kpi small{color:var(--gx-sub);font-size:var(--text-13)}
 .gx-kpi-alert strong{color:var(--gx-violet-soft)}
 .gx-rings{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gx-space-2);margin-top:var(--gx-space-2)}
@@ -132,7 +132,7 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .app-shell .section-head{position:relative;padding-bottom:var(--gx-space-2);margin-bottom:var(--gx-space-3);border-bottom:1px solid color-mix(in srgb,var(--gx-purple) 26%,var(--line))}
 .app-shell .section-head:after{content:"";position:absolute;inset-inline-start:0;bottom:-1px;width:120px;height:3px;border-radius:var(--gx-radius-pill);background:var(--gx-grad)}
 .app-shell .section-head .eyebrow{display:inline-flex;padding:3px 12px;border:1px solid color-mix(in srgb,var(--gx-purple) 45%,var(--line));border-radius:var(--gx-radius-pill);background:color-mix(in srgb,var(--gx-purple) 14%,transparent);color:var(--gx-purple-bright);font-weight:800;font-size:var(--text-13)}
-.app-shell .section-head h1{font-family:var(--gx-font-display);font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:8px 0 4px}
+.app-shell .section-head h1{font-family:var(--gx-font-display);font-size:clamp(var(--text-24), calc(3.4vw * var(--reading-scale,1)), var(--display-42));line-height:1.25;margin:8px 0 4px}
 .app-shell .section-head p{color:var(--muted);max-width:72ch;line-height:1.8}
 .app-shell .head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .app-shell .card-head h2,.app-shell .card-head h3,.app-shell .feature-panel h2,.app-shell .feature-panel h3{font-family:var(--gx-font-display);letter-spacing:-.01em}

@@ -71,7 +71,9 @@
 .footerBrand strong{font-size:var(--text-24);line-height:1}
 .footerBrand p{max-width:340px;line-height:1.8;font-size:var(--text-14)}
 .footerCta{display:grid;gap:2px;background:linear-gradient(135deg,#7C3AED,#9333EA);color:#F5F3FF!important;padding:0 24px;min-height:var(--btn-h,48px);border-radius:14px;font-weight:900;text-decoration:none;box-shadow:0 12px 32px rgba(124,58,237,.35);transition:filter 140ms ease-out}
-.footerCta small{font-weight:700}
+/* No font-size here meant the browser's own smaller default: 83.33% of 14px = 11.667px,
+   below the 13px floor, and invisible to a test that only reads the stylesheet. */
+.footerCta small{font-weight:700;font-size:var(--text-13)}
 .footerCta:hover{filter:brightness(1.08)}
 .footer :global(.site-badge){margin:2px 0 0;font-size:var(--text-13);color:#8E84A8;text-decoration:none;border:0}
 .footer :global(.site-badge):hover{color:#C4A6FF;text-decoration:underline}

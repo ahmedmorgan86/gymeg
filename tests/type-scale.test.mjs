@@ -37,6 +37,11 @@ test('every stylesheet uses the tokens, and none below the floor', () => {
   const strays = [];
   for (const file of cssFiles()) {
     const css = readFileSync(file, 'utf8');
+    for (const match of css.matchAll(/font-size:\s*([0-9.]+)rem/g)) {
+      // rem is anchored to the root, and the root is not the reading setting: a rem size here
+      // would be a size the setting cannot raise. It is a token or it is not allowed.
+      strays.push(`${file} -> ${match[1]}rem (write a --text-*/--display-* token)`);
+    }
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
       const size = `${match[1]}px`;
       if (Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (below ${MIN_TEXT_PX}px)`);
