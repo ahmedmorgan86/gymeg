@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {existsSync,readdirSync} from 'node:fs';
 import {readFile,stat} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -134,4 +135,13 @@ for (const name of readdirSync(path.join(root, 'docs/manuals-sources')).filter(n
 const manualManifest = JSON.parse(await readFile(path.join(root, 'public/manuals/manuals-manifest.json'), 'utf8'));
 const expectedLine = `Android Management ${guideMetadata.management.version} | Members ${guideMetadata.members.version} | Support ${guideMetadata.support.version} | Windows ${sourceVersion}`;
 assert.equal(manualManifest.versionLine, expectedLine, 'The manuals are stale: run scripts/build-manuals.py after a release bump');
+// The manifest line is generated, so a release bump that rewrites only the manifest leaves the PDFs
+// on the previous version: 1.1.37 shipped manuals that still said 1.1.36 and named the 1.1.36
+// installer. The fingerprint comes from the same run as the PDFs, so a stale file cannot pass.
+const manualFingerprint = JSON.parse(await readFile(path.join(root, 'public/manuals/manuals-fingerprint.json'), 'utf8'));
+assert.equal(manualFingerprint.versionLine, expectedLine, 'The manuals fingerprint is stale: run scripts/build-manuals.py after a release bump');
+for (const [name, hash] of Object.entries(manualFingerprint.files ?? {})) {
+  const actual = createHash('sha256').update(await readFile(path.join(root, 'public/manuals', name))).digest('hex');
+  assert.equal(actual, hash, `${name} is not the file the manuals were built from: run scripts/build-manuals.py`);
+}
 console.log(`Guides: ${claims.length} current-version lines quote ${currentVersions.join(' / ')}; installer ${installerName}; manuals match the release`);

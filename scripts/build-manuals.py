@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import json
 import re
 import datetime
@@ -231,4 +232,9 @@ content = [
 result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in content]
 (ROOT/'app'/'lib'/'guides-data.json').write_text(json.dumps([dict(file=d['file'],ar=d['ar'],en=d['en'],audience=d['audience'],topics=d['topics']) for d in content],ensure_ascii=False),encoding='utf-8')
 (PDF / 'manuals-manifest.json').write_text(json.dumps({'versionLine': VERSION_LINE, 'manuals': result}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+# The fingerprint is what makes a stale manual visible: the manifest line can be edited by hand
+# (1.1.37 shipped manuals that still said 1.1.36 and named the 1.1.36 installer), but the hashes
+# below can only come from the run that wrote these PDFs.
+fingerprint = {'versionLine': VERSION_LINE, 'files': {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(PDF.glob('*.pdf'))}}
+(PDF / 'manuals-fingerprint.json').write_text(json.dumps(fingerprint, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(result, ensure_ascii=False, indent=2))
