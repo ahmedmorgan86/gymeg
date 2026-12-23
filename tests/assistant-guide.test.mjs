@@ -295,3 +295,13 @@ test('the staff and follow-up steps name controls that exist in their own files'
     }
   }
 });
+
+test('the member-messages steps name controls that exist in their own file', () => {
+  const file = readFileSync(new URL('../app/community-page.tsx', import.meta.url), 'utf8');
+  const steps = GUIDE_SECTIONS.find((s) => s.id === 'community')?.stepsAr ?? [];
+  assert.ok(steps.length, 'community has steps');
+  for (const label of ['غير مقروء', 'بانتظار الرد', 'بدء محادثة جديدة', 'حفظ الرد للعضو', 'إغلاق المحادثة', 'إعلانات النادي']) {
+    assert.ok(file.includes(label), `«${label}» is in app/community-page.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});

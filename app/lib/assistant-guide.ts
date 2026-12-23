@@ -399,8 +399,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Member messages',
     doesAr: 'محادثات الأعضاء مع النادي من تطبيق العضو، والرد عليها.',
     doesEn: 'Member conversations with the club from the member app, and replying to them.',
-    tasksAr: ['الرد على عضو', 'معرفة من ينتظر ردًا'],
-    tasksEn: ['reply to a member', 'see who is waiting for a reply'],
+    tasksAr: ['الرد على عضو', 'معرفة من ينتظر ردًا', 'بدء محادثة مع عضو'],
+    tasksEn: ['reply to a member', 'see who is waiting for a reply', 'start a conversation with a member'],
+    // Labels read out of app/community-page.tsx.
+    stepsAr: [
+      'افتح «رسائل الأعضاء». فوق فيه «غير مقروء» و«بانتظار الرد» و«محادثات اليوم» و«إجمالي المحادثات المفتوحة».',
+      'دور على عضو من «بحث الأعضاء والمحادثات»، أو ابدأ من «بدء محادثة جديدة» بالـ«اختيار السريع للعضو».',
+      'افتح المحادثة، اكتب في «الرد أو إرسال رسالة للعضو»، واضغط «حفظ الرد للعضو».',
+      '«إغلاق المحادثة» بيقفلها، والرسائل بتوصل العضو جوه حسابه في التطبيق؛ مش بتتحول واتساب أو SMS تلقائيًا.',
+      'تاب «إعلانات النادي» فيه إعلانات الفرع اللي بتظهر للعضو، و«إعلانات الفرع الفعالة» بيوري الشغال منها.',
+    ],
+    stepsEn: [
+      'Open «رسائل الأعضاء» (Member messages). The counters are «غير مقروء» (unread), «بانتظار الرد» (waiting for a reply), «محادثات اليوم» (today) and «إجمالي المحادثات المفتوحة» (open conversations).',
+      'Find a member with «بحث الأعضاء والمحادثات» (search), or start one from «بدء محادثة جديدة» (New conversation) using «اختيار سريع للعضو» (quick member pick).',
+      'Open the conversation, write in «الرد أو إرسال رسالة للعضو» (reply or send a message) and press «حفظ الرد للعضو» (Save the reply).',
+      '«إغلاق المحادثة» (Close the conversation) closes it. Messages reach the member inside their app account; they do not turn into WhatsApp or SMS automatically.',
+      'The «إعلانات النادي» (Club announcements) tab holds the branch announcements the member sees, and «إعلانات الفرع الفعالة» (active branch announcements) shows which are live.',
+    ],
   },
   {
     id: 'whatsapp',
