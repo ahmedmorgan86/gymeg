@@ -116,7 +116,7 @@
 .foot {
   margin-block-start: 36px;
   color: #77718f;
-  font-size: 12.5px;
+  font-size:var(--text-13);
   line-height: 1.6;
 }
 @media (max-width: 520px) {
