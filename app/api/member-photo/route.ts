@@ -1,4 +1,5 @@
 import {cachedBinary} from '../../lib/cached-binary';
+import {coalescePhoto} from '../../lib/photo-coalesce';
 import {photoResponse} from '../../lib/photo-data-url';
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from '../../lib/member-photo-input';
 import {withScope} from '../../lib/database';
@@ -12,7 +13,7 @@ export async function GET(request:Request){try{const ctx=await context();if(!ctx
 // A missing row, another club's member, or a branch this session cannot see is the same answer:
 // 404, so the route never tells a caller that an id exists somewhere else.
 if(!photo?.content||(ctx.branches&&!ctx.branches.includes(photo.branch)))return reply({error:'notFound'},404);
-const served=photoResponse(photo.content,MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE);
+const served=await coalescePhoto(ctx.owner+'|'+id,async()=>photoResponse(photo.content,MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE));
 if(!served)return reply({error:'invalid'},400);
 return cachedBinary(request,served.data,served.type);
 }catch(e){if(e instanceof CommercialError)return reply({error:e.code},e.status);return reply({error:'unavailable'},503);}}
