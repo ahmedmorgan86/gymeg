@@ -40,3 +40,23 @@ test('the member path and the staff path stay two different facts', () => {
   assert.match(route, /method: 'page'/);
   assert.match(domain, /m\.whatsapp=\{enabled:op\.enabled,at:now,actor,method:"staff"/);
 });
+
+test('a used link shows the confirmation alone, and never calls itself invalid', () => {
+  // The audit on 23 December: after an accept the page kept the question and the two buttons under
+  // the thank-you, so a member reading "we recorded your yes" was invited to press again - and the
+  // second press came back as «اللينك ده مش صالح», which is the wrong thing to tell the person who
+  // just used it. A used link now renders the answer that is on record and nothing to press.
+  assert.match(buttons, /if \(spent\) \{/, 'the spent state is handled first');
+  const spentBlock = buttons.slice(buttons.indexOf('if (spent) {'), buttons.indexOf("if (state === 'done-yes'"));
+  assert.ok(spentBlock.includes('شكرًا، سجّلنا موافقتك'), 'the yes confirmation is in the spent state');
+  assert.ok(spentBlock.includes('شكرًا، سجّلنا إنك مش عايز'), 'and the no confirmation');
+  assert.ok(!spentBlock.includes('أيوه، موافق') && !spentBlock.includes('لأ، مش موافق'), 'no buttons in the spent state');
+  // The page only treats a used token as dead when there is no answer behind it.
+  assert.match(page, /const spent = member\.consentNonce !== payload\.nonce;/);
+  assert.match(page, /if \(spent && !member\.whatsapp\?\.at\) return <Dead \/>;/, 'a stale token with no answer is still dead');
+  assert.match(page, /spent=\{spent\}/, 'the card is told, so the buttons can go');
+  // And a press that arrives anyway is answered with the member's own recorded answer, not a refusal.
+  const route = read('../app/api/consent-link/route.ts');
+  assert.match(route, /if \(member\.whatsapp\?\.at\) return reply\(\{ok: true, already: true, enabled: member\.whatsapp\.enabled === true, at: member\.whatsapp\.at\}\)/);
+  assert.match(buttons, /data\.already \? \(data\.enabled \? 'done-yes' : 'done-no'\)/, 'the client reads that reply as a confirmation');
+});

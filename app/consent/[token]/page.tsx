@@ -19,7 +19,12 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
   if (!payload) return <Dead />;
   const {state} = await readSpace(payload.owner);
   const member = state.members.find((m) => m.id === payload.member && m.branch === payload.branch && !m.demo && !m.archived);
-  if (!member || member.consentNonce !== payload.nonce) return <Dead />;
+  if (!member) return <Dead />;
+  // A token whose nonce has moved on has been used. If the member answered, the page shows the
+  // confirmation rather than the dead-link page - the person reading it is the person who used it -
+  // and with no answer behind it, a stale token is as dead as any other.
+  const spent = member.consentNonce !== payload.nonce;
+  if (spent && !member.whatsapp?.at) return <Dead />;
 
   const club = state.settings?.name?.trim() || 'GymEG';
   const firstName = member.name.trim().split(/\s+/)[0];
@@ -37,6 +42,7 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
       current={current}
       answeredAt={member.whatsapp?.at ?? ''}
       byMember={member.whatsapp?.actor === 'member'}
+      spent={spent}
     />
   );
 }
