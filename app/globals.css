@@ -1259,6 +1259,14 @@ html[data-theme="dark"]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-background:#1
    gives way before the tools do. */
 .topbar{height:48px;padding:0 16px;gap:10px}
 .topbar .icon-button{width:36px;height:36px;border-radius:9px}
+/* 23 December 2026: measured on db98d487 at 1280, the workspace header's controls were still the
+   phone-sized drawing above the 900px breakpoint - theme toggle, assistant, notifications 36px,
+   avatar 33, the EN chip 40x32, the branch picker 116x38. The 44px minimum is not a phone rule: a
+   pointer is a thumb on a tablet and a fingertip on a trackpad too. The button still DRAWS 36px;
+   the hit area is 44, and the bar keeps its 48px. */
+.topbar .icon-button,.topbar .user-avatar,.topbar .language-button,.topbar .branch-select,.topbar .header-menu-trigger{min-width:44px;min-height:44px}
+.topbar .icon-button{padding:0;display:inline-flex;align-items:center;justify-content:center}
+.topbar .language-button,.topbar .branch-select{display:inline-flex;align-items:center;justify-content:center}
 
 .global-search{flex:0 1 260px;min-width:120px;padding:2px 8px}
 .global-search input{font-size:var(--text-13)}

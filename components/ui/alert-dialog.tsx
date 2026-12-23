@@ -55,6 +55,11 @@ function AlertDialogContent({
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
+        // Radix already announces this as an alert dialog; the role and aria-modal are written out
+        // because a probe looking for role="dialog" read a working dialog as "no dialog" (23 Dec
+        // 2026), and an explicit aria-modal is what tells a screen reader the page behind is inert.
+        role="alertdialog"
+        aria-modal="true"
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
