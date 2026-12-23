@@ -1,7 +1,13 @@
 /* Cairo, subset to the characters the app uses and served as woff2. Inline rather than an
    @import: the import was a second render-blocking round trip, and because /fonts/* is cached
    for a year as immutable the edge kept serving an older copy of it that listed the .ttf. */
-@font-face{font-family:Cairo;font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/cairo-0-ar.woff2) format('woff2')}@font-face{font-family:Cairo;font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/cairo-1-ar.woff2) format('woff2')}@font-face{font-family:Cairo;font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/cairo-2-ar.woff2) format('woff2')}@font-face{font-family:Cairo;font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/cairo-3-ar.woff2) format('woff2')}@font-face{font-family:Cairo;font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/cairo-4-ar.woff2) format('woff2')}
+/* One Cairo file, every weight (23 December 2026). Five static faces covered 400/500/600/700/800
+   and the browser fetched the three a page actually drew - about 95 KB for the landing page, in
+   three requests discovered only after the CSS parsed. The variable face is 30,896 bytes for the
+   same Arabic range and answers every weight, and the root layout preloads it so the first paint
+   does not wait to discover it. Latin stays on the fallback exactly as before: this face carries
+   the Arabic range, and the static faces it replaces carried no Latin glyphs either. */
+@font-face{font-family:Cairo;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/fonts/cairo-ar-var.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC7,U+10EC9-10EEE,U+10EF0-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1}
 /* One root size, so a page that measures in rem follows the reading setting too. The public
    site and the member app set sizes in rem and in clamp(...vw...); neither moved when the
    setting changed, because rem is anchored to the root and vw to the window. The root now
@@ -1232,8 +1238,8 @@ body:has([data-assistant="open"]) .toast{bottom:calc(var(--assistant-sheet,60dvh
    <html data-theme> (PublicThemeSync). The error boundary is written with inline styles
    against the --pt-* tokens, so re-pointing those tokens per theme makes the crash screen
    follow the reader's choice without touching its markup. */
-html[data-theme="light"]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--pt-background:#F5F3FF;--pt-panel:#FCFCFE;--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED23;--bg:#F5F3FF;--surface:#FCFCFE;--surface-soft:#F0ECFA;--text:#21172F;--muted:#675B77;--line:#7C3AED23;color-scheme:light}
-html[data-theme="dark"]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-background:#12101C;--pt-panel:#1B1729;--pt-panel-raised:#241E35;--pt-text:#F5F3FF;--pt-muted:#B2A9C5;--pt-line:#B2A9C527;--bg:#12101C;--surface:#1B1729;--surface-soft:#241E35;--text:#F5F3FF;--muted:#B2A9C5;--line:#B2A9C527;color-scheme:dark}
+html[data-theme="light"],.panel-fixture[data-theme="light"]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--pt-background:#F5F3FF;--pt-panel:#FCFCFE;--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED23;--bg:#F5F3FF;--surface:#FCFCFE;--surface-soft:#F0ECFA;--text:#21172F;--muted:#675B77;--line:#7C3AED23;color-scheme:light}
+html[data-theme="dark"],.panel-fixture[data-theme="dark"]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-background:#12101C;--pt-panel:#1B1729;--pt-panel-raised:#241E35;--pt-text:#F5F3FF;--pt-muted:#B2A9C5;--pt-line:#B2A9C527;--bg:#12101C;--surface:#1B1729;--surface-soft:#241E35;--text:#F5F3FF;--muted:#B2A9C5;--line:#B2A9C527;color-scheme:dark}
 
 /* The workspace top bar, measured against the reference's club workspace: the breadcrumb
    sits at the start and the tools sit together at the end, with the global search inside

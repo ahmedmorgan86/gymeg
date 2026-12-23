@@ -42,3 +42,13 @@
 .duesFacts dd{font-variant-numeric:tabular-nums}
 .duesActions{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line))}
 @media(prefers-reduced-motion:reduce){.duesFilter{transition:none}}
+
+/* The dues table while its first page is in flight (23 December 2026). Pressing «الاشتراكات
+   والمستحقات» dropped the panel from 4,147 to 1,432 characters for 2.5 seconds with nothing on
+   screen: the rows arrived from /api/workspace/dues and until they did the table was empty. Six
+   rows in the shape of a real row hold the space, the bars shimmer, and they stop for anyone who
+   asked for reduced motion. */
+.duesSkeletonRow td{height:52px}
+.duesSkeletonBar{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,color-mix(in srgb,var(--line) 55%,transparent) 37%,var(--line) 63%);background-size:400% 100%;animation:duesSkeletonShimmer 1.4s ease-in-out infinite}
+@keyframes duesSkeletonShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(prefers-reduced-motion:reduce){.duesSkeletonBar{animation:none}}

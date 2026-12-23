@@ -1,4 +1,6 @@
 import {serverAuth} from '../../lib/auth';
+import {getChatGPTUser} from '../../chatgpt-auth';
+import {loginRefusal} from '../../lib/login-gate';
 import {loginCode,loginCredentials} from '../../lib/login-errors';
 import {sameOrigin} from '../../lib/server-workspace';
 import {consumeAuthRateLimit} from '../../lib/auth-rate-limit';
@@ -32,6 +34,12 @@ export async function POST(request:Request){
   // so a real service outage is not reported to the user as bad credentials.
   if(result.error){const status=result.error.status===429?429:(result.error.status??0)>=500?503:400;const r=reply({error:loginCode(result.error)},status);if(result.error.status===429)r.headers.set('Retry-After','60');return r;}
   if(!result.data.session)return reply({error:'auth_failed'},401);
+  // A club whose subscription has ended is not let in at all (23 December 2026): the session this
+  // call just created is thrown away before the browser ever uses it, so the refusal is at the auth
+  // boundary and not a locked screen inside an open session.
+  const user=await getChatGPTUser();
+  const refusal=user?await loginRefusal(user):null;
+  if(refusal){await auth.auth.signOut({scope:'local'});return reply({error:refusal},403);}
   return reply({ok:true},200);
  }catch{return reply({error:'connection'},503);}
 }

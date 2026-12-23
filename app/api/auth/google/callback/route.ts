@@ -3,6 +3,8 @@ import { serverAuth } from '../../../../lib/auth';
 import { authBackend } from '../../../../lib/auth-backend';
 import { isHandoffClient, createHandoff, handoffReturnPath } from '../../../../lib/mobile-handoff.ts';
 import { publicOrigin } from '../../../../lib/public-origin';
+import { getChatGPTUser } from '../../../../chatgpt-auth';
+import { loginRefusal } from '../../../../lib/login-gate';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +76,9 @@ export async function GET(request: Request) {
         if (result.error || !result.data.sessionValue) {
           return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
         }
+        const handoffUser = await getChatGPTUser();
+        const handoffRefusal = handoffUser ? await loginRefusal(handoffUser) : null;
+        if (handoffRefusal) { await auth.auth.signOut({ scope: 'local' }); return fail(origin, handoffRefusal); }
         const code = await createHandoff(result.data.sessionValue, handoffClient, savedChallenge as string);
         const handoffUrl = new URL(handoffReturnPath(handoffClient), origin);
         handoffUrl.searchParams.set('client', handoffClient);
@@ -84,6 +89,10 @@ export async function GET(request: Request) {
       if (result.error || !result.data.session) {
         return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
       }
+      // The same licence gate as the password sign-in: Google is not a way around a closed club.
+      const googleUser = await getChatGPTUser();
+      const googleRefusal = googleUser ? await loginRefusal(googleUser) : null;
+      if (googleRefusal) { await auth.auth.signOut({ scope: 'local' }); return fail(origin, googleRefusal); }
       return Response.redirect(new URL(target, origin), 303);
     }
 
@@ -109,6 +118,9 @@ export async function GET(request: Request) {
     if (result.error || !result.data.session) {
       return fail(origin, result.error && 'code' in result.error && result.error.code === 'email_not_confirmed' ? 'email_not_confirmed' : 'google_failed');
     }
+    const legacyUser = await getChatGPTUser();
+    const legacyRefusal = legacyUser ? await loginRefusal(legacyUser) : null;
+    if (legacyRefusal) { await auth.auth.signOut({ scope: 'local' }); return fail(origin, legacyRefusal); }
     return Response.redirect(new URL(target, origin), 303);
   } catch {
     return fail(origin, 'google_failed');
