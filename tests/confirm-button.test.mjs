@@ -4,7 +4,7 @@ Object.defineProperty(globalThis,'window',{value:dom.window,configurable:true});
 Object.defineProperty(globalThis,'document',{value:dom.window.document,configurable:true});
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 // Radix reads layout APIs that jsdom only has on its own window, so the dialog needs them lifted.
-for(const key of ['getComputedStyle','HTMLElement','Element','Node','MutationObserver','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','PointerEvent','matchMedia']){
+for(const key of ['getComputedStyle','HTMLElement','Element','Node','MutationObserver','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','PointerEvent','matchMedia','Event','CustomEvent','KeyboardEvent','FocusEvent','MouseEvent']){
   if(dom.window[key]!==undefined)Object.defineProperty(globalThis,key,{value:dom.window[key].bind?dom.window[key].bind(dom.window):dom.window[key],configurable:true});
 }
 import {registerHooks} from 'node:module';
