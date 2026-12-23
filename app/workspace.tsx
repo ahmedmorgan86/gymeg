@@ -53,7 +53,7 @@ import Image from "next/image";
 import {BrandImage} from "./brand-image";
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent,type CSSProperties,type ReactNode} from "react";
 import {createPortal} from "react-dom";
-import {Sun,Moon,Footprints,Vault,HandCoins,Timer,Megaphone,KeyRound,Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarDays,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon,Ruler,MessageCircle,Trophy,Briefcase,Banknote,LifeBuoy,ClipboardList,CalendarClock,MessageSquare,Mic,ShoppingBag,UserCog,CreditCard,UserCheck} from "lucide-react";
+import {Sun,Moon,Footprints,Vault,HandCoins,Timer,Megaphone,KeyRound,Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarClock,CalendarDays,ScanLine,UserCog,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon,Ruler,MessageCircle,Trophy,Briefcase,Banknote,LifeBuoy,ClipboardList,CalendarClock,MessageSquare,Mic,ShoppingBag,UserCog,CreditCard,UserCheck} from "lucide-react";
 import {ICON} from './lib/icon-size';
 import {addDays,dayAt,days,newPulseInsights,type GymState,type Member,type Operation,type Pulse,type GymClass,type Visit} from "./lib/domain";
 import {collectionsIn,MONEY_SCOPE} from "./lib/collections";
@@ -249,12 +249,20 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
 
  const nav:{id:Page;icon:LucideIcon;ar:string;en:string}[]=[...(canEdit?[{id:"community" as Page,icon:MessageCircle,ar:"رسائل الأعضاء",en:"Member messages"}]:[]),...(canEdit?[{id:"competitions" as Page,icon:Trophy,ar:"البطولات والإنجازات",en:"Competitions & achievements"}]:[]),...(canEdit?[{id:"hr" as Page,icon:Briefcase,ar:"الموظفون والرواتب",en:"Staff & payroll"}]:[]),...(canEdit?[{id:"book" as Page,icon:Vault,ar:"الخزنة والمصروفات",en:"Cash desk & expenses"}]:[]),...(canEdit?[{id:"engagement" as Page,icon:LifeBuoy,ar:"المتابعة والدعم",en:"Follow-up & support"}]:[]),...(canEdit?[{id:"coaches" as Page,icon:ClipboardList,ar:"المدربون الخارجيون",en:"External coaches"},{id:"shifts" as Page,icon:Timer,ar:"شيفتات الأعضاء",en:"Member shifts"},{id:"whatsapp" as Page,icon:Megaphone,ar:"رسائل النادي",en:"Club messages"}]:[]),...(admin?[{id:"import" as Page,icon:Download,ar:"الاستيراد والنسخ",en:"Import & backups"}]:[]),{id:"music",icon:Music2,ar:"موسيقى النادي",en:"Music room"},{id:"users",icon:KeyRound,ar:"المستخدمون والصلاحيات",en:"Users & permissions"},{id:"announcements",icon:Mic,ar:"الرسائل الصوتية",en:"Voice announcements"},{id:"shop",icon:ShoppingBag,ar:"متجر المكملات",en:"Supplement store"},{id:"training",icon:Dumbbell,ar:"برامج التدريب",en:"Training programs"},{id:"memberConsole",icon:Users,ar:"إدارة الأعضاء والحضور",en:"Member management"},{id:"operations",icon:ShieldCheck,ar:"الاشتراكات والمستحقات",en:"Memberships & balances"},{id:"overview",icon:LayoutDashboard,ar:"ابدأ يومك",en:"Start here"},{id:"cards",icon:CreditCard,ar:"كروت الحضور",en:"Member passes"},{id:"attendance",icon:Footprints,ar:"الحضور",en:"Attendance"},{id:"classes",icon:CalendarDays,ar:"الحصص والحجوزات",en:"Classes & bookings"},{id:"pulse",icon:Zap,ar:"متابعة الاشتراكات",en:"Membership follow-up"},{id:"finance",icon:HandCoins,ar:"التحصيل",en:"Collections"},{id:"reports",icon:BarChart3,ar:"التقارير",en:"Reports"},{id:"activity",icon:Activity,ar:"سجل النشاط",en:"Activity"},{id:"settings",icon:Settings,ar:"الإعدادات",en:"Settings"} ];const navOrder:Page[]=["overview","memberConsole","operations","attendance","cards","book","finance","classes","training","coaches","competitions","shifts","shop","pulse","reports","engagement","community","whatsapp","announcements","music","hr","users","import","activity","settings"];nav.sort((a,b)=>navOrder.indexOf(a.id)-navOrder.indexOf(b.id));
  // The five rail groups, each with the one icon that stands for it when the sidebar is collapsed.
+ // His eight sections, in his order (design kit v2, 23 December 2026). Every route the console had
+ // is still here exactly once - the rule was that no page becomes unreachable: the member services
+ // that used to sit in one long group live under the section they belong to (cards under
+ // subscriptions, coaching and classes under the schedule, shop/pulse/announcements/music/engagement
+ // under settings).
  const navGroups:{title:string;icon:LucideIcon;ids:Page[]}[]=[
-  {title:t('اليوم','Today'),icon:LayoutDashboard,ids:['overview']},
-  {title:t('الأعضاء','Members'),icon:Users,ids:['operations','members' as Page,'attendance','classes','memberConsole']},
-  {title:t('الحسابات والتقارير','Accounts & reports'),icon:BarChart3,ids:['book','finance','reports','activity']},
-  {title:t('خدمات الأعضاء','Member services'),icon:LifeBuoy,ids:['cards','training','coaches','competitions','shifts','shop','pulse','community','whatsapp','announcements','music','engagement']},
-  {title:t('إدارة النادي','Club administration'),icon:Settings,ids:['hr','users','import','settings']}
+  {title:t('اللوحات','Dashboards'),icon:LayoutDashboard,ids:['overview']},
+  {title:t('أعضاء','Members'),icon:Users,ids:['members' as Page,'memberConsole','community']},
+  {title:t('اشتراكات','Subscriptions'),icon:CalendarClock,ids:['operations','cards']},
+  {title:t('الحضور','Attendance'),icon:ScanLine,ids:['attendance']},
+  {title:t('المالية والتقارير','Money & reports'),icon:BarChart3,ids:['book','finance','reports','activity']},
+  {title:t('الجدول والأنشطة','Schedule & activity'),icon:CalendarDays,ids:['classes','competitions','training','coaches','shifts']},
+  {title:t('الموظفون','Staff'),icon:UserCog,ids:['hr','users']},
+  {title:t('الإعدادات','Settings'),icon:Settings,ids:['settings','import','shop','pulse','whatsapp','announcements','music','engagement']}
  ];
  const openRailGroup=(title:string,top:number)=>{if(railClose.current){clearTimeout(railClose.current);railClose.current=null;}setRailFlyout({title,top:Math.max(12,Math.min(top,Math.max(12,window.innerHeight-280)))});};
  const closeRailGroupSoon=()=>{if(railClose.current)clearTimeout(railClose.current);railClose.current=window.setTimeout(()=>{setRailFlyout(null);railClose.current=null;},160);};
