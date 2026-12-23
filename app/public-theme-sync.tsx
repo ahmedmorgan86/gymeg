@@ -7,10 +7,10 @@ import {PUBLIC_THEME_COOKIE,resolvePublicTheme,type PublicTheme} from './lib/pub
 // default while nothing is stored, so a page can never disagree with the toggle in the header.
 // It writes the resolved value onto <html data-theme>, which is the hook the stylesheets read.
 //
-// It also mirrors the resolved value into a cookie of the same name. The server cannot read
-// localStorage, so without the mirror the document ships with no palette and the reader sees the
-// placeholder paint before this effect runs. app/layout.tsx reads the cookie, and the inline
-// bootstrap in the same file covers the visits that have no cookie yet.
+// The cookie of the same name carries an explicit choice to the server, which cannot read
+// localStorage: app/layout.tsx reads it and ships <html data-theme> in the document itself. The
+// toggle writes it (app/use-public-theme.ts), and only the toggle: a visit that has not chosen has
+// no cookie, so the inline bootstrap decides from the system preference without freezing it.
 const KEY = PUBLIC_THEME_COOKIE;
 
 // The resolution itself lives in app/lib/public-theme-bootstrap.ts, so the attribute written here and
@@ -19,18 +19,16 @@ function resolve(): PublicTheme {
   return resolvePublicTheme();
 }
 
-function mirror(theme: PublicTheme) {
-  try {
-    if (document.cookie.indexOf(`${KEY}=${theme}`) !== -1) return;
-    document.cookie = `${KEY}=${theme}; path=/; max-age=31536000; samesite=lax`;
-  } catch {}
-}
 
 function apply() {
   const theme = resolve();
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  mirror(theme);
+  // 23 December 2026: the resolved value used to be written into the cookie here, on the first visit.
+  // That turned the system preference into a stored choice nobody made: a reader whose OS was dark,
+  // arriving while the page opened light, was pinned to light for good. The cookie is the record of an
+  // explicit choice now - the toggle writes it (use-public-theme's setTheme) and nothing else does, so
+  // until somebody presses the button the system stays the source and no cookie exists to outvote it.
 }
 
 export default function PublicThemeSync() {
