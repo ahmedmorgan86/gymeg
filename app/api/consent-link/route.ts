@@ -48,7 +48,15 @@ export async function POST(request: Request) {
 
     const current = await readSpace(payload.owner);
     const member = current.state.members.find((m) => m.id === payload.member && m.branch === payload.branch && !m.demo && !m.archived);
-    if (!member || !payload.nonce || member.consentNonce !== payload.nonce) return reply({error: 'unavailable'}, 400);
+    if (!member || !payload.nonce) return reply({error: 'unavailable'}, 400);
+    if (member.consentNonce !== payload.nonce) {
+      // A token that has already been used is not an invalid link to the person holding it: they are
+      // the one who used it. When the member has an answer on record, that answer is the reply - the
+      // same confirmation the page showed a moment ago, instead of «اللينك ده مش صالح» (23 December 2026).
+      // A token with no answer behind it is still refused the same anonymous way as any bad token.
+      if (member.whatsapp?.at) return reply({ok: true, already: true, enabled: member.whatsapp.enabled === true, at: member.whatsapp.at});
+      return reply({error: 'unavailable'}, 400);
+    }
 
     const next = structuredClone(current.state);
     const m = next.members.find((x) => x.id === member.id)!;

@@ -18,6 +18,7 @@ export default function ConsentCard({
   current,
   answeredAt,
   byMember,
+  spent = false,
 }: {
   token: string;
   club: string;
@@ -26,6 +27,7 @@ export default function ConsentCard({
   current: string;
   answeredAt: string;
   byMember: boolean;
+  spent?: boolean;
 }) {
   return (
     <main className={styles.page} dir={lang === 'en' ? 'ltr' : 'rtl'} lang={lang}>
@@ -37,7 +39,7 @@ export default function ConsentCard({
             ? 'The link stops working once you use it. If you want to change your answer later, ask the club for a new link.'
             : 'اللينك ده بيبطّل بعد ما تستخدمه. لو حبيت تغيّر إجابتك بعدين، اطلب من النادي لينك جديد.'}
         </p>
-        <ConsentButtons token={token} current={current} answeredAt={answeredAt} byMember={byMember} lang={lang} />
+        <ConsentButtons token={token} current={current} answeredAt={answeredAt} byMember={byMember} lang={lang} spent={spent} />
       </section>
     </main>
   );

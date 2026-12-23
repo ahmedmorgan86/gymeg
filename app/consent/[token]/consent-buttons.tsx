@@ -18,12 +18,14 @@ export default function ConsentButtons({
   answeredAt,
   byMember,
   lang,
+  spent = false,
 }: {
   token: string;
   current: string;
   answeredAt: string;
   byMember: boolean;
   lang: 'ar' | 'en';
+  spent?: boolean;
 }) {
   const t = (ar: string, en: string) => (lang === 'en' ? en : ar);
   const [state, setState] = useState<'idle' | 'busy' | 'done-yes' | 'done-no' | 'failed'>('idle');
@@ -37,12 +39,28 @@ export default function ConsentButtons({
         body: JSON.stringify({token, enabled}),
       });
       const data = await r.json().catch(() => ({}));
-      setState(r.ok && data?.ok ? (enabled ? 'done-yes' : 'done-no') : 'failed');
+      // A spent token answers with the member's own recorded answer (`already`), and that is a
+      // confirmation too: the person pressed on a link they had already used (23 December 2026).
+      if (r.ok && data?.ok) setState(data.already ? (data.enabled ? 'done-yes' : 'done-no') : enabled ? 'done-yes' : 'done-no');
+      else setState('failed');
     } catch {
       setState('failed');
     }
   }
 
+  // A spent link shows the answer that is on record and nothing to press. The two buttons are for a
+  // link that can still take an answer; on this one a second press can only ever be refused, so
+  // offering it invites the member to do something the page cannot honour.
+  if (spent) {
+    const recorded = current === 'yes';
+    return (
+      <p role="status" className={styles.done}>
+        {recorded
+          ? t('شكرًا، سجّلنا موافقتك وهتوصلك رسائل النادي.', 'Thank you, your yes is recorded and the club can message you.')
+          : t('شكرًا، سجّلنا إنك مش عايز رسائل، ومش هتوصلك.', 'Thank you, your no is recorded and you will not be messaged.')}
+      </p>
+    );
+  }
   if (state === 'done-yes' || state === 'done-no') {
     return (
       <p role="status" className={styles.done}>
