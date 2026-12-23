@@ -14,34 +14,46 @@ const LOAD_TIMEOUT_MS=90000;
 export default function ReportPreview({url,ar,onClose}:{url:string;ar:boolean;onClose:()=>void}){
  const frame=useRef<HTMLIFrameElement>(null);
  const [ready,setReady]=useState(false);
- const [failed,setFailed]=useState(false);
+ const [failure,setFailure]=useState<'none'|'expired'|'other'>('none');
  const t=(a:string,e:string)=>ar?a:e;
  const dialog=useRef<HTMLElement>(null);
  useDialogFocus(dialog,onClose);
  useEffect(()=>{
-  if(ready||failed)return;
-  const timer=setTimeout(()=>setFailed(true),LOAD_TIMEOUT_MS);
+  if(ready||failure!=='none')return;
+  const timer=setTimeout(()=>setFailure('other'),LOAD_TIMEOUT_MS);
   return ()=>clearTimeout(timer);
- },[ready,failed]);
+ },[ready,failure]);
  const loaded=()=>{
   let text='';
   try{text=frame.current?.contentDocument?.body?.textContent??'';}
-  catch{setFailed(true);setReady(false);return;}
-  if(!text.trim()||/^\s*\{.*"error"/.test(text.trim())){setFailed(true);setReady(false);return;}
+  catch{setFailure('other');setReady(false);return;}
+  const trimmed=text.trim();
+  if(!trimmed){setFailure('other');setReady(false);return;}
+  if(/^\s*\{.*"error"/.test(trimmed)){
+   // A dead session is not a report problem. The route answers 401 with `auth`, and the person is
+   // told to sign in again instead of being sent to narrow a period that was never the issue
+   // (23 December 2026).
+   let code='';
+   try{code=String((JSON.parse(trimmed) as {error?:unknown}).error??'');}catch{}
+   setFailure(code==='auth'||code==='unauthenticated'?'expired':'other');
+   setReady(false);
+   return;
+  }
   setReady(true);
-  setFailed(false);
+  setFailure('none');
  };
  return <div className="modal-backdrop">
   <section ref={dialog} tabIndex={-1} className="modal report-preview" role="dialog" aria-modal="true" aria-label={t('معاينة التقرير الشامل','Full report preview')}>
    <div className="card-head">
     <h2>{t('التقرير الشامل','Comprehensive report')}</h2>
     <div className="head-actions">
-     <button className="button primary" disabled={!ready||failed} onClick={()=>{frame.current?.contentWindow?.focus();frame.current?.contentWindow?.print();}}>{t('طباعة / حفظ PDF','Print / Save PDF')}</button>
+     <button className="button primary" disabled={!ready||failure!=='none'} onClick={()=>{frame.current?.contentWindow?.focus();frame.current?.contentWindow?.print();}}>{t('طباعة / حفظ PDF','Print / Save PDF')}</button>
      <button className="button secondary" onClick={onClose}>{t('إغلاق','Close')}</button>
     </div>
    </div>
-   {failed&&<p role="alert">{t('تعذر تجهيز التقرير. حدّث البيانات أو قلل الفترة، واستخدم Excel للتقارير الكبيرة.','Could not prepare report. Refresh data, narrow the period, or use Excel for large reports.')}</p>}
-   {!ready&&!failed&&<p role="status">{t('جارٍ تجهيز كل سجلات التقرير… التقرير الكبير ممكن ياخد 15–30 ثانية.','Preparing all report records… a large report can take 15-30 seconds.')}</p>}
+   {failure==='expired'&&<p role="alert">{t('انتهت جلستك. سجّل الدخول من جديد لعرض التقرير.','Your session ended. Sign in again to open the report.')} <a href="/sign-in">{t('تسجيل الدخول','Sign in')}</a></p>}
+   {failure==='other'&&<p role="alert">{t('تعذر تجهيز التقرير. حدّث البيانات أو قلل الفترة، واستخدم Excel للتقارير الكبيرة.','Could not prepare report. Refresh data, narrow the period, or use Excel for large reports.')}</p>}
+   {!ready&&failure==='none'&&<p role="status">{t('جارٍ تجهيز كل سجلات التقرير… التقرير الكبير ممكن ياخد 15–30 ثانية.','Preparing all report records… a large report can take 15-30 seconds.')}</p>}
    <iframe title={t('التقرير الكامل','Complete report')} ref={frame} src={url} onLoad={loaded}/>
   </section>
  </div>;

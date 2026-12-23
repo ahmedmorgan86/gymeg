@@ -5,7 +5,7 @@ import {clubRef,pushToken,webhookSecret} from '../../lib/device-secrets';
 /** Connection details of one registered device, for club owners and managers of its branch. Derived on demand, never stored. */
 export async function GET(request:Request){
  try{
-  const ctx=await context();if(!ctx||!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
+  const ctx=await context();if(!ctx)return reply({error:'auth'},401);if(!['owner','manager'].includes(ctx.role))return reply({error:'forbidden'},403);
   assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
   const key=secretsKey();if(!key)return reply({error:'notConfigured'},503);
   const device=new URL(request.url).searchParams.get('device')??'';if(!/^[A-Za-z0-9-]{1,100}$/.test(device))return reply({error:'invalid'},400);
