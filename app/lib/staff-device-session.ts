@@ -1,6 +1,6 @@
 import {encodeSession,SESSION_COOKIE_MAX_BYTES} from './supabase-session-codec.ts';
 import {SESSION_MAX_AGE_SECONDS} from './auth-backend.ts';
-import {supabaseServerUrl} from './supabase-server-url.ts';
+import {supabaseAuthBase} from './supabase-server-url.ts';
 
 /**
  * Staff device sign-in mints a session through the Supabase auth admin API.
@@ -28,7 +28,7 @@ export class StaffDeviceUnconfigured extends Error{
 
 /** The admin credentials this process holds, or null when it holds none. */
 export function staffDeviceMinterConfig(env:NodeJS.ProcessEnv=process.env):MinterConfig|null{
- const url=supabaseServerUrl(env)??undefined;
+ const url=supabaseAuthBase(env)??undefined;
  const serviceKey=env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!serviceKey)return null;
  return{url,serviceKey};
@@ -48,7 +48,7 @@ type AdminResult={ok:true;json:Record<string,unknown>}|{ok:false;status:number};
 
 async function adminCall(config:MinterConfig,path:string,init:{method?:string;body?:unknown}={}):Promise<AdminResult>{
  try{
-  const response=await fetch(config.url+'/auth/v1'+path,{
+  const response=await fetch(config.url+path,{
    method:init.method??(init.body!==undefined?'POST':'GET'),
    headers:{apikey:config.serviceKey,authorization:'Bearer '+config.serviceKey,'content-type':'application/json'},
    body:init.body!==undefined?JSON.stringify(init.body):undefined,
