@@ -231,8 +231,21 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Competitions & achievements',
     doesAr: 'البطولات الداخلية بين الأعضاء، والنتائج، وإنجازات الأعضاء المعروضة.',
     doesEn: 'In-club competitions between members, their results, and the member achievements shown.',
-    tasksAr: ['إضافة بطولة', 'تسجيل نتيجة', 'عرض إنجاز عضو'],
-    tasksEn: ['add a competition', 'record a result', 'show a member achievement'],
+    tasksAr: ['إضافة بطولة', 'تسجيل نتيجة', 'تسجيل إنجاز عضو'],
+    tasksEn: ['add a competition', 'record a result', 'record a member achievement'],
+    // Labels read out of app/competitions-page.tsx.
+    stepsAr: [
+      'افتح «البطولات والإنجازات». الصفحة فيها «البطولات والنتائج».',
+      '«إضافة بطولة»: اكتب «اسم البطولة» و«الرياضة/التصنيف» و«التاريخ» و«المكان» واضغط «حفظ».',
+      '«تسجيل إنجاز»: اختار «البطولة» و«العضو»، واكتب «المركز» و«الفئة/الوزن» و«ملاحظات»، وبعدها «حفظ الإنجاز».',
+      '«أرشفة» بتشيل البطولة من القايمة ونتايجها بتفضل محفوظة، و«إعادة تفعيل» بترجّعها.',
+    ],
+    stepsEn: [
+      'Open «البطولات والإنجازات» (Competitions & achievements). The page holds «البطولات والنتائج» (Competitions & results).',
+      '«إضافة بطولة» (Add a competition): fill «اسم البطولة» (name), «الرياضة/التصنيف» (sport), «التاريخ» (date) and «المكان» (place), then «حفظ» (Save).',
+      '«تسجيل إنجاز» (Record an achievement): pick «البطولة» (competition) and «العضو» (member), enter «المركز» (placing), «الفئة/الوزن» (class/weight) and «ملاحظات» (notes), then «حفظ الإنجاز» (Save the achievement).',
+      '«أرشفة» (Archive) takes a competition off the list and keeps its results, and «إعادة تفعيل» (Reactivate) brings it back.',
+    ],
   },
   {
     id: 'book',
@@ -288,8 +301,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Supplement store',
     doesAr: 'بيع المنتجات داخل النادي، والمخزون، وإيصالات البيع.',
     doesEn: 'Selling products inside the club, stock and sale receipts.',
-    tasksAr: ['بيع منتج', 'مراجعة المخزون'],
-    tasksEn: ['sell a product', 'check stock'],
+    tasksAr: ['بيع منتج', 'مراجعة المخزون', 'استلام مخزون', 'إلغاء فاتورة بيع'],
+    tasksEn: ['sell a product', 'check stock', 'receive stock', 'void a sale invoice'],
+    // Labels read out of app/shop-page.tsx.
+    stepsAr: [
+      'افتح «متجر المكملات». الشاشة للمالك والمدير. التابات: «نقطة البيع» و«المخزون والدفعات» و«فواتير البيع» و«الموردون والجرد والمرتجعات».',
+      'قبل ما تبيع: «إضافة منتج» (الاسم، «الباركود»، «الفئة»، «سعر البيع»، «حد تنبيه المخزون») ثم «حفظ المنتج»، وبعدها «استلام دفعة» بكمية وتكلفة وتاريخ صلاحية.',
+      'البيع من «نقطة البيع»: ابحث بالاسم أو الباركود، «إضافة للسلة»، اختار «العميل» و«طريقة الدفع»، وبعدها «تحصيل وإصدار فاتورة».',
+      '«إلغاء كامل» بيرجّع الكمية ويعكس التحصيل؛ الفاتورة مش بتتحذف من السجل، وبتطبع «إشعار دائن».',
+      'تحصيل المتجر مستقل عن تحصيل الاشتراكات، والإيصال «إيصال داخلي غير ضريبي».',
+    ],
+    stepsEn: [
+      'Open «متجر المكملات» (Supplement store). The screen is for the owner and the manager. The tabs are «نقطة البيع» (Point of sale), «المخزون والدفعات» (Stock & batches), «فواتير البيع» (Sale invoices) and «الموردون والجرد والمرتجعات» (Suppliers, stocktake & returns).',
+      'Before selling: «إضافة منتج» (Add a product) with «الباركود» (barcode), «الفئة» (category), «سعر البيع» (sale price) and «حد تنبيه المخزون» (low-stock threshold), then «حفظ المنتج» (Save), then «استلام دفعة» (Receive a batch) with quantity, unit cost and expiry.',
+      'Sell from «نقطة البيع»: search by name or barcode, «إضافة للسلة» (Add to cart), pick «العميل» (customer) and «طريقة الدفع» (payment method), then «تحصيل وإصدار فاتورة» (Collect & issue the invoice).',
+      '«إلغاء كامل» (Full void) returns the units and reverses the collection; the invoice stays in the record and prints «إشعار دائن» (a credit note).',
+      'Store collection is separate from membership collection, and the receipt is «إيصال داخلي غير ضريبي» (an internal, non-tax receipt).',
+    ],
   },
   {
     id: 'pulse',
