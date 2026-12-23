@@ -212,7 +212,7 @@
   border: 1px solid transparent;
   background: var(--kit-purple);
   background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
-  color: #ffffff;
+  color: var(--on-accent);
   box-shadow: var(--kit-glow-primary);
 }
 
@@ -264,7 +264,7 @@
 .steps li:first-child .stepNumber {
   border-color: transparent;
   background: var(--kit-purple);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .note {
