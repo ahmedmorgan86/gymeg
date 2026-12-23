@@ -23,4 +23,11 @@ const publicSurface=requestHeaders.get("x-gymeg-public-surface")==="1";
 const storedTheme=publicSurface?(await cookies()).get(PUBLIC_THEME_COOKIE)?.value:undefined;
 const theme=validPublicTheme(storedTheme)?storedTheme:null;
 const nonce=requestHeaders.get("x-nonce")??undefined;
-return <html lang={en?"en":"ar"} dir={en?"ltr":"rtl"} data-theme={theme??undefined} style={theme?{colorScheme:theme}:undefined}>{publicSurface?<head><script nonce={nonce} dangerouslySetInnerHTML={{__html:PUBLIC_THEME_BOOTSTRAP}}/></head>:null}<body>{children}<UpdatePrompt servedBuild={build}/><ErrorReporter servedBuild={build}/></body></html>;}
+// The public pages set three Cairo weights above the fold: 600, 700 and 800 (measured on /,
+// /pricing, /features, /about and /terms; no other weight is fetched by any of them). Without a
+// preload the browser only learns about those files once the blocking CSS has arrived, so at
+// 400 kbps they started at 3.3 s and finished at 7.5 s — exactly the window the page's own JS
+// needed the pipe for. Preloaded they start with the document. The remaining weights (400, 500)
+// still load from their @font-face on the pages that use them.
+const PUBLIC_FONT_PRELOAD=["/fonts/cairo-2-ar.woff2","/fonts/cairo-3-ar.woff2","/fonts/cairo-4-ar.woff2"];
+return <html lang={en?"en":"ar"} dir={en?"ltr":"rtl"} data-theme={theme??undefined} style={theme?{colorScheme:theme}:undefined}>{publicSurface?<head><script nonce={nonce} dangerouslySetInnerHTML={{__html:PUBLIC_THEME_BOOTSTRAP}}/>{PUBLIC_FONT_PRELOAD.map(href=><link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous"/>)}</head>:null}<body>{children}<UpdatePrompt servedBuild={build}/><ErrorReporter servedBuild={build}/></body></html>;}
