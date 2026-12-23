@@ -127,18 +127,8 @@ jobs:
         with:
           working-directory: tests/harness
           channel: chromium
-      # The sidebar screenshot comparisons are advisory until their difference is explained.
-      # On 23 December nine of them failed on a commit that changes no CSS (50a9adc3) with the
-      # same pixel counts on every retry, and re-running the harness on the commit before it
-      # passed - so the gate is right to distrust them and wrong to stop the deploy for them.
-      # They still run, still upload their report, and still show up red in the run; they just do
-      # not hold main. Everything else in the browser suite keeps gating.
-      - name: Sidebar and rail state grid (advisory)
-        continue-on-error: true
-        run: npm run browser -- --grep "sidebar grid"
-        working-directory: tests/harness
-      - name: Browser suite, everything else
-        run: npm run browser -- --grep-invert "sidebar grid"
+      - name: Sidebar and rail state grid
+        run: npm run browser
         working-directory: tests/harness
       - name: Keep the diff and the screenshots when it fails
         if: failure()
