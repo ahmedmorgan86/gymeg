@@ -2,7 +2,7 @@
    light/dark themes) from public-site.module.css; only new layout rules live here. */
 
 .hero{max-width:1300px;margin:auto;padding:72px 32px 42px}
-.hero h1{font-size:calc(clamp(32px,4vw,50px) * var(--reading-scale,1));line-height:1.5;font-weight:900;letter-spacing:-.02em;margin:18px 0 18px}
+.hero h1{font-size:clamp(var(--display-32), calc(4vw * var(--reading-scale,1)), var(--display-48));line-height:1.5;font-weight:900;letter-spacing:-.02em;margin:18px 0 18px}
 .heroLead{font-size:var(--text-16);line-height:2.05;color:var(--landing-sub);max-width:780px}
 .stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .heroShot{display:none}
@@ -22,7 +22,7 @@
 .group{max-width:1300px;margin:auto;padding:62px 32px 6px}
 .groupHead{max-width:840px;margin-bottom:26px}
 .tag{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;font-size:var(--text-13);font-weight:900;letter-spacing:.04em;color:var(--landing-accent);background:color-mix(in srgb,var(--landing-accent) 11%,transparent)}
-.groupHead h2{font-size:calc(clamp(24px,2.6vw,34px) * var(--reading-scale,1));line-height:1.6;font-weight:900;margin:14px 0 10px}
+.groupHead h2{font-size:clamp(var(--text-24), calc(2.6vw * var(--reading-scale,1)), var(--display-32));line-height:1.6;font-weight:900;margin:14px 0 10px}
 .groupHead p{font-size:var(--text-15);line-height:2;color:var(--landing-sub)}
 
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -56,7 +56,7 @@
 .honestCard.setup li svg{color:#e0a23c}
 
 .cta{max-width:1236px;margin:44px auto 60px;padding:46px;border-radius:26px;background:linear-gradient(115deg,#25233d,#182c36);color:white;display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:center}
-.cta h2{font-size:calc(clamp(24px,2.4vw,31px) * var(--reading-scale,1));line-height:1.65;font-weight:900;margin:12px 0 12px}
+.cta h2{font-size:clamp(var(--text-24), calc(2.4vw * var(--reading-scale,1)), var(--display-32));line-height:1.65;font-weight:900;margin:12px 0 12px}
 .cta p{font-size:var(--text-13);line-height:2;color:#c4c4d6;margin:0}
 .ctaActions{display:flex;flex-direction:column;gap:12px;align-items:stretch}
 .cta small{display:block;margin-top:14px;font-size:var(--text-13);line-height:1.9;color:#a9a9c4}

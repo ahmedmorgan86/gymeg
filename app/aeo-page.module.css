@@ -1,7 +1,7 @@
 /* The answer pages: a single readable column, the same measure on a phone and on a desktop. */
 .page{max-width:760px;margin:0 auto;padding:32px 20px 80px;line-height:1.9;color:var(--pc-ink,#242338)}
-.page h1{font-size:calc(clamp(26px,4vw,38px) * var(--reading-scale,1));line-height:1.4;margin-bottom:16px}
-.page h2{font-size:calc(clamp(19px,2.6vw,24px) * var(--reading-scale,1));margin:32px 0 10px}
+.page h1{font-size:clamp(var(--text-24), calc(4vw * var(--reading-scale,1)), var(--display-42));line-height:1.4;margin-bottom:16px}
+.page h2{font-size:clamp(var(--text-18), calc(2.6vw * var(--reading-scale,1)), var(--text-24));margin:32px 0 10px}
 .lead{font-size:var(--text-18);color:var(--pc-ink,#242338)}
 .page ul{margin:8px 0 8px 22px}
 .page li{margin:6px 0}
