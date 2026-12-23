@@ -56,3 +56,23 @@ test('the card denominator is the members screen count, demo in and archived out
   assert.match(board, /branchMembers\(state, branch, \{demo: true, archived: false\}\)/, 'same scope as the members screen');
   assert.match(board, /membershipIssue\(state, m, today\) === null/, 'active means no membership issue, as the members screen defines it');
 });
+
+// One rule decides who sees money, and the screen and the server read it from the same place.
+// A reception account without a money grant used to receive no invoices or payments and the home
+// printed three confident zeros (dues, today's cash, the month) beside a collect button that the
+// dues API answers with 403. The rule now lives in moneyVisible() and the console asks it.
+test('money visibility is one function, used by the packet and by the home', () => {
+  const packet = readFileSync(new URL('../app/lib/workspace-packet.ts', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+  const board = readFileSync(new URL('../app/club-board.tsx', import.meta.url), 'utf8');
+  assert.match(packet, /export function moneyVisible\(/, 'the rule is exported once');
+  assert.match(packet, /if\(!moneyVisible\('reception',grants\)\)\{state\.payments=\[\];state\.invoices=\[\];\}/, 'the packet strips by that rule');
+  assert.match(home, /import \{moneyVisible\} from '\.\/lib\/workspace-packet'/, 'the home imports the same function');
+  assert.match(home, /moneyAllowed=packet\?moneyVisible\(packet\.role,/, 'the home asks it, it does not restate it');
+  assert.match(home, /canSeeMoney=\{moneyAllowed\}/, 'the flag reaches the card');
+  assert.match(board, /canSeeMoney \?/, 'the card branches on it');
+  assert.match(board, /'Not available for your role'/, 'the card says why the figure is missing');
+  const dues = board.slice(board.indexOf("t('مستحقات معلقة'"), board.indexOf("t('الحاضرون الآن'"));
+  assert.ok(dues.includes('canSeeMoney'), 'the dues card knows the flag');
+  assert.equal((dues.match(/onTask\?\.\('collect'\)/g) ?? []).length, 1, 'the collect button exists once, inside the visible branch');
+});

@@ -37,6 +37,7 @@ export default function ClubBoard({
   ar,
   onTask,
   monthlySummary,
+  canSeeMoney = true,
 }: {
   state: GymState;
   branch: string;
@@ -47,6 +48,11 @@ export default function ClubBoard({
   // The month's three gauges are NOT in here: a card titled cash that also holds a mini dashboard
   // reads as several things at once, so they sit in their own strip under the cards.
   monthlySummary?: ReactNode;
+  // False when the packet did not carry money for this role (see moneyVisible in
+  // workspace-packet.ts, the one rule the server strips by). A card that prints 0 because the
+  // data was withheld reads as "nobody owes anything", so it says what it actually is instead,
+  // in the card's own voice, and offers no button it cannot honour.
+  canSeeMoney?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const money = (minor: number) =>
@@ -142,23 +148,27 @@ export default function ClubBoard({
 
         <article className={styles.card}>
           <h3><Wallet size={16}/>{t('الخزنة والإيرادات اليومية', 'The cash desk today')}</h3>
-          <p className={styles.figure}><b>{money(collected)}</b></p>
-          <p className={styles.note}>{t(`${paidToday.length} عملية اليوم`, `${paidToday.length} payments today`)}</p>
-          <ul className={styles.split}>
-            {Object.entries(byMethod).map(([method, minor]) => (
-              <li key={method}><span>{method}</span><b>{money(minor)}</b></li>
-            ))}
-          </ul>
-          {monthlySummary}
+          {canSeeMoney ? <>
+            <p className={styles.figure}><b>{money(collected)}</b></p>
+            <p className={styles.note}>{t(`${paidToday.length} عملية اليوم`, `${paidToday.length} payments today`)}</p>
+            <ul className={styles.split}>
+              {Object.entries(byMethod).map(([method, minor]) => (
+                <li key={method}><span>{method}</span><b>{money(minor)}</b></li>
+              ))}
+            </ul>
+            {monthlySummary}
+          </> : <p className={styles.note}>{t('مش متاح لدورك', 'Not available for your role')}</p>}
         </article>
 
         <article className={styles.card}>
           <h3><Clock size={16}/>{t('مستحقات معلقة', 'Outstanding dues')}</h3>
-          <p className={styles.figure}><b>{money(row?.dues ?? 0)}</b></p>
-          <p className={styles.note}>{t('على الأعضاء المتأخرين في هذا الفرع', 'owed by members in this branch')}</p>
-          <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
-            {t('تحصيل', 'Collect')}
-          </button>
+          {canSeeMoney ? <>
+            <p className={styles.figure}><b>{money(row?.dues ?? 0)}</b></p>
+            <p className={styles.note}>{t('على الأعضاء المتأخرين في هذا الفرع', 'owed by members in this branch')}</p>
+            <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
+              {t('تحصيل', 'Collect')}
+            </button>
+          </> : <p className={styles.note}>{t('مش متاح لدورك', 'Not available for your role')}</p>}
         </article>
 
         <article className={styles.card}>
