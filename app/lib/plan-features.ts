@@ -3,7 +3,7 @@ import {PLAN_FEATURES,NO_FEATURES,planFeatureSet,planAllows,mergePlanFeatures,fe
 export {PLAN_FEATURES,NO_FEATURES,planFeatureSet,planAllows,mergePlanFeatures,featuresForPlan};
 export type {PlanFeature,PlanFeatureSet};
 
-const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,prioritySupport:true};
+const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
 
 // Reads the club's plan once per call. Commercial mode off keeps everything on, so legacy clubs
 // from before commercial mode are untouched. A plan row that is missing or NULL, and a read that
@@ -16,12 +16,12 @@ const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:tr
 export type PlanFeatureSource = 'ok' | 'commercial-off' | 'no-plan' | 'unreadable';
 
 /**
- * A club running on the fail-open path is a thing to know about, not a thing to discover
+ * A club whose plan cannot be read is a thing to know about, not a thing to discover
  * later, so every fallback says so on the server log with a stable marker. What the club
- * sees does not change: the features stay on either way.
+ * sees is the same either way: nothing is granted until the plan can be read.
  */
 function noteFallback(owner:string,source:PlanFeatureSource){
- console.warn(`[plan-fallback] owner=${owner} source=${source} features=all-on`);
+ console.warn(`[plan-fallback] owner=${owner} source=${source} features=all-off`);
 }
 
 export async function clubFeatureAudit(owner:string):Promise<{features:PlanFeatureSet;source:PlanFeatureSource}>{

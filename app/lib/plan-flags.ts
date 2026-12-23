@@ -1,14 +1,14 @@
 // Pure plan feature flags. No database import, so client components can read a
 // club's plan without pulling the server pool into the browser bundle.
-export type PlanFeature='pulse'|'whatsappAutomation'|'gates'|'sms'|'allBranchReports'|'activityExport'|'prioritySupport';
-export const PLAN_FEATURES:PlanFeature[]=['pulse','whatsappAutomation','gates','sms','allBranchReports','activityExport','prioritySupport'];
+export type PlanFeature='pulse'|'whatsappAutomation'|'gates'|'sms';
+export const PLAN_FEATURES:PlanFeature[]=['pulse','whatsappAutomation','gates','sms'];
 export type PlanFeatureSet=Record<PlanFeature,boolean>;
 
-const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,prioritySupport:true};
+const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
 
 // The other end: a club whose plan cannot be read is entitled to nothing until it can be read.
 // An entitlement lookup that fails open hands every feature to a licence nobody can name.
-export const NO_FEATURES:PlanFeatureSet={pulse:false,whatsappAutomation:false,gates:false,sms:false,allBranchReports:false,activityExport:false,prioritySupport:false};
+export const NO_FEATURES:PlanFeatureSet={pulse:false,whatsappAutomation:false,gates:false,sms:false};
 
 // A feature is on only when the plan says true. Anything else - an empty block, a string, null, a
 // value that is not a boolean, a row that could not be read - is off, because a feature nobody
@@ -26,8 +26,9 @@ export function planFeatureSet(value:unknown):PlanFeatureSet{
 export function planAllows(set:PlanFeatureSet,feature:PlanFeature){return set[feature]!==false;}
 
 // A plan editor that sends only the keys it shows must not change the ones it does not show: the
-// submitted block starts from all-on, so writing it straight to the row turns every unshown feature
-// back on (the three Pro differences were erased this way on the first save of Basic or Standard).
+// submitted block starts from all-off, so writing it straight to the row turns every unshown feature
+// back on. On 23 December 2026 three keys the editor never showed (allBranchReports, activityExport,
+// prioritySupport) were removed from the catalogue altogether, because no code enforced them.
 // Keys the caller sent are taken as given; every other key keeps the stored value, and a plan with
 // nothing stored keeps the all-on default it had before.
 export function mergePlanFeatures(stored:PlanFeatureSet|null,submitted:PlanFeatureSet,sent:Iterable<string>):PlanFeatureSet{
