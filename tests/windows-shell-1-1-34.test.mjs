@@ -18,9 +18,9 @@ test('the app and the site name the same current version, and the fallback is th
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.36');
-  assert.equal(site[1], '1.1.36');
-  assert.equal(previous[1], '1.1.35');
+  assert.equal(app[1], '1.1.37');
+  assert.equal(site[1], '1.1.37');
+  assert.equal(previous[1], '1.1.36');
 });
 
 test('the updater starts the installer, not the app, and only after the app has exited', () => {
@@ -74,7 +74,9 @@ test('the update is a pill in the bottom corner that only appears when there is 
   assert.match(xaml, /x:Name="UpdatePill"/);
   assert.match(xaml, /HorizontalAlignment="Right" VerticalAlignment="Bottom"/);
   assert.match(xaml, /x:Name="UpdatePill"[^>]*Visibility="Collapsed"/);
-  assert.match(update, /ShowPill\("تحديث "\+check\.Manifest\.Version/);
+  // 23 December 2026: the Arabic phrase and its version are one right-to-left run now, so the pill
+  // reads "تحديث 1.1.37" instead of letting the number jump to the front of the Arabic word.
+  assert.match(update, /ShowPill\("\\u200Fتحديث \\u200E"\+check\.Manifest\.Version/);
   assert.match(update, /void HidePill\(\)/);
   assert.match(update, /UpdateService\.StartDetachedUpdater\(path\)/);
 });

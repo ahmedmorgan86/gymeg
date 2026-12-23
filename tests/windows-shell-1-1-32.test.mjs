@@ -26,7 +26,7 @@ test('the app version and the version the site advertises are the same number', 
   assert.equal(app[1], site[1]);
   // 15 December: the pinned number moved to 1.1.33 with the release that carries the install-path
   // logging. The promise this test makes is that the two numbers agree, not that they are 1.1.32.
-  assert.equal(app[1], '1.1.36');
+  assert.equal(app[1], '1.1.37');
 });
 
 test('the window is per-monitor DPI aware instead of system aware', () => {
