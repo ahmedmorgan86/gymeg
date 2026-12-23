@@ -185,8 +185,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'External coaches',
     doesAr: 'المدربون الخارجيون الذين يستخدمون النادي، ومواعيدهم وحسابهم.',
     doesEn: 'External coaches using the club, their schedules and their account.',
-    tasksAr: ['إضافة مدرب خارجي', 'مراجعة حساب مدرب'],
-    tasksEn: ['add an external coach', 'review a coach account'],
+    tasksAr: ['إضافة مدرب خارجي', 'مراجعة حساب مدرب', 'تسجيل تسوية مدرب'],
+    tasksEn: ['add an external coach', 'review a coach account', 'record a coach settlement'],
+    // Labels read out of app/coaches-page.tsx.
+    stepsAr: [
+      'افتح «المدربون الخارجيون». فيه تابات: «بيانات المدربين» و«العروض والأسعار» و«حسابات المدربين».',
+      '«مدرب جديد»: اكتب «الاسم» و«الهاتف» و«ملاحظات التعاقد» واضغط «حفظ المدرب». «إيقاف المدرب» بيوقف الحساب مع حفظ سجلاته.',
+      '«إنشاء أو تعديل البرنامج التدريبي» تحدد فيه «المدرب» و«اسم العرض» والسعر والنسبة.',
+      '«اشتراك عضو مع مدرب»: اختار «العضو» و«العرض» و«المدفوع الآن»، وبعدها «تأكيد الاشتراك والفاتورة». الاشتراك التدريبي مستقل عن دخول النادي، وباقي المبلغ بيتحصّل من المديونيات.',
+      '«حسابات المدربين والتسويات» بتوري «الرصيد المستحق للمدرب»، والتسوية بتتسجل بـ «تسجيل تسوية مدفوعة». النسبة بتتحسب من التحصيل الفعلي بعد استبعاد المدفوعات الملغاة.',
+    ],
+    stepsEn: [
+      'Open «المدربون الخارجيون» (External coaches). The tabs are «بيانات المدربين» (coach details), «العروض والأسعار» (offers & prices) and «حسابات المدربين» (coach accounts).',
+      '«مدرب جديد» (New coach): fill «الاسم» (name), «الهاتف» (phone) and «ملاحظات التعاقد» (contract notes), then «حفظ المدرب» (Save). «إيقاف المدرب» (Suspend) stops the account and keeps its records.',
+      '«إنشاء أو تعديل البرنامج التدريبي» (Create or edit the coach program) sets the coach, «اسم العرض» (offer name), the price and the percentage.',
+      '«اشتراك عضو مع مدرب» (Member subscription with a coach): pick «العضو» (member), «العرض» (offer) and «المدفوع الآن» (paid now), then «تأكيد الاشتراك والفاتورة» (Confirm subscription & invoice). Training is separate from club entry, and the rest is collected from the dues.',
+      '«حسابات المدربين والتسويات» (Coach accounts & settlements) shows «الرصيد المستحق للمدرب» (balance owed), and a settlement is recorded with «تسجيل تسوية مدفوعة» (Record a paid settlement). The share is computed from money actually collected, cancelled payments excluded.',
+    ],
   },
   {
     id: 'shifts',
@@ -194,8 +209,21 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Member shifts',
     doesAr: 'توزيع الأعضاء على الشيفتات والمواعيد داخل اليوم.',
     doesEn: 'Assigning members to shifts and time slots across the day.',
-    tasksAr: ['إضافة شيفت', 'توزيع عضو على شيفت'],
-    tasksEn: ['add a shift', 'put a member on a shift'],
+    tasksAr: ['إضافة شيفت', 'توزيع عضو على شيفت', 'أرشفة شيفت'],
+    tasksEn: ['add a shift', 'put a member on a shift', 'archive a shift'],
+    // Labels read out of app/shifts-page.tsx.
+    stepsAr: [
+      'افتح «شيفتات الأعضاء». فيه تابين: «إنشاء وتعديل المواعيد» و«توزيع الأعضاء».',
+      '«شيفت جديد»: اكتب «اسم الشيفت» و«من» و«حتى» واضغط «حفظ الشيفت». الوقت بتوقيت النادي، والبداية مشمولة والنهاية غير مشمولة.',
+      '«ربط الأعضاء بالشيفت»: حدد الأعضاء لكل شيفت، و«بدون شيفت» للي مش متوزع.',
+      '«أرشفة» مش هتشتغل غير لما تنقل الأعضاء المرتبطين الأول.',
+    ],
+    stepsEn: [
+      'Open «شيفتات الأعضاء» (Member shifts). The two tabs are «إنشاء وتعديل المواعيد» (Create & edit slots) and «توزيع الأعضاء» (Assign members).',
+      '«شيفت جديد» (New shift): type «اسم الشيفت» (shift name), «من» (from) and «حتى» (to), then «حفظ الشيفت» (Save). Times are in club time, the start is included and the end is not.',
+      '«ربط الأعضاء بالشيفت» (Link members to the shift): pick the members for each shift, and «بدون شيفت» (no shift) for whoever is unassigned.',
+      '«أرشفة» (Archive) refuses until the members linked to the shift are moved first.',
+    ],
   },
   {
     id: 'competitions',
