@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import PublicHeader from '../../public-header';
 import '../member-install/install.css';
 import {indexingAllowed, siteOrigin} from '../lib/seo';
 import {windowsPendingLine, windowsReleaseInfo, windowsReleaseState} from '../lib/windows-release';
@@ -48,10 +49,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const list = en ? steps.en : steps.ar;
   return (
     <main className="mobile-install-guide" dir={en ? 'ltr' : 'rtl'}>
-      <header>
-        <Link href="/">GymEG</Link>
-        <Link href={'/windows-install' + (en ? '' : '?lang=en')}>{en ? 'العربية' : 'English'}</Link>
-      </header>
+      <PublicHeader
+        en={en}
+        variant="document"
+        documentLinks={[
+          {href: '/', label: t('الرئيسية', 'Home')},
+          {href: '/windows-install' + (en ? '' : '?lang=en'), label: en ? 'العربية' : 'English'},
+        ]}
+      />
       <section className="install-intro">
         <small>WINDOWS</small>
         <h1>{t('تثبيت GymEG على Windows', 'Installing GymEG on Windows')}</h1>

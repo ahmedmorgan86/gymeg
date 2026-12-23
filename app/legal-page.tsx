@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PublicHeader from './public-header';
 import SiteBadge from './site-badge';
 import {PublicFooter} from './public-chrome';
 import {DEFAULT_PRIVACY_SECTIONS,DEFAULT_TERMS_SECTIONS,getPlatformLegalSettings} from './lib/legal-content';
@@ -13,13 +14,14 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
  const title=isTerms?t('شروط الخدمة','Terms of Service'):t('سياسة الخصوصية','Privacy Policy');
  const otherHref=en?(isTerms?'/terms':'/privacy'):(isTerms?'/en/terms':'/en/privacy');
  return <><main className="mobile-install-guide" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
-  <header>
-   <Link href={en?'/en/about':'/'}>{settings.company||'GymEG'}</Link>
-   <div style={{display:'flex',gap:'12px',alignItems:'center'}}>
-    <Link href={en?(isTerms?'/en/privacy':'/en/terms'):(isTerms?'/privacy':'/terms')}>{isTerms?t('سياسة الخصوصية','Privacy Policy'):t('شروط الخدمة','Terms of Service')}</Link>
-    <Link href={otherHref}>{en?'العربية':'English'}</Link>
-   </div>
-  </header>
+  <PublicHeader
+   en={en}
+   variant="document"
+   documentLinks={[
+    {href:en?(isTerms?'/en/privacy':'/en/terms'):(isTerms?'/privacy':'/terms'),label:isTerms?t('سياسة الخصوصية','Privacy Policy'):t('شروط الخدمة','Terms of Service')},
+    {href:otherHref,label:en?'العربية':'English'},
+   ]}
+  />
   <section className="install-intro" style={{textAlign:en?'left':'right',maxWidth:'820px',margin:'0 auto 24px'}}>
    <h1>{title}</h1>
    <p>{t('آخر تحديث: 1 ديسمبر 2026 · تطبق على منصة GymEG وتطبيقات الويب وWindows وAndroid.','Last updated: 1 Dec 2026 · Applies to the GymEG platform, Web, Windows, and Android apps.')}</p>
