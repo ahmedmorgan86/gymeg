@@ -282,7 +282,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
       thrown away with it: the month's collections and the seven-day renewals ride inside the cash
       card, and the three monthly rings ride with them, from the same sources as before. */}
   {s&&<ClubBoard state={s} branch={branch} today={today} ar={ar}
-    onTask={(task)=>go(task==="checkin"?"attendance":task==="collect"?"book":task==="members"?"members":"classes")}
+    onTask={(task)=>{if(task==="checkin"){go("attendance");return;}if(task==="collect"){go("operations");setOperationTab("dues");return;}if(task==="members"){go("memberConsole");return;}go("classes");}}
     monthlySummary={<p className="small">{t("تحصيل الشهر","Collected this month")}: <b>{money(gxCollections)}</b> · {t("تجديدات خلال 7 أيام","Renewals within 7 days")}: <b>{gxRenewals}</b></p>}
     monthlyRings={<div className="gx-rings" aria-label={t("حلقات الشهر","Monthly rings")}>
     <GoalRing ar={ar} value={gxCollections} target={gxPrevCollections} label={t("حلقة التحصيل","Collections ring")} detail={gxPrevCollections>0?t("هدف الشهر: تعدّي تحصيل الشهر الماضي","Goal: beat last month's collections"):t("لا تحصيل الشهر الماضي للمقارنة","No collections last month to compare")}/>
