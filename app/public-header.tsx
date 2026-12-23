@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {Menu, MessageCircle, Moon, Sun} from 'lucide-react';
 import {usePublicTheme} from './use-public-theme';
+import {TRIAL_DAYS} from './lib/licensing';
 import styles from './public-header.module.css';
 
 // One header for every public page, in two variants, because the pages drifted apart:
@@ -14,7 +15,9 @@ import styles from './public-header.module.css';
 // drift. Every public page now renders this component; the variant is the only difference
 // between a marketing page and a document page, and the variant is a prop, not a copy.
 //
-// marketing: full logo, the seven marketing links, the assistant, the theme toggle, EN.
+// marketing: the owner's design kit v2 bar - the logo tile and wordmark, the five marketing
+// links, then the assistant, the theme toggle, the language chip, a ghost sign-in and the
+// purple trial button, on a sticky glass bar.
 // document: the same logo smaller, no marketing links, only the links the document needs,
 //           which the page passes in because they depend on which document it is.
 
@@ -45,83 +48,93 @@ export default function PublicHeader({
     {href: '/#start', label: t('ابدأ هنا', 'Start here')},
     {href: '/#downloads', label: t('التحميل', 'Downloads')},
     {href: '/#activation', label: t('الشراء والدعم', 'Purchase & support')},
-    {href: en ? '/sign-in?lang=en' : '/sign-in', label: t('تسجيل الدخول', 'Sign in')},
     {href: en ? '/clubs?lang=en' : '/clubs', label: t('أنديتي', 'My clubs')},
   ];
   const links = variant === 'marketing' ? marketing : documentLinks;
   const langHref = variant === 'marketing' ? (en ? '/' : '/en/about') : en ? '/en/about' : '/';
+  const signInHref = en ? '/sign-in?lang=en' : '/sign-in';
+  const trialHref = en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1';
+  const trialLabel = en ? `Start ${TRIAL_DAYS} days free` : `ابدأ تجربة ${TRIAL_DAYS} يومًا`;
 
   return (
-    <header className={variant === 'marketing' ? styles.header : styles.headerDocument}>
-      <Link href={en ? '/en/about' : '/'} className={styles.brand}>
-        <Image
-          src="/icons/brand-main.svg?v=20261029-gymeg-r2"
-          width={variant === 'marketing' ? 42 : 26}
-          height={variant === 'marketing' ? 42 : 26}
-          alt={t('شعار GymEG', 'GymEG logo')}
-        />
-        <span>
-          GymEG
-          <small>{variant === 'marketing' ? t('نظام إدارة الجيم', 'GYM MANAGEMENT') : ''}</small>
-        </span>
-      </Link>
+    <header className={variant === 'marketing' ? styles.bar : styles.barDocument}>
+      <div className={variant === 'marketing' ? styles.header : styles.headerDocument}>
+        <Link href={en ? '/en/about' : '/'} className={styles.brand}>
+          <span className={styles.brandTile} aria-hidden="true">
+            <Image
+              src="/icons/brand-main.svg?v=20261029-gymeg-r2"
+              width={variant === 'marketing' ? 24 : 20}
+              height={variant === 'marketing' ? 24 : 20}
+              alt=""
+            />
+          </span>
+          <span className={styles.brandText}>
+            <b>GymEG</b>
+            {variant === 'marketing' ? <small>{t('نظام إدارة الجيم', 'GYM MANAGEMENT')}</small> : null}
+          </span>
+        </Link>
 
-      {variant === 'marketing' ? (
-        <>
-          <nav aria-label={t('القائمة الرئيسية', 'Main navigation')}>
-            {links.map((link) => (
-              <Link key={link.href} href={link.href}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-          <div className={styles.tools}>
-            <button
-              type="button"
-              className={styles.iconButton}
-              data-testid="assistant-tool"
-              onClick={() => openAssistant()}
-              aria-label={t('اسأل مساعد GymEG', 'Ask the GymEG assistant')}
-            >
-              <MessageCircle size={18}/>
-            </button>
-            <button
-              type="button"
-              className={styles.iconButton}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label={theme === 'dark' ? t('الوضع النهاري', 'Light mode') : t('الوضع الليلي', 'Dark mode')}
-            >
-              {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
-            </button>
-            <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
-              {en ? 'عربي' : 'EN'}
-            </Link>
-          </div>
-          <details className={styles.mobileNav}>
-            <summary aria-label={t('القائمة', 'Menu')}>
-              <Menu size={20}/>
-            </summary>
-            <div className={styles.mobilePanel}>
+        {variant === 'marketing' ? (
+          <>
+            <nav aria-label={t('القائمة الرئيسية', 'Main navigation')}>
               {links.map((link) => (
                 <Link key={link.href} href={link.href}>
                   {link.label}
                 </Link>
               ))}
+            </nav>
+            <div className={styles.tools}>
+              <button
+                type="button"
+                className={styles.iconButton}
+                data-testid="assistant-tool"
+                onClick={() => openAssistant()}
+                aria-label={t('اسأل مساعد GymEG', 'Ask the GymEG assistant')}
+              >
+                <MessageCircle size={18}/>
+              </button>
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-label={theme === 'dark' ? t('الوضع النهاري', 'Light mode') : t('الوضع الليلي', 'Dark mode')}
+              >
+                {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
+              </button>
+              <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+                {en ? 'عربي' : 'EN'}
+              </Link>
+              <Link href={signInHref} className={styles.signIn}>{t('تسجيل الدخول', 'Sign in')}</Link>
+              <Link href={trialHref} className={styles.trial}>{trialLabel}</Link>
             </div>
-          </details>
-        </>
-      ) : (
-        <div className={styles.documentLinks}>
-          {links.map((link) => (
-            <Link key={link.href} href={link.href}>
-              {link.label}
+            <details className={styles.mobileNav}>
+              <summary aria-label={t('القائمة', 'Menu')}>
+                <Menu size={20}/>
+              </summary>
+              <div className={styles.mobilePanel}>
+                {links.map((link) => (
+                  <Link key={link.href} href={link.href}>
+                    {link.label}
+                  </Link>
+                ))}
+                <Link href={signInHref}>{t('تسجيل الدخول', 'Sign in')}</Link>
+                <Link href={trialHref} className={styles.mobileTrial}>{trialLabel}</Link>
+              </div>
+            </details>
+          </>
+        ) : (
+          <div className={styles.documentLinks}>
+            {links.map((link) => (
+              <Link key={link.href} href={link.href}>
+                {link.label}
+              </Link>
+            ))}
+            <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
+              {en ? 'العربية' : 'English'}
             </Link>
-          ))}
-          <Link href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
-            {en ? 'العربية' : 'English'}
-          </Link>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </header>
   );
 }

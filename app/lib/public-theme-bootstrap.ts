@@ -36,11 +36,10 @@ export function resolvePublicTheme(): PublicTheme {
     const cookie = match ? decodeURIComponent(match[1]) : null;
     if (validPublicTheme(cookie)) return cookie;
   } catch {}
-  try {
-    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  } catch {
-    return 'light';
-  }
+  // Dark is the kit's default (Ahmed's design kit v2, 23 December 2026): a reader who has not
+  // chosen gets the dark palette, not whatever their operating system happens to be set to. The
+  // toggle still stores an explicit choice, and that choice still wins on every later visit.
+  return 'dark';
 }
 
-export const PUBLIC_THEME_BOOTSTRAP = `(function(){try{var k='${PUBLIC_THEME_COOKIE}',t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=='light'&&t!=='dark'){t=null;try{var p=document.cookie.split('; ');for(var i=0;i<p.length;i++){var kv=p[i].split('=');if(kv[0]===k){t=decodeURIComponent(kv[1]||'')}}}catch(e){}if(t!=='light'&&t!=='dark'){t=null}}if(t!=='light'&&t!=='dark'){var m=null;try{m=window.matchMedia('(prefers-color-scheme: light)')}catch(e){}t=m?(m.matches?'light':'dark'):'light'}var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t}catch(e){}})();`;
+export const PUBLIC_THEME_BOOTSTRAP = `(function(){try{var k='${PUBLIC_THEME_COOKIE}',t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=='light'&&t!=='dark'){t=null;try{var p=document.cookie.split('; ');for(var i=0;i<p.length;i++){var kv=p[i].split('=');if(kv[0]===k){t=decodeURIComponent(kv[1]||'')}}}catch(e){}if(t!=='light'&&t!=='dark'){t=null}}if(t!=='light'&&t!=='dark'){t='dark'}var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t}catch(e){}})();`;

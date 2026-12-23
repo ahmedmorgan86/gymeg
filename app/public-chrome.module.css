@@ -1,87 +1,258 @@
-/* The small header and footer the public pages share outside the home page: the trial page, the
-   404, and the answer pages. Dark first, because the public site opens dark. */
-.page{--pc-ink:#f1f3fc;--pc-sub:#b2bacd;--pc-line:color-mix(in srgb, var(--paper) 12.2%, transparent);--pc-surface:#171c2d;--pc-accent:#9b7bf0;background:var(--pc-surface);color:var(--pc-ink);min-height:100dvh;display:flex;flex-direction:column;font-family:Cairo,system-ui,sans-serif;color-scheme:dark}
-.header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;max-width:1180px;width:100%;margin:0 auto;padding:18px 22px;border-bottom:1px solid var(--pc-line)}
-.brand{display:inline-flex;align-items:center;gap:10px;font-size:var(--text-21);font-weight:900;color:inherit;text-decoration:none}
-.brand small{display:block;font-size:var(--text-13);letter-spacing:.06em;font-weight:700;color:var(--pc-sub);margin-top:2px}
-.nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:var(--text-14);font-weight:800}
-.nav a{color:inherit;text-decoration:none}
-.nav a:hover{color:var(--pc-accent)}
-.lang{border:1px solid var(--pc-line);border-radius:10px;padding:6px 12px}
-.body{flex:1;width:100%}
-.footer{max-width:1180px;width:100%;margin:0 auto;padding:22px;border-top:1px solid var(--pc-line);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:var(--text-13);color:var(--pc-sub)}
-.footer div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.footer a{color:inherit;text-decoration:none}
-.footer a:hover{color:var(--pc-accent)}
-@media (prefers-color-scheme: light){
-  .page{--pc-ink:#192337;--pc-sub:#607087;--pc-line:#e3e6ef;--pc-surface:#fcfcfe;--pc-accent:#6b4bd6;color-scheme:light}
+/* The header and footer the public pages share outside the home page: the trial page, the 404,
+   the answer pages and the legal documents.
+
+   Design kit v2 (23 December 2026): the owner's own header and footer, the same ones his images
+   draw for the marketing pages - a sticky glass bar, and a footer that is one rounded glass panel
+   holding the brand, its trial button and four link columns, with a quiet bar underneath.
+   The palette comes from app/design-kit.css; nothing here invents a colour. */
+
+.page {
+  --pc-ink: var(--kit-text);
+  --pc-sub: var(--kit-text-3);
+  --pc-line: var(--kit-border);
+  --pc-surface: var(--kit-bg);
+  --pc-panel: var(--kit-bg-2);
+  --pc-accent: var(--kit-purple);
+  background: var(--pc-surface);
+  color: var(--pc-ink);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: Cairo, system-ui, sans-serif;
+  font-weight: 600;
 }
 
-@media(max-width:700px){
- .nav a{min-height:48px;display:inline-flex;align-items:center}
- .footer{padding-bottom:104px}
- .footer a{min-height:44px;display:inline-flex;align-items:center}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--pc-line);
 }
 
-/* GymEG design v2 (19 Dec 2026): the same palette and Cairo rhythm as the landing, so the
-   answer pages, the demo, the 404 and the maintenance screen stop carrying a second, cooler
-   navy. Values copied from the owner's reference file.
-
-   One source for the theme: <html data-theme> is written by PublicThemeSync from the
-   reader's stored choice (gymos.public-theme), and the system preference is only the
-   default while nothing is stored. The media query stays as the pre-hydration default so
-   the first paint is never wrong for a reader who has not chosen. */
-.page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;
-  font-family:Cairo,system-ui,sans-serif;font-weight:600;letter-spacing:-.15px;background:var(--pc-surface);color:var(--pc-ink);color-scheme:dark}
-.header{background:var(--pc-surface);border-bottom:1px solid var(--pc-line)}
-.footer{background:var(--pc-panel);border-top:1px solid var(--pc-line)}
-.nav a:hover,.footer a:hover{color:var(--pc-accent)}
-@media (prefers-color-scheme: light){
-  .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--text-20);
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
 }
-:global(html[data-theme="light"]) .page{--pc-ink:#21172F;--pc-sub:#675B77;--pc-line:#7C3AED23;--pc-surface:#F5F3FF;--pc-panel:#FCFCFE;--pc-accent:#6D28D9;color-scheme:light}
-:global(html[data-theme="dark"]) .page{--pc-ink:#F5F3FF;--pc-sub:#B2A9C5;--pc-line:#B2A9C527;--pc-surface:#12101C;--pc-panel:#1B1729;--pc-accent:#C084FC;color-scheme:dark}
 
-/* Redesign polish: real dark-night footer with purple accents and columns. */
-.footer{--footer-ink:#D8D0EA;--footer-ink-strong:#EDE9FE;--footer-head:#C4A6FF;--footer-sub:#B2A9C5;max-width:none;margin:0;padding:0;background:linear-gradient(180deg,#171126,#0B0714);color:var(--footer-ink-strong);border-top:1px solid rgba(168,85,247,.4);display:block;font-size:var(--text-14)}
-.footerTop{max-width:1180px;margin:0 auto;padding:clamp(36px,5vw,60px) 22px 30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:36px}
-.footerBrand{display:grid;gap:10px;align-content:start}
-.footerBrand strong{font-size:var(--text-28);color:var(--footer-ink-strong)}
-.footerBrand p{margin:0;color:var(--footer-sub);line-height:1.9;max-width:420px}
-.footerBrand span{color:#C6F135;font-weight:800}
-.footerCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.footerCols div{display:grid;gap:8px;align-content:start}
-.footerCols h3{margin:0 0 4px;font-size:var(--text-16);color:var(--footer-head)}
-.footerCols a{color:var(--footer-ink-strong);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
-.footerCols a:hover{color:#C6F135}
-.footerBar{max-width:1180px;margin:0 auto;padding:18px 22px 24px;border-top:1px solid rgba(168,85,247,.28);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#B2A9C5;font-weight:700}
-.header{border-bottom:1px solid rgba(168,85,247,.35)}
-.nav a[aria-current="page"]{color:var(--pc-accent)}
-@media(max-width:760px){.footerTop{grid-template-columns:1fr}.footerCols{grid-template-columns:1fr}}
+.brand small {
+  display: block;
+  font-size: var(--text-13);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--pc-sub);
+  margin-top: 2px;
+}
 
-.footerCols{grid-template-columns:repeat(4,minmax(0,1fr))}
-[dir="rtl"] .footer,[dir="rtl"] .header{letter-spacing:0}
-@media(max-width:760px){.footerCols{grid-template-columns:1fr 1fr}.footerBar{padding-bottom:104px}}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: var(--text-14);
+  font-weight: 700;
+}
 
-/* Premium compact footer: contained grid, no void, balanced columns. */
-.footer{background:linear-gradient(180deg,#171126,#0B0714)}
-.footer div{display:block}
-.footerTop{max-width:1180px;margin:0 auto;padding:44px 22px 32px;display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(0,2.2fr);gap:48px;align-items:start}
-.footerBrand{display:grid;gap:12px;align-content:start;justify-items:start}
-.footerBrand strong{font-size:var(--text-24);line-height:1}
-.footerBrand p{max-width:340px;line-height:1.8;font-size:var(--text-14)}
-.footerCta{display:grid;gap:2px;background:linear-gradient(135deg,#7C3AED,#9333EA);color:#F5F3FF!important;padding:0 24px;min-height:var(--btn-h,48px);border-radius:14px;font-weight:900;text-decoration:none;box-shadow:0 12px 32px rgba(124,58,237,.35);transition:filter 140ms ease-out}
-/* No font-size here meant the browser's own smaller default: 83.33% of 14px = 11.667px,
-   below the 13px floor, and invisible to a test that only reads the stylesheet. */
-.footerCta small{font-weight:700;font-size:var(--text-13)}
-.footerCta:hover{filter:brightness(1.08)}
-.footer :global(.site-badge){margin:2px 0 0;font-size:var(--text-13);color:#8E84A8;text-decoration:none;border:0}
-.footer :global(.site-badge):hover{color:#C4A6FF;text-decoration:underline}
-.footerCols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
-.footerCols div{display:grid;gap:4px;align-content:start}
-.footerCols h3{font-size:var(--text-14);margin:0 0 8px;color:var(--footer-head)}
-.footerCols a{min-height:36px;font-size:var(--text-14);color:var(--footer-ink)}
-.footerCols a:hover{color:#F5F3FF}
-.footerBar{max-width:1180px;margin:0 auto;padding:16px 22px 20px;font-size:var(--text-13)}
-@media(max-width:860px){.footerTop{grid-template-columns:1fr;gap:32px;padding:36px 20px 28px}.footerCols{grid-template-columns:1fr 1fr;gap:24px}}
-@media(max-width:480px){.footerCols{grid-template-columns:1fr 1fr}.footerBar{padding-bottom:104px;flex-direction:column;gap:6px}}
+.nav a {
+  color: var(--pc-sub);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav a:hover {
+  color: var(--pc-ink);
+}
+
+.lang {
+  border: 1px solid var(--pc-line);
+  border-radius: var(--kit-radius-sm, 10px);
+  padding: 0 12px;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.body {
+  flex: 1;
+  width: 100%;
+}
+
+/* The kit's footer: one glass panel, then the quiet bar. */
+.footer {
+  width: 100%;
+  padding: 0 24px 24px;
+  margin-top: 48px;
+}
+
+.footerTop {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr);
+  gap: 40px;
+  align-items: start;
+  background: var(--kit-glass, var(--pc-panel));
+  border: 1px solid var(--pc-line);
+  border-radius: var(--kit-radius-lg, 22px);
+  -webkit-backdrop-filter: var(--kit-blur, blur(14px));
+  backdrop-filter: var(--kit-blur, blur(14px));
+}
+
+.footerBrand {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  justify-items: start;
+}
+
+.footerBrand strong {
+  font-size: var(--text-20);
+  font-weight: 800;
+  color: var(--pc-ink);
+}
+
+.footerBrand p {
+  margin: 0;
+  max-width: 340px;
+  line-height: 1.8;
+  font-size: var(--text-14);
+  color: var(--pc-sub);
+}
+
+.footerCta {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--btn-h, 48px);
+  padding: 8px 22px;
+  border-radius: var(--kit-radius-sm, 10px);
+  background: var(--kit-purple, #7c3aed);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
+  color: #ffffff !important;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: var(--kit-glow-primary, 0 6px 20px rgba(124, 58, 237, 0.35));
+  transition: filter 140ms ease-out;
+}
+
+.footerCta small {
+  font-weight: 600;
+  font-size: var(--text-13);
+  opacity: 0.9;
+}
+
+.footerCta:hover {
+  filter: brightness(1.08);
+}
+
+.footer :global(.site-badge) {
+  margin: 2px 0 0;
+  font-size: var(--text-13);
+  color: var(--pc-sub);
+  text-decoration: none;
+  border: 0;
+}
+
+.footer :global(.site-badge):hover {
+  color: var(--pc-ink);
+  text-decoration: underline;
+}
+
+.footerCols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.footerCols div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.footerCols h3 {
+  margin: 0 0 8px;
+  font-size: var(--text-14);
+  font-weight: 800;
+  color: var(--pc-ink);
+}
+
+.footerCols a {
+  min-height: 36px;
+  font-size: var(--text-14);
+  color: var(--pc-sub);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footerCols a:hover {
+  color: var(--pc-ink);
+}
+
+.footerBar {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 8px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: var(--text-13);
+  color: var(--pc-sub);
+}
+
+[dir='rtl'] .footer,
+[dir='rtl'] .header {
+  letter-spacing: 0;
+}
+
+@media (max-width: 860px) {
+  .footerTop {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 24px 20px;
+  }
+
+  .footerCols {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+}
+
+@media (max-width: 700px) {
+  .nav a {
+    min-height: 48px;
+  }
+
+  .footer {
+    padding: 0 16px 16px;
+  }
+
+  .footerBar {
+    padding-bottom: 96px;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  .footerTop {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}

@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import "./globals.css";
 import "./buttons.css";
 import "./gymeg-design.css";
+import "./design-kit.css";
 import UpdatePrompt from "./update-prompt";
 import ErrorReporter from "./error-reporter";
 import {servedBuild} from "./lib/served-build";

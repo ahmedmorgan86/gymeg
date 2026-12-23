@@ -1,51 +1,92 @@
-/* One header geometry for every public page. The numbers are the home header's, measured on
-   the live site on 23 December: 1320px container, 21px/30px padding, a 42px logo drawn in a
-   150x63 box, 26px between the brand, the links and the tools. The pricing header was 82px
-   with 51.2px side padding and a 139px logo, and the legal pages had a 30px bar with no logo:
-   all three were the same component with different numbers, which is how they drifted. */
+/* One header geometry for every public page, drawn from the owner's design kit v2 (23 December
+   2026): a sticky glass bar over the page, a 36px purple logo tile with the wordmark and its
+   small line beside it, the marketing links in the middle, and the tools on the end - the
+   assistant, the theme toggle, the language chip, a ghost sign-in and the purple trial button.
+   The numbers are the kit's: a 1200px container, 14px vertical padding, 22px between links.
+
+   The geometry the accessibility rules pinned is unchanged: the language link and the logo link
+   are still 44px thumb targets, and the phone still reaches the assistant from this bar. */
+
+.bar,
+.barDocument {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: color-mix(in srgb, var(--kit-bg, var(--bg)) 80%, transparent);
+  -webkit-backdrop-filter: var(--kit-blur, blur(14px));
+  backdrop-filter: var(--kit-blur, blur(14px));
+  border-bottom: 1px solid var(--kit-border, var(--line, #efeff5));
+}
+
+.barDocument {
+  background: color-mix(in srgb, var(--kit-bg, var(--bg)) 92%, transparent);
+}
 
 .header,
 .headerDocument {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 26px;
-  max-width: 1320px;
+  gap: 24px;
+  max-width: 1200px;
   margin: auto;
-  padding: 21px 30px;
-  border-bottom: 1px solid var(--line, var(--border, #efeff5));
+  padding: 12px 24px;
   position: relative;
   z-index: 60;
 }
 
 .headerDocument {
   gap: 16px;
-  padding: 14px 30px;
+  padding: 10px 24px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   /* Measured 143x42 at 390 on 3bb8ca3b: the logo is a link home, so it takes the 44px height
-     the rest of the row already has. The header is 69px, so nothing moves. */
+     the rest of the row already has. */
   min-height: 44px;
   gap: 10px;
-  font-weight: 900;
-  color: var(--text, #242338);
+  font-weight: 800;
+  color: var(--kit-text, var(--text));
   text-decoration: none;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.2px;
 }
 
-.brand span {
+/* The kit's mark: a purple tile with the logo in it, not a bare image on the page. */
+.brandTile {
   display: grid;
-  line-height: 1.05;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--kit-radius-sm, 10px);
+  background: linear-gradient(135deg, var(--kit-purple, #7c3aed), #4c1d95);
+  box-shadow: 0 0 18px rgba(124, 58, 237, 0.45);
+  flex-shrink: 0;
 }
 
-.brand small {
+.brandTile img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.brandText {
+  display: grid;
+  line-height: 1.1;
+}
+
+.brandText b {
+  font-size: var(--text-20);
+  font-weight: 800;
+}
+
+.brandText small {
   font-size: var(--text-13);
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  color: var(--muted, #9393a5);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--kit-text-3, var(--muted));
+  margin-top: 2px;
 }
 
 .header nav {
@@ -55,16 +96,17 @@
 }
 
 .header nav a {
-  color: var(--muted, #9393a5);
+  color: var(--kit-text-2, var(--muted));
   font-size: var(--text-14);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  transition: color 140ms ease-out;
 }
 
 .header nav a:hover,
 .header nav a:focus-visible {
-  color: var(--purple, #7c3aed);
+  color: var(--kit-text, var(--text));
 }
 
 .tools {
@@ -79,11 +121,12 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid var(--line, var(--border, #efeff5));
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted, #9393a5);
+  border: 1px solid var(--kit-border, var(--line));
+  border-radius: var(--kit-radius-sm, 10px);
+  background: var(--kit-glass, transparent);
+  color: var(--kit-text-2, var(--muted));
   cursor: pointer;
+  transition: color 140ms ease-out, border-color 140ms ease-out, background-color 140ms ease-out;
 }
 
 /* On a phone the floating assistant button is hidden (public/embed/gymeg-assistant.js hides it at
@@ -104,25 +147,73 @@
 
 .iconButton:hover,
 .iconButton:focus-visible {
-  color: var(--purple, #7c3aed);
-  border-color: var(--purple, #7c3aed);
+  color: var(--kit-text, var(--text));
+  border-color: var(--kit-border-strong, var(--purple));
 }
 
 .lang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* Measured 38x44 at 390 on 3bb8ca3b: 44 tall and 38 wide. A two-letter link is a thumb
-     target like any other, so it takes the width too. */
+  /* A two-letter link is a thumb target like any other, so it takes the width too. */
   min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--line, var(--border, #efeff5));
-  border-radius: 8px;
-  font-size: var(--text-13);
+  border: 1px solid var(--kit-border, var(--line));
+  border-radius: var(--kit-radius-sm, 10px);
+  background: var(--kit-glass, transparent);
+  font-size: var(--text-14);
   font-weight: 700;
-  color: var(--muted, #9393a5);
+  color: var(--kit-text-2, var(--muted));
   text-decoration: none;
+  transition: color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.lang:hover,
+.lang:focus-visible {
+  color: var(--kit-text, var(--text));
+  border-color: var(--kit-border-strong, var(--purple));
+}
+
+/* The kit's two calls to action, in the header's size: a ghost sign-in and the purple trial. */
+.signIn,
+.trial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--kit-radius-sm, 10px);
+  font-size: var(--text-14);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.signIn {
+  border: 1px solid var(--kit-border, var(--line));
+  background: var(--kit-glass, transparent);
+  color: var(--kit-text, var(--text));
+}
+
+.signIn:hover,
+.signIn:focus-visible {
+  background: var(--kit-glass-hover, var(--surface-soft));
+  border-color: var(--kit-border-strong, var(--purple));
+}
+
+.trial {
+  border: 1px solid transparent;
+  background: var(--kit-purple, #7c3aed);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
+  color: #ffffff;
+  box-shadow: var(--kit-glow-primary, 0 6px 20px rgba(124, 58, 237, 0.35));
+}
+
+.trial:hover,
+.trial:focus-visible {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(147, 51, 234, 0.68));
 }
 
 .documentLinks {
@@ -133,7 +224,7 @@
 }
 
 .documentLinks a:not(.lang) {
-  font-size: var(--text-13);
+  font-size: var(--text-14);
   font-weight: 700;
   color: var(--purple, #7c3aed);
   text-decoration: none;
@@ -149,32 +240,49 @@
   inset-block-start: 64px;
   display: grid;
   gap: 4px;
-  min-width: 210px;
+  min-width: 220px;
   padding: 12px;
-  border: 1px solid var(--line, var(--border, #efeff5));
-  border-radius: 12px;
-  background: var(--surface, #fcfcfe);
-  box-shadow: 0 18px 40px #19112520;
+  border: 1px solid var(--kit-border, var(--line));
+  border-radius: var(--kit-radius-md, 16px);
+  background: var(--kit-bg-2, var(--surface));
+  box-shadow: 0 18px 40px rgba(4, 2, 14, 0.45);
   z-index: 70;
 }
 
 .mobilePanel a {
   padding: 10px 8px;
-  border-radius: 8px;
-  color: var(--text, #242338);
+  border-radius: var(--kit-radius-sm, 10px);
+  color: var(--kit-text, var(--text));
   font-size: var(--text-14);
   font-weight: 700;
   text-decoration: none;
 }
 
+.mobileTrial {
+  background: var(--kit-purple, #7c3aed);
+  color: #ffffff !important;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .header nav {
+    gap: 16px;
+  }
+
+  .signIn {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .header,
   .headerDocument {
-    padding: 12px 16px;
+    padding: 10px 16px;
     gap: 12px;
   }
 
-  .header nav {
+  .header nav,
+  .trial {
     display: none;
   }
 
@@ -189,10 +297,18 @@
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    border: 1px solid var(--line, var(--border, #efeff5));
-    border-radius: 10px;
-    color: var(--muted, #9393a5);
+    border: 1px solid var(--kit-border, var(--line));
+    border-radius: var(--kit-radius-sm, 10px);
+    color: var(--kit-text-2, var(--muted));
     cursor: pointer;
     list-style: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .bar,
+  .barDocument {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
 }
