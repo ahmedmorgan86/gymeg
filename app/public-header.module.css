@@ -312,3 +312,40 @@
     backdrop-filter: blur(6px);
   }
 }
+
+/* His header is one pill, not a full-width bar (design kit v2, 23 December 2026): a rounded glass
+   container floating at the top of the page, the brand at its start, the links through the middle
+   and the two calls to action at its end. The bar itself carries no paint, so the page shows
+   through around the pill. */
+.bar,
+.barDocument {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+  padding: 12px 16px;
+}
+
+.header,
+.headerDocument {
+  max-width: 1160px;
+  padding: 10px 16px;
+  border: 1px solid var(--kit-border, var(--line));
+  border-radius: var(--kit-radius-md, 16px);
+  background: color-mix(in srgb, var(--kit-bg, var(--bg)) 78%, transparent);
+  -webkit-backdrop-filter: var(--kit-blur, blur(14px));
+  backdrop-filter: var(--kit-blur, blur(14px));
+  box-shadow: 0 10px 30px rgba(4, 2, 14, 0.28);
+}
+
+@media (max-width: 900px) {
+  .bar,
+  .barDocument {
+    padding: 8px 10px;
+  }
+
+  .header,
+  .headerDocument {
+    padding: 8px 12px;
+  }
+}
