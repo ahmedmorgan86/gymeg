@@ -113,8 +113,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Member passes',
     doesAr: 'إنشاء وطباعة كروت الحضور بالباركود أو الكود لكل عضو.',
     doesEn: 'Create and print member passes with barcodes or codes.',
-    tasksAr: ['طباعة كارت عضو', 'إصدار كارت جديد'],
-    tasksEn: ['print a member pass', 'issue a new pass'],
+    tasksAr: ['طباعة كارت عضو', 'إصدار كارت جديد', 'تسجيل حضور بالكارت'],
+    tasksEn: ['print a member pass', 'issue a new pass', 'check a member in by pass'],
+    // Labels read out of app/cards.tsx.
+    stepsAr: [
+      'افتح «كروت الحضور» من القائمة الجانبية.',
+      'كارت واحد: من «كارت فردي» اختار «العضو» في «ابحث عن عضو»، اضغط «إنشاء QR وباركود»، وبعدها «طباعة الكارت».',
+      'مجموعة: من «طباعة كروت بالجملة» اضغط «تحديد أول ١٠٠ عضو» أو اختار بنفسك، ثم «إنشاء الكروت الناقصة» للي معندوش كارت، وبعدها «طباعة المحدد».',
+      'الكود على الكارت بيشتغل في «تسجيل حضور بالكارت» في نفس الشاشة، أو من الاستقبال عن طريق «فتح شاشة الاستقبال».',
+      '«إعادة إصدار الكارت» بيلغي الكود القديم، و«إلغاء الكارت» بيلغيه. الكارت الملغى والاشتراك المنتهي مرفوضين، والحضور مرة واحدة في اليوم.',
+    ],
+    stepsEn: [
+      'Open «كروت الحضور» (Member passes) from the sidebar.',
+      'One pass: in «كارت فردي» (Single pass) pick the member under «ابحث عن عضو» (Search for a member), press «إنشاء QR وباركود» (Create QR & barcode), then «طباعة الكارت» (Print the pass).',
+      'Many passes: in «طباعة كروت بالجملة» (Bulk printing) press «تحديد أول ١٠٠ عضو» (Select the first 100) or pick your own, then «إنشاء الكروت الناقصة» (Create the missing passes), then «طباعة المحدد» (Print the selected).',
+      'The code on the pass works in «تسجيل حضور بالكارت» (Check in by pass) on the same screen, or at reception through «فتح شاشة الاستقبال» (Open the reception screen).',
+      '«إعادة إصدار الكارت» (Reissue) cancels the old code, and «إلغاء الكارت» (Cancel the pass) voids it. A cancelled pass and an expired membership are both refused, and a member can be checked in once a day.',
+    ],
   },
   {
     id: 'classes',
@@ -203,8 +218,25 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Reports',
     doesAr: 'تقارير الحضور والإيرادات والاشتراكات، وتصديرها.',
     doesEn: 'Attendance, revenue and membership reports, and exporting them.',
-    tasksAr: ['تصدير تقرير', 'مراجعة إيرادات شهر'],
-    tasksEn: ['export a report', 'review a month of revenue'],
+    tasksAr: ['تصدير تقرير', 'مراجعة إيرادات شهر', 'تحصيل فاتورة عليها رصيد'],
+    tasksEn: ['export a report', 'review a month of revenue', 'collect an invoice with a balance'],
+    // Labels read out of app/reports-page.tsx.
+    stepsAr: [
+      'افتح «التقارير» من القائمة الجانبية.',
+      'اختار الفترة: «اليوم» أو «آخر ٧ أيام» أو «هذا الشهر»، أو اكتب «من» و«إلى».',
+      'ضيّق بالبحث: «العضو أو رقم الإيصال»، و«نوع التحصيل» (اشتراكات / تدريب خارجي / رصيد مقدم / المتجر).',
+      '«تصدير CSV» بينزّل التفاصيل، و«التقرير الشامل / حفظ PDF» بيطلع تقرير كامل بعد ما تظبط «خيارات التقرير الشامل» (كل الفروع، وتضمين البيانات الصحية لو محتاجها).',
+      'تحت في «التحصيل والإيصالات» تلاقي «الإجمالي المعتمد» وجدول الإيصالات، وفيه «فواتير عليها رصيد» و«عرض وتحصيل» لكل فاتورة.',
+      'الفواتير المستحقة مش بتتحسب تحصيل، فالمبلغ اللي في التقرير هو المدفوع فعلًا.',
+    ],
+    stepsEn: [
+      'Open «التقارير» (Reports) from the sidebar.',
+      'Pick the period: «اليوم» (Today), «آخر ٧ أيام» (Last 7 days), «هذا الشهر» (This month), or type «من» (From) and «إلى» (To).',
+      'Narrow it down: «العضو أو رقم الإيصال» (Member or receipt number) and «نوع التحصيل» (Collection type: subscriptions, external training, advance credit, shop).',
+      '«تصدير CSV» (Export CSV) downloads the rows, and «التقرير الشامل / حفظ PDF» (Full report / save PDF) produces the full report once you set «خيارات التقرير الشامل» (all branches, and the health data if you need it).',
+      'Under «التحصيل والإيصالات» (Collections & receipts) are «الإجمالي المعتمد» (the approved total) and the receipts table, with «فواتير عليها رصيد» (invoices with a balance) and «عرض وتحصيل» (view & collect) for each.',
+      'Unpaid invoices do not count as collected, so the total in the report is money actually taken.',
+    ],
   },
   {
     id: 'engagement',

@@ -158,3 +158,26 @@ test('no section carries steps in one language only', () => {
     assert.equal(ar, en, `${section.id}: ${ar} Arabic steps against ${en} English`);
   }
 });
+
+test('the passes and reports steps name controls that exist in their own files', () => {
+  const cards = readFileSync(new URL('../app/cards.tsx', import.meta.url), 'utf8');
+  const reports = readFileSync(new URL('../app/reports-page.tsx', import.meta.url), 'utf8');
+  const stepsOf = (id) => GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+
+  const passSteps = stepsOf('cards');
+  assert.ok(passSteps.length, 'the passes section has steps');
+  for (const label of ['كارت فردي', 'طباعة كروت بالجملة', 'إنشاء QR وباركود', 'طباعة الكارت', 'إعادة إصدار الكارت', 'إلغاء الكارت']) {
+    assert.ok(passSteps.some((step) => step.includes(label)), `a step names «${label}»`);
+    assert.ok(cards.includes(label), `and «${label}» is in app/cards.tsx`);
+  }
+
+  const reportSteps = stepsOf('reports');
+  assert.ok(reportSteps.length, 'the reports section has steps');
+  for (const label of ['اختر الفترة', 'تصدير CSV', 'التقرير الشامل / حفظ PDF', 'عرض وتحصيل', 'الإجمالي المعتمد']) {
+    assert.ok(reports.includes(label), `«${label}» is in app/reports-page.tsx`);
+  }
+  // Two labels the steps quote verbatim have to be named in a step as well.
+  for (const label of ['تصدير CSV', 'التقرير الشامل / حفظ PDF']) {
+    assert.ok(reportSteps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});
