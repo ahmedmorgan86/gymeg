@@ -375,8 +375,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Follow-up & support',
     doesAr: 'رسائل المتابعة مع الأعضاء، وطلبات الدعم، وحالة كل واحدة.',
     doesEn: 'Follow-up messages with members, support requests and their status.',
-    tasksAr: ['مراجعة طلب دعم', 'إرسال متابعة لعضو'],
-    tasksEn: ['review a support request', 'send a follow-up to a member'],
+    tasksAr: ['مراجعة طلب دعم', 'إرسال متابعة لعضو', 'توثيق موافقة SMS'],
+    tasksEn: ['review a support request', 'send a follow-up to a member', 'record SMS consent'],
+    // Labels read out of app/engagement-page.tsx.
+    stepsAr: [
+      'افتح «المتابعة والدعم». أول الصفحة أربع خانات: «متابعة التجديد» و«رسائل تحتاج اعتمادًا» و«تذاكر مفتوحة» و«أجهزة مفعلة».',
+      'فلتر بالتابات: «كل الأولويات» / «التجديد وSMS» / «تذاكر النادي» / «أجهزة الحضور»، أو ابحث في «بحث سريع في شاشة الفرع».',
+      'موافقة SMS: «إدارة موافقة SMS» → اختار «العضو» → «القرار الموثق من العضو» («موافق على SMS» أو «إيقاف SMS») → «حفظ الموافقة».',
+      'أولوية المتابعة بتتجاهل الفترة الملغاة، والتجديد المحجوز والتجميد بيمنعوا التنبيه المبكر.',
+      'الصفحة بتوري أحدث 50 رسالة وتذكرة و50 متابعة، فالأقدم بيتوصل له بالبحث.',
+    ],
+    stepsEn: [
+      'Open «المتابعة والدعم» (Follow-up & support). The four counters at the top are «متابعة التجديد» (renewal follow-up), «رسائل تحتاج اعتمادًا» (messages awaiting approval), «تذاكر مفتوحة» (open tickets) and «أجهزة مفعلة» (active devices).',
+      'Filter with the tabs: «كل الأولويات» (all), «التجديد وSMS» (renewal & SMS), «تذاكر النادي» (club tickets), «أجهزة الحضور» (attendance devices), or use «بحث سريع في شاشة الفرع» (quick search).',
+      'SMS consent: «إدارة موافقة SMS» (Manage SMS consent), pick the «العضو» (member), set «القرار الموثق من العضو» (the recorded decision: «موافق على SMS» or «إيقاف SMS»), then «حفظ الموافقة» (Save the consent).',
+      'The follow-up priority ignores cancelled periods, and a booked renewal or a freeze suppresses the early warning.',
+      'The page shows the latest 50 messages, tickets and follow-ups, so older ones are reached through search.',
+    ],
   },
   {
     id: 'community',
@@ -430,8 +445,21 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Staff & payroll',
     doesAr: 'بيانات الموظفين، والحضور، والرواتب والمستحقات.',
     doesEn: 'Staff records, attendance, payroll and dues.',
-    tasksAr: ['إضافة موظف', 'مراجعة راتب'],
-    tasksEn: ['add a staff member', 'review payroll'],
+    tasksAr: ['إضافة موظف', 'مراجعة راتب', 'تسجيل حضور موظف'],
+    tasksEn: ['add a staff member', 'review payroll', 'record staff attendance'],
+    // Labels read out of app/hr-page.tsx.
+    stepsAr: [
+      'افتح «الموظفون والرواتب». التابات: «الموظفون والحضور» و«الإجازات» و«الرواتب والتسويات».',
+      '«إضافة موظف/مدرب وعقد»: «الاسم» و«الهاتف» و«الوظيفة» و«أساسي شهري» و«بدلات شهرية» و«بداية العقد» و«رصيد إجازة سنوي»، وبعدها «حفظ الملف».',
+      'الحضور والانصراف من نفس الصفحة: «تسجيل حضور» و«تسجيل انصراف».',
+      'ملفات الموظفين مستقلة عن حسابات الدخول، والراتب حساب إداري شهري كامل بيتصرف من «الرواتب والتسويات».',
+    ],
+    stepsEn: [
+      'Open «الموظفون والرواتب» (Staff & payroll). The tabs are «الموظفون والحضور» (Staff & attendance), «الإجازات» (Leave) and «الرواتب والتسويات» (Payroll & settlements).',
+      '«إضافة موظف/مدرب وعقد» (Add staff / coach and contract): «الاسم» (name), «الهاتف» (phone), «الوظيفة» (job), «أساسي شهري» (monthly base), «بدلات شهرية» (monthly allowances), «بداية العقد» (contract start) and «رصيد إجازة سنوي» (annual leave), then «حفظ الملف» (Save).',
+      'Attendance is on the same page: «تسجيل حضور» (Check in) and «تسجيل انصراف» (Check out).',
+      'Staff files are separate from sign-in accounts, and payroll is a full monthly administrative account run from «الرواتب والتسويات».',
+    ],
   },
   {
     id: 'users',

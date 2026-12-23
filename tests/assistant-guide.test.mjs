@@ -276,3 +276,22 @@ test('the competition and store steps name controls that exist in their own file
     }
   }
 });
+
+test('the staff and follow-up steps name controls that exist in their own files', () => {
+  const files = {
+    hr: readFileSync(new URL('../app/hr-page.tsx', import.meta.url), 'utf8'),
+    engagement: readFileSync(new URL('../app/engagement-page.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    hr: ['إضافة موظف/مدرب وعقد', 'حفظ الملف', 'تسجيل حضور', 'تسجيل انصراف', 'الرواتب والتسويات', 'أساسي شهري'],
+    engagement: ['إدارة موافقة SMS', 'حفظ الموافقة', 'متابعة التجديد', 'بحث سريع في شاشة الفرع', 'موافق على SMS'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
