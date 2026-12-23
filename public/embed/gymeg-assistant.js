@@ -31,14 +31,16 @@
         placeholder: 'اكتب رسالتك', send: 'إرسال', close: 'إغلاق المساعد',
         open: 'افتح مساعد GymEG', hello: 'أهلًا. اسألني عن الباقات، الأسعار، أو طريقة التسجيل.',
         failed: 'تعذر الوصول للمساعد دلوقتي. جرّب تاني بعد لحظة.',
-        typing: 'يكتب…', powered: 'مدعوم من GymEG'
+        typing: 'يكتب…', powered: 'مدعوم من GymEG',
+        suggestions: ['إيه الباقات والأسعار؟', 'إزاي أبدأ؟', 'فيه تطبيق موبايل؟']
       }
     : {
         title: 'GymEG assistant', online: 'Online', secure: 'Secure connection',
         placeholder: 'Type your message…', send: 'Send', close: 'Close the assistant',
         open: 'Open the GymEG assistant', hello: 'Hello. Ask me about plans, pricing or how to sign up.',
         failed: 'The assistant is unreachable right now. Try again in a moment.',
-        typing: 'Typing…', powered: 'Powered by GymEG'
+        typing: 'Typing…', powered: 'Powered by GymEG',
+        suggestions: ['What do the plans cost?', 'How do I start?', 'Is there a mobile app?']
       };
 
   var lock = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
@@ -87,6 +89,13 @@
     '.gymeg-embed__powered{padding:6px 10px 8px;text-align:center;font-size:10.5px;color:#8b8b93;background:#fff}',
     '@media (prefers-reduced-motion:reduce){.gymeg-embed__button{transition:none}.gymeg-embed__typing i{animation:none;opacity:.6}}'
   ].join('');
+
+  // The suggestion chips and the answer links (23 December 2026).
+  style.textContent += [
+    '.gymeg-embed__chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 0}',
+    '.gymeg-embed__chips button{font:inherit;font-size:13px;line-height:1.2;padding:8px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;text-align:start}',
+    '.gymeg-embed__link{color:inherit;text-decoration:underline}'
+  ].join('\n');
   document.head.appendChild(style);
 
   // Built node by node: nothing from the page (the caption, the placeholder) is ever
@@ -206,7 +215,7 @@
     button.setAttribute('aria-expanded', open ? 'true' : 'false');
     button.style.display = open ? 'none' : 'flex';
     if (open) {
-      if (!said) { say(copy.hello, 'assistant'); said = true; }
+      if (!said) { say(copy.hello, 'assistant'); said = true; chips(); }
       input.focus();
     }
   }
@@ -223,8 +232,31 @@
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    var text = input.value.trim();
+    ask(input.value.trim());
+  });
+
+  // 23 December 2026: a visitor met one answer and no next step. The same suggestions the in-app
+  // panel offers sit here as buttons that send themselves, before the first question and again
+  // under an answer, so there is one behaviour in both places.
+  var chipsNode = null;
+  function chips() {
+    if (chipsNode && chipsNode.parentNode) chipsNode.parentNode.removeChild(chipsNode);
+    chipsNode = document.createElement('div');
+    chipsNode.className = 'gymeg-embed__chips';
+    copy.suggestions.forEach(function (suggestion) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = suggestion;
+      chip.addEventListener('click', function () { ask(suggestion); });
+      chipsNode.appendChild(chip);
+    });
+    log.appendChild(chipsNode);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function ask(text) {
     if (!text || send.disabled) return;
+    if (chipsNode && chipsNode.parentNode) chipsNode.parentNode.removeChild(chipsNode);
     input.value = '';
     say(text, 'visitor');
     send.disabled = true;
@@ -240,8 +272,8 @@
         log.scrollTop = log.scrollHeight;
       })
       .catch(function () { pending.textContent = copy.failed; })
-      .then(function () { send.disabled = false; input.focus(); });
-  });
+      .then(function () { send.disabled = false; input.focus(); chips(); });
+  }
 
   (document.body || document.documentElement).appendChild(root);
 
