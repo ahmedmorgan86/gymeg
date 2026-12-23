@@ -161,8 +161,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Training programs',
     doesAr: 'برامج تدريب الأعضاء، وتمارينها، وإسنادها لعضو أو مجموعة.',
     doesEn: 'Member training programs, their exercises, and assigning them to a member or group.',
-    tasksAr: ['إنشاء برنامج تدريبي', 'إسناد برنامج لعضو'],
-    tasksEn: ['create a training program', 'assign a program to a member'],
+    tasksAr: ['إنشاء برنامج تدريبي', 'إسناد برنامج لعضو', 'إنهاء برنامج عضو'],
+    tasksEn: ['create a training program', 'assign a program to a member', 'end a member program'],
+    // Labels read out of app/training-page.tsx.
+    stepsAr: [
+      'افتح «برامج التدريب» من القائمة الجانبية.',
+      '«إنشاء برنامج مخصص» أو ابدأ من «قالب جاهز»، وحدد «نوع البرنامج» (كل البرامج / قالب جاهز / برنامج النادي) و«المستوى» و«أيام بالجدول».',
+      '«نسخ وتعديل البرنامج» بتعدل على نسخة، و«أرشفة للمشتركين الجدد» بتمنعه على الجدد من غير ما تمس اللي شغالين.',
+      '«ربط البرنامج بعضو»: اختار «العضو» و«المدرب المسؤول» و«تاريخ البداية»، واضغط «اعتماد برنامج العضو». البرنامج السابق بيتحفظ في السجل.',
+      'تحت «برامج الأعضاء ومتابعة التنفيذ» فيه «النشط فقط» و«إظهار السجل» و«عرض للطباعة». «إنهاء برنامج العضو» بيقفله ومش بيرجع.',
+    ],
+    stepsEn: [
+      'Open «برامج التدريب» (Training programs) from the sidebar.',
+      '«إنشاء برنامج مخصص» (Create a custom program) or start from «قالب جاهز» (a ready template), then set «نوع البرنامج» (program type), «المستوى» (level) and «أيام بالجدول» (days on the schedule).',
+      '«نسخ وتعديل البرنامج» (Copy & edit) works on a copy, and «أرشفة للمشتركين الجدد» (Archive for new joiners) hides it from new members without touching anyone already on it.',
+      '«ربط البرنامج بعضو» (Assign to a member): pick «العضو» (member), «المدرب المسؤول» (responsible coach) and «تاريخ البداية» (start date), then «اعتماد برنامج العضو» (Approve). The previous program is kept in the log.',
+      'Under «برامج الأعضاء ومتابعة التنفيذ» (Member programs & follow-up) there is «النشط فقط» (active only), «إظهار السجل» (show the log) and «عرض للطباعة» (print view). «إنهاء برنامج العضو» (End the program) closes it for good.',
+    ],
   },
   {
     id: 'coaches',
@@ -338,8 +353,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Users & permissions',
     doesAr: 'من يدخل النظام وبأي دور وصلاحية: مالك، مدير، استقبال، مدرب.',
     doesEn: 'Who can sign in and with which role: owner, manager, reception, coach.',
-    tasksAr: ['إضافة مستخدم', 'تغيير صلاحية مستخدم', 'إلغاء وصول'],
-    tasksEn: ['add a user', 'change a user role', 'revoke access'],
+    tasksAr: ['إضافة مستخدم', 'تغيير صلاحية مستخدم', 'إلغاء وصول', 'إعادة وصول'],
+    tasksEn: ['add a user', 'change a user role', 'revoke access', 'restore access'],
+    // Labels read out of app/team-page.tsx.
+    stepsAr: [
+      'افتح «المستخدمون والصلاحيات». الشاشة دي للأدمن وصاحب النادي.',
+      '«دعوة موظف جديد»: اكتب «الاسم داخل النادي»، واختار «الدور» (مالك النادي / مدير النادي / مدرب / استقبال)، وحدد «إضافة أو إزالة فروع الوصول» (فرع واحد على الأقل).',
+      '«تعديل الاسم والصلاحيات» بيغيّر الدور و«الصلاحيات الإضافية» (تسجيل دفعة، تحصيل فاتورة، تجميد وفك تجميد… إلخ). الصلاحيات بتطبق على الطلب التالي للمستخدم.',
+      '«إلغاء الوصول» بيوقف الحساب («الوصول موقوف»)، و«إعادة الوصول بالصلاحيات المحددة» بيرجّعه.',
+      '«سجل الصلاحيات» بيوري مين غيّر إيه وامتى.',
+    ],
+    stepsEn: [
+      'Open «المستخدمون والصلاحيات» (Users & permissions). The screen is for the admin and the club owner.',
+      '«دعوة موظف جديد» (Invite a new staff member): type «الاسم داخل النادي» (name inside the club), pick «الدور» (role: owner / manager / coach / reception), and set «إضافة أو إزالة فروع الوصول» (branches) with at least one branch.',
+      '«تعديل الاسم والصلاحيات» (Edit name & permissions) changes the role and «الصلاحيات الإضافية» (extra permissions: record a payment, collect an invoice, freeze and unfreeze, and so on). Permissions apply starting with that user next request.',
+      '«إلغاء الوصول» (Revoke access) suspends the account («الوصول موقوف»), and «إعادة الوصول بالصلاحيات المحددة» (Restore access) brings it back.',
+      '«سجل الصلاحيات» (Permissions log) shows who changed what and when.',
+    ],
   },
   {
     id: 'import',
