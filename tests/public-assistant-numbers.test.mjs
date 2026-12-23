@@ -82,14 +82,14 @@ test('the check fails closed when the catalogue cannot be read', () => {
 test('the catalogue line is built from the plans, not written by hand', () => {
   assert.match(catalogueFallback('en', PLANS), /Basic: 1,500 EGP per month · 15,000 EGP per year/);
   // Arabic prose names a plan in Arabic (23 December 2026): the pricing page beside it reads القياسية.
-  assert.match(catalogueFallback('ar', PLANS), /القياسية: 2,500 EGP شهريًا/);
+  assert.match(catalogueFallback('ar', PLANS), /القياسية: 2,500 ج.م شهريًا/);
   assert.equal(catalogueFallback('en', undefined), SAFE_CATALOGUE_REPLY.en);
 });
 
 test('the public route verifies the figure before it answers', () => {
   const plansAt = route.indexOf('const plans = await publishedPlans();');
   const verifyAt = route.indexOf('verifiedFigureReply({ reply: result.reply');
-  const answerAt = route.indexOf('reply: localisePlanNames(verified.reply, lang)');
+  const answerAt = route.indexOf('reply: localiseCurrency(localisePlanNames(verified.reply, lang), lang)');
   assert.ok(plansAt > 0 && verifyAt > plansAt, 'the catalogue is read before the check');
   assert.ok(answerAt > verifyAt, 'the reply is sent before the figure check runs');
 });

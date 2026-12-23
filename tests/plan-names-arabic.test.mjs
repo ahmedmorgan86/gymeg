@@ -6,7 +6,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildPublicSystemPrompt, catalogueFallback, localisePlanNames, planCatalogue} from '../app/lib/public-assistant.ts';
+import {buildPublicSystemPrompt, catalogueFallback, localiseCurrency, localisePlanNames, planCatalogue} from '../app/lib/public-assistant.ts';
 import {planArabicName, planNameFor} from '../app/lib/plan-label.ts';
 import {planLabel} from '../app/lib/licence-reminders.ts';
 
@@ -32,7 +32,7 @@ test('the English prompt keeps the Latin names', () => {
 
 test('the Arabic catalogue line is Arabic, with the same published figures', () => {
   const ar = planCatalogue(plans, 'ar');
-  assert.match(ar, /- الأساسية: 500 EGP شهريًا، أو 5,000 EGP سنويًا/);
+  assert.match(ar, /- الأساسية: 500 ج.م شهريًا، أو 5,000 ج.م سنويًا/);
   assert.doesNotMatch(ar, /- Basic/, 'no Latin plan name in the Arabic catalogue');
 });
 
@@ -50,7 +50,7 @@ test('an English answer is left alone, and so is a word that only contains a pla
 });
 
 test('the deterministic fallback names the plans in Arabic too', () => {
-  assert.match(catalogueFallback('ar', plans), /^الأسعار المنشورة على صفحة الأسعار: الأساسية: 500 EGP شهريًا/);
+  assert.match(catalogueFallback('ar', plans), /^الأسعار المنشورة على صفحة الأسعار: الأساسية: 500 ج.م شهريًا/);
   assert.match(catalogueFallback('en', plans), /^The prices published on the pricing page: Basic: 500 EGP per month/);
 });
 
@@ -74,4 +74,14 @@ test('no Arabic sentence on a signed-in screen carries a Latin plan name', () =>
   assert.doesNotMatch(panel, /بباقات ⁦Basic⁩/, 'the Latin names are out of the Arabic sentence');
   const route = readFileSync(new URL('../app/api/public-assistant/route.ts', import.meta.url), 'utf8');
   assert.match(route, /localisePlanNames\(verified\.reply, lang\)/, 'the answer is checked, not trusted');
+});
+
+test('the Arabic answer writes the currency the Arabic page writes: ج.م, never EGP', () => {
+  const ar = buildPublicSystemPrompt('ar', plans);
+  assert.match(ar, /Write the currency as ج\.م in an Arabic answer, never EGP/);
+  assert.equal(localiseCurrency('الباقة الأساسية بـ500 EGP شهريًا أو 5,000 EGP سنويًا.', 'ar'), 'الباقة الأساسية بـ500 ج.م شهريًا أو 5,000 ج.م سنويًا.');
+  assert.equal(localiseCurrency('بسعر 500 جنيه مصري شهريًا.', 'ar'), 'بسعر 500 ج.م شهريًا.');
+  assert.equal(localiseCurrency('Basic is 500 EGP a month.', 'en'), 'Basic is 500 EGP a month.', 'an English answer keeps EGP');
+  const route = readFileSync(new URL('../app/api/public-assistant/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /localiseCurrency\(localisePlanNames\(verified\.reply, lang\), lang\)/, 'the route applies both checks');
 });
