@@ -70,7 +70,7 @@ export default function ErrorBoundary({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '26px',
+            fontSize: '24px',
           }}
         >
           !
@@ -100,7 +100,7 @@ export default function ErrorBoundary({
         {error?.digest && (
           <div
             style={{
-              fontSize: '11px',
+              fontSize: '13px',
               fontFamily: 'monospace',
               color: 'var(--pt-muted, #B2A9C5)',
               background: 'rgba(255, 255, 255, 0.04)',

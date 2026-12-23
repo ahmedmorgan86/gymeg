@@ -344,7 +344,7 @@ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentT
       <div className="card" style={{position:'absolute',top:'calc(100% + 8px)',insetInlineStart:0,width:'max(380px, 100%)',maxHeight:'420px',overflowY:'auto',zIndex:120,background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'14px',boxShadow:'0 18px 45px rgba(0,0,0,0.3)',padding:'10px'}}>
         {globalPageMatches.length>0&&(
           <div style={{marginBottom:'10px'}}>
-            <span style={{fontSize:'11px',fontWeight:700,color:'var(--muted)',display:'block',padding:'4px 8px'}}>{t("أقسام التطبيق","App sections")}</span>
+            <span style={{fontSize:'13px',fontWeight:700,color:'var(--muted)',display:'block',padding:'4px 8px'}}>{t("أقسام التطبيق","App sections")}</span>
             {globalPageMatches.slice(0,4).map(p=>(
               <button key={p.id} type="button" onClick={()=>{go(p.id);setSearchOpen(false);setMobileSearch(false);setGlobalSearch("");}} style={{display:'flex',alignItems:'center',gap:'10px',width:'100%',padding:'8px 10px',borderRadius:'8px',textAlign:'start',fontSize:'13px',color:'var(--text)',marginBottom:'3px'}} className="secondary">
                 <p.icon size={16} style={{color:'var(--pt-primary)'}}/>
@@ -355,17 +355,17 @@ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentT
         )}
         {globalMemberMatches.length>0&&(
           <div>
-            <span style={{fontSize:'11px',fontWeight:700,color:'var(--muted)',display:'block',padding:'4px 8px'}}>{t("الأعضاء والاشتراكات","Members & memberships")}</span>
+            <span style={{fontSize:'13px',fontWeight:700,color:'var(--muted)',display:'block',padding:'4px 8px'}}>{t("الأعضاء والاشتراكات","Members & memberships")}</span>
             {globalMemberMatches.map((m,idx)=>(
               <button key={m.id} type="button" onClick={()=>{setProfileId(m.id);setSearchOpen(false);setMobileSearch(false);}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',padding:'8px 10px',borderRadius:'8px',textAlign:'start',fontSize:'13px',color:'var(--text)',gap:'8px',marginBottom:'3px'}} className="secondary">
                 <div style={{display:'flex',alignItems:'center',gap:'8px',minWidth:0}}>
                   {Avatar({m,index:idx})}
                   <div style={{minWidth:0}}>
                     <b style={{display:'block',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{label(m)}</b>
-                    <small style={{color:'var(--muted)',fontSize:'11px'}}><bdi>{m.phone||m.card||m.membershipNumber||m.id}</bdi></small>
+                    <small style={{color:'var(--muted)',fontSize:'13px'}}><bdi>{m.phone||m.card||m.membershipNumber||m.id}</bdi></small>
                   </div>
                 </div>
-                <span className={"badge "+status(m)} style={{fontSize:'10px',flexShrink:0}}>{statusText(status(m))}</span>
+                <span className={"badge "+status(m)} style={{fontSize:'13px',flexShrink:0}}>{statusText(status(m))}</span>
               </button>
             ))}
           </div>
@@ -374,7 +374,7 @@ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentT
           <p style={{padding:'16px',textAlign:'center',color:'var(--muted)',fontSize:'13px'}}>{t("لا توجد نتائج مطابقة","No matches found")}</p>
         )}
         <div style={{borderTop:'1px solid var(--line)',marginTop:'8px',paddingTop:'6px',textAlign:'center'}}>
-          <button type="button" className="text-button" onClick={()=>{setSearch(globalSearch);setPage("memberConsole");setTablePage(1);setSearchOpen(false);setMobileSearch(false);}} style={{fontSize:'12px',fontWeight:700}}>
+          <button type="button" className="text-button" onClick={()=>{setSearch(globalSearch);setPage("memberConsole");setTablePage(1);setSearchOpen(false);setMobileSearch(false);}} style={{fontSize:'13px',fontWeight:700}}>
             {t("عرض كل النتائج في جدول الأعضاء ←","View all matches in members list →")}
           </button>
         </div>
@@ -434,7 +434,7 @@ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentT
                 key={a.type}
                 type="button"
                 style={{
-                  fontSize: 'calc(11px * var(--reading-scale,1))',
+                  fontSize: 'var(--text-13)',
                   display: 'block',
                   padding: '9px 12px',
                   width: '100%',

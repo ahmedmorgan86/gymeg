@@ -13,6 +13,14 @@ import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {ALLOWED_FONT_SIZES, MIN_TEXT_PX} from './harness/design-spec.mjs';
 
+function sourceFiles(dir = 'app') {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return name.endsWith('.tsx') || name.endsWith('.ts') ? [path] : [];
+  });
+}
+
 function cssFiles(dir = 'app') {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -32,6 +40,24 @@ test('every stylesheet uses only the declared sizes, and none below the floor', 
     }
   }
   assert.deepEqual([...new Set(strays)], [], 'use the declared scale; nothing below 13px');
+});
+
+test('an inline size in a component is on the scale too', () => {
+  // The stylesheets were only half of it: error pages and a few components set fontSize inline,
+  // and one of them was 11px. A rule that only reads CSS would have passed while a user still saw it.
+  const strays = [];
+  for (const file of sourceFiles()) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/fontSize:\s*'([0-9.]+)px'/g)) {
+      const size = `${match[1]}px`;
+      if (!ALLOWED_FONT_SIZES.has(size) || Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size}`);
+    }
+    for (const match of source.matchAll(/calc\(\s*([0-9.]+)px\s*\*\s*var\(--reading-scale/g)) {
+      const size = `${match[1]}px`;
+      if (!ALLOWED_FONT_SIZES.has(size) || Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (inline calc)`);
+    }
+  }
+  assert.deepEqual([...new Set(strays)], [], 'inline sizes follow the same scale and the same floor');
 });
 
 test('a size written as a calc with the reading scale is on the scale too', () => {
