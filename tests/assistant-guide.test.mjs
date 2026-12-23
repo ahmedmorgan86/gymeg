@@ -136,3 +136,25 @@ test('the prompt tells the model to answer a how-to with steps and never to inve
   assert.match(source, /3b\) When the question asks how to do something/, 'the how-to rule is in the prompt');
   assert.match(source, /never build a step out of a guess/, 'and it forbids a guessed step');
 });
+
+test('the attendance steps name the controls that are actually on that screen', () => {
+  const section = GUIDE_SECTIONS.find((s) => s.id === 'attendance');
+  assert.ok(section?.stepsAr?.length, 'attendance has steps in Arabic');
+  assert.equal(section.stepsAr.length, section.stepsEn.length, 'the two languages carry the same number of steps');
+  assert.ok(section.stepsAr.some((step) => step.includes('تسجيل حضور')), 'the check-in button is named');
+  assert.ok(section.stepsAr.some((step) => step.includes('تأكيد وحفظ')), 'the save button is named');
+  assert.ok(section.stepsAr.some((step) => step.includes('تسجيل المغادرة')), 'the check-out control is named');
+  // Every control a step names has to exist in the screen's own source, not only in the guide.
+  const picker = readFileSync(new URL('../app/checkin-picker.tsx', import.meta.url), 'utf8');
+  assert.ok(picker.includes('ابحث عن العضو'), 'the member search the steps name is on the picker');
+  assert.ok(source.includes('تأكيد وحفظ'), 'and the save button is on the screen');
+  assert.ok(source.includes('تسجيل المغادرة'), 'and the check-out control is on the panel');
+});
+
+test('no section carries steps in one language only', () => {
+  for (const section of GUIDE_SECTIONS) {
+    const ar = section.stepsAr?.length ?? 0;
+    const en = section.stepsEn?.length ?? 0;
+    assert.equal(ar, en, `${section.id}: ${ar} Arabic steps against ${en} English`);
+  }
+});

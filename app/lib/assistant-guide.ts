@@ -87,8 +87,25 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Attendance',
     doesAr: 'سجل الحضور والانصراف، والمتواجدون الآن داخل النادي.',
     doesEn: 'Check-in and check-out history, and who is inside the club right now.',
-    tasksAr: ['معرفة المتواجدين الآن', 'مراجعة حضور يوم معين'],
-    tasksEn: ['see who is inside now', 'review a day of attendance'],
+    tasksAr: ['معرفة المتواجدين الآن', 'مراجعة حضور يوم معين', 'تسجيل حضور عضو'],
+    tasksEn: ['see who is inside now', 'review a day of attendance', 'check a member in'],
+    // Labels read out of app/workspace.tsx (AttendancePage) and app/checkin-picker.tsx.
+    stepsAr: [
+      'افتح «الحضور» من القائمة الجانبية.',
+      'اضغط «تسجيل حضور» في أعلى الشاشة.',
+      'ابحث عن العضو بالاسم أو رقم الموبايل في «ابحث عن العضو»، وتأكد من «حالة العضوية» و«ينتهي» قبل ما تكمل.',
+      'اضغط «تأكيد وحفظ». العداد «حضور مسجل اليوم» بيزيد، والعضو بيظهر تحت «المتواجدون داخل النادي حاليًا».',
+      'لتسجيل الخروج اضغط «تسجيل المغادرة» جنب اسم العضو في نفس اللوحة.',
+      'آخر 100 زيارة في جدول «آخر الزيارات»، وفيه «وقت الحضور» و«وقت المغادرة» و«إجمالي اليوم».',
+    ],
+    stepsEn: [
+      'Open «الحضور» (Attendance) from the sidebar.',
+      'Press «تسجيل حضور» (Check in) at the top of the screen.',
+      'Find the member by name or phone in «ابحث عن العضو» (Search for the member), and check «حالة العضوية» (membership status) and «ينتهي» (ends) before you go on.',
+      'Press «تأكيد وحفظ» (Confirm & save). The «حضور مسجل اليوم» counter goes up and the member appears under «المتواجدون داخل النادي حاليًا» (Currently inside the club).',
+      'To check someone out, press «تسجيل المغادرة» (Check out) next to their name in that panel.',
+      'The last 100 visits are in «آخر الزيارات» (Recent visits), with check-in time, check-out time and the day total.',
+    ],
   },
   {
     id: 'cards',
