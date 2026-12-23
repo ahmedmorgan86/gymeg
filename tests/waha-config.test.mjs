@@ -6,10 +6,10 @@ import {wahaConfigFromEnv, sendWithWaha} from '../app/lib/waha-config.ts';
 // fail at the point of use. A bridge that silently sends nothing looks exactly like a quiet day,
 // and nobody finds out until a member says they never got the message.
 
-const good = {WAHA_BASE_URL: 'http://127.0.0.1:3001', WAHA_API_KEY: 'test-key'};
+const good = {GYMEG_WAHA_URL: 'http://127.0.0.1:3001', GYMEG_WAHA_API_KEY: 'test-key'};
 
 test('a complete environment becomes a config, with the session defaulted and the URL trimmed', () => {
-  const result = wahaConfigFromEnv({...good, WAHA_BASE_URL: 'http://127.0.0.1:3001/'});
+  const result = wahaConfigFromEnv({...good, GYMEG_WAHA_URL: 'http://127.0.0.1:3001/'});
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.config.baseUrl, 'http://127.0.0.1:3001');
@@ -23,33 +23,33 @@ test('a named session is used as given', () => {
 });
 
 test('a missing key is named, not guessed', () => {
-  const result = wahaConfigFromEnv({WAHA_BASE_URL: 'http://127.0.0.1:3001'});
+  const result = wahaConfigFromEnv({GYMEG_WAHA_URL: 'http://127.0.0.1:3001'});
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.missing, ['WAHA_API_KEY']);
-  assert.match(result.message, /WAHA_API_KEY/);
+  assert.deepEqual(result.missing, ['GYMEG_WAHA_API_KEY']);
+  assert.match(result.message, /GYMEG_WAHA_API_KEY/);
   assert.match(result.message, /WHATSAPP_BRIDGE/);
 });
 
 test('a missing URL is named too', () => {
-  const result = wahaConfigFromEnv({WAHA_API_KEY: 'test-key'});
+  const result = wahaConfigFromEnv({GYMEG_WAHA_API_KEY: 'test-key'});
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.missing, ['WAHA_BASE_URL']);
+  assert.deepEqual(result.missing, ['GYMEG_WAHA_URL']);
 });
 
 test('both missing are both named', () => {
   const result = wahaConfigFromEnv({});
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.missing, ['WAHA_BASE_URL', 'WAHA_API_KEY']);
+  assert.deepEqual(result.missing, ['GYMEG_WAHA_URL', 'GYMEG_WAHA_API_KEY']);
 });
 
 test('a URL without a scheme is refused rather than used', () => {
-  const result = wahaConfigFromEnv({...good, WAHA_BASE_URL: '127.0.0.1:3001'});
+  const result = wahaConfigFromEnv({...good, GYMEG_WAHA_URL: '127.0.0.1:3001'});
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.missing, ['WAHA_BASE_URL']);
+  assert.deepEqual(result.missing, ['GYMEG_WAHA_URL']);
 });
 
 test('a misconfigured send fails with the reason instead of doing nothing', async () => {

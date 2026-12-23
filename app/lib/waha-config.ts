@@ -6,16 +6,19 @@ import {wahaSendText} from './waha-client.ts';
 // use WAHA; a decision with no URL and no key is a mistake in the deployment, and the failure has
 // to be loud at the point of use, not a message that never arrives and a queue that looks busy.
 //
-// WAHA_BASE_URL   the API root, for example http://127.0.0.1:3001. Required.
-// WAHA_API_KEY    the X-Api-Key WAHA expects. Required.
-// WAHA_SESSION    the session name inside WAHA. Optional; WAHA calls its first session "default".
-// WAHA_TIMEOUT_MS optional request timeout, default 15000.
+// GYMEG_WAHA_URL     the API root, for example https://158.180.52.165.sslip.io. Required.
+// GYMEG_WAHA_API_KEY the X-Api-Key WAHA expects. Required.
+// WAHA_SESSION       the session name inside WAHA. Optional; WAHA calls its first session "default".
+// WAHA_TIMEOUT_MS    optional request timeout, default 15000.
+//
+// The certificate is Caddy's internal CA, carried by NODE_EXTRA_CA_CERTS inside the container. The
+// check stays on: nothing here turns verification off to get past a self-signed chain.
 
 export type WahaConfigResult =
   | {ok: true; config: WahaConfig}
   | {ok: false; missing: string[]; message: string};
 
-const REQUIRED = ['WAHA_BASE_URL', 'WAHA_API_KEY'] as const;
+const REQUIRED = ['GYMEG_WAHA_URL', 'GYMEG_WAHA_API_KEY'] as const;
 
 export function wahaConfigFromEnv(env: Record<string, string | undefined> = process.env): WahaConfigResult {
   const missing = REQUIRED.filter((key) => !String(env[key] ?? '').trim());
@@ -26,9 +29,9 @@ export function wahaConfigFromEnv(env: Record<string, string | undefined> = proc
       message: `WAHA is the active WhatsApp bridge but ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set. Set ${missing.join(' and ')} on this host, or switch WHATSAPP_BRIDGE back to wppconnect.`,
     };
   }
-  const baseUrl = String(env.WAHA_BASE_URL).trim().replace(/\/+$/, '');
+  const baseUrl = String(env.GYMEG_WAHA_URL).trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(baseUrl)) {
-    return {ok: false, missing: ['WAHA_BASE_URL'], message: `WAHA_BASE_URL must start with http:// or https:// (got "${baseUrl}").`};
+    return {ok: false, missing: ['GYMEG_WAHA_URL'], message: `GYMEG_WAHA_URL must start with http:// or https:// (got "${baseUrl}").`};
   }
   const session = String(env.WAHA_SESSION ?? '').trim() || 'default';
   const timeout = Number(env.WAHA_TIMEOUT_MS ?? '');
@@ -37,7 +40,7 @@ export function wahaConfigFromEnv(env: Record<string, string | undefined> = proc
     config: {
       baseUrl,
       session,
-      apiKey: String(env.WAHA_API_KEY).trim(),
+      apiKey: String(env.GYMEG_WAHA_API_KEY).trim(),
       timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : undefined,
     },
   };
