@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const project = read('windows/GymOS.Windows.csproj');
 const xaml = read('windows/MainWindow.xaml');
+const pillXaml = read('windows/UpdatePillWindow.xaml');
 const window = read('windows/MainWindow.xaml.cs');
 const update = read('windows/MainWindow.Update.cs');
 const chrome = read('windows/MainWindow.Chrome.cs');
@@ -49,7 +50,7 @@ test('the window fits the display it opens on and asks for a dark title bar', ()
 // when it is current, and still retries a failed check; the surface it says so on is the pill, and
 // the manual check returns in the account menu.
 test('the app still checks for updates, knows when it is current, and retries a failed check', () => {
-  assert.match(xaml, /x:Name="UpdatePill"/);
+  assert.match(pillXaml, /x:Name="UpdatePill"/);
   assert.match(update, /State=="current"/);
   assert.match(update, /ScheduleRetry\(/);
   assert.match(service, /public static async Task<Check> CheckAsync/);
@@ -93,9 +94,13 @@ test('the music page stops claiming a provider opened when the shell says it did
   assert.match(room, /1\.1\.34/);
 });
 
-test('the Windows build publishes itself when the shell changes, and refuses to publish twice', () => {
-  assert.match(workflow, /push:\s*\n\s*branches: \[main\]/);
-  assert.match(workflow, /- 'windows\/\*\*'/);
+test('the Windows build publishes when someone dispatches it, and refuses to publish twice', () => {
+  // 23 December 2026: this used to read "publishes itself when the shell changes". Merging #1089
+  // published windows-1.1.36 five minutes later, with nobody deciding to ship it, while the picture
+  // of that build's update banner was still in question. A release is an explicit act now: the bump
+  // is merged, then someone dispatches the workflow on main.
+  assert.doesNotMatch(workflow, /^\s*push:\s*$/m, 'a push to main must not start a release');
+  assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /windowsSourceVersion/);
   assert.match(workflow, /already published/);
 });

@@ -56,7 +56,7 @@ test('the installer is told to expect the app to be running', () => {
 
 test('a download still says it started, and a failure still names its reason', () => {
   assert.match(service, /download start \{manifest\.Url\} version=\{manifest\.Version\} expected=\{manifest\.Size\} bytes/);
-  assert.match(update, /UpdatePillText\.Text="تعذر التحديث \("\+reason/);
+  assert.match(update, /PillWindow\?\.Say\("تعذر التحديث \("\+reason/);
 });
 
 // 15 December, same day: the owner asked for no bars in the shell. The update lives on a small pill
@@ -70,13 +70,20 @@ test('the shell has no bars: no update strip and no footer', () => {
 });
 
 test('the update is a pill in the bottom corner that only appears when there is one', () => {
-  const xaml = read('windows/MainWindow.xaml');
-  assert.match(xaml, /x:Name="UpdatePill"/);
-  assert.match(xaml, /HorizontalAlignment="Right" VerticalAlignment="Bottom"/);
-  assert.match(xaml, /x:Name="UpdatePill"[^>]*Visibility="Collapsed"/);
+
+  // The pill is its own top-level window now: a Border inside the shell is drawn under the WebView2
+  // surface and never reaches the screen. It keeps the same corner, measured from the owner's client
+  // area instead of from a Grid cell.
+  const pillXaml = read('windows/UpdatePillWindow.xaml');
+  const pillCode = read('windows/UpdatePillWindow.xaml.cs');
+  assert.match(pillXaml, /x:Name="UpdatePill"/);
+  assert.match(pillXaml, /x:Name="UpdatePill"[^>]*Visibility="Collapsed"/);
+  assert.match(pillCode, /client\.Right - width - inset/);
+  assert.match(pillCode, /client\.Bottom - height - inset/);
   // 23 December 2026: the Arabic phrase and its version are one right-to-left run now, so the pill
   // reads "تحديث 1.1.37" instead of letting the number jump to the front of the Arabic word.
   assert.match(update, /ShowPill\("\\u200Fتحديث \\u200E"\+check\.Manifest\.Version/);
+
   assert.match(update, /void HidePill\(\)/);
   assert.match(update, /UpdateService\.StartDetachedUpdater\(path\)/);
 });

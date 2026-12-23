@@ -7,18 +7,18 @@
  * is exactly one installer for the version the site points at, and the GitHub release it streams from
  * is the same one the manifest's SHA-256 describes.
  */
-import {installerFileName, installerHead, installerResponse} from '../../../lib/windows-installer';
+import {CACHE_VERSIONED, installerFileName, installerHead, installerResponse} from '../../../lib/windows-installer';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request, ctx: {params: Promise<{file: string}>}) {
   const {file} = await ctx.params;
   if (file !== installerFileName) return new Response(null, {status: 404});
-  return installerResponse(request);
+  return installerResponse(request, CACHE_VERSIONED);
 }
 
 export async function HEAD(_request: Request, ctx: {params: Promise<{file: string}>}) {
   const {file} = await ctx.params;
   if (file !== installerFileName) return new Response(null, {status: 404});
-  return installerHead();
+  return installerHead(CACHE_VERSIONED);
 }

@@ -19,7 +19,14 @@ import {windowsInstallerName, windowsServedUrl, windowsServedVersion} from './wi
 // The served build, not the built one: while a bump is in flight the new release has no asset yet,
 // and asking GitHub for it answers 404 - which this route used to pass straight to the visitor.
 const FILE_NAME = windowsInstallerName(windowsServedVersion);
-const CACHE = 'public, max-age=300, s-maxage=3600';
+// The bare path answers "which build is current", so it must never be stored: an edge that keeps it
+// for even five minutes hands a reader the previous installer while the manifest already names the
+// new one, and the desktop updater then refuses the file on its SHA-256 - a silent broken update
+// (measured 23 December 2026: the CI runner got GymEG-Setup-1.1.35.exe eight minutes after 1.1.36
+// went live). The versioned path carries the version in its own name, so it can be stored for a year
+// and can never go stale.
+const CACHE_LIVE = 'no-store';
+export const CACHE_VERSIONED = 'public, max-age=31536000, immutable';
 /** Up to this size a 200 body is buffered so the response can carry a real Content-Length.
  *  Above it the body streams and the header is left to the manifest's size field. */
 const BUFFER_LIMIT = 120 * 1024 * 1024;
@@ -83,21 +90,21 @@ function slice(stream: ReadableStream<Uint8Array>, start: number, length: number
   });
 }
 
-function baseHeaders(): Record<string, string> {
+function baseHeaders(cache: string): Record<string, string> {
   return {
     'Content-Type': 'application/octet-stream',
     'Content-Disposition': `attachment; filename="${FILE_NAME}"`,
-    'Cache-Control': CACHE,
+    'Cache-Control': cache,
     'Accept-Ranges': 'bytes',
     'X-Content-Type-Options': 'nosniff',
   };
 }
 
 /** The installer response for a GET, with Range honoured. */
-export async function installerResponse(request: Request): Promise<Response> {
+export async function installerResponse(request: Request, cache: string = CACHE_LIVE): Promise<Response> {
   const span = parseRange(request.headers.get('range'));
   if (span === 'unsatisfiable') {
-    return new Response(null, {status: 416, headers: {...baseHeaders(), 'Cache-Control': 'no-store'}});
+    return new Response(null, {status: 416, headers: {...baseHeaders(cache), 'Cache-Control': 'no-store'}});
   }
   let upstream: Response;
   try {
@@ -121,15 +128,15 @@ export async function installerResponse(request: Request): Promise<Response> {
     // into the process.
     if (Number.isSafeInteger(length) && length > 0 && length <= BUFFER_LIMIT && upstream.body) {
       const bytes = new Uint8Array(await upstream.arrayBuffer());
-      return new Response(bytes, {status: 200, headers: {...baseHeaders(), 'Content-Length': String(bytes.byteLength)}});
+      return new Response(bytes, {status: 200, headers: {...baseHeaders(cache), 'Content-Length': String(bytes.byteLength)}});
     }
-    const headers = {...baseHeaders()};
+    const headers = {...baseHeaders(cache)};
     if (Number.isSafeInteger(length) && length > 0) headers['Content-Length'] = String(length);
     return new Response(upstream.body, {status: 200, headers});
   }
 
   if (upstream.status === 206) {
-    const headers: Record<string, string> = {...baseHeaders()};
+    const headers: Record<string, string> = {...baseHeaders(cache)};
     const contentRange = upstream.headers.get('content-range');
     if (contentRange) headers['Content-Range'] = contentRange;
     const length = upstream.headers.get('content-length');
@@ -140,21 +147,21 @@ export async function installerResponse(request: Request): Promise<Response> {
   // The asset host answered with the whole file: slice it here so a resuming client still gets 206.
   const total = Number(upstream.headers.get('content-length'));
   if (!Number.isSafeInteger(total) || total <= 0 || !upstream.body) {
-    return new Response(upstream.body, {status: 200, headers: baseHeaders()});
+    return new Response(upstream.body, {status: 200, headers: baseHeaders(cache)});
   }
   const window = resolve(span, total);
   if (!window) {
     void upstream.body.cancel();
     return new Response(null, {
       status: 416,
-      headers: {...baseHeaders(), 'Cache-Control': 'no-store', 'Content-Range': `bytes */${total}`},
+      headers: {...baseHeaders(cache), 'Cache-Control': 'no-store', 'Content-Range': `bytes */${total}`},
     });
   }
   const length = window.end - window.start + 1;
   return new Response(slice(upstream.body, window.start, length), {
     status: 206,
     headers: {
-      ...baseHeaders(),
+      ...baseHeaders(cache),
       'Content-Range': `bytes ${window.start}-${window.end}/${total}`,
       'Content-Length': String(length),
     },
@@ -162,7 +169,7 @@ export async function installerResponse(request: Request): Promise<Response> {
 }
 
 /** The installer response for a HEAD: the size and range support, without a body. */
-export async function installerHead(): Promise<Response> {
+export async function installerHead(cache: string = CACHE_LIVE): Promise<Response> {
   let upstream: Response;
   try {
     upstream = await fetch(windowsServedUrl, {method: 'HEAD', cache: 'no-store', redirect: 'follow'});
@@ -172,7 +179,7 @@ export async function installerHead(): Promise<Response> {
   if (!upstream.ok) {
     return new Response(null, {status: upstream.status === 404 ? 404 : 502, headers: {'Cache-Control': 'no-store'}});
   }
-  const headers = {...baseHeaders()};
+  const headers = {...baseHeaders(cache)};
   const length = upstream.headers.get('content-length');
   if (length) headers['Content-Length'] = length;
   return new Response(null, {status: 200, headers});
