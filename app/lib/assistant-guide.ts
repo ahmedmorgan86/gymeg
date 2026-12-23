@@ -264,8 +264,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Collections',
     doesAr: 'المدفوعات والتحصيل: ما دُفع وما لم يُدفع، وطرق الدفع.',
     doesEn: 'Payments and collections: what was paid and what was not, and payment methods.',
-    tasksAr: ['تسجيل دفعة', 'معرفة غير المدفوع'],
-    tasksEn: ['record a payment', 'see unpaid items'],
+    tasksAr: ['تسجيل دفعة', 'معرفة غير المدفوع', 'تصدير تحصيلات'],
+    tasksEn: ['record a payment', 'see unpaid items', 'export collections'],
+    // Labels read out of app/reports-page.tsx in its financial mode.
+    stepsAr: [
+      'افتح «التحصيل». الصفحة نفسها فيها «التحصيل والإيصالات».',
+      'اختار الفترة من «اختر الفترة» («اليوم» / «آخر ٧ أيام» / «هذا الشهر» أو «من» و«إلى»)، وضيّق بـ «نوع التحصيل».',
+      'سجّل دفعة من «تسجيل تحصيل»، وللفواتير اللي عليها باقي: «فواتير عليها رصيد» ثم «عرض وتحصيل».',
+      '«تصدير CSV» بينزّل الصفحة، و«التقرير الشامل / حفظ PDF» بيطلع الملف الكامل بعد «خيارات التقرير الشامل».',
+      '«الإجمالي المعتمد» هو المدفوع فعلًا؛ الفواتير المستحقة مش بتتحسب تحصيل.',
+    ],
+    stepsEn: [
+      'Open «التحصيل» (Collections). The same page holds «التحصيل والإيصالات» (Collections & receipts).',
+      'Pick the period in «اختر الفترة» (Today / Last 7 days / This month, or From and To) and narrow it with «نوع التحصيل» (collection type).',
+      'Record a payment with «تسجيل تحصيل» (Record a collection), and for invoices with a balance use «فواتير عليها رصيد» then «عرض وتحصيل» (view & collect).',
+      '«تصدير CSV» (Export CSV) downloads the page, and «التقرير الشامل / حفظ PDF» (Full report / save PDF) produces the full file after you set «خيارات التقرير الشامل» (its options).',
+      '«الإجمالي المعتمد» (the approved total) is money actually taken; unpaid invoices are not counted as collected.',
+    ],
   },
   {
     id: 'shop',
@@ -282,8 +297,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Membership follow-up',
     doesAr: 'الأعضاء القريبون من الانتهاء أو الغائبون، مع اقتراحات متابعة.',
     doesEn: 'Members nearing expiry or drifting away, with suggested follow-ups.',
-    tasksAr: ['معرفة الاشتراكات القريبة من الانتهاء', 'متابعة عضو غائب'],
-    tasksEn: ['see memberships expiring soon', 'follow up with an absent member'],
+    tasksAr: ['معرفة الاشتراكات القريبة من الانتهاء', 'متابعة عضو غائب', 'اعتماد مقترح متابعة'],
+    tasksEn: ['see memberships expiring soon', 'follow up with an absent member', 'approve a follow-up proposal'],
+    // Labels read out of PulsePage in app/workspace.tsx.
+    stepsAr: [
+      'افتح «متابعة الاشتراكات»، واضغط «تحليل الآن» عشان تشغّل التحليل على الحضور والاشتراكات.',
+      'كل مقترح بيقول السبب: «غياب يستحق المتابعة» أو «التجديد قرب» أو «الاشتراك انتهى»، وتحت «الدليل وتاريخ التقييم» تلاقي الأرقام.',
+      '«اعتماد» بيسجل القرار باسمك وبيحوّل رسالة واتساب مقترحة للطابور، وبتخرج بس لو الواتساب مربوط. «رفض» بيقفل المقترح.',
+      'بعد ما تتابع العضو، «إتمام المراجعة» بيقفل البند. التابات بتفلتر: المقترح والمعتمد والمكتمل و«كل السجل».',
+      'Pulse مش بيغيّر اشتراك ولا مبلغ، ومش بيبعت حاجة من غير اعتمادك.',
+    ],
+    stepsEn: [
+      'Open «متابعة الاشتراكات» (Membership follow-up) and press «تحليل الآن» (Evaluate now) to run it over attendance and memberships.',
+      'Each proposal says why: «غياب يستحق المتابعة» (an attendance gap), «التجديد قرب» (a renewal is coming) or «الاشتراك انتهى» (the membership expired). The numbers are under «الدليل وتاريخ التقييم» (evidence & evaluation date).',
+      '«اعتماد» (Approve) records the decision under your name and queues a suggested WhatsApp message that only goes out while WhatsApp is linked. «رفض» (Reject) closes the proposal.',
+      'Once you have followed up, «إتمام المراجعة» (Complete review) closes the item. The tabs filter proposed, approved, completed and «كل السجل» (all history).',
+      'Pulse changes no membership and no amount, and sends nothing without your approval.',
+    ],
   },
   {
     id: 'reports',
