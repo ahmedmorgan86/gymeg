@@ -14,11 +14,10 @@ on:
     # event was a new commit - so the gate went on judging a body nobody could see any more
     # (2026-12-22). `edited` re-runs the checklist against the body as it is now.
     types: [opened, synchronize, reopened, edited]
-  # Every push that can reach production has to be able to register the gate checks, otherwise
-  # the deploy gate can only see the checks that happen to run on push, and a commit that never
-  # triggered these passes on four checks instead of six (2026-12-21).
-  push:
-    branches: [main]
+  # No push trigger (2026-12-23). It was added on 2026-12-21 so the deploy gate could see these
+  # checks on the merged sha; it costs 125 runs and 703 runner-minutes in 1-23 December for a
+  # re-run of the tree the pull request already gated. The nightly schedule below still judges the
+  # live site, and the pull request still carries the gate.
   workflow_dispatch:
     inputs:
       filter:

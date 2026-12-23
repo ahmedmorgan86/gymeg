@@ -34,6 +34,12 @@ concurrency:
 jobs:
   screens:
     name: gate / screens
+    # On a pull request the screens are captured only when the pull request asks for them: the
+    # `screens` label, or the `screens: /route,...` line this workflow has always read from the
+    # body. Every other pull request was building the app and capturing public routes nobody had
+    # asked to look at - 734 runs and 2,459 runner-minutes in 1-23 December 2026. Pushes to main
+    # and manual dispatches are unchanged.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'screens') || contains(github.event.pull_request.body, 'screens:')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
