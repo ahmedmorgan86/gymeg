@@ -1,10 +1,14 @@
 .mobile-install-guide{max-width:1100px;margin:auto;padding:28px 22px 64px;font-family:Cairo,sans-serif;line-height:1.9;color:var(--text)}.mobile-install-guide header{display:flex;justify-content:space-between;align-items:center}.mobile-install-guide header a{font-weight:900;color:#6653bd}.install-intro{padding:44px 0}.install-intro small{color:#7661bd;font-weight:900}.install-intro h1{font-size:clamp(26px,5vw,42px);line-height:1.6;max-width:850px;margin:12px 0}.install-intro p{font-size:18px}.install-platforms{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}.install-platforms section{min-width:0;padding:26px}.install-platforms h2{font-size:var(--text-24);font-weight:900}.install-platforms h3{font-size:var(--text-16);margin-bottom:6px}.install-platforms p{font-size:15px;margin-top:0}.install-platforms ol{padding-inline-start:23px}.install-platforms li{padding-inline-start:8px;padding-bottom:16px}.install-platforms img{max-width:100%;height:auto;display:block;margin:20px auto;background:var(--paper);border-radius:14px}.mobile-install-guide .button{min-height:48px;white-space:normal}.mobile-install-guide a:focus-visible{outline:3px solid #8d73df;outline-offset:3px}@media(max-width:700px){.install-platforms{grid-template-columns:1fr}.mobile-install-guide{padding-inline:17px}.install-platforms section{padding:22px}.install-intro{padding:28px 0}}
 
 /* Contrast (axe on the live site, 10 Dec): these pages render on the dark shell (#12101c).
-   The header links were #6653bd (3.17:1) and the intro caption #7661bd (3.77:1); both are now
-   7.1:1, well above the 4.5:1 the 16px and 13px sizes need. */
-.mobile-install-guide header a{color:#A98FF5}
-.install-intro small{color:#A98FF5}
+   The header links were #6653bd (3.17:1) and the intro caption #7661bd (3.77:1); both became
+   #A98FF5, which is 7.1:1 on that dark shell - and 2.41:1 on the light background the same
+   component now renders on (/terms, /privacy, /windows-install, axe 23 Dec: 40 elements).
+   The colour has to follow the surface it sits on, so the light surface gets #6d28d9 (6.48:1
+   on #f5f3ff, 6.93:1 on #fcfcfe) and the dark surface keeps #A98FF5. */
+.mobile-install-guide header a,.install-intro small{color:#6d28d9}
+@media (prefers-color-scheme:dark){.mobile-install-guide header a,.install-intro small{color:#A98FF5}}
+.theme-dark .mobile-install-guide header a,.theme-dark .install-intro small{color:#A98FF5}
 
 /* Install cards (audit 10 Dec, measured at 390): the Android download and guide buttons stack
    flush against the version caption, leaving a 0px gap, so the caption reads as if it sits under
@@ -13,4 +17,6 @@
 
 /* The release line sits under the download button, on its own line: the version, the size and the
    date read as one sentence, and the digits keep their order inside the Arabic sentence. */
-.install-release{display:block;margin-top:10px;font-size:13px;line-height:1.9;color:inherit;opacity:.78;unicode-bidi:isolate}
+/* The release line was inherit at 78% opacity: on the light surface that resolved to #baa5f7,
+   1.95:1. A solid muted grey reads at 5.74:1 and still sits quieter than the version number. */
+.install-release{display:block;margin-top:10px;font-size:13px;line-height:1.9;color:#5f5e73;opacity:1;unicode-bidi:isolate}
