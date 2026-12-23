@@ -1,6 +1,6 @@
 "use client";
 import {useEffect} from 'react';
-import {PUBLIC_THEME_COOKIE,type PublicTheme} from './lib/public-theme-bootstrap';
+import {PUBLIC_THEME_COOKIE,resolvePublicTheme,type PublicTheme} from './lib/public-theme-bootstrap';
 
 // One source for the public pages' theme: the reader's own choice, stored under the key the
 // rest of the site already writes (gymos.public-theme). The system preference is only the
@@ -13,27 +13,10 @@ import {PUBLIC_THEME_COOKIE,type PublicTheme} from './lib/public-theme-bootstrap
 // bootstrap in the same file covers the visits that have no cookie yet.
 const KEY = PUBLIC_THEME_COOKIE;
 
-function stored(): PublicTheme | null {
-  try {
-    const value = localStorage.getItem(KEY);
-    if (value === 'light' || value === 'dark') return value;
-  } catch {}
-  try {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + KEY + '=([^;]*)'));
-    const value = match ? decodeURIComponent(match[1]) : null;
-    if (value === 'light' || value === 'dark') return value;
-  } catch {}
-  return null;
-}
-
+// The resolution itself lives in app/lib/public-theme-bootstrap.ts, so the attribute written here and
+// the value use-public-theme.ts hands to the shells cannot disagree (23 December 2026).
 function resolve(): PublicTheme {
-  const chosen = stored();
-  if (chosen) return chosen;
-  try {
-    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  } catch {
-    return 'light';
-  }
+  return resolvePublicTheme();
 }
 
 function mirror(theme: PublicTheme) {

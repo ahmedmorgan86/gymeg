@@ -19,4 +19,28 @@ export function validPublicTheme(value: unknown): value is PublicTheme {
   return value === 'light' || value === 'dark';
 }
 
+// One answer to "which theme is this page", asked by everything that needs it: the attribute on
+// <html> (app/public-theme-sync.tsx) and the value the shells paint with (app/use-public-theme.ts,
+// through data-color-mode). They used to resolve it separately - the attribute read the cookie, the
+// hook read only localStorage and then the system preference - so on 23 December 2026 a reader whose
+// cookie said dark and whose system said light got data-theme="dark" over a light card on /sign-in:
+// two sources, one page. The order here is the order the bootstrap script uses, so the first paint
+// and every later read agree.
+export function resolvePublicTheme(): PublicTheme {
+  try {
+    const stored = localStorage.getItem(PUBLIC_THEME_COOKIE);
+    if (validPublicTheme(stored)) return stored;
+  } catch {}
+  try {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + PUBLIC_THEME_COOKIE + '=([^;]*)'));
+    const cookie = match ? decodeURIComponent(match[1]) : null;
+    if (validPublicTheme(cookie)) return cookie;
+  } catch {}
+  try {
+    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  } catch {
+    return 'light';
+  }
+}
+
 export const PUBLIC_THEME_BOOTSTRAP = `(function(){try{var k='${PUBLIC_THEME_COOKIE}',t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=='light'&&t!=='dark'){t=null;try{var p=document.cookie.split('; ');for(var i=0;i<p.length;i++){var kv=p[i].split('=');if(kv[0]===k){t=decodeURIComponent(kv[1]||'')}}}catch(e){}if(t!=='light'&&t!=='dark'){t=null}}if(t!=='light'&&t!=='dark'){var m=null;try{m=window.matchMedia('(prefers-color-scheme: light)')}catch(e){}t=m?(m.matches?'light':'dark'):'light'}var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t}catch(e){}})();`;

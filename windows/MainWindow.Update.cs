@@ -22,8 +22,14 @@ public partial class MainWindow {
  UpdateService.Manifest? Offered;
  int FailedChecks;
  bool UpdateBusy;
+ UpdatePillWindow? PillWindow;
 
  internal void InitUpdates(){
+  // The pill is a window of its own, so it follows the shell when it moves, resizes or goes to the
+  // tray.
+  LocationChanged+=(_,_)=>FollowPill();
+  SizeChanged+=(_,_)=>FollowPill();
+  StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized)PillWindow?.Hide();else FollowPill();};
   var firstCheck=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(20)};
   firstCheck.Tick+=(_,_)=>{firstCheck.Stop();_ = CheckForUpdateAsync();};
   firstCheck.Start();
@@ -68,36 +74,39 @@ public partial class MainWindow {
   RetryTimer.Start();
  }
 
+ // The pill lives in its own window (UpdatePillWindow): a Border inside this window is drawn under
+ // the WebView2 surface and never reaches the screen. The 23 December capture measured exactly
+ // that: a real rectangle at 814,661 182x31 and not one pixel of it on the screen.
+ UpdatePillWindow Pill(){
+  if(PillWindow==null){
+   PillWindow=new UpdatePillWindow{Owner=this,ShowActivated=false};
+   PillWindow.PillClicked+=(_,_)=>StartUpdate();
+  }
+  return PillWindow;
+ }
+
+ void FollowPill(){ if(PillWindow!=null&&PillWindow.IsVisible)PillWindow.Place(); }
+
  void ShowPill(string text,UpdateService.Manifest? manifest){
-  UpdatePillText.Text=text;
-  UpdatePillButton.Tag=manifest;
-  UpdatePill.Visibility=Visibility.Visible;
   // One corner, one message: an offered update replaces the failed-check line rather than stacking
   // on top of it.
   HideCheckNote();
+  Pill().Offer(text,manifest);
  }
 
- void HidePill(){
-  UpdatePillButton.Tag=null;
-  UpdatePill.Visibility=Visibility.Collapsed;
- }
+ void HidePill(){ PillWindow?.Clear(); }
 
- void ShowCheckNote(){
-  UpdateNoteText.Text="تعذر التحقق من التحديث / Could not check for updates";
-  UpdateNote.Visibility=Visibility.Visible;
- }
+ void ShowCheckNote(){ Pill().Note(); }
 
- void HideCheckNote(){
-  UpdateNote.Visibility=Visibility.Collapsed;
- }
+ void HideCheckNote(){ PillWindow?.ClearNote(); }
 
- async void StartUpdate(object sender,RoutedEventArgs e){
-  if(UpdateBusy||UpdatePillButton.Tag is not UpdateService.Manifest manifest)return;
-  UpdateBusy=true;UpdatePillButton.IsEnabled=false;
-  UpdatePillText.Text="جارٍ تنزيل التحديث… / Downloading update…";
+ async void StartUpdate(){
+  if(UpdateBusy||PillWindow?.Offered is not UpdateService.Manifest manifest)return;
+  UpdateBusy=true;PillWindow?.SetBusy(true);
+  PillWindow?.Say("جارٍ تنزيل التحديث… / Downloading update…");
   try{
-   var path=await UpdateService.DownloadAsync(manifest,UpdateService.DownloadDirectory(),progress=>Dispatcher.Invoke(()=>UpdatePillText.Text="جارٍ تنزيل التحديث… "+(int)Math.Round(progress*100)+"% / Downloading update… "+(int)Math.Round(progress*100)+"%"));
-   UpdatePillText.Text="جارٍ تثبيت التحديث… / Installing update…";
+   var path=await UpdateService.DownloadAsync(manifest,UpdateService.DownloadDirectory(),progress=>Dispatcher.Invoke(()=>PillWindow?.Say("جارٍ تنزيل التحديث… "+(int)Math.Round(progress*100)+"% / Downloading update… "+(int)Math.Round(progress*100)+"%")));
+   PillWindow?.Say("جارٍ تثبيت التحديث… / Installing update…");
    // The updater starts the installer after this process has actually exited, then brings the app
    // back. The app no longer launches the installer and dies in the same breath.
    UpdateService.StartDetachedUpdater(path);
@@ -105,12 +114,12 @@ public partial class MainWindow {
   }catch(Exception ex){
    UpdateService.Log("update failed: "+ex.GetType().Name+": "+ex.Message);
    UpdateBusy=false;
-   UpdatePillButton.IsEnabled=true;
+   PillWindow?.SetBusy(false);
    var reason=ex.GetType().Name+": "+ex.Message;
    if(reason.Length>140)reason=reason.Substring(0,140)+"…";
    // The reason goes on the pill as well as in the log: a surface that only says "failed" is what
    // made the last install failure impossible to diagnose from his machine.
-   UpdatePillText.Text="تعذر التحديث ("+reason+") / Update failed · gymeg.com/downloads/windows";
+   PillWindow?.Say("تعذر التحديث ("+reason+") / Update failed · gymeg.com/downloads/windows");
   }
  }
 }

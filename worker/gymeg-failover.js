@@ -127,11 +127,15 @@ const INSTALLER_VERSIONED_PREFIX = '/downloads/windows/';
 // for minutes. The versioned path carries the version in its name, so a new release is a
 // new cache key and an hour is safe - and not longer, because this project has rebuilt the
 // same version number from a different commit before.
-const INSTALLER_MAX_AGE_S = 300;
+// 23 December 2026: the bare path is not cached at all any more. It answers "which build is current",
+// and an edge that held it for five minutes handed the previous installer to a machine the manifest
+// had already told about the new one - the updater then refuses the file on its SHA-256, which is a
+// broken update with no error on screen. The versioned path keeps its hour: its name carries the
+// version, so it can only ever be the build that name says.
 const INSTALLER_VERSIONED_MAX_AGE_S = 3600;
 
 function installerMaxAge(pathname) {
-  if (pathname === INSTALLER_PATH) return INSTALLER_MAX_AGE_S;
+  if (pathname === INSTALLER_PATH) return null;
   if (pathname.startsWith(INSTALLER_VERSIONED_PREFIX)) return INSTALLER_VERSIONED_MAX_AGE_S;
   return null;
 }
