@@ -189,6 +189,26 @@ for (const viewport of VIEWPORTS) {
     if (spec.fitsViewport && vertical.scrollHeight > vertical.innerHeight + 1) {
       problems.push(`page scrolls vertically (${vertical.scrollHeight} > ${vertical.innerHeight}): it should fit one screen`);
     }
+    // 23 December 2026: a deploy restarted the container at 00:49:37Z, in the middle of a crawl, and
+    // the home page collected five "Failed to load resource: 503" console errors while every other
+    // page passed. The site was fine - the next request answered 200 - so a page whose only problem is
+    // a 5xx on a subresource is a retry, not a defect. One reload, and only that shape of failure:
+    // a real console error (a thrown exception, a 404 on a chunk) still fails the run.
+    const transientOnly = consoleErrors.length > 0
+      && consoleErrors.every((text) => /status of 5\d\d/.test(text))
+      && pageErrors.length === 0 && failedRequests.length === 0 && !loadError;
+    if (transientOnly) {
+      consoleErrors.length = 0;
+      try {
+        await page.reload({waitUntil: 'load'});
+        await page.waitForTimeout(1500);
+      } catch {}
+      // Recompute only what the reload can change: the console errors this page reported.
+      const at = problems.findIndex((problem) => /^\d+ console error\(s\)$/.test(problem));
+      if (at !== -1) problems.splice(at, 1);
+      if (consoleErrors.length) problems.push(`${consoleErrors.length} console error(s)`);
+    }
+
     // axe: critical violations fail the run, serious ones are carried in the report. A
     // contrast problem on a marketing page is worth seeing every run without turning the
     // whole crawl red for it.
