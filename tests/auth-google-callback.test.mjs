@@ -14,13 +14,6 @@ registerHooks({
       throw error;
     }
   },
-  // The licence gate at the sign-in boundary: these tests drive the route, not the database, so the
-  // gate answers from a global the test sets (null by default, which is "let them in").
-  load(url, context, next) {
-    if (url.endsWith('/app/chatgpt-auth.ts')) return { format: 'module', shortCircuit: true, source: 'export const getChatGPTUser=async()=>globalThis.__licenceUser??null;' };
-    if (url.endsWith('/app/lib/login-gate.ts')) return { format: 'module', shortCircuit: true, source: 'export const loginRefusal=async user=>globalThis.__licenceRefusal??null;' };
-    return next(url, context);
-  },
 });
 
 const {GET} = await import('../app/api/auth/google/callback/route.ts');

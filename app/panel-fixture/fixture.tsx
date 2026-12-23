@@ -28,8 +28,7 @@ const state: GymState = {
 export default function PanelFixture({ ar = true, theme = 'violet' }: { ar?: boolean; theme?: ThemeId }) {
   return (
     <main
-      className={'panel-fixture ' + (theme === 'pushtorq-light' ? '' : 'theme-dark')}
-      data-theme={theme === 'pushtorq-light' ? 'light' : 'dark'}
+      className={theme === 'pushtorq-light' ? '' : 'theme-dark'}
       style={{ padding: 16, maxWidth: 1280, margin: '0 auto', background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh', ...(presetThemeStyle(theme) as CSSProperties) }}
     >
       <AutomaticWhatsAppPanel

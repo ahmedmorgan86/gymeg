@@ -37,7 +37,7 @@ export function publicMetadata(en=false,trial=false):Metadata{
 export function pricingMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/pricing':'/pricing';
  const title=en?'GymEG pricing | Three plans in EGP, 14-day free trial':'أسعار GymEG | ثلاث باقات بالجنيه المصري وتجربة 14 يومًا';
-const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standard ${planPriceText.standard.m} and Pro ${planPriceText.pro.m} per month, SMS in every plan, and a 14-day free trial before you pay.`:`أسعار GymEG بالجنيه المصري: الأساسية بـ${planPriceText.basic.m} والقياسية بـ${planPriceText.standard.m} والاحترافية بـ${planPriceText.pro.m} شهريًا، مع SMS في كل باقة، وتجربة 14 يومًا قبل ما تدفع.`;
+const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standard ${planPriceText.standard.m} and Pro ${planPriceText.pro.m} per month, SMS in every plan, and a 14-day free trial before you pay.`:`أسعار GymEG بالجنيه المصري: Basic بـ${planPriceText.basic.m} وStandard بـ${planPriceText.standard.m} وPro بـ${planPriceText.pro.m} شهريًا، مع SMS في كل باقة، وتجربة 14 يومًا قبل ما تدفع.`;
  const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }

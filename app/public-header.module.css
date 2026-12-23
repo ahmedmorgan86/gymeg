@@ -349,3 +349,23 @@
     padding: 8px 12px;
   }
 }
+
+/* His board has only the two calls to action at the end of the pill, because a board does not need
+   a language switch or a theme toggle. The real site does, so both stay - quiet: no fill, no border
+   until hover, muted ink, and the same 44px thumb target they have always had. */
+.tools .iconButton,
+.lang {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--kit-text-3, var(--muted));
+}
+
+.tools .iconButton:hover,
+.tools .iconButton:focus-visible,
+.lang:hover,
+.lang:focus-visible {
+  border-color: var(--kit-border, var(--line));
+  background: var(--kit-glass, transparent);
+  color: var(--kit-text, var(--text));
+}

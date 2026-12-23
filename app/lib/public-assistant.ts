@@ -1,6 +1,5 @@
 import type {AssistantLang} from './assistant';
 import type {PublicPlan} from './public-plans';
-import {planArabicName} from './plan-label.ts';
 
 /**
  * Prompt for the visitor-facing assistant on the public site.
@@ -8,12 +7,6 @@ import {planArabicName} from './plan-label.ts';
  * price or anything from a signed-in session, and it says so when asked.
  */
 export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly PublicPlan[]): string {
-  // A plan is named in the language of the answer: the Arabic page reads الأساسية / القياسية /
-  // الاحترافية, so an Arabic answer that says Basic is naming something the page does not (23 December 2026).
-  const afterTrial =
-    lang === 'ar'
-      ? '- بعد التجربة: الأساسية أو القياسية أو الاحترافية، شهري أو سنوي، بأسعار صفحة الأسعار المنشورة.'
-      : '- After the trial: choose Basic, Standard or Pro, monthly or yearly, at the published prices.';
   const common = [
     'You answer questions from visitors on the GymEG public website (gymeg.com).',
     'GymEG is a gym management system: members and subscriptions, attendance and check-in, classes and bookings, payments and reports, member and staff mobile apps.',
@@ -40,7 +33,7 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
     '- Apps: a Windows app for reception, an Android management app for the owner and staff, and a member app that signs in with the phone number and a PIN from the club. The browser works without installing anything.',
     '- Classes, point of sale and stock, reports, and an invoice and receipt in Arabic or English are all part of the system.',
     '- Starting: create the owner account, confirm the email, then name the club and activate the trial from its card.',
-    afterTrial,
+    '- After the trial: choose Basic, Standard or Pro, monthly or yearly, at the published prices.',
     '- Payment is an InstaPay or wallet transfer, and the licence is activated after the transfer is reviewed. There is no automatic charge.',
     '- A club can connect its own WhatsApp number and send its members messages and reminders through it. Whether a particular club has connected one is that club\'s data, which you cannot see.',
     '- A club can export a backup of its data and restore it; the backup file is checked before it is applied.',
@@ -54,22 +47,17 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
     '',
     'If you cannot answer, say so plainly and give the right page. Never invent an answer.',
   ].join('\n');
-  const catalogue = planCatalogue(plans, lang);
+  const catalogue = planCatalogue(plans);
   return lang === 'ar'
     ? common + catalogue +
-        '\n\nAnswer in Arabic. Use simple Modern Standard Arabic, no dialect, and keep the same rules.' +
-        '\nName a plan only by its Arabic name — الأساسية، القياسية، الاحترافية — exactly as the Arabic pricing page reads it. Never write a Latin plan name in an Arabic answer.' +
-        '\nWrite the currency as ج.م in an Arabic answer, never EGP: the Arabic pricing page reads 500 ج.م.'
+        '\n\nAnswer in Arabic. Use simple Modern Standard Arabic, no dialect, and keep the same rules.'
     : common + catalogue + '\n\nAnswer in English and keep the same rules.';
 }
 
 /** The published catalogue, exactly as the pricing page reads it, in the prompt. */
-// The pricing page writes «500 ج.م» in Arabic and «500 EGP» in English (23 December 2026). The
-// assistant reads the same catalogue, so it writes the same currency in the same language.
-const ARABIC_CURRENCY = 'ج.م';
-const money = (minor: number, currency: string, lang: AssistantLang = 'en') => {
+const money = (minor: number, currency: string) => {
   const whole = Math.round(minor / 100);
-  return whole.toLocaleString('en-US') + ' ' + (lang === 'ar' ? ARABIC_CURRENCY : currency);
+  return whole.toLocaleString('en-US') + ' ' + currency;
 };
 
 /**
@@ -77,7 +65,7 @@ const money = (minor: number, currency: string, lang: AssistantLang = 'en') => {
  * published figures; without one it must not produce a number at all, because a
  * price from memory is a price nobody published.
  */
-export function planCatalogue(plans?: readonly PublicPlan[], lang: AssistantLang = 'en'): string {
+export function planCatalogue(plans?: readonly PublicPlan[]): string {
   const usable = (plans ?? []).filter((plan) => plan.name && Number.isFinite(plan.monthlyMinor) && plan.monthlyMinor > 0);
   if (!usable.length) {
     return [
@@ -88,23 +76,15 @@ export function planCatalogue(plans?: readonly PublicPlan[], lang: AssistantLang
   }
   // A plan with no published yearly figure says nothing about the year, rather than
   // showing a zero or a computed guess.
-  const arabic = lang === 'ar';
   const lines = usable.map((plan) =>
-    '- ' + (arabic ? planArabicName(plan.id, plan.name) : plan.name) + ': ' +
-      money(plan.monthlyMinor, plan.currency, lang) + (arabic ? ' شهريًا' : ' per month') +
-      (plan.annualMinor > 0
-        ? (arabic ? '، أو ' : ', or ') + money(plan.annualMinor, plan.currency, lang) + (arabic ? ' سنويًا' : ' per year')
-        : ''),
+    '- ' + plan.name + ': ' + money(plan.monthlyMinor, plan.currency) + ' per month' +
+      (plan.annualMinor > 0 ? ', or ' + money(plan.annualMinor, plan.currency) + ' per year' : ''),
   );
   return [
     '',
-    arabic
-      ? 'الباقات المنشورة، مقروءة من نفس الكتالوج اللي صفحة الأسعار بتقرأ منه (الأسعار بالجنيه المصري، قبل أي ضريبة أو رسوم تحويل):'
-      : 'Published plans, read from the same catalogue the pricing page uses (prices are in Egyptian pounds, before any tax or transfer fee):',
+    'Published plans, read from the same catalogue the pricing page uses (prices are in Egyptian pounds, before any tax or transfer fee):',
     ...lines,
-    arabic
-      ? 'اقتبس الأرقام دي باسم الباقة العربي زي ما هو مكتوب فوق، وقول إنها من صفحة الأسعار. ممنوع تجمع أو تقرّب أو تحسب أي رقم تاني.'
-      : 'Quote these figures with their plan name and say they come from the pricing page. Do not add, round or compute any other number.',
+    'Quote these figures with their plan name and say they come from the pricing page. Do not add, round or compute any other number.',
   ].join('\n');
 }
 
@@ -166,12 +146,12 @@ export function catalogueFallback(lang: AssistantLang, plans?: readonly PublicPl
   if (!usable.length) return SAFE_CATALOGUE_REPLY[lang];
   const lines = usable.map(
     (plan) =>
-      (lang === 'ar' ? planArabicName(plan.id, plan.name) : plan.name) +
+      plan.name +
       ': ' +
-      money(plan.monthlyMinor, plan.currency, lang) +
+      money(plan.monthlyMinor, plan.currency) +
       (lang === 'ar' ? ' شهريًا' : ' per month') +
       (plan.annualMinor > 0
-        ? ' · ' + money(plan.annualMinor, plan.currency, lang) + (lang === 'ar' ? ' سنويًا' : ' per year')
+        ? ' · ' + money(plan.annualMinor, plan.currency) + (lang === 'ar' ? ' سنويًا' : ' per year')
         : ''),
   );
   const lead = lang === 'ar' ? 'الأسعار المنشورة على صفحة الأسعار: ' : 'The prices published on the pricing page: ';
@@ -192,27 +172,4 @@ export function verifiedFigureReply(input: {
   } catch {
     return {reply: SAFE_CATALOGUE_REPLY[input.lang], replaced: true, failed: true};
   }
-}
-
-/**
- * The Latin plan names, out of an Arabic answer (23 December 2026).
- *
- * The prompt names the plans in Arabic, and a model that read the catalogue can still write
- * "باقة Basic" — the page beside it then reads الأساسية and the visitor sees two names for one plan.
- * The answer is checked here rather than trusted, the way its figures are: in an Arabic reply each
- * published plan name becomes its Arabic name, whatever wrapping the model put around it.
- */
-const ARABIC_PLAN_NAMES: Record<string, string> = {basic: 'الأساسية', standard: 'القياسية', pro: 'الاحترافية'};
-
-/** The currency, in the language of the answer: his page reads «500 ج.م» in Arabic, «500 EGP» in English. */
-export function localiseCurrency(reply: string, lang: AssistantLang): string {
-  if (lang !== 'ar' || !reply) return reply;
-  return reply.replace(/\bEGP\b/g, ARABIC_CURRENCY).replace(/جنيه\s*مصري/g, ARABIC_CURRENCY);
-}
-
-export function localisePlanNames(reply: string, lang: AssistantLang): string {
-  if (lang !== 'ar' || !reply) return reply;
-  const named = reply.replace(/\b(basic|standard|pro)\b/gi, (word) => ARABIC_PLAN_NAMES[word.toLowerCase()] ?? word);
-  // "باقة الأساسية" carries two definite articles; his page says "الباقة الأساسية".
-  return named.replace(/(باقة|باقه)\s+(الأساسية|القياسية|الاحترافية)/g, 'الباقة $2');
 }

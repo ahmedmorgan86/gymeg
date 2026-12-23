@@ -3,7 +3,6 @@
 // the schedule and the wording can be checked without a database.
 import {arabicCount, arabicForms} from './arabic-count.ts';
 import {GRACE_DAYS, graceUntilFor} from './licensing.ts';
-import {planArabicName} from './plan-label.ts';
 export const REMINDER_STEPS = [7, 3, 1] as const;
 export type ReminderStep = (typeof REMINDER_STEPS)[number];
 
@@ -106,9 +105,7 @@ export function arabicCairoDate(iso: string) {
 /** What ran out, in his words: the trial by name, otherwise the plan's own name. */
 export function planLabel(mode: string, planName?: string | null) {
   const named = String(planName ?? '').trim();
-  // The catalogue stores the Latin name; this message is Arabic, so a published plan is named the way
-  // the Arabic pricing page names it (23 December 2026).
-  if (named) return planArabicName(undefined, named);
+  if (named) return named;
   if (mode === 'trial') return 'تجربة مجانية';
   if (mode === 'annual') return 'اشتراك سنوي';
   if (mode === 'monthly') return 'اشتراك شهري';

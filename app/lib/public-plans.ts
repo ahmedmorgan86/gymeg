@@ -1,14 +1,12 @@
 import {getPool} from './database.ts';
 import {cataloguePrices} from './plan-catalogue.ts';
-import {planArabicName} from './plan-label.ts';
 
 export type PlanFeature='sms'|'pulse'|'whatsappAutomation'|'gates';
 export type PublicPlan={id:string;name:string;nameAr:string;currency:string;monthlyMinor:number;annualMinor:number;extraBranchMinor:number;limits:{branches:number;members:number;staff:number};features:Record<PlanFeature,boolean>};
 
 // The Arabic page names a plan in Arabic, the way his kit draws it (الأساسية / القياسية / الاحترافية);
-// the catalogue stores one name per plan, so the Arabic name is kept beside it here, from the one
-// mapping every Arabic surface reads (plan-label.ts).
-const arabicPlanName=planArabicName;
+// the catalogue stores one name per plan, so the Arabic name is kept beside it here.
+const arabicPlanName=(id:string,name:string)=>id==='basic'?'الأساسية':id==='standard'?'القياسية':id==='pro'?'الاحترافية':name;
 
 const count=(value:unknown)=>{const number=Number(value);return Number.isFinite(number)&&number>0?Math.floor(number):0;};
 

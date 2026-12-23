@@ -76,10 +76,7 @@ test('The expiry alert to him is his own wording, with the date in Arabic',()=>{
  assert.equal(arabicDate('2026-12-16'),'16 ديسمبر 2026');
  assert.equal(arabicDate('2027-01-15'),'15 يناير 2027');
  assert.equal(planLabel('trial',null),'تجربة مجانية');
- // The message is Arabic, so a published plan is named the way the Arabic pricing page names it
- // (23 December 2026). An agreement that is not one of the three keeps its own name.
- assert.equal(planLabel('monthly','Standard'),'القياسية');
- assert.equal(planLabel('monthly','Standard 800'),'Standard 800');
+ assert.equal(planLabel('monthly','Standard'),'Standard');
  const message=endedOwnerMessage('TEST CLUB 4','تجربة مجانية','2026-12-16');
  const lines=message.split('\n');
  assert.equal(lines[0],'GymEG — اشتراك نادي انتهى');
