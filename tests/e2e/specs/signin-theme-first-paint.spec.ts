@@ -66,11 +66,10 @@ for (const path of PATHS) {
 // cookie and a light system preference the page said "dark" and painted light - and because the site
 // writes that cookie itself on the first load, a reader got it just by reloading after their OS
 // switched to light. The rule: one resolver answers both, and the cookie wins while it exists.
-// fixme, not a skip: the suite runs against the deployed site, so this case cannot be green until the
-// fix in this pull request is live - the same one-build window #1085 used for the first paint. It
-// becomes `test` again in the first commit after this deploy, and the unit test in
-// tests/owner-portal-theme.test.mjs pins the rule in the meantime so nothing lands without it.
-test.fixme('/sign-in paints the theme its cookie names, not the system preference', async ({page, context}): Promise<void> => {
+// It waited one build as a fixme while the fix was in flight, the way the first-paint case did. The
+// fix is live now (cca34ff: state B went from a light card under data-theme="dark" to rgb(27,23,41)
+// under the same attribute), so this is a real assertion again.
+test('/sign-in paints the theme its cookie names, not the system preference', async ({page, context}): Promise<void> => {
   // The cookie is set against whatever origin this run uses, not against gymeg.com: the suite also
   // runs on a local server, and a domain-scoped cookie would silently never arrive there - the test
   // would then pass or fail for the wrong reason.
