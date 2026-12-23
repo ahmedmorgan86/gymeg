@@ -102,6 +102,14 @@ const phones=[
  {src:'/images/member-app-attendance.webp',ar:'سجل الحضور',en:'Attendance history'}
 ];
 
+const kitFeatures=[
+ {icon:ScanLine,ar:'الحضور والانصراف',en:'Attendance and check-in',bodyAr:'دخول باركود أو QR أو سيريال الكارت، تسجيل فوري للأعضاء، وتنبيهات صوت مخصصة وإدارة للورديات.',bodyEn:'Barcode, QR or card-serial entry, instant check-in, custom sound alerts and shift management.',chipAr:'سريع وثابت',chipEn:'Fast and steady',tone:'purple'},
+ {icon:CalendarDays,ar:'الاشتراكات والتجديد',en:'Memberships and renewal',bodyAr:'باقات وفترات وتجميد وتجديد، وتخصيص كامل للعروض مع متابعة تواريخ الانتهاء تلقائيًا.',bodyEn:'Plans, periods, freezes and renewals, with full offer control and automatic expiry tracking.',chipAr:'مرونة كاملة',chipEn:'Full flexibility',tone:'teal'},
+ {icon:Wallet,ar:'التحصيل والفواتير',en:'Collections and invoices',bodyAr:'فواتير بالعربي والإنجليزي، وإدارة المدفوعات النقدية والتحويلات، مع فواتير ضريبية مصممة.',bodyEn:'Invoices in Arabic and English, cash and transfer payments managed, with designed tax invoices.',chipAr:'متعدد الوسائل',chipEn:'Every method',tone:'purple'},
+ {icon:Building2,ar:'الفروع والصلاحيات',en:'Branches and permissions',bodyAr:'صلاحيات منفصلة للمالك والمدير والاستقبال والمدرب، وسلسلة صلاحيات متعددة تديرها بسلاسة.',bodyEn:'Separate permissions for owner, manager, reception and trainer, with multiple roles managed smoothly.',chipAr:'أمان وصلاحيات',chipEn:'Secure by role',tone:'teal'},
+ {icon:BarChart3,ar:'التقارير',en:'Reports',bodyAr:'تقارير الاشتراكات والتحصيل والحضور، وإحصائيات فورية وتحليل للإيرادات ومعدلات الدخول.',bodyEn:'Membership, collection and attendance reports, with live figures and revenue and visit analysis.',chipAr:'تحليلات دقيقة',chipEn:'Sharp analytics',tone:'purple'},
+ {icon:MessageCircle,ar:'واتساب والمتابعة',en:'WhatsApp and follow-up',bodyAr:'رسائل تلقائية وPulse للمتابعة، وتذكيرات للتجديد، وتطبيق لمتابعة تمارين المشتركين.',bodyEn:'Automatic messages and Pulse follow-up, renewal reminders, and a member app for workouts.',chipAr:'تواصل فوري',chipEn:'Instant contact',tone:'teal'},
+];
 export default function FeaturesSite({en}:{en:boolean}){
  const [theme]=usePublicTheme();
  const root=useRef<HTMLElement>(null);
@@ -118,8 +126,8 @@ export default function FeaturesSite({en}:{en:boolean}){
   <PublicHeader en={en}/>
 
   <section className={own.hero} data-trial-hero>
-   <span className={styles.label}><span/>{t('كل مميزات GymEG بالتفصيل','Every GymEG feature in detail')}</span>
-   <h1>{t('كل ما يفعله GymEG بالتفصيل الذي تحتاجه قبل الشراء.','Everything GymEG does, in the detail you need before you buy.')}</h1>
+   <span className={styles.label}><span/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
+   <h1>{t('كل ما يحتاجه النادي ','Everything the club needs ')}<span className={styles.heroAccent}>{t('في مكان واحد','in one place')}</span></h1>
    <div className={own.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
     <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
@@ -129,12 +137,21 @@ export default function FeaturesSite({en}:{en:boolean}){
        under the hero actions there, and stays out of the way above 850px where the page has
        room to spread out. */}
    <Image className={own.heroShot} src={en?'/images/app-overview-demo-en.webp':'/images/app-overview-demo-ar.webp'} alt={t('شاشة النظام','The system screen')} width={720} height={376} priority sizes="(max-width:850px) 92vw, 1px"/>
-   <p className={own.heroLead}>{t('هذه الصفحة ليست قائمة مزايا مختصرة: كل ما هو مكتوب هنا موجود في النظام الفعلي، ومجموعة حسب من يستخدمه — صاحب النادي، الفريق، والعضو — مع ما يحتاج إعدادًا عندك مذكورًا بصراحة.','This is not a short feature list: everything written here exists in the real system, grouped by who uses it — the owner, the staff and the member — and what needs setting up on your side is stated plainly.')}</p>
+   <p className={own.heroLead}>{t('تطبيق للإدارة، وتطبيق للأعضاء، تحكم كامل في فروعك واشتراكاتك وعملياتك اليومية بكل سهولة.','An app for the club, an app for the members, and full control of your branches, memberships and daily operations.')}</p>
    <div className={own.stats}>
     <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
     <div className={own.stat}><b>{t('3 تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
     <div className={own.stat}><b>{t('عربي / English','Arabic / English')}</b><span>{t('لكل واجهة','every screen')}</span></div>
    </div>
+  </section>
+
+  <section className={own.kitGrid} aria-label={t('المميزات الأساسية','The core features')}>
+   {kitFeatures.map(item=><article key={item.en} className={own.kitCard}>
+    <span className={own.kitIcon} data-tone={item.tone}><item.icon size={22}/></span>
+    <h3>{t(item.ar,item.en)}</h3>
+    <p>{t(item.bodyAr,item.bodyEn)}</p>
+    <span className={own.kitChip}>{t(item.chipAr,item.chipEn)}</span>
+   </article>)}
   </section>
 
   <div className={own.toc}><div className={own.tocInner}>

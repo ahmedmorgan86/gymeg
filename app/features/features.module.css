@@ -157,3 +157,92 @@
     backdrop-filter: blur(6px);
   }
 }
+
+/* His features page, top of the page (design kit v2, 23 December 2026): the headline's second line
+   in the accent, and his six cards in a 3x2 grid - glass, an icon tile in purple or teal, the title,
+   the line, and the small chip at the foot of the card. The detailed groups below the grid stay:
+   his board is the top of the page, and the rest is the detail the page exists for. */
+.heroAccent {
+  display: block;
+  color: #a855f7;
+}
+:global(html[data-theme='light']) .heroAccent {
+  color: var(--kit-purple);
+}
+
+.kitGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1200px;
+  margin: 8px auto 0;
+  padding: 0 32px;
+}
+
+.kitCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-md);
+  background: var(--kit-glass);
+  -webkit-backdrop-filter: var(--kit-blur);
+  backdrop-filter: var(--kit-blur);
+  box-shadow: var(--kit-shadow-card);
+}
+
+.kitIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--kit-purple), var(--kit-purple-glow));
+  box-shadow: var(--kit-glow-primary);
+}
+
+.kitIcon[data-tone='teal'] {
+  background: linear-gradient(135deg, #0d9488, var(--kit-teal));
+  box-shadow: 0 6px 20px rgba(20, 184, 166, 0.3);
+}
+
+.kitCard h3 {
+  margin: 0;
+  font-size: var(--text-20);
+  font-weight: 800;
+}
+
+.kitCard p {
+  margin: 0;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  line-height: 1.85;
+}
+
+.kitChip {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 4px 12px;
+  border: 1px solid var(--kit-border);
+  border-radius: 999px;
+  background: var(--kit-glass);
+  color: var(--kit-text-2);
+  font-size: var(--text-13);
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .kitGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .kitGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
