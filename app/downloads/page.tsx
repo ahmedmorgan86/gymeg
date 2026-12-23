@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import DownloadsSection from '../downloads-section';
+import {DownloadsAfter, DownloadsSync} from '../downloads-chrome';
 import {arDownloadsMetadata} from '../lib/seo';
 import PublicHeader from '../public-header';
 import {PublicFooter} from '../public-chrome';
@@ -39,7 +40,9 @@ export default async function Downloads() {
         {/* The downloads block draws its own heading, so this page does not repeat it: the
             first render of this page showed the same title twice with an empty band between
             them (20 December, 390 and 1280). The page adds only the trial band at the end. */}
+        <DownloadsSync en={false}/>
         <DownloadsSection en={false} titleAs="h1" supportCard={supportCard} />
+        <DownloadsAfter en={false}/>
         <section className={styles.section}>
           <div className={styles.ctaBand}>
             <div>
