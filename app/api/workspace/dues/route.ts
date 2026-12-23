@@ -1,6 +1,7 @@
 import {sliceBackend} from '../../../lib/workspace-reads';
 import {isEntityLayout} from '../../../lib/member-history';
 import {assertRequestTenant} from '../../../lib/request-tenant';
+import {duesTabVisible} from '../../../lib/access';
 import {ReadBudgetError} from '../../../lib/bounded-read';
 import {CommercialError} from '../../../lib/licensing';
 import {context,readSpaceMeta,reply} from '../../../lib/server-workspace';
@@ -17,7 +18,7 @@ export async function GET(request:Request){try{
  const url=new URL(request.url),branch=url.searchParams.get('branch')??'';
  if(!branch)return reply({error:'invalid'},400);
  if(ctx.branches&&!ctx.branches.includes(branch))return reply({error:'forbidden'},403);
- if(ctx.role==='reception')return reply({error:'forbidden'},403); // owner/admin-only, the same rule the Operations tab applies
+ if(!duesTabVisible(ctx.role))return reply({error:'forbidden'},403); // owner/admin-only, the same rule the Operations tab applies
  const meta=await readSpaceMeta(ctx.owner);
  const cols=new Set(packetQueries(ctx,meta.state.settings).flatMap(q=>q.collections as string[]));
  if(!cols.has('invoices')||!cols.has('payments')||!cols.has('members'))return reply({error:'forbidden'},403);

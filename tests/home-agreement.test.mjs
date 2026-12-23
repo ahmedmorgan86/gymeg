@@ -75,4 +75,9 @@ test('money visibility is one function, used by the packet and by the home', () 
   const dues = board.slice(board.indexOf("t('مستحقات معلقة'"), board.indexOf("t('الحاضرون الآن'"));
   assert.ok(dues.includes('canSeeMoney'), 'the dues card knows the flag');
   assert.equal((dues.match(/onTask\?\.\('collect'\)/g) ?? []).length, 1, 'the collect button exists once, inside the visible branch');
+  assert.match(dues, /canCollect && <button/, 'the collect button follows the tab, not the figure');
+  const access = readFileSync(new URL('../app/lib/access.ts', import.meta.url), 'utf8');
+  const route = readFileSync(new URL('../app/api/workspace/dues/route.ts', import.meta.url), 'utf8');
+  assert.match(access, /export function duesTabVisible\(role:Role\)\{return role==='owner'\|\|role==='manager';\}/, 'one rule for who the dues tab serves');
+  assert.match(route, /if\(!duesTabVisible\(ctx\.role\)\)/, 'the endpoint uses the same rule');
 });

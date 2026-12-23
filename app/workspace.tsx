@@ -59,6 +59,7 @@ import ClubBoard from './club-board';
 import {addDays,dayAt,days,newPulseInsights,type GymState,type Member,type Operation,type Pulse,type GymClass,type Visit} from "./lib/domain";
 import {collectionsIn,MONEY_SCOPE} from "./lib/collections";
 import {moneyVisible} from './lib/workspace-packet';
+import {duesTabVisible} from './lib/access';
 import {useLastVisits,LAST_VISITS_ON} from "./use-last-visits";
 import {useQuotaIssues,QUOTA_ISSUES_ON} from "./use-quota-issues";
 import {composeIssue} from "./lib/quota-compose";
@@ -283,7 +284,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
       that used to sit under them is gone. What it showed still exists - the month's collections and
       the seven-day renewals ride in the cash card, the month's three gauges sit in a strip under
       the cards, and the rest lives on the screen each figure belongs to. */}
-  {s&&<><ClubBoard state={s} branch={branch} today={today} ar={ar} canSeeMoney={moneyAllowed}
+  {s&&<><ClubBoard state={s} branch={branch} today={today} ar={ar} canSeeMoney={moneyAllowed} canCollect={moneyAllowed&&duesTabVisible(packet.role)}
     onTask={(task)=>{if(task==="checkin"){go("attendance");return;}if(task==="collect"){go("operations");setOperationTab("dues");return;}if(task==="members"){go("memberConsole");return;}go("classes");}}
     monthlySummary={moneyAllowed?<p className="small">{t("تحصيل الشهر","Collected this month")}: <b>{money(gxCollections)}</b> · {t("تجديدات خلال 7 أيام","Renewals within 7 days")}: <b>{gxRenewals}</b></p>:undefined}
     />

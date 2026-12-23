@@ -38,6 +38,7 @@ export default function ClubBoard({
   onTask,
   monthlySummary,
   canSeeMoney = true,
+  canCollect = true,
 }: {
   state: GymState;
   branch: string;
@@ -53,6 +54,9 @@ export default function ClubBoard({
   // data was withheld reads as "nobody owes anything", so it says what it actually is instead,
   // in the card's own voice, and offers no button it cannot honour.
   canSeeMoney?: boolean;
+  // The dues tab is owner/manager work (duesTabVisible in access.ts). A role that may see the
+  // figure but cannot open the tab gets the number and no button, so nothing on this card fails.
+  canCollect?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const money = (minor: number) =>
@@ -165,9 +169,9 @@ export default function ClubBoard({
           {canSeeMoney ? <>
             <p className={styles.figure}><b>{money(row?.dues ?? 0)}</b></p>
             <p className={styles.note}>{t('على الأعضاء المتأخرين في هذا الفرع', 'owed by members in this branch')}</p>
-            <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
+            {canCollect && <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
               {t('تحصيل', 'Collect')}
-            </button>
+            </button>}
           </> : <p className={styles.note}>{t('مش متاح لدورك', 'Not available for your role')}</p>}
         </article>
 
