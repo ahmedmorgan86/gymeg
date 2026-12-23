@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {displayDate} from './lib/display-date';
 import type {GymState,Operation} from './lib/domain';
+import ConfirmButton from '../components/ui/confirm-button';
 
 type Props={state:GymState;branch:string;ar:boolean;busy:boolean;today:string;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>};
 
@@ -76,7 +77,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
    </form>
    <div className="plan-list">{guests.slice().reverse().map(g=>{const m=members.find(x=>x.id===g.member);return <div className="preference-row" key={g.id}>
     <span><b>{m?m.name:t('عضو محذوف','Removed member')}</b><small>{g.days} {t('يوم','days')} · {t('حتى','until')} {displayDate(g.expires)} · {g.note||t('بدون ملاحظة','no note')}{g.revoked?` · ${t('ملغاة','revoked')}`:''}</small></span>
-    {!g.revoked&&<button className="text-button" disabled={busy||working} onClick={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</button>}
+    {!g.revoked&&<ConfirmButton question={m?t(`إلغاء دعوة ${m.name}؟`,'Revoke this guest invitation?'):t('إلغاء الدعوة؟','Revoke this guest invitation?')} detail={t('الدعوة هتتشال ومش هينفع العضو يدخل بيها.','The invitation is withdrawn and cannot be used.')} irreversible confirmLabel={t('الغي','Revoke')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</ConfirmButton>}
    </div>;})}</div>
    {!guests.length&&<p className="muted small">{t('مفيش دعوات ضيوف لسه.','No guest invitations yet.')}</p>}
   </section>
@@ -97,7 +98,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
    </form>
    <div className="plan-list">{companies.map(c=><div className="preference-row" key={c.id}>
     <span><b>{c.name}</b><small>{c.minor?money(c.minor):t('بدون سعر بعد','no price yet')} · {t('مقاعد','seats')} {c.seats} · {t('أعضاء مربوطون','linked members')} {c.members.length}{c.contact?` · ${c.contact}`:''}{c.archived?` · ${t('مؤرشفة','archived')}`:''}</small></span>
-    <button className="text-button" disabled={busy||working} onClick={()=>void mutate({type:'company.archive',id:c.id})}>{c.archived?t('استعادة','Restore'):t('أرشفة','Archive')}</button>
+    <ConfirmButton question={c.archived?t(`استعادة ${c.name}؟`,`Restore ${c.name}?`):t(`أرشفة ${c.name}؟`,`Archive ${c.name}?`)} irreversible={!c.archived} confirmLabel={c.archived?t('استعادة','Restore'):t('أرشفة','Archive')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'company.archive',id:c.id})}>{c.archived?t('استعادة','Restore'):t('أرشفة','Archive')}</ConfirmButton>
    </div>)}</div>
    {!companies.length&&<p className="muted small">{t('مفيش شركات مسجلة لسه.','No company accounts yet.')}</p>}
    {companies.some(c=>!c.archived)&&<form onSubmit={e=>void assign(e)}>

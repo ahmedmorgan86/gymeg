@@ -3,6 +3,7 @@ import DateField from './date-field';
 import {useState,type FormEvent} from 'react';
 import type {GymState,Operation} from './lib/domain';
 import type {Promotion} from './lib/extensions';
+import ConfirmButton from '../components/ui/confirm-button';
 type Props={state:GymState;branch:string;ar:boolean;busy:boolean;today:string;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>};
 export function promotionValid(p:Promotion,today:string){return !p.archived&&today>=p.from&&today<=p.to&&(p.maxUses===null||p.uses<p.maxUses);}
 export default function PromotionsPanel({state:s,branch,ar,busy,today,mutate}:Props){
@@ -29,7 +30,7 @@ export default function PromotionsPanel({state:s,branch,ar,busy,today,mutate}:Pr
  </form>
  <h3>{t('العروض وتقرير الاستخدام','Promotions and usage report')}</h3>
  {!promos.length&&<p className="muted small">{t('مفيش عروض لسه.','No promotions yet.')}</p>}
- {promos.map(p=>{const u=used.get(p.id);return <div className="preference-row" key={p.id}><b>{p.name} <small dir="ltr">{p.code}</small></b><span className="small">{p.kind==='percent'?`${p.value}%`:money(p.value)} · {p.from} → {p.to} · {t('استُخدم','Used')} {p.uses}{p.maxUses===null?'':` / ${p.maxUses}`} · {t('إجمالي الخصم','Total discount')} {money(u?.discount??0)} · {p.archived?t('متوقف','Archived'):promotionValid(p,today)?t('ساري','Active'):t('منتهي أو مكتمل','Ended or used up')}</span><button type="button" className="button secondary" disabled={busy||working} onClick={()=>{setEditing(p.id);setKind(p.kind);}}>{t('تعديل','Edit')}</button><button type="button" className="button secondary" disabled={busy||working} onClick={()=>void mutate({type:'promotion.archive',id:p.id})}>{p.archived?t('تفعيل','Restore'):t('إيقاف','Archive')}</button></div>;})}
+ {promos.map(p=>{const u=used.get(p.id);return <div className="preference-row" key={p.id}><b>{p.name} <small dir="ltr">{p.code}</small></b><span className="small">{p.kind==='percent'?`${p.value}%`:money(p.value)} · {p.from} → {p.to} · {t('استُخدم','Used')} {p.uses}{p.maxUses===null?'':` / ${p.maxUses}`} · {t('إجمالي الخصم','Total discount')} {money(u?.discount??0)} · {p.archived?t('متوقف','Archived'):promotionValid(p,today)?t('ساري','Active'):t('منتهي أو مكتمل','Ended or used up')}</span><button type="button" className="button secondary" disabled={busy||working} onClick={()=>{setEditing(p.id);setKind(p.kind);}}>{t('تعديل','Edit')}</button><ConfirmButton question={p.archived?t(`تفعيل ${p.name}؟`,`Restore ${p.name}?`):t(`إيقاف ${p.name}؟`,`Archive ${p.name}?`)} irreversible={!p.archived} confirmLabel={p.archived?t('تفعيل','Restore'):t('إيقاف','Archive')} className="button secondary" disabled={busy||working} onConfirm={()=>void mutate({type:'promotion.archive',id:p.id})}>{p.archived?t('تفعيل','Restore'):t('إيقاف','Archive')}</ConfirmButton></div>;})}
  {promos.length>0&&<p className="small"><b>{t('إجمالي الخصومات المطبقة:','Total discounts applied:')}</b> {money(totalDiscount)}</p>}
  </section>;
 }

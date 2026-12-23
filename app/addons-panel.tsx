@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import type {GymState,Operation} from './lib/domain';
 import {ADDON_CATEGORIES,addonCategoryLabels} from './lib/addons';
+import ConfirmButton from '../components/ui/confirm-button';
 
 type Props={state:GymState;branch:string;ar:boolean;busy:boolean;today:string;mutate:(op:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>};
 
@@ -61,7 +62,7 @@ export default function AddonsPanel({state:s,branch,ar,busy,today,mutate}:Props)
   <div className="plan-list">{addons.map(a=><div className="preference-row" key={a.id}>
    <span><b>{a.name}</b><small>{t(addonCategoryLabels[a.category].ar,addonCategoryLabels[a.category].en)} · {money(a.minor)}{a.archived?t(' · مؤرشفة',' · archived'):''}</small></span>
    <button className="text-button" disabled={busy} onClick={()=>setEditing(a.id)}>{t('تعديل','Edit')}</button>
-   <button className="text-button" disabled={busy} onClick={()=>void mutate({type:'addon.archive',id:a.id})}>{a.archived?t('استعادة','Restore'):t('أرشفة','Archive')}</button>
+   <ConfirmButton question={a.archived?t(`استعادة ${a.name}؟`,`Restore ${a.name}?`):t(`أرشفة ${a.name}؟`,`Archive ${a.name}?`)} irreversible={!a.archived} confirmLabel={a.archived?t('استعادة','Restore'):t('أرشفة','Archive')} className="text-button" disabled={busy} onConfirm={()=>void mutate({type:'addon.archive',id:a.id})}>{a.archived?t('استعادة','Restore'):t('أرشفة','Archive')}</ConfirmButton>
   </div>)}</div>
   {!!addons.filter(a=>!a.archived).length&&<>
    <h3>{t('بيع إضافة','Sell an extra')}</h3>

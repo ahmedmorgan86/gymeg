@@ -1,0 +1,65 @@
+"use client";
+
+// A button that writes data only after one question.
+//
+// Ahmed's rule (23 December 2026): no single click writes anything. One question, two buttons, and
+// the question names the person or document and the outcome. Destructive actions also say that they
+// cannot be undone. The dialog is the app's own accessible one (useConfirmDialog), so keyboard and
+// screen readers behave the same everywhere.
+import {useState, type ReactNode} from "react";
+import {useConfirmDialog} from "./use-confirm-dialog";
+
+export default function ConfirmButton({
+  question,
+  detail,
+  irreversible = false,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  className,
+  disabled,
+  type = "button",
+  children,
+}: {
+  question: string;
+  detail?: string;
+  irreversible?: boolean;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void | Promise<void>;
+  className?: string;
+  disabled?: boolean;
+  type?: "button" | "submit";
+  children: ReactNode;
+}) {
+  const {confirm, dialog} = useConfirmDialog();
+  const [busy, setBusy] = useState(false);
+
+  async function ask() {
+    if (busy) return;
+    const ok = await confirm({
+      title: question,
+      description: irreversible
+        ? [detail, "لا يمكن التراجع عن هذه الخطوة. / This cannot be undone."].filter(Boolean).join(" ")
+        : detail,
+      confirmLabel,
+      cancelLabel,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button type={type} className={className} disabled={disabled || busy} onClick={ask}>
+        {children}
+      </button>
+      {dialog}
+    </>
+  );
+}
