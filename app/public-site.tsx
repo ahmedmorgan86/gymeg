@@ -73,7 +73,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
  const faqWithPrices:[string,string][]=faq.map(([question,answer],index)=>index===1&&priceAnswer?[question,priceAnswer]:[question,answer]);
  const app={'@type':'SoftwareApplication',name:'GymEG',applicationCategory:'BusinessApplication',operatingSystem:'Web, Windows, Android, iOS (installable web app)',url:siteOrigin()+(en?'/en/about':'/'),inLanguage:en?'en':'ar',description:t('برنامج إدارة الجيم: الأعضاء والاشتراكات والحضور والحسابات والفروع.','Gym management software for members, memberships, attendance, collections and branches.'),image:siteOrigin()+'/images/gymeg-share-20261201.png',dateModified:publicContentUpdated,areaServed:{'@type':'Country',name:en?'Egypt':'مصر'},featureList:modules.map(m=>en?m.en:m.ar)};
  const schema={'@context':'https://schema.org','@graph':[app,{'@type':'Organization',name:'GymEG',url:siteOrigin()+'/',logo:siteOrigin()+'/icons/brand-main.svg',description:app.description,areaServed:{'@type':'Country',name:'Egypt'}},{'@type':'FAQPage',inLanguage:en?'en':'ar',mainEntity:faqWithPrices.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}]};
- return <main ref={root} className={styles.site} data-public-theme={theme} data-color-mode={theme} data-motion={motion} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}>
+ return <main ref={root} className={styles.site} data-color-mode={theme} data-motion={motion} lang={en?'en':'ar'} dir={en?'ltr':'rtl'}>
   <PublicThemeSync/><PublicFx/><PublicMeasurement/>
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replaceAll('<','\\u003c')}}/>
   <div className={styles.readingProgress} aria-hidden="true"/>

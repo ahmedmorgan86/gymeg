@@ -126,12 +126,11 @@
 
 /* The ring and the secondary line have to read on a dark page too. Both themes the site
    actually uses are named here, once, instead of per page. */
-/* html[data-theme] is the hook the public chrome pages write (app/public-theme-sync.tsx);
-   .site[data-public-theme] is the hook the public site pages set on <main>; .theme-dark and
-   [data-color-mode] are the app's. All four, or the dark public pages keep the purple ring. */
+/* html[data-theme] is the hook every public page writes now (app/public-theme-sync.tsx, and the
+   server before it); .theme-dark and [data-color-mode] are the app's. All of them, or the dark
+   public pages keep the purple ring. */
 html[data-theme="dark"],
 .theme-dark,
-.site[data-public-theme="dark"],
 [data-color-mode="dark"] {
   --btn-focus: #b49bf6;
   --btn-secondary-line: color-mix(in srgb, var(--text, #F5F3FF) 40%, transparent);

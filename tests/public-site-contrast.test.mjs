@@ -31,7 +31,7 @@ function lookup(name) {
   // The module first, then the global sheet, and later declarations win for equal specificity,
   // exactly as the cascade does.
   let value = null;
-  for (const selector of ['.site', '.site[data-public-theme=light]']) {
+  for (const selector of ['.site', ':global(html[data-theme=light]) .site']) {
     const body = rules.get(selector) ?? '';
     for (const part of body.split(';')) {
       const at = part.indexOf(':');
@@ -41,7 +41,7 @@ function lookup(name) {
   if (value) return value;
   for (const match of globals.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = match[1].trim();
-    if (!/:root|\[data-public-theme|\.site/.test(selector)) continue;
+    if (!/:root|\[data-theme|\.site/.test(selector)) continue;
     for (const part of match[2].split(';')) {
       const at = part.indexOf(':');
       if (at > 0 && part.slice(0, at).trim() === name) value = part.slice(at + 1).trim();
