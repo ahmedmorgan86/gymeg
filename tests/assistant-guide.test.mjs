@@ -200,3 +200,22 @@ test('the classes and cash desk steps name controls that exist in their own file
     }
   }
 });
+
+test('the users and training steps name controls that exist in their own files', () => {
+  const files = {
+    users: readFileSync(new URL('../app/team-page.tsx', import.meta.url), 'utf8'),
+    training: readFileSync(new URL('../app/training-page.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    users: ['دعوة موظف جديد', 'الاسم داخل النادي', 'إلغاء الوصول', 'إعادة الوصول بالصلاحيات المحددة', 'سجل الصلاحيات', 'إضافة أو إزالة فروع الوصول'],
+    training: ['إنشاء برنامج مخصص', 'ربط البرنامج بعضو', 'اعتماد برنامج العضو', 'إنهاء برنامج العضو', 'إظهار السجل', 'عرض للطباعة'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
