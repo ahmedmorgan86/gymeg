@@ -182,6 +182,10 @@
    read it as barely there. The darker purple keeps it reading as a link and measures 9.99:1; the
    dark theme already uses the lighter accent at 10.19:1, so only the light palette moves. */
 :global(html[data-theme="light"]) .memberStrip a{color:#4C1D95}
+/* The same review read the terms and privacy links as thin: 6.14:1 light, 7.80:1 dark, against the
+   card they sit on. Both palettes get a value that clears 9:1 and nothing else about them changes. */
+:global(html[data-theme="light"]) .links a,:global(html[data-theme="light"]) .legal a{color:#453B54}
+:global(html[data-theme="dark"]) .links a,:global(html[data-theme="dark"]) .legal a{color:#C4BCD6}
 @media(min-width:900px){
   .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,0.8fr);padding:0;overflow:hidden;width:100%;max-width:940px}
   .formCol{display:flex;flex-direction:column;min-width:0;padding:24px 28px}

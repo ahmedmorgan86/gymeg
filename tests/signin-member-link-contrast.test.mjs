@@ -29,3 +29,13 @@ test('the dark palette keeps the accent it already passed with', () => {
   const ratio = contrast('#C4B5FD', '#12101C');
   assert.ok(ratio >= 9, `the dark accent measures ${ratio.toFixed(2)}:1`);
 });
+
+test('the terms and privacy links clear 9:1 in both palettes', () => {
+  const light = /html\[data-theme="light"\]\) \.links a,:global\(html\[data-theme="light"\]\) \.legal a\{color:(#[0-9A-Fa-f]{6})\}/.exec(css)?.[1];
+  const dark = /html\[data-theme="dark"\]\) \.links a,:global\(html\[data-theme="dark"\]\) \.legal a\{color:(#[0-9A-Fa-f]{6})\}/.exec(css)?.[1];
+  assert.ok(light && dark, 'both palettes set their own colour for these links');
+  const onLight = contrast(light, '#FCFCFE');
+  const onDark = contrast(dark, '#1B1729');
+  assert.ok(onLight >= 9, `terms/privacy measure ${onLight.toFixed(2)}:1 on the light card`);
+  assert.ok(onDark >= 9, `terms/privacy measure ${onDark.toFixed(2)}:1 on the dark card`);
+});
