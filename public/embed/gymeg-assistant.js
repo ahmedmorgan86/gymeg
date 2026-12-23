@@ -94,7 +94,12 @@
   style.textContent += [
     '.gymeg-embed__chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 0}',
     '.gymeg-embed__chips button{font:inherit;font-size:13px;line-height:1.2;padding:8px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;text-align:start}',
-    '.gymeg-embed__link{color:inherit;text-decoration:underline}'
+    // A link a reader has to discover by hovering is not a link (23 December 2026): the accent
+    // colour, a solid underline and a heavier weight carry it inside an Arabic sentence, where a
+    // path in Latin letters sits mid-line and the eye has no reason to stop on it.
+    '.gymeg-embed__link{color:#7c3aed;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:2px;font-weight:600;word-break:break-word}',
+    '.gymeg-embed__link:hover{color:#6d28d9;text-decoration-thickness:2px}',
+    '.gymeg-embed__link:focus-visible{color:#6d28d9;outline:2px solid #c4b5fd;outline-offset:2px;border-radius:3px}'
   ].join('\n');
   document.head.appendChild(style);
 
