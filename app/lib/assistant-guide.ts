@@ -481,8 +481,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Music room',
     doesAr: 'موسيقى النادي وقوائم التشغيل والتحكم في الصوت.',
     doesEn: 'Club music, playlists and volume control.',
-    tasksAr: ['تشغيل قائمة', 'تغيير مستوى الصوت'],
-    tasksEn: ['start a playlist', 'change the volume'],
+    tasksAr: ['تشغيل قائمة', 'تغيير مستوى الصوت', 'ربط رابط منصة'],
+    tasksEn: ['start a playlist', 'change the volume', 'link a platform playlist'],
+    // Labels read out of app/music-room.tsx.
+    stepsAr: [
+      'افتح «موسيقى النادي». عندك «مكتبة الموسيقى» للملفات المحلية (MP3 / WAV / OGG / M4A / AAC / FLAC، 25 MB للملف) و«قوائم المنصات» للروابط.',
+      'ارفع ملف من جهازك، أو الصق في «قوائم المنصات» «اسم القائمة» و«رابط المنصة» واضغط «حفظ وفتح المنصة».',
+      'المنصات بتفتح في نافذة مستقلة، والتشغيل الكامل بيعتمد على حسابك عند المنصة نفسها.',
+      '«المشغل المحلي» فيه «مستوى الصوت الفعلي» و«إيقاف الكل» و«عشوائي» و«تكرار المقطع».',
+      'صوت الملفات المحلية بينزل لوحده لـ 10٪ وقت نداء النادي وبعدها بيرجع.',
+    ],
+    stepsEn: [
+      'Open «موسيقى النادي» (Music room). «مكتبة الموسيقى» (the library) holds local files (MP3 / WAV / OGG / M4A / AAC / FLAC, 25 MB per file) and «قوائم المنصات» (platform playlists) holds links.',
+      'Upload a file from the device, or paste «اسم القائمة» (playlist name) and «رابط المنصة» (platform link) in «قوائم المنصات» and press «حفظ وفتح المنصة» (Save and open).',
+      'Platforms open in a separate window, and full playback depends on your own account with that platform.',
+      '«المشغل المحلي» (the local player) has «مستوى الصوت الفعلي» (actual volume), «إيقاف الكل» (stop all), «عشوائي» (shuffle) and «تكرار المقطع» (repeat the track).',
+      'Local files drop to 10% on their own while a club call is playing, then come back.',
+    ],
   },
   {
     id: 'hr',
@@ -536,8 +551,25 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Import & backups',
     doesAr: 'استيراد الأعضاء من ملف، وأخذ نسخة احتياطية واستعادتها.',
     doesEn: 'Importing members from a file, and taking or restoring a backup.',
-    tasksAr: ['استيراد أعضاء من ملف', 'أخذ نسخة احتياطية'],
-    tasksEn: ['import members from a file', 'take a backup'],
+    tasksAr: ['استيراد أعضاء من ملف', 'أخذ نسخة احتياطية', 'استعادة نسخة'],
+    tasksEn: ['import members from a file', 'take a backup', 'restore a backup'],
+    // Labels read out of app/backup-panel.tsx and app/legacy-import.tsx.
+    stepsAr: [
+      'افتح «الاستيراد والنسخ». الصفحة فيها جزئين: «نسخة GymEG الكاملة والنسخ الخارجية» و«نقل بيانات النظام القديم».',
+      'نسخة احتياطية: «تنزيل نسخة احتياطية كاملة»، وسيب الصفحة مفتوحة لحد ما تخلص.',
+      'استيراد من برنامج قديم: اختار «نوع البيانات» («الأعضاء والاشتراكات» / «الباقات» / «مدفوعات تاريخية»)، واكتب «معرّف المصدر» — نفس القيمة لكل ملفات النظام القديم.',
+      'ارفع الملف (CSV أو JSON حتى 1 MB، أو Excel XLSX حتى 2 MB — 500 سجل)، واربط الأعمدة، وراجع «معاينة أول 10 سجلات». مش هيحفظ مع وجود أي خطأ، وبيضيف بس من غير استبدال.',
+      'بعد المراجعة علّم على «راجعت الفرع والمعاينة والتواريخ والمبالغ وأوافق على الإضافة» واضغط «حفظ الاستيراد».',
+      '«استعادة النسخة» بتستبدل بيانات النادي الحالية، ولازم تكتب RESTORE للتأكيد؛ بيتحفظ نقطة استرجاع على الخادم قبلها، ومفيش رجوع بعد البدء.',
+    ],
+    stepsEn: [
+      'Open «الاستيراد والنسخ» (Import & backups). The page has two halves: «نسخة GymEG الكاملة والنسخ الخارجية» (full backup and external copies) and «نقل بيانات النظام القديم» (moving an old system in).',
+      'Backup: «تنزيل نسخة احتياطية كاملة» (Download a full backup) and leave the page open until it finishes.',
+      'Import from an old system: pick «نوع البيانات» (members and subscriptions / packages / historic payments) and set «معرّف المصدر» (source id), the same value for every file from that old system.',
+      'Upload the file (CSV or JSON up to 1 MB, or XLSX up to 2 MB, 500 records), map the columns and read «معاينة أول 10 سجلات» (the first 10 rows). It will not save while any row has an error, and it only adds, never replaces.',
+      'Then tick «راجعت الفرع والمعاينة والتواريخ والمبالغ وأوافق على الإضافة» and press «حفظ الاستيراد» (Save the import).',
+      '«استعادة النسخة» (Restore) replaces the club data, requires typing RESTORE to confirm, saves a restore point on the server first, and cannot be undone once it starts.',
+    ],
   },
   {
     id: 'activity',
@@ -565,8 +597,23 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Settings',
     doesAr: 'إعدادات النادي: الاسم والشعار والألوان والفروع والاشتراك والنسخ الاحتياطي.',
     doesEn: 'Club settings: name, logo, colours, branches, subscription and backups.',
-    tasksAr: ['تغيير اسم النادي أو شعاره', 'إضافة فرع', 'تغيير الألوان'],
-    tasksEn: ['change the club name or logo', 'add a branch', 'change the colours'],
+    tasksAr: ['تغيير اسم النادي أو شعاره', 'إضافة فرع', 'تغيير الألوان', 'تغيير العملة أو المنطقة الزمنية'],
+    tasksEn: ['change the club name or logo', 'add a branch', 'change the colours', 'change the currency or time zone'],
+    // Labels read out of app/club-settings.tsx (SettingsPanel delegates to it).
+    stepsAr: [
+      'افتح «الإعدادات». الصفحة فيها «بيانات النادي» و«الفروع» و«الباقة والترخيص» و«إدارة الفروع» و«دعوة إلى الفريق» وإعدادات الدفع.',
+      '«تعديل الاسم والشعار»: غيّر «اسم النادي» أو الشعار واضغط «حفظ التغييرات».',
+      '«بيانات النادي» فيها «المنطقة الزمنية» و«العملة» و«لغة الواجهة» و«لغة رسائل الأعضاء».',
+      'فرع جديد من «الفروع» → «فرع جديد»، وكل فرع بمديره وحضوره المستقل.',
+      'الدفع الأونلاين من «تفعيل الدفع الأونلاين في تطبيق العضو» و«بوابة الدفع الافتراضية»، وبعدها «حفظ إعدادات الدفع».',
+    ],
+    stepsEn: [
+      'Open «الإعدادات» (Settings). The page holds «بيانات النادي» (club details), «الفروع» (branches), «الباقة والترخيص» (plan and licence), «إدارة الفروع» (branch management), «دعوة إلى الفريق» (invite the team) and the payment settings.',
+      '«تعديل الاسم والشعار» (Edit the name and logo): change «اسم النادي» (club name) or the logo and press «حفظ التغييرات» (Save the changes).',
+      '«بيانات النادي» also holds «المنطقة الزمنية» (time zone), «العملة» (currency), «لغة الواجهة» (interface language) and «لغة رسائل الأعضاء» (member message language).',
+      'Add a branch from «الفروع» then «فرع جديد» (New branch). Each branch has its own manager and attendance.',
+      'Online payment starts with «تفعيل الدفع الأونلاين في تطبيق العضو» (enable online payment in the member app) and «بوابة الدفع الافتراضية» (default gateway), then «حفظ إعدادات الدفع» (Save the payment settings).',
+    ],
   },
 ];
 
