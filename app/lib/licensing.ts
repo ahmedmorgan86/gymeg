@@ -106,7 +106,14 @@ export function closedCode(license:License|null|undefined,now=Date.now()):Closed
  if(!license)return null;
  if(license.status==='suspended')return 'subscriptionSuspended';
  if(license.mode==='perpetual'||license.status!=='active')return null;
- if(licenseState(license,now).state!=='expired')return null;
+ const state=licenseState(license,now).state;
+ // A licence marked active with no start date never locked: `missingStart` is not `expired`, so
+ // the read gate let it through for ever. It is a term with no beginning, and a term with no
+ // beginning cannot be shown to be running, so it is closed like an expired one (23 December 2026).
+ // The write side stamps the start date on activation (app/lib/commercial.ts, club.update), so a
+ // licence only reaches this state from a direct write or an old row.
+ if(state==='missingStart')return license.mode==='trial'?'trialExpired':'subscriptionEnded';
+ if(state!=='expired')return null;
  return license.mode==='trial'?'trialExpired':'subscriptionEnded';
 }
 export function subscriptionClosed(license:License|null|undefined,now=Date.now()){return closedCode(license,now)!==null;}
