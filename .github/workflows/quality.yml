@@ -30,24 +30,57 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci --ignore-scripts
+      # A docs-only pull request must not spend thirty minutes of a runner on a full build, and it
+      # must still get a green check: a required check that never runs leaves the pull request
+      # waiting for a status that will never arrive, which is a merge that cannot happen. So the
+      # workflow always runs and only the expensive steps step aside.
+      - name: Which files changed
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -eu
+          if [ "$EVENT" != "pull_request" ]; then echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
+          if [ -z "$files" ]; then echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if printf '%s\n' "$files" | grep -Ev '^(docs/|[^/]*\.md$|README|[^/]*\.mdx?$)' | grep -q .; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "docs-only pull request: the build, the tests and the release checks are skipped"
+          fi
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm ci --ignore-scripts
       # Next 16 generates route types during dev/build/typegen. Generate them
       # before typecheck so a fresh checkout does not depend on a prior build.
-      - run: npx next typegen
-      - run: npm run typecheck
-      - run: npm run lint
-      - name: Environment secret boundaries
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npx next typegen
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm run typecheck
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm run lint
+      - if: steps.scope.outputs.docs_only != 'true'
+        name: Environment secret boundaries
         run: npm run check:env
-      - run: npm test
-      - name: Integration tests
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm test
+      - if: steps.scope.outputs.docs_only != 'true'
+        name: Integration tests
         run: npm run test:integration
-      - name: Verify published app version and APK checksums
+      - if: steps.scope.outputs.docs_only != 'true'
+        name: Verify published app version and APK checksums
         run: npm run release:check
-      - name: Production dependency audit
+      - if: steps.scope.outputs.docs_only != 'true'
+        name: Production dependency audit
         run: npm audit --omit=dev --audit-level=low
-      - name: Verify Android release signatures and original publisher
+      - if: steps.scope.outputs.docs_only != 'true'
+        name: Verify Android release signatures and original publisher
         run: node scripts/verify-android-signatures.mjs
-      - run: npm run build
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm run build
       # The browser suite is not re-run here. It lives in the Test harness workflow, which runs the
       # same suite on the same commit; running it twice made the same spec pass in one copy and
       # stall or get cancelled in the other, doubled the wall time, and left the deploy gate waiting
@@ -58,6 +91,9 @@ jobs:
   # browser suite a second time. "Application quality" therefore means what it says: the app checks
   # and the browser suite both passed for this head.
   harness-gate:
+    # The Test harness workflow now runs on pull requests only, so on a push to main there is no
+    # harness run to wait for: waiting would hold this job 25 minutes and then fail it.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

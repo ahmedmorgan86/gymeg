@@ -4,7 +4,7 @@ import {readOwnerVersion} from './member-summary-store';
 import {commercialEnabled,commercialContext} from './commercial';
 import {closedCode,CommercialError,type License} from './licensing';
 import {readEntitySpace,readEntitySpaceForWrite,readEntityCoreOrSpace} from './entity-store';
-import {splitState} from './entity-state.ts';
+import {writeEntityLayout} from './entity-state.ts';
 import {db,withScope} from './database';
 import {readMemberPortalSlice} from './member-portal-slice';
 import {isFirestorePersistence,firestoreReadSpace,firestoreCachedSpace} from './firestore-db.ts';
@@ -72,14 +72,11 @@ export type Context=NonNullable<Awaited<ReturnType<typeof context>>>;
  * is left alone, so this can run on every seed without a second migration.
  */
 async function seedEntityLayout(owner:string,state:GymState){
- const {metadata,entities,photos}=splitState(state);
  await withScope(owner,async client=>{
-  const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR UPDATE',[owner])).rows[0] as {payload:string;revision:number}|undefined;
+  const row=(await client.query('SELECT payload FROM gymos.gym_states WHERE user_id=$1 FOR UPDATE',[owner])).rows[0] as {payload:string}|undefined;
   if(!row)return;
   if(JSON.parse(row.payload)._entityStorage===1)return;
-  if(entities.length)await client.query('INSERT INTO gymos.gym_entities(owner_id,collection,entity_id,position,branch,payload) SELECT $1,x.collection,x.entity_id,x.position,x.branch,x.payload FROM jsonb_to_recordset($2::jsonb) AS x(collection text,entity_id text,position integer,branch text,payload jsonb) ON CONFLICT(owner_id,collection,entity_id) DO UPDATE SET position=excluded.position,branch=excluded.branch,payload=excluded.payload',[owner,JSON.stringify(entities)]);
-  for(const [id,content]of Object.entries(photos))await client.query('INSERT INTO gymos.gym_photos(owner_id,member_id,content) VALUES($1,$2,$3) ON CONFLICT(owner_id,member_id) DO UPDATE SET content=excluded.content',[owner,id,content]);
-  await client.query('UPDATE gymos.gym_states SET payload=$1,updated_at=$2 WHERE user_id=$3',[JSON.stringify(metadata),new Date().toISOString(),owner]);
+  await writeEntityLayout(client,owner,state);
  });
 }
 

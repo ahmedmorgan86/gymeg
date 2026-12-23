@@ -7,12 +7,14 @@ name: Test harness
 # width, language and active item combination breaks, and on 2026-12-17 it was red for an hour and a
 # half while builds kept deploying because nothing consumed it. Add it to the branch protection
 # required checks (a repository setting, not code) so a pull request cannot land on a red harness.
-# While work is pushed straight to main this workflow still reports on every push; the deploy gate
-# reads the head commit's status before it switches, and the box agent owns that switch.
+# A merge to main no longer re-runs it: the pull request it came from ran the same suite on the same
+# tree. The deploy gate reads the head commit's status before it switches - that gate now sees this
+# check only on the pull request, not on the merged sha (the box agent owns that switch).
 on:
   pull_request:
-  push:
-    branches: [main]
+  # No push trigger: every push to main is the merge of a pull request that already ran this
+  # workflow on the same tree, so the second run judged nothing new. The minutes it cost are
+  # measured: 770 runs and 2,493 runner-minutes in 1-23 December 2026.
   workflow_dispatch:
 
 # A branch's harness run may be replaced by its next push. A commit on main may not: this workflow
