@@ -53,7 +53,7 @@ import Image from "next/image";
 import {BrandImage} from "./brand-image";
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent,type CSSProperties,type ReactNode} from "react";
 import {createPortal} from "react-dom";
-import {Sun,Moon,Footprints,Vault,HandCoins,Timer,Megaphone,KeyRound,Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarClock,CalendarDays,ScanLine,UserCog,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon,Ruler,MessageCircle,Trophy,Briefcase,Banknote,LifeBuoy,ClipboardList,CalendarClock,MessageSquare,Mic,ShoppingBag,UserCog,CreditCard,UserCheck} from "lucide-react";
+import {Sun,Moon,Footprints,Vault,HandCoins,Timer,Megaphone,KeyRound,Music2,Activity,ArrowDownLeft,ArrowUpRight,ArrowRight,ArrowLeft,BarChart3,Bell,Building2,CalendarClock,CalendarDays,ScanLine,UserCog,Check,CheckCircle2,ChevronDown,ChevronLeft,ChevronRight,Clock,Download,Dumbbell,Ellipsis,LayoutDashboard,Loader2,LogOut,Menu,Plus,RefreshCw,Search,Settings,ShieldCheck,Sparkles,Trash2,Users,Wallet,X,Zap,type LucideIcon,Ruler,MessageCircle,Trophy,Briefcase,Banknote,LifeBuoy,ClipboardList,MessageSquare,Mic,ShoppingBag,CreditCard,UserCheck} from "lucide-react";
 import {ICON} from './lib/icon-size';
 import {addDays,dayAt,days,newPulseInsights,type GymState,type Member,type Operation,type Pulse,type GymClass,type Visit} from "./lib/domain";
 import {collectionsIn,MONEY_SCOPE} from "./lib/collections";
