@@ -4,24 +4,30 @@ import {readFileSync} from 'node:fs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-// 23 December 2026, Ahmed's screenshot: a club where he is platform owner showed
-//   «صاحب المنصة — إدارة النادي» and under it «نشط · تجربة مجانية»
-// and offered only «دخول لوحة النادي», with no way to reach /platform from the card.
-// The card printed the licence status for every role, and the licence row for that club is a
-// trial row, so the platform owner's own account was advertised to him as a free trial.
-test('a platform owner club card does not say trial, and offers the platform dashboard', () => {
+// 23 December 2026. Two things were wrong in a row, and the second one is why this test exists.
+//
+// 1. A club card read «صاحب المنصة — إدارة النادي» over «نشط · تجربة مجانية» for a customer's club.
+//    The cause is app/lib/platform-directory.ts:4 - when the viewer is the platform owner the server
+//    appends every tenant to their list and labels each one with the VIEWER's role. So the label
+//    described Ahmed's relationship to a customer's club, and read like the customer's own role.
+//    No customer holds platform rights: /platform is gated by ownerComplimentary(), which compares
+//    the verified user id against GYMOS_PLATFORM_OWNER_ACCOUNT_ID and fails closed.
+// 2. The first fix made it worse: it printed «مجاني دائم» for those clubs, which would tell the
+//    owner that a paying customer is free. A customer club must always show its own licence.
+test('a customer club listed for the platform owner reads as oversight, with its own licence', () => {
   const src = read('app/club-hub.tsx');
   assert.match(
     src,
-    /c\.role==='platform-owner'\?<p>\{t\('صاحب المنصة — مجاني دائم، بلا تجربة ولا تجديد'/,
-    'the platform owner card no longer has its own permanent-licence line',
+    /c\.role==='platform-owner'\?t\('إشراف المنصة — نادي عميل','Platform oversight — a customer club'\)/,
+    'the platform-owner label no longer says it is oversight of a customer club',
+  );
+  assert.ok(
+    !/مجاني دائم، بلا تجربة ولا تجديد/.test(src),
+    'a card can say "permanently free" again - that wording must never replace a customer club\'s own licence',
   );
   assert.match(
     src,
     /c\.role==='platform-owner'&&data\.platform&&<Link className="quiet" href="\/platform">/,
     'the platform owner card no longer links to /platform',
   );
-  // The trial wording must not be reachable from the platform-owner branch.
-  const branch = src.slice(src.indexOf("c.role==='platform-owner'?<p>"), src.indexOf('دخول لوحة النادي'));
-  assert.ok(!/تجربة مجانية/.test(branch), 'the platform-owner branch still carries trial wording');
 });
