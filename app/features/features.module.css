@@ -291,3 +291,90 @@
     margin: 0;
   }
 }
+
+/* His features board, rebuilt to the letter (23 December 2026):
+   1. the hero is one centred column - label pill, headline, subtitle, then the cards. No screenshot
+      and no stat chips: his board has neither, and the empty space his board leaves is his answer;
+   2. the label is a pill with the sparkle, not plain small text;
+   3. each card is start-aligned: the icon tile at the card's start edge with the title on the same
+      row, and the description and the pill running from that same edge. */
+.hero {
+  display: block;
+  text-align: center;
+  max-width: 1100px;
+  padding: 48px 24px 34px;
+}
+
+.hero h1 {
+  margin-inline: auto;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 18px;
+  padding: 6px 14px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.16);
+  color: #c4b5fd;
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+
+.label > span {
+  display: none;
+}
+
+:global(html[data-theme='light']) .label {
+  background: rgba(124, 58, 237, 0.08);
+  color: var(--kit-purple);
+}
+
+.heroLead {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.heroActions {
+  justify-content: center;
+}
+
+.heroShot,
+.stats {
+  display: none !important;
+}
+
+.kitGrid {
+  margin-top: 22px;
+}
+
+.kitCard {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 10px;
+  align-items: center;
+  text-align: start;
+}
+
+.kitIcon {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.kitCard h3 {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+}
+
+.kitCard p {
+  grid-column: 1 / -1;
+}
+
+.kitChip {
+  grid-column: 1 / -1;
+  justify-self: start;
+}

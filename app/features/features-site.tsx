@@ -4,7 +4,7 @@ import {usePublicTheme} from '../use-public-theme';
 import Link from 'next/link';
 import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
-import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
+import {Activity,ArrowUpRight,Bell,BellRing,BarChart3,Sparkles,Briefcase,Building2,CalendarClock,CalendarDays,Check,CreditCard,Database,Dumbbell,Globe,Languages,LayoutDashboard,LifeBuoy,Lock,Megaphone,MessageCircle,Monitor,Music2,Package,QrCode,Receipt,ScanLine,Settings,ShieldCheck,Smartphone,Trophy,UserPlus,Users,Wallet,Zap,Sun,Moon} from 'lucide-react';
 import PublicFx from '../public-fx';
 import PublicThemeSync from '../public-theme-sync';
 import PublicHeader from '../public-header';
@@ -126,7 +126,7 @@ export default function FeaturesSite({en}:{en:boolean}){
   <PublicHeader en={en}/>
 
   <section className={own.hero} data-trial-hero>
-   <span className={styles.label}><span/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
+   <span className={styles.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
    <h1>{t('كل ما يحتاجه النادي ','Everything the club needs ')}<span className={styles.heroAccent}>{t('في مكان واحد','in one place')}</span></h1>
    <div className={own.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
@@ -136,13 +136,7 @@ export default function FeaturesSite({en}:{en:boolean}){
        fold, so a visitor read what the system does before seeing it. The screenshot goes right
        under the hero actions there, and stays out of the way above 850px where the page has
        room to spread out. */}
-   <Image className={own.heroShot} src={en?'/images/app-overview-demo-en.webp':'/images/app-overview-demo-ar.webp'} alt={t('شاشة النظام','The system screen')} width={720} height={376} priority sizes="(max-width:850px) 92vw, 1px"/>
    <p className={own.heroLead}>{t('تطبيق للإدارة، وتطبيق للأعضاء، تحكم كامل في فروعك واشتراكاتك وعملياتك اليومية بكل سهولة.','An app for the club, an app for the members, and full control of your branches, memberships and daily operations.')}</p>
-   <div className={own.stats}>
-    <div className={own.stat}><b>{t('26 قسمًا','26 sections')}</b><span>{t('داخل مساحة النادي','inside the club workspace')}</span></div>
-    <div className={own.stat}><b>{t('3 تطبيقات','3 apps')}</b><span>{t('أندرويد وويندوز وويب','Android, Windows and web')}</span></div>
-    <div className={own.stat}><b>{t('عربي / English','Arabic / English')}</b><span>{t('لكل واجهة','every screen')}</span></div>
-   </div>
   </section>
 
   <section className={own.kitGrid} aria-label={t('المميزات الأساسية','The core features')}>
