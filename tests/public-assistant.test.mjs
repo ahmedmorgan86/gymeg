@@ -48,7 +48,8 @@ test('the public prompt quotes published prices but never invents one', () => {
 });
 
 test('a custom system prompt drops the console section tool', () => {
-  assert.match(assistant, /options\.systemPrompt \?\? buildSystemPrompt\(options\.lang\)/);
+  // The console prompt now takes the section and the question, so its steps can be scoped to them.
+  assert.match(assistant, /options\.systemPrompt \?\? buildSystemPrompt\(options\.lang, \{section: options\.section, question: options\.message\}\)/);
   assert.match(assistant, /\.\.\.\(options\.systemPrompt \? \{\} : \{tools:/, 'no open_section tool for the public assistant');
 });
 

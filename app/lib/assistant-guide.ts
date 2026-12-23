@@ -653,15 +653,132 @@ export function replaceSectionIds(text: string, lang: 'ar' | 'en'): string {
   return out;
 }
 
-/** The compact guide text that goes into the model prompt, in the user's language. */
-export function guideText(lang: 'ar' | 'en'): string {
+/**
+ * The words a person actually types, per screen. The formal names are not what anyone says out
+ * loud - «عايز أطبع كارت» is how the passes screen gets asked for - so the everyday words live
+ * here, next to the guide they steer. Deterministic: no model ever adds to this list at runtime.
+ */
+const ALIASES: Record<string, {ar: string[]; en: string[]}> = {
+  overview: {ar: ['ملخص', 'يومك', 'الرئيسية'], en: ['summary', 'overview', 'home']},
+  memberConsole: {ar: ['اعضاء', 'عضو', 'اشتراك عضو', 'ملف'], en: ['members', 'member']},
+  operations: {ar: ['تجميد', 'فريز', 'تجديد', 'اشتراك', 'حجز فترة'], en: ['freeze', 'renew', 'renewal', 'membership']},
+  attendance: {ar: ['حضور', 'انصراف', 'مغادرة', 'دخول'], en: ['attendance', 'checkin', 'checkin', 'checkout']},
+  cards: {ar: ['كارت', 'كروت', 'باركود', 'كارت عضو'], en: ['card', 'cards', 'pass', 'passes', 'barcode']},
+  classes: {ar: ['حصة', 'حصص', 'حجز', 'حجوزات'], en: ['class', 'classes', 'booking', 'bookings']},
+  training: {ar: ['برنامج', 'برامج', 'تمارين', 'تمرين'], en: ['program', 'programs', 'workout', 'exercise']},
+  coaches: {ar: ['مدرب', 'مدربين', 'عمولة', 'نسبة'], en: ['coach', 'coaches', 'commission', 'settlement']},
+  shifts: {ar: ['شيفت', 'مواعيد', 'توزيع'], en: ['shift', 'shifts', 'slot']},
+  competitions: {ar: ['بطولة', 'بطولات', 'انجاز', 'انجازات'], en: ['competition', 'competitions', 'achievement']},
+  book: {ar: ['شيفت', 'خزنة', 'وردية', 'مصروف', 'مصروفات', 'درج'], en: ['shift', 'cash', 'expense', 'expenses', 'drawer']},
+  finance: {ar: ['مديونية', 'مديونيات', 'متأخرات', 'تحصيل', 'دفعة', 'دفعات', 'مستحقات', 'فلوس'], en: ['dues', 'collect', 'collection', 'payment', 'outstanding']},
+  shop: {ar: ['متجر', 'منتج', 'منتجات', 'بيع', 'مخزون'], en: ['shop', 'store', 'product', 'products', 'stock', 'sale']},
+  pulse: {ar: ['متابعة', 'منتهي', 'قريب من الانتهاء', 'غياب'], en: ['pulse', 'followup', 'expiring', 'absence']},
+  reports: {ar: ['تقرير', 'تقارير', 'تصدير', 'ايرادات'], en: ['report', 'reports', 'export', 'csv', 'revenue']},
+  engagement: {ar: ['تذكرة', 'تذاكر', 'دعم', 'موافقة', 'sms'], en: ['ticket', 'tickets', 'support', 'consent', 'sms']},
+  community: {ar: ['رسالة', 'رسائل', 'محادثة', 'شات', 'رسائل الاعضاء'], en: ['message', 'messages', 'conversation', 'chat']},
+  announcements: {ar: ['نداء', 'نداءات', 'صوت', 'اعلان', 'ميكروفون'], en: ['announcement', 'voice', 'call', 'speaker']},
+  music: {ar: ['موسيقى', 'اغاني', 'قائمة', 'قوائم'], en: ['music', 'playlist', 'song', 'songs']},
+  hr: {ar: ['موظف', 'موظفين', 'راتب', 'رواتب', 'اجازة'], en: ['staff', 'salary', 'payroll', 'leave']},
+  users: {ar: ['صلاحيات', 'مستخدم', 'مستخدمين', 'دعوة', 'دور'], en: ['permissions', 'user', 'users', 'invite', 'role']},
+  import: {ar: ['استيراد', 'نسخة', 'احتياطي', 'اكسل', 'استعادة'], en: ['import', 'backup', 'restore', 'excel', 'xlsx']},
+  settings: {ar: ['اعدادات', 'شعار', 'فرع', 'فروع', 'عملة', 'لوجو'], en: ['settings', 'logo', 'branch', 'branches', 'currency']},
+  activity: {ar: ['سجل', 'نشاط', 'احداث', 'من عدل'], en: ['activity', 'log', 'history']},
+  whatsapp: {ar: ['واتساب', 'واتس', 'قوالب'], en: ['whatsapp', 'template', 'templates']},
+};
+
+const AR_STOP = new Set([
+  'من','في','على','الى','إلى','عن','مع','ازاي','إزاي','ازاى','كيف','عايز','عاوز','عايزه','اريد','أريد','ممكن','لو','انا','أنا','انت','أنت','هو','هي','احنا','هم','ايه','إيه','ليه','امتى','إمتى','فين','بتاع','عندى','عندي','فيه','مش','ما','لا','ده','دي','عشان','علشان','بس','او','أو','يا','كل','اي','أي','حاجه','حاجة','بتعمل','بعمل','اعمل','أعمل',
+]);
+const EN_STOP = new Set([
+  'how','do','does','i','the','a','an','can','you','to','my','me','is','it','what','where','when','for','with','on','in','of','and','or','we','they','this','that','there','please','want','need','make','get',
+]);
+
+/** Fold the letters people type differently, and drop diacritics and tatweel. */
+function normalizeText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function words(input: string): string[] {
+  return normalizeText(input)
+    .split(' ')
+    .filter((word) => word.length >= 3 && !AR_STOP.has(word) && !EN_STOP.has(word));
+}
+
+/**
+ * One word from the question against one word the guide uses. Prefix matching covers what Arabic
+ * does to a verb when a person types it («اطبع» against «طباعة») without letting short noise match.
+ */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const shortest = Math.min(a.length, b.length);
+  if (shortest < 3) return false;
+  // «أجمّد» against «تجميد»: Arabic puts a prefix on the verb, so the shorter word can sit at the
+  // end of the longer one. A shared beginning is the other half of the same idea.
+  if (shortest >= 3 && (a.endsWith(b) || b.endsWith(a))) return true;
+  return shortest >= 4 && (a.startsWith(b) || b.startsWith(a));
+}
+
+/**
+ * The sections a question names, best match first. Deterministic on purpose: the formal name, the
+ * examples and the everyday words each section carries - never the model's judgement, so the prompt
+ * cannot grow because the model guessed at a screen nobody asked about.
+ */
+export function sectionsNamedBy(question: string, limit = 3): string[] {
+  const asked = words(question);
+  if (!asked.length) return [];
+  const scored: Array<{id: string; score: number}> = [];
+  for (const section of GUIDE_SECTIONS) {
+    const names = words(`${section.ar} ${section.en}`);
+    const alias = ALIASES[section.id] ?? {ar: [], en: []};
+    const everyday = words([
+      ...section.tasksAr, ...section.tasksEn, ...alias.ar, ...alias.en,
+    ].join(' '));
+    let score = 0;
+    for (const word of asked) {
+      // An exact word beats a prefix, and a name beats an everyday word: «إكسل» is the import
+      // screen's own word, while «أعضاء» merely appears in several screens' examples.
+      if (names.includes(word)) score += 4;
+      else if (names.some((name) => sameWord(word, name))) score += 3;
+      else if (everyday.includes(word)) score += 2;
+      else if (everyday.some((term) => sameWord(word, term))) score += 1;
+    }
+    if (score > 0) scored.push({id: section.id, score});
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    .slice(0, limit)
+    .map((entry) => entry.id);
+}
+
+/**
+ * The compact guide text that goes into the model prompt, in the user's language.
+ *
+ * Every section's name and purpose is always there, because the assistant has to be able to point
+ * at any screen. The steps are not: they are the expensive part of the prompt, and the cases that
+ * need them are the screen the person is on and the screen the question names. Carrying all 25
+ * sections' steps cost about 5.5k tokens on every question, on a free model with a quota.
+ */
+export function guideText(lang: 'ar' | 'en', opts: {section?: string; question?: string} = {}): string {
   const rule = lang === 'ar'
     ? 'اسم القسم بيتبع لغة ردك: رد عربي يكتب الاسم العربي، ورد إنجليزي يكتب الاسم الإنجليزي. العمودين التاني والتالت هما الاسمان، والمعرّف الإنجليزي الأول للتنظيم بس — متكتبهوش في ردك أبدًا.'
-    : 'The section name follows the language of your answer: an Arabic answer uses the Arabic name, an English answer uses the English name. The second and third columns are those two names; the English id on the left is for structure only - never repeat it in your answer.';
+    : 'The section name follows the language of your answer: an Arabic answer uses the Arabic name, an English answer uses the English name. The second and third columns are the two names; the id in the first column is for organisation only and never appears in your answer.';
+  const withSteps = new Set<string>();
+  const current = opts.section ? guideFor(opts.section) : undefined;
+  if (current && (current.stepsAr ?? []).length) withSteps.add(current.id);
+  for (const id of sectionsNamedBy(opts.question ?? '')) withSteps.add(id);
   return [rule, ...GUIDE_SECTIONS.map((s) => {
     const does = lang === 'ar' ? s.doesAr : s.doesEn;
     const tasks = (lang === 'ar' ? s.tasksAr : s.tasksEn).join(lang === 'ar' ? '، ' : ', ');
-    const steps = (lang === 'ar' ? s.stepsAr : s.stepsEn) ?? [];
+    const steps = withSteps.has(s.id) ? ((lang === 'ar' ? s.stepsAr : s.stepsEn) ?? []) : [];
     const stepText = steps.length ? ` | ${lang === 'ar' ? 'الخطوات' : 'steps'}: ${steps.map((step, index) => `${index + 1}) ${step}`).join(' ')}` : '';
     return `- ${s.id} | ${s.ar} | ${s.en} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}${stepText}`;
   })].join('\n');

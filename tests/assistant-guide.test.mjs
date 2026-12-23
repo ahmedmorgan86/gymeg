@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GUIDE_SECTIONS, SECTION_IDS, guideFor, guideText, replaceSectionIds} from '../app/lib/assistant-guide.ts';
+import {GUIDE_SECTIONS, SECTION_IDS, guideFor, guideText, replaceSectionIds, sectionsNamedBy} from '../app/lib/assistant-guide.ts';
 
 const source = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
 
@@ -126,9 +126,9 @@ test('a how-to question can be answered with steps, and every step names a real 
     assert.ok(s.stepsAr?.length && s.stepsEn?.length, `${s.id} carries steps in both languages`);
     for (const step of [...s.stepsAr, ...s.stepsEn]) assert.ok(step.trim().length > 10, `${s.id} has no empty step`);
   }
-  // The steps reach the prompt, numbered.
-  assert.match(guideText('ar'), /الخطوات: 1\) /);
-  assert.match(guideText('en'), /steps: 1\) /);
+  // The steps reach the prompt, numbered, for the screen being asked about.
+  assert.match(guideText('ar', {section: 'memberConsole'}), /الخطوات: 1\) /);
+  assert.match(guideText('en', {section: 'memberConsole'}), /steps: 1\) /);
 });
 
 test('the prompt tells the model to answer a how-to with steps and never to invent one', () => {
@@ -380,14 +380,76 @@ test('the settings steps name controls that exist in the settings screen', () =>
 });
 
 test('the assistant prompt stays inside the size budget we chose', () => {
-  // guideText goes into every assistant request. On 23 December the steps took it from
-  // about 5k characters to 16.7k (Arabic) and 24k (English), so the budget is written down
-  // here: past these numbers the prompt is a cost and a dilution problem, not a guide.
+  // guideText goes into every assistant request on a free model with a quota. Carrying every
+  // section's steps cost 16,661 characters (Arabic) and 24,066 (English) on 23 December; scoping
+  // them to the current screen and the screens a question names brought that back to the numbers
+  // asserted below, with room for a section or three more.
+  const bare = {ar: guideText('ar'), en: guideText('en')};
+  assert.ok(bare.ar.length <= 6000, `Arabic guide with no section is ${bare.ar.length} characters`);
+  assert.ok(bare.en.length <= 8000, `English guide with no section is ${bare.en.length} characters`);
+  const scoped = {
+    ar: guideText('ar', {section: 'attendance', question: 'عايز أطبع كارت'}),
+    en: guideText('en', {section: 'overview', question: 'how do I print a member pass'}),
+  };
+  assert.ok(scoped.ar.length <= 8000, `Arabic guide with two sections is ${scoped.ar.length} characters`);
+  assert.ok(scoped.en.length <= 11000, `English guide with two sections is ${scoped.en.length} characters`);
+});
+
+test('a question with no section and no named screen carries no steps at all', () => {
   const ar = guideText('ar');
   const en = guideText('en');
-  assert.ok(ar.length <= 20000, `Arabic guide is ${ar.length} characters`);
-  assert.ok(en.length <= 28000, `English guide is ${en.length} characters`);
-  // The steps have to reach the prompt, not sit in the data unused.
-  assert.match(ar, /الخطوات: 1\)/);
-  assert.match(en, /steps: 1\)/);
+  assert.doesNotMatch(ar, /الخطوات: 1\)/);
+  assert.doesNotMatch(en, /steps: 1\)/);
+  // The rule that replaces the missing steps: say what the section does, name the screen, invent nothing.
+  const assistant = readFileSync(new URL('../app/lib/assistant.ts', import.meta.url), 'utf8');
+  assert.match(assistant, /7أ\) لو السؤال مش بيسمّي قسم/);
+  assert.match(assistant, /7a\) If the question names no section/);
+  assert.match(assistant, /متألّفش خطوات من عندك/);
+  assert.match(assistant, /never invent steps/);
+});
+
+test('the steps reach the prompt only for the current screen and the screens the question names', () => {
+  const ar = guideText('ar', {section: 'attendance', question: 'عايز أطبع كارت'});
+  assert.match(ar, /الخطوات: 1\)/, 'steps are in the prompt');
+  const attendanceStep = GUIDE_SECTIONS.find((s) => s.id === 'attendance').stepsAr[1];
+  const cardsStep = GUIDE_SECTIONS.find((s) => s.id === 'cards').stepsAr[1];
+  const hrStep = GUIDE_SECTIONS.find((s) => s.id === 'hr').stepsAr[1];
+  assert.ok(ar.includes(attendanceStep), 'the current screen keeps its steps');
+  assert.ok(ar.includes(cardsStep), 'the screen the question names gets its steps');
+  assert.ok(!ar.includes(hrStep), 'a screen nobody asked about carries no steps');
+  assert.ok(ar.includes('رواتب'), 'but its name and purpose are still in the prompt');
+});
+
+test('the everyday ways a person asks for a screen reach that screen', () => {
+  const cases = [
+    ['عايز أطبع كارت', 'cards'],
+    ['ازاي اسجل حضور عضو', 'attendance'],
+    ['عايز أحصّل مديونية', 'finance'],
+    ['عايز أضيف موظف جديد', 'hr'],
+    ['إزاي أستورد أعضاء من إكسل', 'import'],
+    ['عايز أقفل الشيفت', 'book'],
+    ['ازاي أضيف حصة جديدة', 'classes'],
+    ['عايز أشغل قائمة موسيقى', 'music'],
+    ['إزاي أبعت نداء صوتي', 'announcements'],
+    ['عايز أغيّر اسم النادي', 'settings'],
+    ['إزاي أضيف مدرب خارجي', 'coaches'],
+    ['عايز أعمل بطولة', 'competitions'],
+    ['ازاي أبعت رسالة لعضو', 'community'],
+    ['عايز أعمل تقرير', 'reports'],
+    ['ازاي أجمّد اشتراك', 'operations'],
+    ['عايز أبيعه منتج من المتجر', 'shop'],
+    ['how do I print a member pass', 'cards'],
+    ['how do I close the month', 'book'],
+    ['how do I record an expense', 'book'],
+    ['how do I freeze a membership', 'operations'],
+  ];
+  for (const [question, expected] of cases) {
+    assert.ok(sectionsNamedBy(question).includes(expected), `"${question}" should reach ${expected}, got ${sectionsNamedBy(question).join(',') || 'nothing'}`);
+  }
+});
+
+test('the matcher never returns more than three screens, and nothing for a question with no words', () => {
+  assert.ok(sectionsNamedBy('كارت حضور موظف تقرير متجر حصة').length <= 3);
+  assert.deepEqual(sectionsNamedBy('؟'), []);
+  assert.deepEqual(sectionsNamedBy(''), []);
 });

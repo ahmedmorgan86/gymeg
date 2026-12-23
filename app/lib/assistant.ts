@@ -17,8 +17,8 @@ export function redactText(input: string): string {
     .replace(/\b\d{5,}\b/g, '[رقم]');
 }
 
-export function buildSystemPrompt(lang: AssistantLang): string {
-  const guide = guideText(lang);
+export function buildSystemPrompt(lang: AssistantLang, opts: {section?: string; question?: string} = {}): string {
+  const guide = guideText(lang, opts);
   if (lang === 'ar') {
     return [
       'أنت "مساعد GymEG" داخل نظام إدارة النادي.',
@@ -31,7 +31,8 @@ export function buildSystemPrompt(lang: AssistantLang): string {
       '5) لا تقل أبدًا إنك ستنقل المستخدم أو تفتح له شاشة إلا لو استخدمت openSection فعلًا في نفس الرد.',
       '6) لا تذكر اسم شاشة أو زرار أو خطوة إلا لو كانت مكتوبة حرفيًا في دليل الشاشات أدناه. ممنوع تخترع مسارًا (مثال: لا تقل "اطلب التجديد من صفحة مدفوعاتي" لأن شاشة مدفوعاتي في تطبيق العضو تعرض الفواتير فقط ولا تجدد). التجديد وتغيير الباقة وإيقاف الاشتراك تتم في استقبال النادي.',
       '7) لو مش متأكد من خطوة، قل إنك مش متأكد ووجّه المستخدم للاستقبال، بدل ما تخمّن.',
-      '8) ممنوع تذكر أي رقم: لا سعر ولا إجمالي ولا رصيد ولا مبلغ متأخر ولا تاريخ ولا عدد. الأرقام بتتحسب على الشاشات نفسها، ولو المستخدم سأل عن رقم، قوله إن الرقم على الشاشة المعنية وافتحها بالأداة openSection.',
+      '7أ) لو السؤال مش بيسمّي قسم، والشاشة اللي المستخدم واقف فيها مش في دليلها خطوات، قول وظيفة القسم اللي هو فيه، وسمّي الشاشة اللي السؤال بتاعها، ومتألّفش خطوات من عندك.',
+    '8) ممنوع تذكر أي رقم: لا سعر ولا إجمالي ولا رصيد ولا مبلغ متأخر ولا تاريخ ولا عدد. الأرقام بتتحسب على الشاشات نفسها، ولو المستخدم سأل عن رقم، قوله إن الرقم على الشاشة المعنية وافتحها بالأداة openSection.',
       '',
       'دليل الشاشات (المعرّف | الاسم | الوظيفة | أمثلة):',
       guide,
@@ -49,6 +50,7 @@ export function buildSystemPrompt(lang: AssistantLang): string {
     '5) Never say you will take the user somewhere or open a screen unless you actually call openSection in the same reply.',
     '6) Never name a screen, button or step unless it is written literally in the screen guide below. Inventing a path is forbidden (for example, do not say "renew from the payments screen": the member app payments screen lists invoices only and renews nothing). Renewal, plan changes and cancellation happen at the club reception.',
     '7) When you are not sure of a step, say you are not sure and send the user to reception instead of guessing.',
+    '7a) If the question names no section and the current screen has no steps in the guide below, say what that section does and name the screen the question belongs to; never invent steps.',
     '8) Never state a number of any kind: no price, total, balance, overdue amount, date or count. Figures are calculated on the screens themselves; when the user asks for one, say the figure is on that screen and open it with openSection.',
     '',
     'Screen guide (id | name | what it does | examples):',
@@ -159,7 +161,7 @@ async function askOnce(transport: typeof fetch, url: string, options: AskOptions
       signal: AbortSignal.timeout(attemptTimeout(options)),
       headers: {'content-type': 'application/json', 'x-goog-api-key': options.apiKey},
       body: JSON.stringify({
-        systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang)}]},
+        systemInstruction: {parts: [{text: options.systemPrompt ?? buildSystemPrompt(options.lang, {section: options.section, question: options.message})}]},
         contents: [{role: 'user', parts: [{text: buildUserMessage(options.message, options.section)}]}],
         ...(options.systemPrompt ? {} : {tools: [{functionDeclarations: [OPEN_SECTION_TOOL]}]}),
         generationConfig: {temperature: 0.2, maxOutputTokens: 1200},
