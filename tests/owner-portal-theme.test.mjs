@@ -13,8 +13,15 @@ test('The owner portal follows the stored theme choice instead of forcing a ligh
  assert.match(panel,/setTheme\(theme==='dark'\?'light':'dark'\)/);
  const hook=readFileSync(new URL('../app/use-public-theme.ts',import.meta.url),'utf8');
  assert.match(hook,/const KEY = 'gymos\.public-theme'/,'one key for every public page');
- assert.match(hook,/localStorage\.getItem\(KEY\)/,'the stored choice is what the hook reads');
- assert.match(hook,/prefers-color-scheme: light/,'and the system preference decides only while nothing is stored');
+ // 23 December 2026: the hook stopped answering this itself. It read localStorage and the system
+ // preference while <html data-theme> was read from the cookie, so a dark cookie over a light system
+ // preference painted a light card under data-theme="dark". One resolver answers both now, and the
+ // order inside it (stored, then cookie, then system) is pinned here.
+ const shared=readFileSync(new URL('../app/lib/public-theme-bootstrap.ts',import.meta.url),'utf8');
+ assert.match(hook,/resolvePublicTheme\(\)/,'the hook asks the one resolver');
+ assert.match(shared,/localStorage\.getItem\(PUBLIC_THEME_COOKIE\)/,'the stored choice is read first');
+ assert.match(shared,/document\.cookie/,'then the cookie the bootstrap and the server both read');
+ assert.match(shared,/prefers-color-scheme: light/,'and the system preference decides only while nothing is stored');
 });
 test('The page around the portal matches the shell in both modes',()=>{
  assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=light\]\)\{background:#F5F3FF;color-scheme:light\}/);

@@ -1,5 +1,6 @@
 "use client";
 import {useSyncExternalStore} from 'react';
+import {resolvePublicTheme} from './lib/public-theme-bootstrap';
 
 // One theme for every public page: the reader's stored choice wins, and the system
 // preference decides only while nothing is stored. Every page used to pass its own
@@ -17,20 +18,11 @@ function subscribe(callback: () => void) {
   };
 }
 
-function systemTheme(): 'light' | 'dark' {
-  try {
-    return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
+// The hook used to answer this itself (localStorage, then the system preference) while the attribute
+// on <html> was answered from the cookie, so the two disagreed whenever the cookie was the only
+// stored value - which is every page load after the first on /sign-in. One resolver now answers both.
 function snapshot(): 'light' | 'dark' {
-  try {
-    const stored = localStorage.getItem(KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
-  } catch {}
-  return systemTheme();
+  return resolvePublicTheme();
 }
 
 export function usePublicTheme() {
