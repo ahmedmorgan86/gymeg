@@ -166,7 +166,7 @@ export default function SalesPanel(){
               <p className={styles.muted}>{t.noLine}</p>
               <div className={styles.lineRow} style={{marginTop:10}}>
                 <input value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="01097905455" aria-label={t.line} dir="ltr" className={styles.input} />
-                <ConfirmButton question={"تربط خط المبيعات برقم "+phone+"؟"} detail="الرسايل هتطلع من الرقم ده." confirmLabel="اربط الرقم"  disabled={busy!==''} className={styles.button+' '+styles.primary} onConfirm={()=>post('/api/sales/session',{action:'connect',phone},'connect')}>{t.connect}</ConfirmButton>
+                <ConfirmButton question={phone.trim()?"تربط خط المبيعات برقم "+phone.trim()+"؟":"اكتب الرقم اللي الرسايل هتطلع منه، وبعدين اربطه"} detail="الرسايل هتطلع من الرقم ده." confirmLabel="اربط الرقم"  disabled={busy!==''} className={styles.button+' '+styles.primary} onConfirm={()=>post('/api/sales/session',{action:'connect',phone},'connect')}>{t.connect}</ConfirmButton>
                 {session?.pairing_code?<span className={styles.startReason} dir="ltr">{String(session.pairing_code)}</span>:null}
               </div>
             </div>

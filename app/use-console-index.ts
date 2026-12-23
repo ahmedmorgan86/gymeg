@@ -7,9 +7,12 @@ import {consoleIndex} from './lib/member-console';
 import {CandidateCache,consoleIndexFromCandidates,type ConsoleCandidate} from './lib/member-console-candidates';
 export const SUMMARIES_ON=process.env.NEXT_PUBLIC_GYMOS_MEMBER_SUMMARIES!=='0';
 type Row=ReturnType<typeof consoleIndex>[number];
-export function useConsoleIndex(state:GymState,branch:string,owner:string,permission:string,financial:boolean,stamp:number):{rows:Row[];source:'legacy'|'candidates'}{
+export function useConsoleIndex(state:GymState,branch:string,owner:string,permission:string,financial:boolean,stamp:number):{rows:Row[];source:'legacy'|'candidates';loading:boolean}{
  const cache=useRef(new CandidateCache());
  const[cands,setCands]=useState<{owner:string;branch:string;scope:string;forState:GymState;list:ConsoleCandidate[]}|null>(null);
+ // True while the candidates request is in flight with nothing to show yet: the list draws skeletons
+ // in the shape of a member row instead of an empty table (23 December 2026).
+ const[busy,setBusy]=useState(false);
  const scope=permission+(financial?':fin':':nofin');
  const scopeKey=owner+'|'+scope;
  const [prevScopeKey,setPrevScopeKey]=useState(scopeKey);
@@ -18,6 +21,7 @@ export function useConsoleIndex(state:GymState,branch:string,owner:string,permis
  useEffect(()=>{
   if(!SUMMARIES_ON)return;
   const ac=new AbortController();
+  setBusy(true);
   (async()=>{
    try{
     const since=cache.current.versionFor(owner,branch,scope);
@@ -28,10 +32,12 @@ export function useConsoleIndex(state:GymState,branch:string,owner:string,permis
     else if(d.status==='unchanged'&&d.version){const hit=cache.current.get(owner,branch,scope,d.version);setCands(hit?{owner,branch,scope,forState:state,list:hit}:null);}
     else setCands(null); // fallback: legacy list
    }catch{if(!ac.signal.aborted)setCands(null);}
+   finally{if(!ac.signal.aborted)setBusy(false);}
   })();
   return()=>ac.abort();
  },[owner,branch,scope,state]); // state identity changes on every reload/mutation, so the version is re-checked cheaply
- return useMemo(()=>chooseRows(SUMMARIES_ON,cands,state,branch,owner,scope,stamp),[cands,state,branch,owner,scope,stamp]);
+ const rows=useMemo(()=>chooseRows(SUMMARIES_ON,cands,state,branch,owner,scope,stamp),[cands,state,branch,owner,scope,stamp]);
+ return {...rows,loading:SUMMARIES_ON&&busy};
 }
 /** Pure row choice (unit-tested): candidates are used only when they were fetched for THIS state object, owner, branch and permission scope. */
 export function chooseRows(on:boolean,cands:{owner:string;branch:string;scope:string;forState:GymState;list:ConsoleCandidate[]}|null,state:GymState,branch:string,owner:string,scope:string,stamp:number):{rows:Row[];source:'legacy'|'candidates'}{
