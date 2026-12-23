@@ -58,14 +58,18 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
   return lang === 'ar'
     ? common + catalogue +
         '\n\nAnswer in Arabic. Use simple Modern Standard Arabic, no dialect, and keep the same rules.' +
-        '\nName a plan only by its Arabic name — الأساسية، القياسية، الاحترافية — exactly as the Arabic pricing page reads it. Never write a Latin plan name in an Arabic answer.'
+        '\nName a plan only by its Arabic name — الأساسية، القياسية، الاحترافية — exactly as the Arabic pricing page reads it. Never write a Latin plan name in an Arabic answer.' +
+        '\nWrite the currency as ج.م in an Arabic answer, never EGP: the Arabic pricing page reads 500 ج.م.'
     : common + catalogue + '\n\nAnswer in English and keep the same rules.';
 }
 
 /** The published catalogue, exactly as the pricing page reads it, in the prompt. */
-const money = (minor: number, currency: string) => {
+// The pricing page writes «500 ج.م» in Arabic and «500 EGP» in English (23 December 2026). The
+// assistant reads the same catalogue, so it writes the same currency in the same language.
+const ARABIC_CURRENCY = 'ج.م';
+const money = (minor: number, currency: string, lang: AssistantLang = 'en') => {
   const whole = Math.round(minor / 100);
-  return whole.toLocaleString('en-US') + ' ' + currency;
+  return whole.toLocaleString('en-US') + ' ' + (lang === 'ar' ? ARABIC_CURRENCY : currency);
 };
 
 /**
@@ -87,9 +91,9 @@ export function planCatalogue(plans?: readonly PublicPlan[], lang: AssistantLang
   const arabic = lang === 'ar';
   const lines = usable.map((plan) =>
     '- ' + (arabic ? planArabicName(plan.id, plan.name) : plan.name) + ': ' +
-      money(plan.monthlyMinor, plan.currency) + (arabic ? ' شهريًا' : ' per month') +
+      money(plan.monthlyMinor, plan.currency, lang) + (arabic ? ' شهريًا' : ' per month') +
       (plan.annualMinor > 0
-        ? (arabic ? '، أو ' : ', or ') + money(plan.annualMinor, plan.currency) + (arabic ? ' سنويًا' : ' per year')
+        ? (arabic ? '، أو ' : ', or ') + money(plan.annualMinor, plan.currency, lang) + (arabic ? ' سنويًا' : ' per year')
         : ''),
   );
   return [
@@ -164,10 +168,10 @@ export function catalogueFallback(lang: AssistantLang, plans?: readonly PublicPl
     (plan) =>
       (lang === 'ar' ? planArabicName(plan.id, plan.name) : plan.name) +
       ': ' +
-      money(plan.monthlyMinor, plan.currency) +
+      money(plan.monthlyMinor, plan.currency, lang) +
       (lang === 'ar' ? ' شهريًا' : ' per month') +
       (plan.annualMinor > 0
-        ? ' · ' + money(plan.annualMinor, plan.currency) + (lang === 'ar' ? ' سنويًا' : ' per year')
+        ? ' · ' + money(plan.annualMinor, plan.currency, lang) + (lang === 'ar' ? ' سنويًا' : ' per year')
         : ''),
   );
   const lead = lang === 'ar' ? 'الأسعار المنشورة على صفحة الأسعار: ' : 'The prices published on the pricing page: ';
@@ -199,6 +203,12 @@ export function verifiedFigureReply(input: {
  * published plan name becomes its Arabic name, whatever wrapping the model put around it.
  */
 const ARABIC_PLAN_NAMES: Record<string, string> = {basic: 'الأساسية', standard: 'القياسية', pro: 'الاحترافية'};
+
+/** The currency, in the language of the answer: his page reads «500 ج.م» in Arabic, «500 EGP» in English. */
+export function localiseCurrency(reply: string, lang: AssistantLang): string {
+  if (lang !== 'ar' || !reply) return reply;
+  return reply.replace(/\bEGP\b/g, ARABIC_CURRENCY).replace(/جنيه\s*مصري/g, ARABIC_CURRENCY);
+}
 
 export function localisePlanNames(reply: string, lang: AssistantLang): string {
   if (lang !== 'ar' || !reply) return reply;
