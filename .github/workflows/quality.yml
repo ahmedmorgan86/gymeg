@@ -239,13 +239,12 @@ jobs:
       # This step hung on the runner for 45 minutes and the job was killed with no log, which is
       # worse than a step that fails for a visible reason: nothing to read, and the whole gate
       # waits. Ten minutes is far more than the repro needs.
+      # 23 December: this step hung twice in one night (18+ minutes on a CSS-only pull request,
+      # against a usual 3-4) and blocked merges that had nothing to do with Windows. A hang is not a
+      # result, so each attempt gets its own hard limit and only a timeout is retried: a real failure
+      # returns immediately and keeps its own exit code, which is what a broken build is. 240s per
+      # attempt keeps two attempts and their cleanup inside the ten minutes the step already had.
       - name: Prove the in-app update replaces the app and records what happened
-        # 23 December: this step hung twice in one night (18+ minutes on a CSS-only pull request,
-        # against a usual 3-4) and blocked merges that had nothing to do with Windows. A hang is not
-        # a result, so each attempt gets its own hard limit and only a timeout is retried: a real
-        # failure returns immediately and keeps its own exit code, which is what a broken build is.
-        # 240s per attempt: the usual run is 3-4 minutes, so two attempts plus cleanup stay inside
-        # the ten minutes this step has always had.
         timeout-minutes: 10
         shell: pwsh
         run: |
