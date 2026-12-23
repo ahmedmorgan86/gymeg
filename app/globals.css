@@ -133,6 +133,9 @@ body:has(main[class*="login_shell"][data-color-mode=dark]){background:#12101C;co
 .music-room .card-head>label{max-width:100%;flex-wrap:wrap;white-space:normal}.music-room input[type=file]{width:100%;min-width:0;flex-basis:100%;max-width:200px}
 
 .auth-shell:has(.ownership-footer){grid-template-rows:1fr auto}
+/* The sign-in and support-login pages carry the same footer as the public pages; the shell keeps
+   the same two rows so the card sits where it did and the footer follows it below the fold. */
+.auth-shell:has(.auth-footer){grid-template-rows:1fr auto}
 
 @media(max-width:480px){.topbar{height:48px;min-height:48px;max-height:48px;flex-wrap:nowrap;padding:0 6px;gap:6px;align-items:center;overflow:visible}.topbar .breadcrumb{width:auto;flex:1 1 auto;min-width:0;font-size:var(--text-13);white-space:nowrap;overflow:hidden}.topbar .breadcrumb>b{overflow:hidden;text-overflow:ellipsis}.topbar-tools{width:auto;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:0}.topbar .branch-select{flex:0 1 auto;min-width:0;max-width:76px;min-height:44px;height:44px;padding-block:0!important}.topbar .language-button{min-width:44px;min-height:44px;height:44px;padding:0 6px;display:none;align-items:center;justify-content:center}.topbar .icon-button{width:44px;height:44px}.topbar .user-avatar{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;flex:none;font-size:var(--text-15)}.topbar .theme-toggle{display:none}
 /* Phone top bar: the language switch and the theme switch move off the 48px row (both stay
