@@ -31,6 +31,11 @@ export function usePublicTheme() {
     try {
       localStorage.setItem(KEY, next);
     } catch {}
+    // The cookie is what the server reads, and it is written here - on the one action that is a
+    // choice - and nowhere else, so a first visit never freezes the system preference (23 Dec 2026).
+    try {
+      document.cookie = `${KEY}=${next}; path=/; max-age=31536000; samesite=lax`;
+    } catch {}
     document.documentElement.dataset.theme = next;
     document.documentElement.style.colorScheme = next;
     try {
