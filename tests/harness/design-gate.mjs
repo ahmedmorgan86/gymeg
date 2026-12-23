@@ -17,6 +17,7 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {
   ALLOWED_FAMILIES,
+  CONTROL_SELECTOR,
   ALLOWED_FONT_SIZES,
   MIN_CONTROL_HEIGHT,
   PLANTS,
@@ -88,7 +89,7 @@ const MEASURE = `(() => {
     const r = el.getBoundingClientRect(), s = cs(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
   });
-  const controls = visible.filter((el) => ['BUTTON','A','INPUT','SELECT','SUMMARY'].includes(el.tagName));
+  const controls = visible.filter((el) => el.matches(${JSON.stringify(CONTROL_SELECTOR)}));
   const uniq = (xs) => [...new Set(xs)];
   const h1 = document.querySelector('h1');
   const header = document.querySelector('header, [class*="_header"], .member-topbar');

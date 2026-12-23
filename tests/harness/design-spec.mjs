@@ -29,7 +29,10 @@ export const ALLOWED_FONT_SIZES = new Set([...TEXT_SIZES, ...DISPLAY_SIZES]);
 export const RADII = new Set(['5px', '9px', '11px', '12px', '14px', '15px', '16px', '20px', '999px']);
 export const RADIUS_EXEMPT = new Set(['50%', '0px']);
 
-/** DESIGN.md §5: every control is at least 44px tall; the floating action is 56, the bottom bar 64. */
+/** DESIGN.md §5: every control is at least 44px tall. "Control" is the document's own list: buttons,
+ *  inputs, selects, textareas and nav items. A link inside a sentence is not a control, and measuring
+ *  it as one would turn prose into a layout problem. */
+export const CONTROL_SELECTOR = 'button,input,select,textarea,summary,a[role="button"],nav a';
 export const MIN_CONTROL_HEIGHT = 44;
 
 /** The plants the gate must catch. A check that passes on both the good and the broken page is not a
