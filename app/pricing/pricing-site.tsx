@@ -67,7 +67,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
    {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
-    <h2>{plan.name}</h2>
+    <h2>{en?plan.name:plan.nameAr}</h2>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
     <p className={styles.annual}>{keepUnits(yearly?t(`${perMonth} ج.م شهريًا عند الدفع السنوي`,`${perMonth} EGP per month when paid yearly`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا`,`or ${money(plan.annualMinor)} EGP per year`))}</p>
     {/* The saving is arithmetic on the two prices this card already prints, never a typed number: a visitor can
@@ -86,7 +86,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
    </article>;})}
   </section>
 
-  {examplePlan&&exampleMonthly&&exampleYearly&&<p className={styles.extraNote}>{keepUnits(t(`مثال محسوب: ${examplePlan.name} + فرع إضافي = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} ج.م شهريًا، أو ${money(exampleYearly.totalMinor)} ج.م سنويًا.`,`Worked example: ${examplePlan.name} + one extra branch = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} EGP a month, or ${money(exampleYearly.totalMinor)} EGP a year.`))}</p>}
+  {examplePlan&&exampleMonthly&&exampleYearly&&<p className={styles.extraNote}>{keepUnits(t(`مثال محسوب: ${en?examplePlan.name:examplePlan.nameAr} + فرع إضافي = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} ج.م شهريًا، أو ${money(exampleYearly.totalMinor)} ج.م سنويًا.`,`Worked example: ${examplePlan.name} + one extra branch = ${money(examplePlan.monthlyMinor)} + ${money(examplePlan.extraBranchMinor)} = ${money(exampleMonthly.totalMinor)} EGP a month, or ${money(exampleYearly.totalMinor)} EGP a year.`))}</p>}
 
   {/* The one gift the product can actually deliver: the legacy import is a built feature
       (legacy.import, the «نقل البيانات القديمة» tab), not a promise of human setup. Installation and
@@ -103,7 +103,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <section className={styles.matrix}>
    <h2>{t('إيه اللي في كل باقة','What each plan includes')}</h2>
    <table>
-    <thead><tr><th scope="col">{t('الميزة','Feature')}</th>{plans.map(plan=><th key={plan.id} scope="col">{plan.name}</th>)}</tr></thead>
+    <thead><tr><th scope="col">{t('الميزة','Feature')}</th>{plans.map(plan=><th key={plan.id} scope="col">{en?plan.name:plan.nameAr}</th>)}</tr></thead>
     <tbody>
      <tr><th scope="row"><span>{t('النظام كامل','The whole system')}</span><small>{t('الأعضاء والاشتراكات والحضور والتحصيل والمخزون والفروع والتقارير وتطبيقات الويب وويندوز وأندرويد.','Members, memberships, attendance, collections, stock, branches, reports and the web, Windows and Android apps.')}</small></th>{plans.map(plan=><td key={plan.id} data-plan={plan.name}><Check size={17} aria-label={t('موجودة','Included')}/></td>)}</tr>
      {featureOrder.map(key=><tr key={key}><th scope="row"><span>{t(featureLabel[key].ar,featureLabel[key].en)}</span><small>{t(featureLabel[key].bodyAr,featureLabel[key].bodyEn)}</small></th>{plans.map(plan=><td key={plan.id} data-plan={plan.name}>{plan.features[key]?<Check size={17} aria-label={t('موجودة','Included')}/>:<X size={17} aria-label={t('غير موجودة','Not included')}/>}</td>)}</tr>)}

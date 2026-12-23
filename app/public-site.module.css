@@ -809,3 +809,28 @@
     backdrop-filter: blur(6px);
   }
 }
+
+/* His hero, as his image draws it: the badge chip above the headline, and the second line of the
+   headline carrying the accent. The words themselves are the live site's. */
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(124, 58, 237, 0.16);
+  color: #c4b5fd;
+  font-size: var(--text-14);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+:global(html[data-theme='light']) .heroEyebrow {
+  border-color: rgba(124, 58, 237, 0.28);
+  background: rgba(124, 58, 237, 0.08);
+  color: var(--kit-purple);
+}
+.heroAccent {
+  display: block;
+  color: var(--pt-electric);
+}
