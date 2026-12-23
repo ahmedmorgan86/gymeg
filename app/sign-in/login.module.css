@@ -406,7 +406,12 @@
   html[data-text-size=extra] .card h1{margin-bottom:2px}
   /* The footer is what crossed the fold at 1280x800 with text-extra (816 against 800):
      the card ended at 745 and the footer's own top padding carried it past. */
-  html[data-text-size=extra] .shell>footer{padding-top:2px}
+  html[data-text-size=extra] .shell>footer{padding-top:0}
+  /* 12px: measured at 1280x800 with text-extra the document was 812 tall with the footer at
+     811 and the card ending at 740. The card was never the problem; the space around it was. */
+  html[data-text-size=extra] .formCol{padding-block:0}
+  html[data-text-size=extra] .links{margin-top:2px}
+  html[data-text-size=extra] .legal{margin-top:0}
 }
 
 /* On a phone the card itself runs out of window at text-extra: measured on the live site at
