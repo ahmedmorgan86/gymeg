@@ -336,3 +336,45 @@ test('the voice-call steps name controls that exist in the announcements screen'
     assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
   }
 });
+
+test('the music steps name controls that exist in the music room', () => {
+  const file = readFileSync(new URL('../app/music-room.tsx', import.meta.url), 'utf8');
+  const steps = GUIDE_SECTIONS.find((s) => s.id === 'music')?.stepsAr ?? [];
+  assert.ok(steps.length, 'music has steps');
+  for (const label of ['مكتبة الموسيقى', 'قوائم المنصات', 'اسم القائمة', 'رابط المنصة', 'حفظ وفتح المنصة', 'المشغل المحلي', 'مستوى الصوت الفعلي', 'إيقاف الكل']) {
+    assert.ok(file.includes(label), `«${label}» is in app/music-room.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});
+
+test('every section in the guide now carries steps in both languages', () => {
+  for (const section of GUIDE_SECTIONS) {
+    assert.ok((section.stepsAr ?? []).length > 0, `${section.id} has Arabic steps`);
+    assert.ok((section.stepsEn ?? []).length > 0, `${section.id} has English steps`);
+  }
+});
+
+test('the import steps name controls that exist in the import screens', () => {
+  const backup = readFileSync(new URL('../app/backup-panel.tsx', import.meta.url), 'utf8');
+  const legacy = readFileSync(new URL('../app/legacy-import.tsx', import.meta.url), 'utf8');
+  const steps = GUIDE_SECTIONS.find((s) => s.id === 'import')?.stepsAr ?? [];
+  assert.ok(steps.length, 'import has steps');
+  for (const label of ['تنزيل نسخة احتياطية كاملة', 'استعادة النسخة']) {
+    assert.ok(backup.includes(label), `«${label}» is in app/backup-panel.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+  for (const label of ['نوع البيانات', 'معرّف المصدر', 'معاينة أول 10 سجلات', 'حفظ الاستيراد']) {
+    assert.ok(legacy.includes(label), `«${label}» is in app/legacy-import.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});
+
+test('the settings steps name controls that exist in the settings screen', () => {
+  const file = readFileSync(new URL('../app/club-settings.tsx', import.meta.url), 'utf8');
+  const steps = GUIDE_SECTIONS.find((s) => s.id === 'settings')?.stepsAr ?? [];
+  assert.ok(steps.length, 'settings has steps');
+  for (const label of ['تعديل الاسم والشعار', 'اسم النادي', 'حفظ التغييرات', 'المنطقة الزمنية', 'فرع جديد', 'حفظ إعدادات الدفع']) {
+    assert.ok(file.includes(label), `«${label}» is in app/club-settings.tsx`);
+    assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
+  }
+});
