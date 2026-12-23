@@ -83,6 +83,22 @@
   cursor: pointer;
 }
 
+/* On a phone the floating assistant button is hidden (public/embed/gymeg-assistant.js hides it at
+   850px) so the header icon is the phone's entry, and on a wider screen the floating button is the
+   entry, so the header icon is not drawn there. This is the rule the per-page headers carried before
+   they were unified; the unification must not move the entry off the phone. */
+.tools .iconButton[data-testid='assistant-tool'] {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .tools .iconButton[data-testid='assistant-tool'] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 .iconButton:hover,
 .iconButton:focus-visible {
   color: var(--purple, #7c3aed);
@@ -152,8 +168,7 @@
     gap: 12px;
   }
 
-  .header nav,
-  .tools .iconButton[data-testid='assistant-tool'] {
+  .header nav {
     display: none;
   }
 

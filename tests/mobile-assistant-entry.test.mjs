@@ -9,6 +9,11 @@ import {readFileSync} from 'node:fs';
 const embed = readFileSync(new URL('../public/embed/gymeg-assistant.js', import.meta.url), 'utf8');
 const site = readFileSync(new URL('../app/public-site.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../app/public-site.module.css', import.meta.url), 'utf8');
+// The public pages share one header now, so the phone's header entry lives in the header component
+// and its rule in the header stylesheet. The entry itself is the same entry, in the same place on
+// the phone, and the assertion that matters is unchanged: the phone can reach the assistant.
+const header = readFileSync(new URL('../app/public-header.tsx', import.meta.url), 'utf8');
+const headerCss = readFileSync(new URL('../app/public-header.module.css', import.meta.url), 'utf8');
 
 test('the floating assistant button is not drawn on a phone', () => {
   assert.match(embed, /@media \(max-width:850px\)\{\.gymeg-embed__button,\.gymeg-embed__caption\{display:none!important\}\}/,
@@ -18,11 +23,11 @@ test('the floating assistant button is not drawn on a phone', () => {
 });
 
 test('the phone gets the assistant in the header and under the hero buttons', () => {
-  assert.match(site, /className=\{styles\.assistantTool\}/, 'a header entry exists');
+  assert.match(header, /data-testid="assistant-tool"/, 'a header entry exists');
   assert.match(site, /className=\{styles\.askAssistant\}/, 'a full-width entry exists under the hero actions');
-  assert.match(site, /openAssistant\(\)/, 'both entries open the same panel');
+  assert.match(header, /openAssistant\(\)/, 'the header entry opens the panel');
+  assert.match(site, /openAssistant\(\)/, 'the hero entry opens the panel');
   assert.match(css, /@media \(max-width:850px\)\{[\s\S]*\.askAssistant\{display:flex;width:100%/, 'the full-width entry only shows on a phone');
-  // The base rule has to beat `.headerTools button{display:grid}`, so it carries !important;
-  // the phone block below re-enables the entry with the same weight.
-  assert.match(css, /\.assistantTool\{display:none!important\}/, 'the header entry is off on desktop, where the floating button is the entry');
+  assert.match(headerCss, /\.tools \.iconButton\[data-testid='assistant-tool'\] \{\n  display: none;/, 'the header entry is off on desktop, where the floating button is the entry');
+  assert.match(headerCss, /@media \(max-width: 850px\) \{[\s\S]*\.tools \.iconButton\[data-testid='assistant-tool'\] \{\n    display: inline-flex;/, 'the phone turns the header entry back on');
 });
