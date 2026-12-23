@@ -9,7 +9,10 @@ import ErrorReporter from "./error-reporter";
 import {servedBuild} from "./lib/served-build";
 import {PUBLIC_THEME_BOOTSTRAP,PUBLIC_THEME_COOKIE,validPublicTheme} from "./lib/public-theme-bootstrap";
 export const dynamic="force-dynamic";
-export const metadata:Metadata={applicationName:"GymEG",appleWebApp:{capable:true,title:"GymEG",statusBarStyle:"black-translucent"},robots:{index:false,follow:false},verification:{google:process.env.GOOGLE_SITE_VERIFICATION,yandex:process.env.YANDEX_SITE_VERIFICATION,other:{...(process.env.BING_SITE_VERIFICATION?{"msvalidate.01":process.env.BING_SITE_VERIFICATION}:{})}},title:"GymEG — YOUR GYM. ONE SYSTEM.",description:"مساحة ناديك لإدارة الأعضاء والحضور والتجديد والتحصيل، مع GymEG Pulse.",manifest:"/manifest.webmanifest",icons:{icon:[{url:"/favicon.ico",sizes:"any"},{url:"/favicon.svg?v=20261029-gymeg-r2",type:"image/svg+xml"}],apple:"/icons/icon-180.png?v=20261029-gymeg-r2"}};
+export const metadata:Metadata={applicationName:"GymEG",appleWebApp:{capable:true,title:"GymEG",statusBarStyle:"black-translucent"},robots:{index:false,follow:false},verification:{google:process.env.GOOGLE_SITE_VERIFICATION,yandex:process.env.YANDEX_SITE_VERIFICATION,other:{...(process.env.BING_SITE_VERIFICATION?{"msvalidate.01":process.env.BING_SITE_VERIFICATION}:{})}},title:"GymEG — YOUR GYM. ONE SYSTEM.",description:"مساحة ناديك لإدارة الأعضاء والحضور والتجديد والتحصيل، مع GymEG Pulse.",manifest:"/manifest.webmanifest",// The tab icon is the 684-byte SVG, named first so a browser that takes an SVG never asks for the
+ // .ico at all; the .ico is the fallback and carries only the sizes a tab picks from (23 December
+ // 2026: every visit paid 25 KB for a seven-size icon).
+ icons:{icon:[{url:"/favicon.svg?v=20261029-gymeg-r2",type:"image/svg+xml"},{url:"/favicon.ico",sizes:"16x16 24x24 32x32 48x48",type:"image/x-icon"}],apple:"/icons/icon-180.png?v=20261029-gymeg-r2"}};
 export const viewport:Viewport={themeColor:"#7C3AED"};
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>){const requestHeaders=await headers();const en=requestHeaders.get("x-gymeg-lang")==="en";
 // The document carries the build that served it, so a tab can compare what it was given with what
