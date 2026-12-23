@@ -117,8 +117,8 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
           ))}
         </section>
         <p className={styles.start}>
-          <Link href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{en ? 'Start the 14-day trial' : 'ابدأ تجربة 14 يومًا'}</Link>
-          <Link href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>
+          <Link prefetch={false} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{en ? 'Start the 14-day trial' : 'ابدأ تجربة 14 يومًا'}</Link>
+          <Link prefetch={false} href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>
         </p>
       </article>
       </main>

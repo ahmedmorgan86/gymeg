@@ -126,8 +126,12 @@ export default function FeaturesSite({en}:{en:boolean}){
   <PublicHeader en={en}/>
 
   <section className={own.hero} data-trial-hero>
-   <span className={own.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
+   <span className={styles.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
    <h1>{t('كل ما يحتاجه النادي ','Everything the club needs ')}<span className={styles.heroAccent}>{t('في مكان واحد','in one place')}</span></h1>
+   <div className={own.heroActions}>
+    <Link prefetch={false} className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
+    <Link prefetch={false} className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link><button type="button" className={styles.askAssistant} data-testid="ask-assistant" onClick={()=>openAssistant()}>{t('اسأل مساعد GymEG','Ask the GymEG assistant')}</button>
+   </div>
    {/* On a phone the page opened on four text blocks and the first product image sat past the
        fold, so a visitor read what the system does before seeing it. The screenshot goes right
        under the hero actions there, and stays out of the way above 850px where the page has
@@ -164,8 +168,8 @@ export default function FeaturesSite({en}:{en:boolean}){
     </article>)}
    </div>
    {g.tryIt==='button'
-    ? <p className={own.tryLine} data-trial-line="button"><span>{t('جرّب القسم ده على ناديك','Try this part on your own club')}</span><Link className={own.tryLineButton} href={trialHref}>{t('ابدأ التجربة','Start the trial')}<ArrowUpRight size={16}/></Link></p>
-    : <p className={own.tryLine} data-trial-line="link"><Link className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
+    ? <p className={own.tryLine} data-trial-line="button"><span>{t('جرّب القسم ده على ناديك','Try this part on your own club')}</span><Link prefetch={false} className={own.tryLineButton} href={trialHref}>{t('ابدأ التجربة','Start the trial')}<ArrowUpRight size={16}/></Link></p>
+    : <p className={own.tryLine} data-trial-line="link"><Link prefetch={false} className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
   </section>)}
 
   <section className={own.shots}>
@@ -208,8 +212,8 @@ export default function FeaturesSite({en}:{en:boolean}){
     <small>{t('لقطات الشاشة ببيانات توضيحية. الباقات والأسعار في صفحة الباقات.','Screenshots use demonstration data. Plans and prices are on the Pricing page.')}</small>
    </div>
    <div className={own.ctaActions}>
-    <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
-    <Link className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link>
+    <Link prefetch={false} className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
+    <Link prefetch={false} className={styles.secondary} href={en?'/en/downloads':'/#downloads'}>{t('تحميل التطبيقات','Download the apps')}</Link>
    </div>
   </section>
 
