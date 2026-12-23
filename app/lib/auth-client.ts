@@ -51,8 +51,14 @@ export const authClient = {
           signal: AbortSignal.timeout(20000),
         });
         const result = await response.json();
-        return { data: { session: null }, error: response.ok ? null : { code: typeof result.error === 'string' ? result.error : 'auth_failed' } };
-      } catch { return { data: { session: null }, error: { code: 'connection' } }; }
+        // `confirmation` is what the provider said about the confirmation mail: 'sent', 'not-needed'
+        // (the address is already confirmed) or 'unknown'. The screen must not promise a mail that
+        // was never sent, so the flag travels with the answer instead of being assumed.
+        return {
+          data: { session: null, confirmation: typeof result.confirmation === 'string' ? result.confirmation : 'unknown' },
+          error: response.ok ? null : { code: typeof result.error === 'string' ? result.error : 'auth_failed' },
+        };
+      } catch { return { data: { session: null, confirmation: 'unknown' }, error: { code: 'connection' } }; }
     },
   },
   signOut: async () => {
