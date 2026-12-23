@@ -832,5 +832,8 @@
 }
 .heroAccent {
   display: block;
-  color: var(--pt-electric);
+  color: #a855f7;
+}
+:global(html[data-theme='light']) .heroAccent {
+  color: var(--kit-purple);
 }
