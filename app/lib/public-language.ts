@@ -14,7 +14,7 @@ function accountSurface(pathname: string, search: string) {
   return pathname === '/' && new URLSearchParams(search).get('workspace') === '1';
 }
 // The public marketing surfaces are every route that is not an account surface. They carry the
-// public palette (html[data-theme] + main[data-public-theme]); the account surfaces have their own
+// public palette (html[data-theme], server-rendered from the cookie); the account surfaces have their own
 // club theme and must never inherit it. proxy.ts tags each request with this answer so the root
 // layout can put the reader's theme on <html> in the served HTML, before the first paint.
 export function publicSurface(pathname: string, search: string): boolean {

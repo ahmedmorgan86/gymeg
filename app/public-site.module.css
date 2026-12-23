@@ -1,5 +1,5 @@
 /* Hallmark · v2.0.0 · polish pass on the public landing (2026-12-11) · kept: every link, form, field and handler, the Cairo face, the purple brand and every line of SEO copy · changed: no eyebrow, no status dot, no tracked-capital labels, no hand-drawn window chrome, no 3D tilt or drift, no button sheen, no glow · waive 58: the owner's copy stays whole */
-.site{--landing-ink:#192337;--landing-sub:#607087;--landing-accent:var(--pt-primary);--surface:var(--paper);--soft:#f5f5fa;--border:#e3e6ef;--mint:#208b70;background:var(--surface);color:var(--landing-ink);font-family:Cairo,sans-serif;overflow-x:clip;isolation:isolate;color-scheme:light}.site[data-public-theme=dark]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--landing-ink:#f1f3fc;--landing-sub:#b2bacd;--landing-accent:var(--pt-primary);--surface:#171c2d;--soft:#101525;--border:color-mix(in srgb, var(--paper) 9.4%, transparent);--mint:#62dab8;background:#0c1120;color-scheme:dark}.site a{color:inherit;text-decoration:none}.site button,.site a,.site summary{-webkit-tap-highlight-color:transparent}.site a:focus-visible,.site button:focus-visible,.site summary:focus-visible{outline:3px solid var(--mint);outline-offset:5px}.site section,.site [id]{scroll-margin-top:100px}.header{max-width:1320px;margin:auto;padding:21px 30px;display:flex;align-items:center;justify-content:space-between;gap:26px;border-bottom:1px solid var(--border);position:relative;z-index:60}.brand{display:flex;align-items:center;gap:10px;font-size:var(--text-20);font-weight:700;white-space:nowrap}.brand img{border-radius:12px}.brand small{display:block;font-size:var(--text-14);letter-spacing:.06em;color:var(--landing-sub);font-weight:700;margin-top:2px}.header nav{display:flex;gap:24px;font-size:var(--text-14);font-weight:700;align-items:center}.header nav a{position:relative;padding:8px 0;white-space:nowrap}.header nav a:after{content:'';position:absolute;bottom:0;inset-inline-start:0;height:2px;width:100%;background:var(--landing-accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}[dir=rtl] .header nav a:after{transform-origin:right}.header nav a:hover:after{transform:scaleX(1)}.headerTools{display:flex;align-items:center;gap:8px}.headerTools button,.headerTools>a{display:grid;place-items:center;min-width:34px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--landing-ink);cursor:pointer;font:inherit;font-size:var(--text-14);font-weight:700}.headerTools button:hover{border-color:var(--landing-accent)}/* The English headline wraps to five lines where the Arabic takes two, so the same type size
+.site{--landing-ink:#192337;--landing-sub:#607087;--landing-accent:var(--pt-primary);--surface:var(--paper);--soft:#f5f5fa;--border:#e3e6ef;--mint:#208b70;background:var(--surface);color:var(--landing-ink);font-family:Cairo,sans-serif;overflow-x:clip;isolation:isolate;color-scheme:light}:global(html[data-theme=dark]) .site{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--landing-ink:#f1f3fc;--landing-sub:#b2bacd;--landing-accent:var(--pt-primary);--surface:#171c2d;--soft:#101525;--border:color-mix(in srgb, var(--paper) 9.4%, transparent);--mint:#62dab8;background:#0c1120;color-scheme:dark}.site a{color:inherit;text-decoration:none}.site button,.site a,.site summary{-webkit-tap-highlight-color:transparent}.site a:focus-visible,.site button:focus-visible,.site summary:focus-visible{outline:3px solid var(--mint);outline-offset:5px}.site section,.site [id]{scroll-margin-top:100px}.header{max-width:1320px;margin:auto;padding:21px 30px;display:flex;align-items:center;justify-content:space-between;gap:26px;border-bottom:1px solid var(--border);position:relative;z-index:60}.brand{display:flex;align-items:center;gap:10px;font-size:var(--text-20);font-weight:700;white-space:nowrap}.brand img{border-radius:12px}.brand small{display:block;font-size:var(--text-14);letter-spacing:.06em;color:var(--landing-sub);font-weight:700;margin-top:2px}.header nav{display:flex;gap:24px;font-size:var(--text-14);font-weight:700;align-items:center}.header nav a{position:relative;padding:8px 0;white-space:nowrap}.header nav a:after{content:'';position:absolute;bottom:0;inset-inline-start:0;height:2px;width:100%;background:var(--landing-accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}[dir=rtl] .header nav a:after{transform-origin:right}.header nav a:hover:after{transform:scaleX(1)}.headerTools{display:flex;align-items:center;gap:8px}.headerTools button,.headerTools>a{display:grid;place-items:center;min-width:34px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--landing-ink);cursor:pointer;font:inherit;font-size:var(--text-14);font-weight:700}.headerTools button:hover{border-color:var(--landing-accent)}/* The English headline wraps to five lines where the Arabic takes two, so the same type size
    costs about 190px more and the hero's buttons fell below the fold: measured on the served
    build at 1280, the section ran 93-921 and the first button 761-811, missing a 700px viewport
    by 111px and an 800px one by 11px, while the Arabic hero ended at 732. The words are his, so
@@ -19,7 +19,7 @@
 
 .entrySection{max-width:1320px;margin:auto;padding:35px 25px}.entrySection>h2{font-size:var(--text-28);margin-bottom:20px}.entryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.entryGrid article{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:24px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}.entryGrid h3{margin:0;font-size:var(--text-20)}.entryGrid p{font-size:var(--text-14);line-height:1.9;color:var(--muted);flex:1}.entrySection>p{margin-top:18px;font-size:var(--text-14)}.entryGrid a{min-height:48px}.downloadOptions>summary{cursor:pointer;padding:18px;border:1px solid var(--border);border-radius:12px;font-weight:700;margin-bottom:20px}.entryGrid a:focus-visible,.downloadOptions>summary:focus-visible{outline:3px solid var(--landing-accent);outline-offset:4px}@media(max-width:750px){.entryGrid{grid-template-columns:1fr}.entrySection{padding:28px 20px}.entryGrid article{padding:20px}.entryGrid a{width:100%}}
 
-.site{--landing-accent:#7C3AED;--mint:#A855F7}.site[data-public-theme=dark]{--landing-ink:#F5F3FF;--landing-sub:#B2A9C5;--landing-accent:#A855F7;--surface:#1B1729;--soft:#241E35;--border:color-mix(in srgb, var(--paper) 7.8%, transparent);--mint:#A855F7;background:#12101C}.site[data-public-theme=light]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--landing-ink:#21172F;--landing-sub:#665B77;--surface:var(--paper);--soft:#F5F3FF;--border:#7c3aed1c;background:#F5F3FF}.brand{font-family:Montserrat,Cairo,sans-serif;letter-spacing:-.7px}.brand small{font-family:Inter,Cairo,sans-serif;letter-spacing:1px}
+.site{--landing-accent:#7C3AED;--mint:#A855F7}:global(html[data-theme=dark]) .site{--landing-ink:#F5F3FF;--landing-sub:#B2A9C5;--landing-accent:#A855F7;--surface:#1B1729;--soft:#241E35;--border:color-mix(in srgb, var(--paper) 7.8%, transparent);--mint:#A855F7;background:#12101C}:global(html[data-theme=light]) .site{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--landing-ink:#21172F;--landing-sub:#665B77;--surface:var(--paper);--soft:#F5F3FF;--border:#7c3aed1c;background:#F5F3FF}.brand{font-family:Montserrat,Cairo,sans-serif;letter-spacing:-.7px}.brand small{font-family:Inter,Cairo,sans-serif;letter-spacing:1px}
 .site{--text:var(--landing-ink);--muted:var(--landing-sub);--line:var(--border)}
 
 /* Keep platform choices visible without an extra disclosure click. */
@@ -132,7 +132,7 @@
 
 /* The download links sit on the dark card (#1b1729) where the dark theme's accent measured
    4.42:1 at 12px/800. One shade lighter clears it at 5.25:1 without touching the light theme. */
-.site[data-public-theme=dark] .dlLinks a{color:#b06bf8}
+:global(html[data-theme=dark]) .dlLinks a{color:#b06bf8}
 
 /* The sign-in line under the hero buttons: a small line for someone who already has an account, so it never competes with the one primary action. */
 .signInLine{margin-top:10px;font-size:var(--text-14)}
@@ -484,7 +484,7 @@
   --band-line:var(--g2-border);
   background:var(--g2-bg);color:var(--g2-ink);
 }
-.site[data-public-theme=dark]{
+:global(html[data-theme=dark]) .site{
   --g2-bg:#12101C;--g2-panel:#1B1729;--g2-raised:#241E35;--g2-ink:#F5F3FF;--g2-muted:#B2A9C5;
   --g2-accent:#C084FC;--g2-border:#B2A9C527;--g2-soft:#A855F713;--g2-green:#34D399;
   --g2-shadow:0 24px 80px #0004;
@@ -493,7 +493,7 @@
   --band:var(--g2-bg);--band-mid:var(--g2-panel);--band-ink:var(--g2-ink);--band-sub:var(--g2-muted);
   --band-line:var(--g2-border);background:var(--g2-bg);color-scheme:dark;
 }
-.site[data-public-theme=light]{
+:global(html[data-theme=light]) .site{
   --g2-bg:#F5F3FF;--g2-panel:#FCFCFE;--g2-raised:#F0ECFA;--g2-ink:#21172F;--g2-muted:#675B77;
   --g2-accent:#6D28D9;--g2-border:#7C3AED23;--g2-soft:#7C3AED0E;--g2-green:#0c7c57;
   --g2-shadow:0 22px 70px #21172f14;
@@ -617,9 +617,9 @@
    text read through it and the list was unreadable (measured 19 Dec: 214×170 overlap on 390).
    The panel gets the opaque card colour for the theme it is in. */
 .mobileNavPanel{background:#1B1729;border:1px solid #B2A9C527;box-shadow:0 18px 44px #0007;backdrop-filter:none}
-.site[data-public-theme=light] .mobileNavPanel{background:#FCFCFE;border-color:#7C3AED23;box-shadow:0 18px 40px #21172f1f}
+:global(html[data-theme=light]) .mobileNavPanel{background:#FCFCFE;border-color:#7C3AED23;box-shadow:0 18px 40px #21172f1f}
 .mobileNavPanel a{color:var(--g2-ink,#F5F3FF)}
-.site[data-public-theme=light] .mobileNavPanel a{color:#21172F}
+:global(html[data-theme=light]) .mobileNavPanel a{color:#21172F}
 
 /* The assistant bubble stays where it is (owner's call, 19 Dec): the page makes room for it
    instead of moving it. The bubble is 56px tall, so the end of every page keeps 72px of clear
