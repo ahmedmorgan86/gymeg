@@ -12,7 +12,10 @@ const component=new URL('../components/ui/confirm-button.tsx',import.meta.url).h
 const hook=registerHooks({
  resolve(spec,ctx,next){
   // The app imports its own components through the '@/…' alias, which only Next resolves.
-  if(spec.startsWith('@/'))return next(new URL('../'+spec.slice(2),import.meta.url).href,ctx);
+  if(spec.startsWith('@/')){
+    const base=new URL('../'+spec.slice(2),import.meta.url).href;
+    try{return next(base,ctx);}catch(e){if(/\.[a-z]+$/i.test(base))throw e;try{return next(base+'.tsx',ctx);}catch{return next(base+'.ts',ctx);}}
+  }
   try{return next(spec,ctx);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&spec.startsWith('.')&&!/\.[a-z]+$/i.test(spec)){try{return next(spec+'.ts',ctx);}catch{return next(spec+'.tsx',ctx);}}throw e;}},
  load(url,ctx,next){if(url.endsWith('.tsx'))return{format:'module',shortCircuit:true,source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText};return next(url,ctx);},
 });
