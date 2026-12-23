@@ -257,3 +257,22 @@ test('the collections and follow-up steps name controls that exist in their sour
     }
   }
 });
+
+test('the competition and store steps name controls that exist in their own files', () => {
+  const files = {
+    competitions: readFileSync(new URL('../app/competitions-page.tsx', import.meta.url), 'utf8'),
+    shop: readFileSync(new URL('../app/shop-page.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    competitions: ['إضافة بطولة', 'تسجيل إنجاز', 'حفظ الإنجاز', 'إعادة تفعيل', 'اسم البطولة'],
+    shop: ['إضافة منتج', 'حفظ المنتج', 'استلام دفعة', 'إضافة للسلة', 'تحصيل وإصدار فاتورة', 'إلغاء كامل', 'إشعار دائن'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
