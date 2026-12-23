@@ -16,9 +16,16 @@ export type WahaEvent =
   | {kind: 'ack'; id: string; status: string; session: string}
   | {kind: 'other'; event: string};
 
-/** WAHA wants the chat id in its own form; a bare number is not enough. */
+/**
+ * WAHA wants the chat id in its own form; a bare number is not enough. The number also has to be
+ * international: the club reads and stores an Egyptian mobile as 01xxxxxxxxx, and sending that
+ * with @c.us addresses a number that does not exist. The same rule the pairing path already uses
+ * (normalizePairingPhone) applies here: 00 is dropped, a local 01xxxxxxxxx becomes 201xxxxxxxxx.
+ */
 export function wahaChatId(to: string): string {
-  const digits = String(to).replace(/[^0-9]/g, '');
+  let digits = String(to).replace(/[^0-9]/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (/^01\d{9}$/.test(digits)) digits = '20' + digits.slice(1);
   return digits ? `${digits}@c.us` : '';
 }
 
