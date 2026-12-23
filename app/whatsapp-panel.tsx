@@ -122,6 +122,10 @@ export function AutomaticWhatsAppPanel({
   // links are handed out at reception (printed, copied or shown as a QR), never sent over
   // WhatsApp, because a message is exactly what the consent is asking permission for.
   const [consentBatch, setConsentBatch] = useState<{requested: number; waiting: number; remainingToday: number; links: {id: string; name: string; url: string}[]} | null>(null);
+  // The endpoint takes 50 links in one call (`BATCH_MAX` in app/api/whatsapp-consent-requests), so the
+  // button asks for 50: a club with 200 members collects consent in four presses instead of ten
+  // (23 December 2026). A test reads both numbers and fails if they drift apart.
+  const CONSENT_BATCH_LIMIT = 50;
   const [consentBatchBusy, setConsentBatchBusy] = useState(false);
   const [consentBatchError, setConsentBatchError] = useState('');
   const [linkBusy, setLinkBusy] = useState(false);
@@ -397,7 +401,7 @@ export function AutomaticWhatsAppPanel({
   async function requestConsentBatch() {
     setConsentBatchBusy(true); setConsentBatchError('');
     try {
-      const r = await fetch('/api/whatsapp-consent-requests', {method: 'POST', headers: {'content-type': 'application/json'}, cache: 'no-store', body: JSON.stringify({branch, limit: 20})});
+      const r = await fetch('/api/whatsapp-consent-requests', {method: 'POST', headers: {'content-type': 'application/json'}, cache: 'no-store', body: JSON.stringify({branch, limit: CONSENT_BATCH_LIMIT})});
       const data = await r.json();
       if (!r.ok) throw new Error(String(data?.error ?? 'failed'));
       setConsentBatch(data);
@@ -444,8 +448,8 @@ export function AutomaticWhatsAppPanel({
                     )}
                   </p>
                   <div className="consent-batch">
-                    <ConfirmButton question={t('تجهيز طلب موافقة لـ'+(neverAsked[0]?.name??'')+(Math.min(20,neverAsked.length)>1?' و'+(Math.min(20,neverAsked.length)-1)+' غيرهم':'')+'؟','Prepare consent requests for '+(neverAsked[0]?.name??'')+(Math.min(20,neverAsked.length)>1?' and '+(Math.min(20,neverAsked.length)-1)+' more':'')+'?')} detail={t('بيتجهز لينك موقّع لكل عضو، وبيتحسب من حد الطلبات النهارده. مفيش رسالة واتساب بتتبعت من الزرار ده.','A signed link is prepared for each member and it counts against today request limit. No WhatsApp message is sent by this button.')} confirmLabel={t('جهّز الطلبات','Prepare the requests')}  type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onConfirm={() => void requestConsentBatch()}>
-                      {consentBatchBusy ? t('جارٍ التحضير…', 'Preparing…') : t(`ابعت طلب الموافقة (${Math.min(20, neverAsked.length)})`, `Send consent requests (${Math.min(20, neverAsked.length)})`)}
+                    <ConfirmButton question={t('تجهيز طلب موافقة لـ'+(neverAsked[0]?.name??'')+(Math.min(CONSENT_BATCH_LIMIT,neverAsked.length)>1?' و'+(Math.min(CONSENT_BATCH_LIMIT,neverAsked.length)-1)+' غيرهم':'')+'؟','Prepare consent requests for '+(neverAsked[0]?.name??'')+(Math.min(CONSENT_BATCH_LIMIT,neverAsked.length)>1?' and '+(Math.min(CONSENT_BATCH_LIMIT,neverAsked.length)-1)+' more':'')+'?')} detail={t('بيتجهز لينك موقّع لكل عضو، وبيتحسب من حد الطلبات النهارده. مفيش رسالة واتساب بتتبعت من الزرار ده.','A signed link is prepared for each member and it counts against today request limit. No WhatsApp message is sent by this button.')} confirmLabel={t('جهّز الطلبات','Prepare the requests')}  type="button" className="button secondary" disabled={consentBatchBusy || !neverAsked.length} onConfirm={() => void requestConsentBatch()}>
+                      {consentBatchBusy ? t('جارٍ التحضير…', 'Preparing…') : t(`ابعت طلب الموافقة (${Math.min(CONSENT_BATCH_LIMIT, neverAsked.length)})`, `Send consent requests (${Math.min(CONSENT_BATCH_LIMIT, neverAsked.length)})`)}
                     </ConfirmButton>
                     <p className="small">{t('الطلب بيطلع لينكات موقّعة لللي لسه مردّش، بيتسلّموا في الاستقبال أو على الشاشة — مش رسالة واتساب، لأن الرسالة نفسها هي اللي بناخد إذن عليها.', 'The batch produces signed links for the members who have not answered, to hand over at reception — not a WhatsApp message, since the message is what the consent is for.')}</p>
                     {consentBatchError && <p className="operation-notice" role="alert">{t(`تعذر تجهيز الطلبات: ${consentBatchError}`, `Could not prepare the requests: ${consentBatchError}`)}</p>}
