@@ -238,3 +238,22 @@ test('the coach and shift steps name controls that exist in their own files', ()
     }
   }
 });
+
+test('the collections and follow-up steps name controls that exist in their sources', () => {
+  const files = {
+    finance: readFileSync(new URL('../app/reports-page.tsx', import.meta.url), 'utf8'),
+    pulse: source,
+  };
+  const expected = {
+    finance: ['تسجيل تحصيل', 'اختر الفترة', 'فواتير عليها رصيد', 'عرض وتحصيل', 'الإجمالي المعتمد', 'تصدير CSV'],
+    pulse: ['تحليل الآن', 'إتمام المراجعة', 'كل السجل', 'الدليل وتاريخ التقييم', 'غياب يستحق المتابعة'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's source`);
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});
