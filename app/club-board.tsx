@@ -4,6 +4,7 @@ import type {ReactNode} from 'react';
 import type {GymState, Member} from './lib/domain';
 import {branchTotals} from './lib/branch-totals';
 import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
+import {displayTime} from './lib/display-date';
 import styles from './club-board.module.css';
 
 // His dashboard, in his order (design kit v2, 23 December 2026).
@@ -124,7 +125,7 @@ export default function ClubBoard({
           )}
           {inside.length > 0 && (
             <button type="button" className={styles.link} onClick={() => onTask?.('checkin')}>
-              {t('آخر دخول', 'Last in')}: {new Date(inside[inside.length - 1].at).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB', {hour: '2-digit', minute: '2-digit'})}
+              {t('آخر دخول', 'Last in')}: {displayTime(inside[inside.length - 1].at, ar, state.settings.timezone)}
               <ChevronLeft size={14}/>
             </button>
           )}
@@ -181,7 +182,7 @@ export default function ClubBoard({
             <ul className={styles.classes}>
               {remaining.slice(0, 3).map((c) => (
                 <li key={c.id}>
-                  <b>{new Date(c.at).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB', {hour: '2-digit', minute: '2-digit'})}</b>
+                  <b>{displayTime(c.at, ar, state.settings.timezone)}</b>
                   <span>{c.title}</span>
                   <small>{c.members.length}/{c.capacity}</small>
                 </li>
