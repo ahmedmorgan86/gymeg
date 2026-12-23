@@ -309,7 +309,7 @@
   margin-inline: auto;
 }
 
-.label {
+.heroLabel {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -323,7 +323,7 @@
   font-weight: 700;
 }
 
-.label > span {
+.heroLabel > span {
   display: none;
 }
 
@@ -384,4 +384,30 @@
    sits directly under the headline, which is what the removal above leaves. */
 .heroActions {
   display: none !important;
+}
+
+/* His label pill, on a class name of its own so nothing else can take it: the generic .label was
+   being resolved back to the public-site module by another pass over this file, which is why the
+   pill never reached the page. */
+.heroLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 18px;
+  padding: 6px 14px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.16);
+  color: #c4b5fd;
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+
+.heroLabel svg {
+  color: var(--kit-purple-glow);
+}
+
+:global(html[data-theme='light']) .heroLabel {
+  background: rgba(124, 58, 237, 0.08);
+  color: var(--kit-purple);
 }
