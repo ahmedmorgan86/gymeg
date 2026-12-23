@@ -166,6 +166,27 @@
     return line;
   }
 
+
+  // 23 December 2026: an answer that ended with «/pricing» left the visitor an address to copy.
+  // Every path in a reply becomes a real link to this site, so the last line is a thing to press.
+  function renderReply(line, text) {
+    line.textContent = '';
+    var parts = String(text || '').split(/(\/(?:pricing|features|downloads|faq|sign-in|about|terms|privacy|demo|en\/[a-z-]+)(?![\w/-]))/gi);
+    for (var index = 0; index < parts.length; index += 1) {
+      var piece = parts[index];
+      if (!piece) continue;
+      if (index % 2 === 1) {
+        var link = document.createElement('a');
+        link.href = piece;
+        link.textContent = piece;
+        link.className = 'gymeg-embed__link';
+        line.appendChild(link);
+      } else {
+        line.appendChild(document.createTextNode(piece));
+      }
+    }
+  }
+
   function typing() {
     var line = document.createElement('div');
     line.className = 'gymeg-embed__msg';
@@ -215,7 +236,7 @@
     })
       .then(function (response) { return response.json().then(function (data) { return { ok: response.ok, data: data }; }); })
       .then(function (result) {
-        pending.textContent = result.ok && result.data && result.data.reply ? result.data.reply : copy.failed;
+        if (result.ok && result.data && result.data.reply) renderReply(pending, result.data.reply); else pending.textContent = copy.failed;
         log.scrollTop = log.scrollHeight;
       })
       .catch(function () { pending.textContent = copy.failed; })
