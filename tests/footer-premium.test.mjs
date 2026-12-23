@@ -7,9 +7,12 @@ test('footer is compact premium, no slogan or floating volt trial',()=>{
   assert.doesNotMatch(tsx,/YOUR GYM\. ONE SYSTEM/);
   assert.match(tsx,/footerCta/);
   assert.match(tsx,/ابدأ 14 يوم مجانًا/);
-  assert.match(css,/\.footerTop\{max-width:1180px/);
-  assert.match(css,/\.footerCols\{display:grid;grid-template-columns:repeat\(4/);
-  assert.match(css,/\.footer :global\(\.site-badge\)\{[^}]*border:0/);
+  // The stylesheet is written one declaration per line, so these read the rule and its declarations
+  // rather than one minified line. What is being guarded is the design: the recorded width, a
+  // four-column footer, and a badge with no border of its own.
+  assert.match(css,/\.footerTop\s*\{[^}]*max-width:\s*1180px/, 'the footer keeps the recorded 1180px');
+  assert.match(css,/\.footerCols\s*\{[^}]*display:\s*grid[^}]*repeat\(\s*4/, 'four columns');
+  assert.match(css,/\.footer :global\(\.site-badge\)\s*\{[^}]*border:\s*0/, 'the badge carries no border');
 });
 test('footer keeps links badge and rights',()=>{
   assert.match(tsx,/<SiteBadge \/>/);
