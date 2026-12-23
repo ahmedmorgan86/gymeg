@@ -5,7 +5,7 @@ import { consumeWithStore, rateLimitStoreFor } from '../../lib/auth-rate-limit';
 import { quotaOutcome } from '../../lib/assistant-quota';
 import { requestClientIp } from '../../lib/request-origin';
 import { askAssistant, redactText, type AssistantLang } from '../../lib/assistant';
-import { buildPublicSystemPrompt } from '../../lib/public-assistant';
+import { buildPublicSystemPrompt, localisePlanNames } from '../../lib/public-assistant';
 import { publishedPlans } from '../../lib/public-plans';
 import { verifiedFigureReply } from '../../lib/public-assistant';
 import { assistantModelChain } from '../../lib/assistant-models';
@@ -152,5 +152,7 @@ export async function POST(request: Request) {
       `[public-assistant] reply carried an unpublished figure; answered from the ${verified.failed ? 'safe line' : 'catalogue'}`,
     );
   }
-  return NextResponse.json({ reply: verified.reply });
+  // The figures are verified above; the plan names are named in the language of the answer here, so an
+  // Arabic reply cannot call a plan Basic while the pricing page beside it reads الأساسية.
+  return NextResponse.json({ reply: localisePlanNames(verified.reply, lang) });
 }
