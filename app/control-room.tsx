@@ -55,6 +55,34 @@ export function GoalRing({value,target,label,detail,ar}:{value:number;target:num
   </div>;
 }
 
+/** One gauge of the month strip under the home cards: a small ring with the percentage in the
+ *  middle and the label beside it, so the three of them are one line that wraps on a phone and
+ *  never needs to fit inside somebody else's card. */
+export function MonthGauge({value,target,label,detail,ar}:{value:number;target:number;label:string;detail:string;ar:boolean}){
+  const fraction=ringFraction(value,target);
+  const circumference=2*Math.PI*21;
+  const percent=Math.round(fraction*100);
+  const gradientId=useId().replace(/[^a-zA-Z0-9]/g,'');
+  return <div className="gx-month-gauge">
+    <span className="gx-month-ring">
+      <svg viewBox="0 0 52 52" role="img" aria-label={`${label}: ${percent}%`}>
+        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--gx-purple)"/><stop offset="70%" stopColor="var(--gx-purple-bright)"/><stop offset="100%" stopColor="var(--gx-cyan)"/>
+        </linearGradient></defs>
+        <circle className="gx-ring-track" cx="26" cy="26" r="21"/>
+        <circle className="gx-ring-value" cx="26" cy="26" r="21" stroke={`url(#${gradientId})`}
+          strokeDasharray={circumference} strokeDashoffset={circumference*(1-fraction)}/>
+      </svg>
+      <strong><CountUp value={percent} format={n=>`${Math.round(n)}%`}/></strong>
+    </span>
+    <span className="gx-month-text">
+      <b>{label}</b>
+      <small>{detail}</small>
+      <span className="gx-sr">{ar?'من الهدف':'of goal'}</span>
+    </span>
+  </div>;
+}
+
 export function PulseLine(){
   return <svg className="gx-pulse" viewBox="0 0 640 48" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="gx-pulse-grad" x1="0" y1="0" x2="1" y2="0">

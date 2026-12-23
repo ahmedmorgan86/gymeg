@@ -3,7 +3,8 @@ import {Activity, AlertTriangle, CalendarClock, ChevronLeft, Clock, UserCheck, U
 import type {ReactNode} from 'react';
 import type {GymState, Member} from './lib/domain';
 import {branchTotals} from './lib/branch-totals';
-import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
+import {branchMembers} from './lib/member-scope.ts';
+import {membershipIssue} from './lib/extensions';
 import {displayTime} from './lib/display-date';
 import styles from './club-board.module.css';
 
@@ -36,16 +37,16 @@ export default function ClubBoard({
   ar,
   onTask,
   monthlySummary,
-  monthlyRings,
 }: {
   state: GymState;
   branch: string;
   today: string;
   ar: boolean;
   onTask?: (task: 'collect' | 'checkin' | 'classes' | 'members') => void;
-  // The control room's month figures and rings, kept inside a card rather than beside the cards.
+  // The control room's month figures, kept inside the cash card rather than beside the cards.
+  // The month's three gauges are NOT in here: a card titled cash that also holds a mini dashboard
+  // reads as several things at once, so they sit in their own strip under the cards.
   monthlySummary?: ReactNode;
-  monthlyRings?: ReactNode;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const money = (minor: number) =>
@@ -56,8 +57,11 @@ export default function ClubBoard({
     }).format(minor / 100);
 
   const row = branchTotals(state, today).find((r) => r.id === branch);
-  const members = branchMembers(state, branch, REAL_SCOPE);
-  const activeCount = row?.active ?? 0;
+  // The member screen is where this card's denominator is checked, so it is the count that wins:
+  // that screen counts demo members in and archived members out (its own label says so), and the
+  // home must not say "0 of 8" while it says "12 active". Same scope, same definition.
+  const members = branchMembers(state, branch, {demo: true, archived: false});
+  const activeCount = members.filter((m) => membershipIssue(state, m, today) === null).length;
 
   const inside = state.visits
     .filter((v) => v.branch === branch && v.day === today && !v.leftAt)
@@ -141,7 +145,6 @@ export default function ClubBoard({
             ))}
           </ul>
           {monthlySummary}
-          {monthlyRings}
         </article>
 
         <article className={styles.card}>

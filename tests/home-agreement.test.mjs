@@ -1,0 +1,58 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {collectionsIn, MONEY_SCOPE} from '../app/lib/collections.ts';
+
+// Two numbers on the console home disagreed with the screens they link to (24 Dec 2026).
+// The cash card said the month's collections were 33,201 while the collections screen's own total
+// for the same month said 34,201, and the "in the club now" card said 0 of 8 while the members
+// screen said 12 active. Both were scope bugs: the home left demo receipts out of money the
+// collections screen counts, and it counted active members in a narrower scope than the members
+// screen. These tests pin the two choices so neither can drift back.
+
+const state = {
+  settings: {currency: 'EGP', timezone: 'Africa/Cairo'},
+  branches: [{id: 'main', name: 'Main'}],
+  members: [
+    {id: 'm1', branch: 'main', demo: false, archived: false, name: 'Real'},
+    {id: 'm2', branch: 'main', demo: true, archived: false, name: 'Demo'},
+    {id: 'm3', branch: 'main', demo: false, archived: true, name: 'Archived'},
+  ],
+  payments: [
+    {id: 'p1', branch: 'main', member: 'm1', day: '2026-12-10', minor: 440100, method: 'cash', voided: false, split: {membership: 440100, coaching: 0, advance: 0}},
+    {id: 'p2', branch: 'main', member: 'm2', day: '2026-12-11', minor: 100000, method: 'cash', voided: false, split: {membership: 100000, coaching: 0, advance: 0}},
+    {id: 'p3', branch: 'main', member: 'm3', day: '2026-12-12', minor: 50000, method: 'cash', voided: false, split: {membership: 50000, coaching: 0, advance: 0}},
+    {id: 'p4', branch: 'main', member: 'm1', day: '2026-12-13', minor: 90000, method: 'cash', voided: true, split: {membership: 90000, coaching: 0, advance: 0}},
+  ],
+  shopSales: [{id: 's1', branch: 'main', member: 'm1', at: '2026-12-14T10:00:00Z', total: 2980000, method: 'cash', voided: false, lines: [], returns: []}],
+};
+
+// What the collections screen shows: every receipt it lists for the branch, voided ones dropped,
+// shop sales minus returns, demo and archived members included because their receipts are listed.
+const SCREEN_TOTAL = 440100 + 100000 + 50000 + 2980000;
+
+test('the home month figure equals the total the collections screen lists', () => {
+  const home = collectionsIn(state, (day) => day.startsWith('2026-12'), () => '2026-12-14', {...MONEY_SCOPE, demo: 'include', branch: 'main'});
+  assert.equal(home.total, SCREEN_TOTAL, 'home total matches the collections screen');
+  assert.equal(home.membership, 440100 + 100000 + 50000, 'membership line includes demo and archived receipts');
+  assert.equal(home.shop, 2980000, 'shop line is the net shop sales');
+});
+
+test('leaving demo receipts out is what made the two screens disagree', () => {
+  const narrow = collectionsIn(state, (day) => day.startsWith('2026-12'), () => '2026-12-14', {...MONEY_SCOPE, branch: 'main'});
+  assert.equal(narrow.total, SCREEN_TOTAL - 100000, 'the demo receipt is the whole gap');
+  assert.notEqual(narrow.total, SCREEN_TOTAL);
+});
+
+test('the home asks for the demo-inclusive scope, in the file that renders it', () => {
+  const source = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+  const calls = [...source.matchAll(/collectionsIn\(s,d=>d\.startsWith\(gx(?:Month|PrevMonth)\)[\s\S]{0,200}?branch\}\)/g)].map((m) => m[0]);
+  assert.equal(calls.length, 2, 'the home computes this month and last month');
+  for (const call of calls) assert.match(call, /demo:'include'/, `demo receipts are counted: ${call.slice(0, 60)}`);
+});
+
+test('the card denominator is the members screen count, demo in and archived out', () => {
+  const board = readFileSync(new URL('../app/club-board.tsx', import.meta.url), 'utf8');
+  assert.match(board, /branchMembers\(state, branch, \{demo: true, archived: false\}\)/, 'same scope as the members screen');
+  assert.match(board, /membershipIssue\(state, m, today\) === null/, 'active means no membership issue, as the members screen defines it');
+});

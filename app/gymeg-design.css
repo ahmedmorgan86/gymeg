@@ -119,6 +119,21 @@ body:has(.member-mobile-app[data-color-mode=dark]){background:#12101C;color-sche
 .gx-count{font-variant-numeric:tabular-nums}
 .gx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:760px){.gx-kpis,.gx-rings{grid-template-columns:1fr}.gx-kpi strong{font-size:var(--display-32)}}
+/* The month's three gauges under the home cards (24 Dec). They used to sit inside the cash card,
+   where they made one card mean four things and overflowed it at 1440 - 440px of rings in a 349px
+   card. Here they are a strip: no card chrome, no title, one line that wraps on a phone. */
+.gx-month-strip{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:var(--gx-space-2);padding:2px 4px}
+.gx-month-gauge{display:flex;align-items:center;gap:10px;flex:1 1 240px;min-width:0}
+.gx-month-ring{position:relative;flex:0 0 auto;display:grid;place-items:center;width:52px;height:52px}
+.gx-month-ring svg{width:52px;height:52px;transform:rotate(-90deg)}
+.gx-month-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.gx-month-ring .gx-ring-track{stroke:color-mix(in srgb,var(--gx-purple) 22%,transparent)}
+.gx-month-ring strong{position:absolute;font-family:var(--gx-font-display);font-size:var(--text-13);color:var(--gx-ink);font-variant-numeric:tabular-nums}
+.gx-month-text{display:grid;gap:1px;min-width:0}
+.gx-month-text b{font-weight:800;color:var(--gx-ink);font-size:var(--text-13)}
+.gx-month-text small{color:var(--gx-sub);font-size:var(--text-13);line-height:1.35}
+@media(max-width:760px){.gx-month-gauge{flex:1 1 100%}}
+
 @media(prefers-reduced-motion:reduce){.app-shell .daily-home .card,.app-shell .gx-today{animation:none}.gx-pulse-live{animation:none;stroke-dasharray:none}.gx-ring-value{transition:none}.app-shell .card,.app-shell .stat-card,.app-shell .button,.app-shell .daily-action,.app-shell .sidebar nav button{transition:none}}
 
 /* Internal polish (2026-12-20): every internal/sub page rides the same
