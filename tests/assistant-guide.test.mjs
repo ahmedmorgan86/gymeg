@@ -305,3 +305,24 @@ test('the member-messages steps name controls that exist in their own file', () 
     assert.ok(steps.some((step) => step.includes(label)), `a step names «${label}»`);
   }
 });
+
+test('the start-here and activity steps name controls that exist in their own files', () => {
+  const files = {
+    overview: readFileSync(new URL('../app/daily-home.tsx', import.meta.url), 'utf8'),
+    activity: readFileSync(new URL('../app/activity-log.tsx', import.meta.url), 'utf8'),
+  };
+  const expected = {
+    overview: ['كل الفروع', 'ينتهي خلال 7 أيام', 'محصّل اليوم', 'حضور بالكارت', 'تسجيل دفعة', 'حصصك اليوم'],
+    activity: ['عرض أحداث أقدم', 'سجل تشغيلي محفوظ'],
+  };
+  for (const [id, labels] of Object.entries(expected)) {
+    const steps = GUIDE_SECTIONS.find((s) => s.id === id)?.stepsAr ?? [];
+    assert.ok(steps.length, `${id} has steps`);
+    for (const label of labels) {
+      assert.ok(files[id].includes(label), `${id}: «${label}» is in the screen's file`);
+    }
+    for (const label of labels.slice(0, 3)) {
+      assert.ok(steps.some((step) => step.includes(label)), `${id}: a step names «${label}»`);
+    }
+  }
+});

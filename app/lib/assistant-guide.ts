@@ -35,8 +35,21 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Start here',
     doesAr: 'الشاشة الأولى بعد الدخول: ملخص اليوم من حضور واشتراكات مستحقة وتنبيهات، مع اختصارات لما يحتاج انتباهك.',
     doesEn: 'The first screen after sign in: today at a glance, attendance, expiring memberships and alerts, with shortcuts to what needs attention.',
-    tasksAr: ['معرفة ما يحتاج انتباهك اليوم', 'الوصول السريع لباقي الأقسام'],
-    tasksEn: ['see what needs attention today', 'jump quickly to other sections'],
+    tasksAr: ['معرفة ما يحتاج انتباهك اليوم', 'الوصول السريع لباقي الأقسام', 'تسجيل عضو من أول شاشة'],
+    tasksEn: ['see what needs attention today', 'jump quickly to other sections', 'add a member from the first screen'],
+    // Labels read out of app/daily-home.tsx.
+    stepsAr: [
+      '«ابدأ يومك» هي أول شاشة بعد الدخول، وفيها أرقام الفرع: «الأعضاء» و«نشط» و«ينتهي خلال 7 أيام» و«متأخرات» و«محصّل اليوم» و«الإجمالي».',
+      '«كل الفروع» بتوري أرقام كل فرع جنب بعضها.',
+      'الاختصارات تحت بتوصل مباشرة: «تسجيل عضو»، «حضور يدوي»، «حضور بالكارت»، «تسجيل دفعة»، «تحصيل فاتورة»، «تجميد وفك تجميد»، «حجز حصة» وغيرها.',
+      'لو داخل بحساب مدرب، الشاشة بتوري مهامه: «تسجيل جلسة تدريب» و«حصصك اليوم» و«أعضاؤك».',
+    ],
+    stepsEn: [
+      '«ابدأ يومك» (Start here) is the first screen after signing in, with the branch numbers: «الأعضاء» (members), «نشط» (active), «ينتهي خلال ٧ أيام» (expiring within 7 days), «متأخرات» (overdue), «محصّل اليوم» (collected today) and «الإجمالي» (total).',
+      '«كل الفروع» (All branches) shows each branch side by side.',
+      'The shortcuts below go straight to the work: «تسجيل عضو» (add a member), «حضور يدوي» (manual check-in), «حضور بالكارت» (check-in by pass), «تسجيل دفعة» (record a payment), «تحصيل فاتورة» (collect an invoice), «تجميد وفك تجميد» (freeze and unfreeze), «حجز حصة» (book a class) and more.',
+      'On a coach account the screen shows their work instead: «تسجيل جلسة تدريب» (log a session), «حصصك اليوم» (today classes) and «أعضاؤك» (your members).',
+    ],
   },
   {
     id: 'memberConsole',
@@ -517,6 +530,17 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     doesEn: 'The record of what happened in the club: who did what and when.',
     tasksAr: ['معرفة آخر التغييرات', 'تتبع من عدل بيانات'],
     tasksEn: ['see recent changes', 'trace who changed data'],
+    // Labels read out of app/activity-log.tsx.
+    stepsAr: [
+      'افتح «سجل النشاط» من القائمة الجانبية.',
+      'السجل بيوري آخر الأحداث: مين عمل إيه وامتى، وفيه «عرض أحداث أقدم» للتحميل الأقدم.',
+      'الصفحة نفسها بتقول «سجل تشغيلي محفوظ؛ ليس شهادة تدقيق مستقلة»، فمتعتمدش عليه كدليل تدقيق.',
+    ],
+    stepsEn: [
+      'Open «سجل النشاط» (Activity) from the sidebar.',
+      'The log shows the latest events: who did what and when, with «عرض أحداث أقدم» (Show older events) to load further back.',
+      'The page states «سجل تشغيلي محفوظ؛ ليس شهادة تدقيق مستقلة» (a kept operational record, not an independent audit certificate), so do not rely on it as audit evidence.',
+    ],
   },
   {
     id: 'settings',
