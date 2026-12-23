@@ -31,7 +31,7 @@ function aesKey(): Buffer {
 
 export function encryptGatewaySecret(plain: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', aesKey(), iv);
+  const cipher = createCipheriv('aes-256-gcm', aesKey(), iv,{authTagLength:16});
   const enc = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString('base64url')}.${tag.toString('base64url')}.${enc.toString('base64url')}`;
@@ -45,7 +45,7 @@ export function decryptGatewaySecret(stored: string | undefined): string | null 
     const iv = Buffer.from(parts[0], 'base64url');
     const tag = Buffer.from(parts[1], 'base64url');
     const data = Buffer.from(parts[2], 'base64url');
-    const decipher = createDecipheriv('aes-256-gcm', aesKey(), iv);
+    const decipher = createDecipheriv('aes-256-gcm', aesKey(), iv,{authTagLength:16});
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
   } catch {
