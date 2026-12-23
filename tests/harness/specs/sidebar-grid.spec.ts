@@ -130,7 +130,20 @@ async function problems(page: Page) {
     const rail = shell.classList.contains('rail');
     const ar = aside.getBoundingClientRect();
     if (aside.scrollWidth > aside.clientWidth + 1) {
-      out.push(`sidebar scrolls horizontally (${aside.scrollWidth} > ${aside.clientWidth})`);
+      // Name the widest children: "the sidebar scrolls" alone sends the next person hunting
+      // through every row for the one box that is too wide.
+      const limit = ar.left + aside.clientWidth;
+      const wide = ([...aside.querySelectorAll('*')] as HTMLElement[])
+        .map((el) => ({el, r: el.getBoundingClientRect()}))
+        .filter(({r}) => r.width > 0 && r.right > limit + 1)
+        .sort((a, b) => b.r.right - a.r.right)
+        .slice(0, 4)
+        .map(({el, r}) => {
+          const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/)[0] : '';
+          const text = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+          return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} w=${Math.round(r.width)} over=${Math.round(r.right - limit)} "${text}"`;
+        });
+      out.push(`sidebar scrolls horizontally (${aside.scrollWidth} > ${aside.clientWidth}) widest: ${wide.join(' | ') || 'no child past the edge'}`);
     }
     const buttons = [...aside.querySelectorAll('nav button')] as HTMLElement[];
     if (!buttons.length) out.push('the menu has no items');
