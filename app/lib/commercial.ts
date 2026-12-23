@@ -130,7 +130,11 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    const existing=(await client.query('SELECT id,storage_key,name FROM gymos.tenants WHERE id=$1 FOR UPDATE',[id])).rows[0] as {id:string;storage_key:string;name:string}|undefined;
    if(!existing)throw new CommercialError('notFound',404);
    await client.query("SELECT set_config('app.gym_owner',$1,true)",[existing.storage_key]);
-   await audit(client,user,null,'club.deleted',{tenant_id:id,name:existing.name,note:typeof body.note==='string'?body.note.trim().slice(0,500):''});
+   // The audit row is written by delete_club_state itself (20261223200000_club_delete_audit_and_owner_version.sql),
+   // so a delete that never goes through this function is recorded too. Writing it here as well would
+   // put two `club.deleted` rows on every real delete. Only the note travels; the function reads the
+   // name before the row is gone.
+   const note=typeof body.note==='string'?body.note.trim().slice(0,500):'';
    // The state row goes first, for two reasons. It IS the club: if it cannot be deleted, nothing
    // else should be, so the failure comes before any row is touched and the transaction rolls back
    // with the club whole. The one exception is member_code_access, immediately below: it is the only
@@ -155,6 +159,7 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    try{await client.query('DELETE FROM gymos.member_code_access WHERE owner_id=$1',[existing.storage_key]);}
    catch{throw new CommercialError('clubStateNotDeleted',500);}
    let stateRemoved:unknown;
+   await client.query("SELECT set_config('app.delete_note',$1,true)",[note]);
    try{stateRemoved=(await client.query('SELECT gymos.delete_club_state($1) AS removed',[existing.storage_key])).rows[0]?.removed;}
    catch{throw new CommercialError('clubStateNotDeleted',500);}
    // 0 is "there was no state row": a club created and never opened. The function itself raises when
