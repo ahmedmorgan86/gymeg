@@ -61,9 +61,71 @@ export function windowsPendingLine(version:string,en:boolean):string{
 /** The published installer, or null when there is nothing published to point at. No network call:
  *  the answer comes from the record written at build time. */
 export async function windowsReleaseInfo():Promise<WindowsRelease|null>{
+  return publishedWindowsRelease();
+}
+
+/** The published build, asked of the release itself, with a minute of memory.
+ *
+ *  23 December 2026: the served version was a snapshot written into the repository at build time, so
+ *  two origins could answer two different versions - one served 1.1.35 while another served 1.1.36 for
+ *  the same URL, and a customer could download the old installer from one and the new one from the
+ *  other. The release is the only thing that knows which build is published, so it is asked directly.
+ *  A minute of cache keeps a busy download path from spending the anonymous 60-requests-an-hour
+ *  budget; the record written at build time is the fallback when GitHub does not answer. */
+const PUBLISHED_TTL_MS=60_000;
+let publishedCache:{at:number;release:WindowsRelease|null}|null=null;
+
+function releaseFromApi(list:Array<{tag_name?:string;published_at?:string;assets?:Array<{name?:string;size?:number;digest?:string|null}>}>):WindowsRelease|null{
+  const newest=list
+    .filter(r=>typeof r.tag_name==='string'&&/^windows-\d/.test(r.tag_name))
+    .sort((a,b)=>Date.parse(String(b.published_at??''))-Date.parse(String(a.published_at??'')))[0];
+  const asset=newest?.assets?.find(a=>String(a.name??'').endsWith('.exe'));
+  if(!newest||!asset)return null;
+  const version=String(newest.tag_name).replace(/^windows-/,'');
+  const size=Number(asset.size??0);
+  const digest=String(asset.digest??'').toLowerCase().replace(/^sha256:/,'');
+  // The app verifies the SHA-256 before it installs, so a release whose digest is missing cannot be
+  // announced here: a wrong or absent digest turns into a refused install on the customer's machine.
+  if(!(size>0)||!/^[a-f0-9]{64}$/.test(digest))return null;
+  return {version,url:`https://gymeg.com/downloads/windows/${windowsInstallerName(version)}`,sha256:digest,size,publishedAt:String(newest.published_at??'')};
+}
+
+function recordRelease():WindowsRelease|null{
   const state=windowsReleaseState();
   return state.kind==='published'?state.release:null;
 }
+
+/** The release GitHub says is published, or the record when it cannot be asked. */
+export async function publishedWindowsRelease():Promise<WindowsRelease|null>{
+  const now=Date.now();
+  if(publishedCache&&now-publishedCache.at<PUBLISHED_TTL_MS)return publishedCache.release;
+  let release:WindowsRelease|null=null;
+  try{
+    const headers:Record<string,string>={Accept:'application/vnd.github+json','User-Agent':'gymeg.com'};
+    const token=process.env.GITHUB_RELEASES_TOKEN;
+    if(token)headers.Authorization=`Bearer ${token}`;
+    const answer=await fetch(`https://api.github.com/repos/${releaseRepository}/releases?per_page=30`,{
+      headers,
+      cache:'no-store',
+      signal:AbortSignal.timeout(4000),
+    });
+    if(answer.ok)release=releaseFromApi(await answer.json());
+  }catch{}
+  if(!release)release=recordRelease();
+  publishedCache={at:now,release};
+  return release;
+}
+
+/** The build the installer routes serve: the published release, else this repository's own version
+ *  while its release is still being published. One answer for the file name and the manifest. */
+export async function servedWindowsVersion():Promise<string>{
+  const release=await publishedWindowsRelease();
+  if(release)return release.version;
+  return windowsSourceVersion;
+}
+
+/** Test seam: forget the minute of memory. */
+export function forgetPublishedWindowsRelease(){publishedCache=null;}
 
 /** The download the site serves: the published installer, or the last known public package. */
 export async function windowsDownload(){const release=await windowsReleaseInfo();return release?release.url:windowsPrevious;}
