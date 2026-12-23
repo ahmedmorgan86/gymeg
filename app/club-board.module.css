@@ -1,0 +1,246 @@
+/* His dashboard cards (design kit v2, 23 December 2026): three across, two rows, glass, his radii,
+   the big number first and the small line under it. */
+.board {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--text-20);
+  font-weight: 800;
+}
+
+.headActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--kit-radius-sm);
+  font-size: var(--text-14);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid transparent;
+  background: var(--kit-purple);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
+  color: #ffffff;
+  box-shadow: var(--kit-glow-primary);
+}
+
+.ghost {
+  border: 1px solid var(--kit-border);
+  background: var(--kit-glass);
+  color: var(--kit-text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-md);
+  background: var(--kit-glass);
+  -webkit-backdrop-filter: var(--kit-blur);
+  backdrop-filter: var(--kit-blur);
+  box-shadow: var(--kit-shadow-card);
+}
+
+.card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-14);
+  font-weight: 700;
+  color: var(--kit-text-3);
+}
+
+.card h3 svg {
+  color: var(--kit-purple);
+}
+
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.figure b {
+  font-size: var(--text-28);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.figure span {
+  color: var(--kit-text-3);
+  font-size: var(--text-20);
+  font-weight: 700;
+}
+
+.note {
+  margin: 0;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kit-text-3) 25%, transparent);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--kit-purple), var(--kit-teal));
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kit-text-2);
+  font-size: var(--text-13);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.split {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-14);
+  color: var(--kit-text-2);
+}
+
+.split li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.people,
+.classes,
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-14);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--purple-soft, rgba(124, 58, 237, 0.14));
+  color: var(--kit-text);
+  font-size: var(--text-13);
+  font-weight: 800;
+}
+
+.people b,
+.classes span {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people small,
+.classes small {
+  color: var(--kit-text-3);
+  font-size: var(--text-13);
+}
+
+.classes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-14);
+}
+
+.classes b {
+  color: var(--kit-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.alerts li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--text-14);
+  color: var(--kit-text-2);
+}
+
+.alerts b {
+  font-size: var(--text-20);
+  font-weight: 800;
+  color: var(--kit-text);
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .figure b {
+    font-size: var(--text-24);
+  }
+}

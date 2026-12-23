@@ -126,7 +126,7 @@ export default function FeaturesSite({en}:{en:boolean}){
   <PublicHeader en={en}/>
 
   <section className={own.hero} data-trial-hero>
-   <span className={styles.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
+   <span className={own.label}><Sparkles size={15} aria-hidden="true"/>{t('مميزات متكاملة لإدارة ذكية','Complete features for smart management')}</span>
    <h1>{t('كل ما يحتاجه النادي ','Everything the club needs ')}<span className={styles.heroAccent}>{t('في مكان واحد','in one place')}</span></h1>
    <div className={own.heroActions}>
     <Link className={styles.primary} href={trialHref}>{t('ابدأ التجربة المجانية','Start the free trial')}<ArrowUpRight size={20}/></Link>
