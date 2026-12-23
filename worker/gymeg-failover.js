@@ -82,6 +82,56 @@ function isAssetPath(pathname) {
   return ASSET_PATH.test(pathname);
 }
 
+// Public marketing pages only. Everything else - the app, /api/*, /member, /clubs - keeps
+// no-store. A page is cacheable at the edge only when nothing about the request or the
+// response says "this is somebody's session": any Cookie at all (the owner's rule,
+// 2026-12-23), any Authorization, a non-200, a set-cookie, or a vary that names cookie.
+const PUBLIC_PAGES = new Set(['/', '/pricing', '/features', '/terms', '/privacy', '/faq', '/about', '/downloads']);
+
+function isCacheablePageRequest(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  if (request.headers.has('cookie')) return false;
+  if (request.headers.has('authorization')) return false;
+  if (request.headers.has('rsc')) return false;
+  if (request.headers.has('next-router-prefetch')) return false;
+  if (request.headers.has('next-router-state-tree')) return false;
+  if ((request.headers.get('purpose') || '').toLowerCase() === 'prefetch') return false;
+  const path = new URL(request.url).pathname;
+  if (PUBLIC_PAGES.has(path)) return true;
+  // /en/<page> is the English mirror of the same public pages - never a prefix match, so a
+  // private route can never ride in on the language prefix.
+  if (path.startsWith('/en/')) {
+    const rest = path.slice(3);
+    if (PUBLIC_PAGES.has(rest === '' ? '/' : rest)) return true;
+  }
+  return false;
+}
+
+function isCacheablePageResponse(res) {
+  if (res.status !== 200) return false;
+  if (res.headers.has('set-cookie')) return false;
+  const vary = res.headers.get('vary');
+  if (vary && /cookie/i.test(vary)) return false;
+  return true;
+}
+
+// Client-requested freshness. The Cache API key is the path alone, so without this a client
+// that sends Cache-Control: no-cache (or ?nocache=...) still gets whatever the Worker stored,
+// and there is no way to look at a page without trusting the cache. A bypass never reads and
+// never writes the cache: it goes to the origin and answers no-store, so the copy already
+// stored stays valid for everyone else. Added 2026-12-23 after ?nocache=<random> and
+// Cache-Control: no-cache both answered x-gymeg-cache: HIT on https://gymeg.com/pricing.
+function clientWantsFresh(request) {
+  const cc = (request.headers.get('cache-control') || '').toLowerCase();
+  if (/(?:^|,)\s*(?:no-cache|no-store)\b/.test(cc)) return true;
+  if (/\bmax-age\s*=\s*0\b/.test(cc)) return true;
+  if ((request.headers.get('pragma') || '').toLowerCase().includes('no-cache')) return true;
+  let url;
+  try { url = new URL(request.url); } catch (e) { return false; }
+  if (url.searchParams.has('nocache')) return true;
+  return false;
+}
+
 function primaryRequest(request, env, cacheable) {
   const url = new URL(request.url);
   url.hostname = PRIMARY_HOST; url.port = '';
@@ -93,8 +143,31 @@ function primaryRequest(request, env, cacheable) {
   const cf = cacheable ? {} : { cacheEverything: false, cacheTtl: 0 };
   return new Request(url.toString(), { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, redirect: 'manual', cf });
 }
-async function toPrimary(request, env, safe) {
-  const cacheable = isAssetPath(new URL(request.url).pathname);
+async function toPrimary(request, env, safe, ctx) {
+  const url = new URL(request.url);
+  const cacheable = isAssetPath(url.pathname);
+  // The Worker's own page cache, for the public marketing pages only. A bypass (client asked
+  // for a fresh copy) reads nothing and writes nothing, so it cannot hand one visitor's
+  // request a stale page or replace the copy everyone else is served.
+  const bypass = clientWantsFresh(request);
+  const pageEligible = !cacheable && !bypass && isCacheablePageRequest(request);
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = pageEligible ? new Request('https://gymeg.com' + url.pathname) : null;
+  if (pageEligible && cache) {
+    const hit = await cache.match(key);
+    if (hit) {
+      const out = new Response(hit.body, hit);
+      out.headers.set('X-Served-By', 'mirror');
+      out.headers.set('X-Gymeg-Cache', 'HIT');
+      const stored = Number(hit.headers.get('x-gymeg-stored-at') || 0);
+      if (stored) out.headers.set('age', String(Math.max(0, Math.floor(Date.now() / 1000) - stored)));
+      out.headers.delete('x-gymeg-stored-at');
+      out.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      out.headers.set('CDN-Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      out.headers.set('Cloudflare-CDN-Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      return out;
+    }
+  }
   // Reads are bounded so a hung origin cannot hold a page open; writes are not,
   // because aborting a write mid-flight would turn "saved, but the answer was
   // lost" into "refused" and invite a retry that duplicates it.
@@ -109,11 +182,30 @@ async function toPrimary(request, env, safe) {
     // browser keep it, and keep a stronger origin answer if there is one.
     const origin = out.headers.get('Cache-Control') ?? '';
     if (!/immutable|max-age=\d{4,}/i.test(origin)) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (pageEligible && isCacheablePageResponse(out)) {
+    // A public page that carries nothing of anybody's session: minutes at the edge, and a
+    // copy in the Worker so the next request does not touch the origin at all.
+    out.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    out.headers.set('CDN-Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    out.headers.set('Cloudflare-CDN-Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    out.headers.set('X-Gymeg-Cache', 'MISS');
+    out.headers.delete('x-gymeg-stored-at');
+    if (cache) {
+      // What is stored is the page as it answered, plus when it was stored: the browser
+      // keeps its own minute, the Worker's copy lives as long as the entry does.
+      const toStore = new Response(out.clone().body, out);
+      toStore.headers.set('Cache-Control', 'public, max-age=60');
+      toStore.headers.set('x-gymeg-stored-at', String(Math.floor(Date.now() / 1000)));
+      const put = cache.put(key, toStore).catch(() => {});
+      if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
+    }
   } else {
-    // HTML, JSON, API answers: nothing at the edge, nothing in the browser.
+    // HTML, JSON, API answers, and any answer to a client that asked for a fresh copy:
+    // nothing at the edge, nothing in the browser.
     out.headers.set('Cache-Control', 'no-store, must-revalidate');
     out.headers.set('CDN-Cache-Control', 'no-store');
     out.headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
+    if (bypass) out.headers.set('X-Gymeg-Cache', 'BYPASS');
   }
   return out;
 }
@@ -218,12 +310,14 @@ export default {
       // A resumed download sends Range: it must reach the origin and get a real 206,
       // exactly as it did before this branch existed, so those requests skip the cache.
       const installerTtl = installerMaxAge(url.pathname);
-      if (installerTtl !== null && ['GET', 'HEAD'].includes(request.method) && !request.headers.has('range')) {
+      // A client that asked for a fresh copy skips the installer cache too: a stale installer
+      // is a broken update, so "give me the current file" has to mean the origin.
+      if (installerTtl !== null && ['GET', 'HEAD'].includes(request.method) && !request.headers.has('range') && !clientWantsFresh(request)) {
         const cached = await cachedInstaller(request, env, ctx, installerTtl);
         if (cached.status === 502 || cached.status === 504) return maintenanceResponse();
         return cached;
       }
-      const answer = await toPrimary(request, env, safe);
+      const answer = await toPrimary(request, env, safe, ctx);
       // A proxy-level failure is the origin being unreachable, not the app saying
       // something: Caddy answers 502/504 when the container is not there. Those get
       // the maintenance page too, so an outage reads as one page instead of a bare
