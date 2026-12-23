@@ -90,9 +90,9 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
             {block.h ? <h2>{block.h}</h2> : null}
             {splitParagraphs(block.paras).map((item) =>
               item.kind === 'table' ? (
-                {/* The wrapper scrolls sideways on a phone, so it has to be reachable from the
-                    keyboard: axe reports a scrollable region that cannot be focused as serious,
-                    because a keyboard or switch user cannot see the columns past the edge. */}
+                /* The wrapper scrolls sideways on a phone, so it has to be reachable from the
+                   keyboard: axe reports a scrollable region that cannot be focused as serious,
+                   because a keyboard or switch user cannot see the columns past the edge. */
                 <div key={item.head.join('|')} className={styles.tableWrap} tabIndex={0} role="region" aria-label={item.head.join(' · ')}>
                   <table className={styles.table}>
                     <thead><tr>{item.head.map((cell, index) => <th key={index}><Inline text={cell}/></th>)}</tr></thead>
