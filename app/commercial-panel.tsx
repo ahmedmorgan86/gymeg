@@ -182,7 +182,7 @@ export default function CommercialPanel({platform=false,initialData,paymobAvaila
      <span>{t('لفتح نادٍ للدعم اضغط «فتح النادي للدعم» أسفل النادي: جلسة مؤقتة للقراءة فقط (15 دقيقة) تُسجَّل في سجل الإدارة','To support a club, use "Open club for support" under it: a temporary read-only session (15 minutes) recorded in the audit trail')}</span>
     </div>
    </div>
-   <ConfirmButton question={t('إنهاء جلسة الدعم الحالية؟','End the current support session?')} detail={t('الوصول للقراءة فقط هيتقفل حالًا.','The read-only access closes now.')} confirmLabel={t('أنهِ الجلسة','End session')} className="button secondary text-button" disabled={busy} onConfirm={()=>void send({action:"support.stop"})}>{t("إنهاء جلسة الدعم الحالية","End current support session")}</ConfirmButton>
+   {data?.support&&<ConfirmButton question={t('تنهي جلسة الدعم على نادي '+data!.support!.clubName+'؟','End the support session on '+data!.support!.clubName+'?')} detail={t('جلسة القراءة فقط على نادي '+data!.support!.clubName+' هتتقفل حالًا، وترجع لإدارة المنصة.','The read-only session on '+data!.support!.clubName+' closes now and you return to platform administration.')} confirmLabel={t('أنهِ الجلسة','End session')} className="button secondary text-button" disabled={busy} onConfirm={()=>void send({action:"support.stop"})}>{t("إنهاء جلسة الدعم على "+data!.support!.clubName,"End the support session on "+data!.support!.clubName)}</ConfirmButton>}
   </div>}
 
   {platform&&<SupportNotificationControls ar={ar}/>}
