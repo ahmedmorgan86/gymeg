@@ -1,5 +1,6 @@
 import {encodeSession,SESSION_COOKIE_MAX_BYTES} from './supabase-session-codec.ts';
 import {SESSION_MAX_AGE_SECONDS} from './auth-backend.ts';
+import {supabaseServerUrl} from './supabase-server-url.ts';
 
 /**
  * Staff device sign-in mints a session through the Supabase auth admin API.
@@ -27,7 +28,7 @@ export class StaffDeviceUnconfigured extends Error{
 
 /** The admin credentials this process holds, or null when it holds none. */
 export function staffDeviceMinterConfig(env:NodeJS.ProcessEnv=process.env):MinterConfig|null{
- const url=env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/,'');
+ const url=supabaseServerUrl(env)??undefined;
  const serviceKey=env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!serviceKey)return null;
  return{url,serviceKey};

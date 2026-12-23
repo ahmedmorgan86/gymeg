@@ -3,6 +3,7 @@ import {ServiceUnavailable} from './service-unavailable.ts';
 import type { cookies } from 'next/headers';
 import { logAuthDiagnostic, sessionCookieOptions } from './auth-backend.ts';
 import { decodeSession, encodeSession, SESSION_COOKIE_MAX_BYTES } from './supabase-session-codec.ts';
+import { supabaseServerUrl } from './supabase-server-url.ts';
 
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 
@@ -13,10 +14,11 @@ type CookieStore = Awaited<ReturnType<typeof cookies>>;
 // server-side at the auth server, never by decoding a token locally.
 
 function supabaseConfig(): { url: string; key: string } | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // The server's own address for auth, not the public one: see supabase-server-url.ts.
+  const url = supabaseServerUrl();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
-  return { url: url.replace(/\/+$/, ''), key };
+  return { url, key };
 }
 
 type GoTrueResult =

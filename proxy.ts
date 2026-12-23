@@ -4,6 +4,7 @@ import {publicLanguage,publicSurface} from './app/lib/public-language';
 import {LANG_COOKIE} from './app/lib/lang-cookie.ts';
 import {planSupabaseSessionRefresh} from './app/lib/supabase-session-refresh';
 import {NextResponse,type NextRequest} from 'next/server';
+import {supabaseServerUrl} from './app/lib/supabase-server-url.ts';
 
 // Next 16 allows a single proxy entry point (Node runtime): proxy.ts. It merges the legacy
 // header policy (support write-block plus robots/cache headers on the app
@@ -64,7 +65,7 @@ export async function proxy(request:NextRequest){
   // backend needs nothing: its session cookie is verified, never rotated.
   let plan:Awaited<ReturnType<typeof planSupabaseSessionRefresh>>|null=null;
   if(process.env.GYMOS_AUTH_BACKEND==='supabase'){
-    const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const url=supabaseServerUrl()??undefined;
     const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if(url&&key)plan=await planSupabaseSessionRefresh({url,key,cookie:request.cookies.get('gymos_session')?.value});
   }
