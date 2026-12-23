@@ -6,9 +6,9 @@
    component now renders on (/terms, /privacy, /windows-install, axe 23 Dec: 40 elements).
    The colour has to follow the surface it sits on, so the light surface gets #6d28d9 (6.48:1
    on #f5f3ff, 6.93:1 on #fcfcfe) and the dark surface keeps #A98FF5. */
-.mobile-install-guide header a,.install-intro small{color:#6d28d9}
-@media (prefers-color-scheme:dark){.mobile-install-guide header a,.install-intro small{color:#A98FF5}}
-.theme-dark .mobile-install-guide header a,.theme-dark .install-intro small{color:#A98FF5}
+.mobile-install-guide header a,.install-intro small:not(.install-release){color:#6d28d9}
+@media (prefers-color-scheme:dark){.mobile-install-guide header a,.install-intro small:not(.install-release){color:#A98FF5}}
+.theme-dark .mobile-install-guide header a,.theme-dark .install-intro small:not(.install-release){color:#A98FF5}
 
 /* Install cards (audit 10 Dec, measured at 390): the Android download and guide buttons stack
    flush against the version caption, leaving a 0px gap, so the caption reads as if it sits under
