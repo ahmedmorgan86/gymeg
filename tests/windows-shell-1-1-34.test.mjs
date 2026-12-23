@@ -18,9 +18,9 @@ test('the app and the site name the same current version, and the fallback is th
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.36');
-  assert.equal(site[1], '1.1.36');
-  assert.equal(previous[1], '1.1.35');
+  assert.equal(app[1], '1.1.37');
+  assert.equal(site[1], '1.1.37');
+  assert.equal(previous[1], '1.1.36');
 });
 
 test('the updater starts the installer, not the app, and only after the app has exited', () => {
@@ -70,6 +70,7 @@ test('the shell has no bars: no update strip and no footer', () => {
 });
 
 test('the update is a pill in the bottom corner that only appears when there is one', () => {
+
   // The pill is its own top-level window now: a Border inside the shell is drawn under the WebView2
   // surface and never reaches the screen. It keeps the same corner, measured from the owner's client
   // area instead of from a Grid cell.
@@ -79,7 +80,10 @@ test('the update is a pill in the bottom corner that only appears when there is 
   assert.match(pillXaml, /x:Name="UpdatePill"[^>]*Visibility="Collapsed"/);
   assert.match(pillCode, /client\.Right - width - inset/);
   assert.match(pillCode, /client\.Bottom - height - inset/);
-  assert.match(update, /ShowPill\("تحديث "\+check\.Manifest\.Version/);
+  // 23 December 2026: the Arabic phrase and its version are one right-to-left run now, so the pill
+  // reads "تحديث 1.1.37" instead of letting the number jump to the front of the Arabic word.
+  assert.match(update, /ShowPill\("\\u200Fتحديث \\u200E"\+check\.Manifest\.Version/);
+
   assert.match(update, /void HidePill\(\)/);
   assert.match(update, /UpdateService\.StartDetachedUpdater\(path\)/);
 });

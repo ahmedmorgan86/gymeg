@@ -78,14 +78,14 @@ test('the page render makes no network call at all', async () => {
 });
 
 test('a repository version newer than the published record is a pending release, not silence', () => {
-  const pending = windowsReleaseState('1.1.36', record);
+  const pending = windowsReleaseState('1.1.37', record);
   assert.equal(pending.kind, 'pending');
-  assert.equal(pending.version, '1.1.36');
+  assert.equal(pending.version, '1.1.37');
   assert.equal(pending.published, record.version);
-  const line = windowsPendingLine('1.1.36', false);
-  assert.match(line, /1\.1\.36/, 'the sentence names the version that is coming');
+  const line = windowsPendingLine('1.1.37', false);
+  assert.match(line, /1\.1\.37/, "the sentence names the version that is coming");
   assert.match(line, /الطريق/);
-  assert.match(windowsPendingLine('1.1.36', true), /1\.1\.36/);
+  assert.match(windowsPendingLine('1.1.37', true), /1\.1\.37/);
 });
 
 test('a missing or broken record is unknown, never a half-filled line', () => {

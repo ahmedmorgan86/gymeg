@@ -17,9 +17,9 @@ test('1.1.33 is the version in the app and on the site, and 1.1.32 is the fallba
   const site = release.match(/windowsSourceVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   const previous = release.match(/windowsPreviousVersion='([0-9]+\.[0-9]+\.[0-9]+)'/);
   assert.ok(app && site && previous);
-  assert.equal(app[1], '1.1.36');
-  assert.equal(site[1], '1.1.36');
-  assert.equal(previous[1], '1.1.35');
+  assert.equal(app[1], '1.1.37');
+  assert.equal(site[1], '1.1.37');
+  assert.equal(previous[1], '1.1.36');
 });
 
 test('a download writes a line before the first byte, with the url and the expected size', () => {

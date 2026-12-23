@@ -47,7 +47,7 @@ public partial class MainWindow {
    FailedChecks=0;
    RetryTimer?.Stop();
    Offered=check.Manifest;
-   ShowPill("تحديث "+check.Manifest.Version+" / Update "+check.Manifest.Version,check.Manifest);
+   ShowPill("\u200Fتحديث \u200E"+check.Manifest.Version+"\u200F / Update \u200E"+check.Manifest.Version,check.Manifest);
    return;
   }
   if(check.State=="current"){
