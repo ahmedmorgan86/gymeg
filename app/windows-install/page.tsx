@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import PublicHeader from '../../public-header';
+import PublicHeader from '../public-header';
 import '../member-install/install.css';
 import {indexingAllowed, siteOrigin} from '../lib/seo';
 import {windowsPendingLine, windowsReleaseInfo, windowsReleaseState} from '../lib/windows-release';
