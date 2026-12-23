@@ -77,7 +77,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
    </form>
    <div className="plan-list">{guests.slice().reverse().map(g=>{const m=members.find(x=>x.id===g.member);return <div className="preference-row" key={g.id}>
     <span><b>{m?m.name:t('عضو محذوف','Removed member')}</b><small>{g.days} {t('يوم','days')} · {t('حتى','until')} {displayDate(g.expires)} · {g.note||t('بدون ملاحظة','no note')}{g.revoked?` · ${t('ملغاة','revoked')}`:''}</small></span>
-    {!g.revoked&&<ConfirmButton question={t(`إلغاء دعوة ${g.name}؟`,'Revoke this guest invitation?')} detail={t('الدعوة هتتشال ومش هينفع العضو يدخل بيها.','The invitation is withdrawn and cannot be used.')} irreversible confirmLabel={t('الغي','Revoke')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</ConfirmButton>}
+    {!g.revoked&&<ConfirmButton question={m?t(`إلغاء دعوة ${m.name}؟`,'Revoke this guest invitation?'):t('إلغاء الدعوة؟','Revoke this guest invitation?')} detail={t('الدعوة هتتشال ومش هينفع العضو يدخل بيها.','The invitation is withdrawn and cannot be used.')} irreversible confirmLabel={t('الغي','Revoke')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</ConfirmButton>}
    </div>;})}</div>
    {!guests.length&&<p className="muted small">{t('مفيش دعوات ضيوف لسه.','No guest invitations yet.')}</p>}
   </section>
