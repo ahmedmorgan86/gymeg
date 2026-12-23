@@ -145,3 +145,8 @@
   .brand{min-width:0}
   .brand small{display:none}
 }
+
+/* 23 December 2026: on 3G the price card shrank from 288px to 226px when the brand font swapped
+   in at 7.5s, and the primary button grew at the same moment - one shift, CLS 0.0974. The card
+   keeps the height it has with the brand font, whether or not the font has arrived. */
+.card{min-height:288px}
