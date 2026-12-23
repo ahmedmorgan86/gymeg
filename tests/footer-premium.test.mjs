@@ -10,7 +10,11 @@ test('footer is compact premium, no slogan or floating volt trial',()=>{
   // The stylesheet is written one declaration per line, so these read the rule and its declarations
   // rather than one minified line. What is being guarded is the design: the recorded width, a
   // four-column footer, and a badge with no border of its own.
-  assert.match(css,/\.footerTop\s*\{[^}]*max-width:\s*1180px/, 'the footer keeps the recorded 1180px');
+  // 1200, from the design kit: it sets one container at 1200 and draws the header bar and the footer
+  // panel at the same width, edge to edge. The older 1180 record is superseded - a footer 20px inside
+  // the header is the one thing the board does not show.
+  assert.match(css,/\.footerTop\s*\{[^}]*max-width:\s*1200px/, 'the footer shares the kit container width');
+  assert.match(css,/\.header\s*\{[^}]*max-width:\s*1200px/, 'and so does the header above it');
   assert.match(css,/\.footerCols\s*\{[^}]*display:\s*grid[^}]*repeat\(\s*4/, 'four columns');
   assert.match(css,/\.footer :global\(\.site-badge\)\s*\{[^}]*border:\s*0/, 'the badge carries no border');
 });

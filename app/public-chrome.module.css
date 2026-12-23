@@ -97,7 +97,9 @@
 }
 
 .footerTop {
-  max-width: 1180px;
+  /* One container, one width: the kit sets 1200 and the header above uses the same, so the footer
+     panel sits edge to edge with the header rather than 20px inside it. */
+  max-width: 1200px;
   margin: 0 auto;
   padding: 32px;
   display: grid;
