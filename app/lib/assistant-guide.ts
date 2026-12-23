@@ -18,6 +18,14 @@ export type GuideSection = {
   doesEn: string;
   tasksAr: string[];
   tasksEn: string[];
+  /**
+   * The steps a person actually takes, in order, naming the control they press. Only filled where
+   * the labels were read off the screen or out of the code: a step that names a button which does
+   * not exist is worse than no step at all, so a section without verified steps stays without them
+   * and the prompt says to name the screen and stop rather than invent one (audit, 23 December 2026).
+   */
+  stepsAr?: string[];
+  stepsEn?: string[];
 };
 
 export const GUIDE_SECTIONS: GuideSection[] = [
@@ -38,6 +46,20 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     doesEn: 'The reception screen: check members in by code, barcode or face, and search, renew or annotate a member.',
     tasksAr: ['تسجيل حضور عضو', 'تجديد اشتراك من الاستقبال', 'البحث عن عضو بالاسم أو الموبايل'],
     tasksEn: ['check a member in', 'renew a membership from reception', 'find a member by name or phone'],
+    stepsAr: [
+      'افتح «إدارة الأعضاء والحضور» من القائمة الجانبية.',
+      'لتسجيل عضو جديد: اضغط «إضافة عضو جديد».',
+      'اكتب الاسم الكامل والهاتف الأساسي، واختار الباقة أو اكتب اسمها وسعرها لو النادي لسه من غير باقات.',
+      'اضغط «حفظ بيانات العضو والاشتراك». بعد الحفظ بتظهر لوحة فيها رقم العضوية والباركود والرقم السري المؤقت للعضو.',
+      'لتسجيل حضور: امسح الكارت أو اكتب رقم العضو في خانة البحث، وبعدها اضغط «تسجيل الحضور».',
+    ],
+    stepsEn: [
+      'Open «Member management» from the sidebar.',
+      'To register a member: press «إضافة عضو جديد» (Add new member).',
+      'Type the full name and the main phone, then pick a package - or type its name and price if the club has no packages yet.',
+      'Press «حفظ بيانات العضو والاشتراك» (Save member and subscription). The panel that follows carries the membership number, the barcode and the member\'s temporary PIN.',
+      'To check someone in: scan the card or type the member number in the search box, then press «تسجيل الحضور» (Check in).',
+    ],
   },
   {
     id: 'operations',
@@ -47,6 +69,16 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     doesEn: 'Membership plans and prices, overdue balances and collecting them.',
     tasksAr: ['تعديل سعر خطة', 'معرفة المتأخرات', 'تحصيل مستحق'],
     tasksEn: ['change a plan price', 'see overdue balances', 'collect a balance'],
+    stepsAr: [
+      'افتح «الاشتراكات والمستحقات» من القائمة الجانبية.',
+      'تحصيل مستحق: افتح تبويب «المستحقات»، ولاقي العضو في الجدول.',
+      'اضغط «عرض / تحصيل / إيصال» في آخر صف العضو، وسجّل المبلغ من اللوحة اللي بتفتح.',
+    ],
+    stepsEn: [
+      'Open «Memberships & balances» from the sidebar.',
+      'To collect a balance: open the «المستحقات» (Dues) tab and find the member in the table.',
+      'Press «عرض / تحصيل / إيصال» (View / collect / receipt) at the end of that member\'s row, then record the amount in the panel that opens.',
+    ],
   },
 
   {
@@ -181,8 +213,18 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     en: 'Club messages',
     doesAr: 'واتساب النادي: الربط، والقوالب، والإرسال اليدوي للأعضاء.',
     doesEn: 'The club WhatsApp: connecting it, templates and sending to members manually.',
-    tasksAr: ['ربط واتساب النادي', 'إرسال رسالة لعضو'],
-    tasksEn: ['connect the club WhatsApp', 'message a member'],
+    tasksAr: ['ربط واتساب النادي', 'إرسال رسالة لعضو', 'طلب موافقة عضو على رسائل واتساب'],
+    tasksEn: ['connect the club WhatsApp', 'message a member', 'ask a member for WhatsApp consent'],
+    stepsAr: [
+      'افتح «رسائل النادي» من القائمة الجانبية.',
+      'لطلب موافقة عضو على رسائل واتساب: اضغط «ابعت طلب الموافقة»، وبعدها «جهّز الطلبات».',
+      'اضغط «لينك موافقة» عشان يظهر اللينك، وابعته للعضو. اللينك بيشتغل مرة واحدة، وأي لينك جديد بيلغي اللي قبله.',
+    ],
+    stepsEn: [
+      'Open «Club messages» from the sidebar.',
+      'To ask a member for WhatsApp consent: press «ابعت طلب الموافقة» (Send the consent request), then «جهّز الطلبات» (Prepare the requests).',
+      'Press «لينك موافقة» (Consent link) to show the link and send it to the member. The link works once, and a new one cancels the one before it.',
+    ],
   },
   {
     id: 'announcements',
@@ -293,6 +335,8 @@ export function guideText(lang: 'ar' | 'en'): string {
   return [rule, ...GUIDE_SECTIONS.map((s) => {
     const does = lang === 'ar' ? s.doesAr : s.doesEn;
     const tasks = (lang === 'ar' ? s.tasksAr : s.tasksEn).join(lang === 'ar' ? '، ' : ', ');
-    return `- ${s.id} | ${s.ar} | ${s.en} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}`;
+    const steps = (lang === 'ar' ? s.stepsAr : s.stepsEn) ?? [];
+    const stepText = steps.length ? ` | ${lang === 'ar' ? 'الخطوات' : 'steps'}: ${steps.map((step, index) => `${index + 1}) ${step}`).join(' ')}` : '';
+    return `- ${s.id} | ${s.ar} | ${s.en} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}${stepText}`;
   })].join('\n');
 }

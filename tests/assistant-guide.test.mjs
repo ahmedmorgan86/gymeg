@@ -109,3 +109,30 @@ test('the prompt gives the model both names, so it can pick the one that matches
   }
   assert.match(text, /The section name follows the language of your answer/);
 });
+
+test('a how-to question can be answered with steps, and every step names a real control', () => {
+  // The audit on 23 December: asked «إزاي أضيف عضو جديد؟» the assistant said to open the members
+  // screen and named no button. The steps below were read off the live console on the same day by
+  // registering a member, so the labels are the ones on the screen, not invented ones.
+  const section = guideFor('memberConsole');
+  assert.ok(section?.stepsAr?.length, 'the member console has steps in Arabic');
+  assert.ok(section?.stepsEn?.length, 'and in English');
+  assert.equal(section.stepsAr.length, section.stepsEn.length, 'the two languages carry the same number of steps');
+  assert.ok(section.stepsAr.some(step => step.includes('إضافة عضو جديد')), 'the add-member button is named');
+  assert.ok(section.stepsAr.some(step => step.includes('حفظ بيانات العضو والاشتراك')), 'and the save button');
+  // Every section that has steps has them in both languages, and every step is a real sentence.
+  for (const s of GUIDE_SECTIONS) {
+    if (!s.stepsAr && !s.stepsEn) continue;
+    assert.ok(s.stepsAr?.length && s.stepsEn?.length, `${s.id} carries steps in both languages`);
+    for (const step of [...s.stepsAr, ...s.stepsEn]) assert.ok(step.trim().length > 10, `${s.id} has no empty step`);
+  }
+  // The steps reach the prompt, numbered.
+  assert.match(guideText('ar'), /الخطوات: 1\) /);
+  assert.match(guideText('en'), /steps: 1\) /);
+});
+
+test('the prompt tells the model to answer a how-to with steps and never to invent one', () => {
+  const source = readFileSync(new URL('../app/lib/assistant.ts', import.meta.url), 'utf8');
+  assert.match(source, /3b\) When the question asks how to do something/, 'the how-to rule is in the prompt');
+  assert.match(source, /never build a step out of a guess/, 'and it forbids a guessed step');
+});

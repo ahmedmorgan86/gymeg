@@ -44,6 +44,7 @@ export function buildSystemPrompt(lang: AssistantLang): string {
     '2) Never ask for a member name, phone number or any personal data, and never repeat personal data that appears in the question.',
     '3) Keep it short: two or three sentences.',
     '3a) Reply in the language of the user message: an Arabic question gets an Arabic answer, an English question gets an English answer. When the language is not clear from the message, use the interface language (English here). This rule outranks the interface language.',
+    '3b) When the question asks how to do something ("how do I add a member?"), give the steps the guide lists for that section, in order, naming the button each step presses. Those steps are the answer and they may be longer than three sentences - rule 3 does not cut them. If the guide has no steps for that section, say what the screen does and that you do not have the exact steps; never build a step out of a guess.',
     '4) When the user wants to go somewhere, call openSection with the matching section id.',
     '5) Never say you will take the user somewhere or open a screen unless you actually call openSection in the same reply.',
     '6) Never name a screen, button or step unless it is written literally in the screen guide below. Inventing a path is forbidden (for example, do not say "renew from the payments screen": the member app payments screen lists invoices only and renews nothing). Renewal, plan changes and cancellation happen at the club reception.',
