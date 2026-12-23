@@ -239,13 +239,33 @@ jobs:
       # This step hung on the runner for 45 minutes and the job was killed with no log, which is
       # worse than a step that fails for a visible reason: nothing to read, and the whole gate
       # waits. Ten minutes is far more than the repro needs.
+      # 23 December: this step hung twice in one night (18+ minutes on a CSS-only pull request,
+      # against a usual 3-4) and blocked merges that had nothing to do with Windows. A hang is not a
+      # result, so each attempt gets its own hard limit and only a timeout is retried: a real failure
+      # returns immediately and keeps its own exit code, which is what a broken build is. 240s per
+      # attempt keeps two attempts and their cleanup inside the ten minutes the step already had.
       - name: Prove the in-app update replaces the app and records what happened
         timeout-minutes: 10
         shell: pwsh
         run: |
           [xml]$project = Get-Content windows/GymOS.Windows.csproj -Raw
           $version = [string]$project.Project.PropertyGroup.Version
-          pwsh -NoProfile -File windows/installer/verify-update.ps1 -FromInstaller "${{ steps.previous.outputs.package }}" -ToInstaller "${{ steps.installer.outputs.package }}" -ExpectVersion $version
+          $cmdArgs = @('-NoProfile','-File','windows/installer/verify-update.ps1','-FromInstaller','${{ steps.previous.outputs.package }}','-ToInstaller','${{ steps.installer.outputs.package }}','-ExpectVersion',$version)
+          $attempts = 2
+          for ($i = 1; $i -le $attempts; $i++) {
+            Write-Host "verify-update: attempt $i of $attempts"
+            $process = Start-Process -FilePath 'pwsh' -ArgumentList $cmdArgs -NoNewWindow -PassThru
+            if (-not $process.WaitForExit(240000)) {
+              Write-Host "::warning::verify-update attempt $i timed out after 240s - a hang, not a result"
+              try { $process.Kill($true) } catch {}
+              if ($i -eq $attempts) { throw 'verify-update timed out on both attempts: the update proof never returned' }
+              Start-Sleep -Seconds 10
+              continue
+            }
+            if ($process.ExitCode -ne 0) { throw "verify-update failed with exit code $($process.ExitCode) - not retried, this is a real failure" }
+            Write-Host "verify-update passed on attempt $i"
+            break
+          }
       - name: Collect the update logs from this machine
         if: always()
         shell: pwsh
