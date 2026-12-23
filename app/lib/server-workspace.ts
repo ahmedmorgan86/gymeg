@@ -4,6 +4,7 @@ import {readOwnerVersion} from './member-summary-store';
 import {commercialEnabled,commercialContext} from './commercial';
 import {closedCode,CommercialError,type License} from './licensing';
 import {readEntitySpace,readEntitySpaceForWrite,readEntityCoreOrSpace} from './entity-store';
+import {splitState} from './entity-state.ts';
 import {db,withScope} from './database';
 import {readMemberPortalSlice} from './member-portal-slice';
 import {isFirestorePersistence,firestoreReadSpace,firestoreCachedSpace} from './firestore-db.ts';
@@ -60,11 +61,33 @@ export type Context=NonNullable<Awaited<ReturnType<typeof context>>>;
  semantics, but the PG entity branch reads via readEntityCore so photo bodies are never hydrated.
  Mutation flows must keep readSpace: persistSpace derives intentional photo deletions by diffing the
  caller-supplied states, so a photo-free current would orphan rows a caller meant to delete. */
+/**
+ * A brand-new club used to be seeded as one legacy payload, and every bounded route fails closed on
+ * that layout (`isEntityLayout`), so the first screen a new club opened answered 501 on today-visits,
+ * last-visits, open-visits, member-candidates, visit-trend and quota-issues (23 December 2026, first
+ * thing a paying customer sees). `splitState` only ran on the first write, and a new club has none.
+ *
+ * The seed now writes the entity layout in the same transaction it inserts the row: metadata with
+ * `_entityStorage`, the entity rows, and the photos. Idempotent - a club already in the entity layout
+ * is left alone, so this can run on every seed without a second migration.
+ */
+async function seedEntityLayout(owner:string,state:GymState){
+ const {metadata,entities,photos}=splitState(state);
+ await withScope(owner,async client=>{
+  const row=(await client.query('SELECT payload,revision FROM gymos.gym_states WHERE user_id=$1 FOR UPDATE',[owner])).rows[0] as {payload:string;revision:number}|undefined;
+  if(!row)return;
+  if(JSON.parse(row.payload)._entityStorage===1)return;
+  if(entities.length)await client.query('INSERT INTO gymos.gym_entities(owner_id,collection,entity_id,position,branch,payload) SELECT $1,x.collection,x.entity_id,x.position,x.branch,x.payload FROM jsonb_to_recordset($2::jsonb) AS x(collection text,entity_id text,position integer,branch text,payload jsonb) ON CONFLICT(owner_id,collection,entity_id) DO UPDATE SET position=excluded.position,branch=excluded.branch,payload=excluded.payload',[owner,JSON.stringify(entities)]);
+  for(const [id,content]of Object.entries(photos))await client.query('INSERT INTO gymos.gym_photos(owner_id,member_id,content) VALUES($1,$2,$3) ON CONFLICT(owner_id,member_id) DO UPDATE SET content=excluded.content',[owner,id,content]);
+  await client.query('UPDATE gymos.gym_states SET payload=$1,updated_at=$2 WHERE user_id=$3',[JSON.stringify(metadata),new Date().toISOString(),owner]);
+ });
+}
+
 export async function readSpaceCore(owner:string){ 
 if(isFirestorePersistence())return readSpace(owner);const row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row)return readSpace(owner);if(JSON.parse(row.payload)._entityStorage===1){const core=await readEntityCoreOrSpace(owner);return{state:normalize(core.state),revision:core.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
-export async function readSpace(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}let row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row){const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());await db.prepare('INSERT OR IGNORE INTO gym_states(user_id,payload,revision,updated_at) VALUES(?,?,0,?)').bind(owner,JSON.stringify(state),new Date().toISOString()).run(owner);row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);}if(!row)throw Error('unavailable');if(JSON.parse(row.payload)._entityStorage===1){const stored=await readEntitySpace(owner);return{state:normalize(stored.state),revision:stored.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
+export async function readSpace(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}let row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row){const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());await db.prepare('INSERT OR IGNORE INTO gym_states(user_id,payload,revision,updated_at) VALUES(?,?,0,?)').bind(owner,JSON.stringify(state),new Date().toISOString()).run(owner);await seedEntityLayout(owner,state);row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);}if(!row)throw Error('unavailable');if(JSON.parse(row.payload)._entityStorage===1){const stored=await readEntitySpace(owner);return{state:normalize(stored.state),revision:stored.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
 /** Same as readSpace for mutation flows whose response does not echo state photos: photo bodies are never fetched (placeholders mark them as unchanged), which removes the per-write egress of the club's whole photo set. */
-export async function readSpaceForWrite(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}let row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row){const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());await db.prepare('INSERT OR IGNORE INTO gym_states(user_id,payload,revision,updated_at) VALUES(?,?,0,?)').bind(owner,JSON.stringify(state),new Date().toISOString()).run(owner);row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);}if(!row)throw Error('unavailable');if(JSON.parse(row.payload)._entityStorage===1){const stored=await readEntitySpaceForWrite(owner);return{state:normalize(stored.state),revision:stored.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
+export async function readSpaceForWrite(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}let row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row){const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());await db.prepare('INSERT OR IGNORE INTO gym_states(user_id,payload,revision,updated_at) VALUES(?,?,0,?)').bind(owner,JSON.stringify(state),new Date().toISOString()).run(owner);await seedEntityLayout(owner,state);row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);}if(!row)throw Error('unavailable');if(JSON.parse(row.payload)._entityStorage===1){const stored=await readEntitySpaceForWrite(owner);return{state:normalize(stored.state),revision:stored.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
 export {packet} from './workspace-packet';
 export const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}});
 export {sameOrigin,requestClientIp} from './request-origin';
