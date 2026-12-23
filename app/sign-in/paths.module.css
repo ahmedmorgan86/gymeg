@@ -1,0 +1,343 @@
+/* The sign-in chooser, drawn from the owner's design kit v2 (23 December 2026): three paths on
+   his glass, the third bordered in purple with the glow he draws under it, and the 01-02-03 strip
+   underneath. It has to hold one screen: 1280x800 and 390x844 both, no scrolling, so the phone
+   drops the paragraphs and the bullet lists and keeps the three titles and their buttons. */
+
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px 20px;
+  background: var(--kit-bg);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(124, 58, 237, 0.16), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(20, 184, 166, 0.1), transparent 40%);
+  background-attachment: fixed;
+  color: var(--kit-text);
+  font-family: Cairo, system-ui, sans-serif;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-glass);
+  color: var(--kit-text);
+  font-size: var(--text-14);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back:hover {
+  border-color: var(--kit-border-strong);
+}
+
+.context {
+  margin-inline-start: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--kit-border);
+  border-radius: 999px;
+  background: var(--kit-glass);
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--kit-text);
+  font-size: var(--text-20);
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: -0.3px;
+}
+
+.brandTile {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--kit-radius-sm);
+  background: linear-gradient(135deg, var(--kit-purple), #4c1d95);
+  box-shadow: 0 0 18px rgba(124, 58, 237, 0.45);
+}
+
+.intro {
+  text-align: center;
+  padding: 12px 0 20px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(var(--text-28), calc(3.4vw * var(--reading-scale, 1)), 34px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.intro p {
+  margin: 8px auto 0;
+  max-width: 620px;
+  color: var(--kit-text-3);
+  font-size: var(--text-16);
+}
+
+.paths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-lg);
+  background: var(--kit-glass);
+  -webkit-backdrop-filter: var(--kit-blur);
+  backdrop-filter: var(--kit-blur);
+  box-shadow: var(--kit-shadow-card);
+}
+
+.card[data-featured] {
+  border-color: var(--kit-border-strong);
+  box-shadow: 0 18px 50px rgba(124, 58, 237, 0.28);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--kit-border);
+  border-radius: 999px;
+  background: var(--kit-glass);
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+
+.card[data-featured] .chip {
+  border-color: var(--kit-border-strong);
+  color: #c4b5fd;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--text-20);
+  font-weight: 800;
+}
+
+.lead {
+  margin: 0;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  line-height: 1.8;
+}
+
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+}
+
+.points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.points svg {
+  color: var(--kit-teal);
+  flex-shrink: 0;
+}
+
+.ghost,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--kit-radius-sm);
+  font-size: var(--text-16);
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.ghost {
+  border: 1px solid var(--kit-border);
+  background: var(--kit-glass);
+  color: var(--kit-text);
+}
+
+.ghost:hover {
+  background: var(--kit-glass-hover);
+  border-color: var(--kit-border-strong);
+}
+
+.primary {
+  border: 1px solid transparent;
+  background: var(--kit-purple);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
+  color: #ffffff;
+  box-shadow: var(--kit-glow-primary);
+}
+
+.primary:hover {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(147, 51, 234, 0.68));
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+  margin: 26px auto 0;
+  padding: 0;
+  flex-wrap: wrap;
+  color: var(--kit-text-2);
+  font-size: var(--text-14);
+  font-weight: 700;
+}
+
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.steps li + li:before {
+  content: '';
+  width: 44px;
+  height: 1px;
+  margin-inline-end: 4px;
+  background: var(--kit-border);
+}
+
+.stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--kit-border);
+  background: var(--kit-glass);
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+  font-weight: 800;
+}
+
+.steps li:first-child .stepNumber {
+  border-color: transparent;
+  background: var(--kit-purple);
+  color: #ffffff;
+}
+
+.note {
+  margin: 18px auto 0;
+  text-align: center;
+  color: var(--kit-text-3);
+  font-size: var(--text-14);
+}
+
+.note a {
+  color: var(--kit-text);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .paths {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 560px;
+  }
+
+  .shell {
+    padding: 0 16px 16px;
+  }
+
+  .context {
+    display: none;
+  }
+
+  .intro {
+    padding: 4px 0 12px;
+  }
+
+  .intro p {
+    font-size: var(--text-14);
+  }
+
+  /* One screen on a phone: the titles and their buttons stay, the prose goes. */
+  .card {
+    padding: 14px 16px;
+    gap: 8px;
+    border-radius: var(--kit-radius-md);
+  }
+
+  .lead,
+  .points {
+    display: none;
+  }
+
+  .ghost,
+  .primary {
+    min-height: 44px;
+  }
+
+  .steps {
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .steps li + li:before {
+    width: 16px;
+  }
+
+  .note {
+    margin-top: 10px;
+  }
+}
+
+@media (max-height: 760px) {
+  .intro h1 {
+    font-size: var(--text-28);
+  }
+
+  .lead {
+    display: none;
+  }
+}
