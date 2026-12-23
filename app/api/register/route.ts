@@ -108,8 +108,16 @@ export async function POST(request: Request) {
         }));
         return { status: 502, body: { error: 'signup_failed' } };
       }
+      // Did the provider actually send the confirmation mail? `confirmation_sent_at` is the only
+      // field that says so; the screen used to promise «تم إرسال رسالة التأكيد» on every 200, and on
+      // 23 December an account was created with no mail sent at all and no way to sign in
+      // (`email_not_confirmed`). The reply now carries what the provider said, and the screen says
+      // only that.
+      const providerUser = (result.data as { user?: { confirmation_sent_at?: string | null; email_confirmed_at?: string | null } } | null)?.user;
+      const confirmation = providerUser?.confirmation_sent_at ? 'sent' : providerUser?.email_confirmed_at ? 'not-needed' : 'unknown';
+      console.info('[register] confirmation', JSON.stringify({ confirmation, hasUser: Boolean(providerUser) }));
       await notifyOwnerTelegram('new account signup', { name: name.trim() });
-      return { status: 200, body: { ok: true } };
+      return { status: 200, body: { ok: true, confirmation } };
     }, (value) => value.status === 200);
     return reply(outcome.body, outcome.status);
   } catch { return reply({ error: 'connection' }, 503); }
