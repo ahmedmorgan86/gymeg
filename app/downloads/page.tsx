@@ -41,7 +41,7 @@ export default async function Downloads() {
             first render of this page showed the same title twice with an empty band between
             them (20 December, 390 and 1280). The page adds only the trial band at the end. */}
         <DownloadsSync en={false}/>
-        <DownloadsSection en={false} titleAs="h1" supportCard={supportCard} />
+        <DownloadsSection en={false} titleAs="h1" supportCard={supportCard} detailed />
         <DownloadsAfter en={false}/>
         <section className={styles.section}>
           <div className={styles.ctaBand}>

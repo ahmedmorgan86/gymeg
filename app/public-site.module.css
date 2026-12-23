@@ -1061,3 +1061,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The manager card's pill on his downloads board, and the highlighted card it belongs to. */
+.dlPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--kit-purple);
+  color: #ffffff;
+  font-size: var(--text-13);
+  font-weight: 800;
+}
+
+.dlCard:has(.dlPill) {
+  border-color: var(--kit-border-strong);
+  box-shadow: 0 18px 50px rgba(124, 58, 237, 0.28);
+}

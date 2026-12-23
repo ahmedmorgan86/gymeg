@@ -30,7 +30,7 @@ export default async function EnglishDownloads(){
  return <main className={styles.site} lang="en" dir="ltr">
   <PublicHeader en/>
   <DownloadsSync en/>
-  <DownloadsSection en supportCard={supportCard}/>
+  <DownloadsSection en supportCard={supportCard} detailed/>
   <DownloadsAfter en/>
   <PublicFooter en/>
  </main>;
