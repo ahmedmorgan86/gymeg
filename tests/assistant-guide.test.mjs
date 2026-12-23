@@ -80,3 +80,32 @@ test('guideFor resolves a section and rejects an unknown one', () => {
   assert.equal(guideFor('memberConsole')?.en, 'Member management');
   assert.equal(guideFor('nope'), undefined);
 });
+
+test('a section name follows the language of the answer, not the interface', () => {
+  // The audit on 23 December: an English question asked on an Arabic screen was answered in English
+  // with the Arabic name inside the sentence - «To add a new member, please use the
+  // "إدارة الأعضاء والحضور" section» - which points an English reader at a label that is not on
+  // their screen.
+  const section = guideFor('memberConsole');
+  const englishWithArabicName = `To add a new member, please use the "${section.ar}" section`;
+  const fixed = replaceSectionIds(englishWithArabicName, 'ar');
+  assert.ok(!fixed.includes(section.ar), 'the Arabic name is gone from an English answer');
+  assert.ok(fixed.includes(section.en), 'and the English name is there instead');
+  assert.equal(fixed, `To add a new member, please use the "${section.en}" section`);
+  // The reverse: an Arabic answer on an English interface keeps the Arabic name.
+  const arabicWithEnglishName = `افتح قسم "${section.en}" من القائمة اللي على الشمال وضيف العضو الجديد`;
+  const arFixed = replaceSectionIds(arabicWithEnglishName, 'en');
+  assert.ok(arFixed.includes(section.ar), 'an Arabic answer names the screen in Arabic');
+  assert.ok(!arFixed.includes(section.en), 'and does not leave the English name inside it');
+  // An answer with no letters at all falls back to the interface language instead of guessing.
+  assert.equal(replaceSectionIds('memberConsole', 'en'), 'Member management');
+});
+
+test('the prompt gives the model both names, so it can pick the one that matches the answer', () => {
+  const text = guideText('en');
+  for (const section of GUIDE_SECTIONS) {
+    assert.ok(text.includes(section.ar), `the Arabic name of ${section.id} is in the prompt`);
+    assert.ok(text.includes(section.en), `the English name of ${section.id} is in the prompt`);
+  }
+  assert.match(text, /The section name follows the language of your answer/);
+});
