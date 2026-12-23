@@ -1,4 +1,5 @@
 'use client';
+import ConfirmButton from '../components/ui/confirm-button';
 import TaskPanels from './task-panels';
 import {branchMembers,REAL_SCOPE} from './lib/member-scope';
 import {useEffect,useEffectEvent,useRef,useState,type FormEvent} from 'react';
@@ -346,9 +347,9 @@ export default function CommunityPage({
               <h3>{x.title}</h3>
               <p style={{whiteSpace:'pre-wrap'}}>{x.body}</p>
               <small style={{whiteSpace:'nowrap'}}>{displayDateTime(x.publishAt,ar)}</small>
-              <button className="button secondary" onClick={()=>void mutate({type:'community.post',...x,enabled:!x.enabled})}>
+              <ConfirmButton question={x.enabled?t('إيقاف عرض "'+x.title+'"؟','Hide "'+x.title+'"?'):t('إعادة تفعيل عرض "'+x.title+'"؟','Show "'+x.title+'" again?')} detail={x.enabled?t('الإعلان بيتشال من شاشة الأعضاء.','The announcement leaves the members screen.'):t('الإعلان يرجع يظهر للأعضاء.','The announcement shows to members again.')} confirmLabel={x.enabled?t('إيقاف العرض','Hide'):t('إعادة التفعيل','Enable')}  className="button secondary" onConfirm={()=>void mutate({type:'community.post',...x,enabled:!x.enabled})}>
                 {x.enabled?t('إيقاف العرض','Hide'):t('إعادة التفعيل','Enable')}
-              </button>
+              </ConfirmButton>
             </article>)}
           </section>
         </div>
