@@ -248,13 +248,17 @@
 .member-mobile-app .member-topbar .member-mark,.member-mobile-app .member-topbar .member-mark img{width:32px;height:32px;min-width:0;min-height:0;max-width:32px;max-height:32px}
 .member-mobile-app .member-topbar .member-mark{flex:0 0 32px;border-radius:11px;overflow:hidden}
 .member-mobile-app .member-topbar .member-mark-initial{font-size:var(--text-15);line-height:1}
-.member-mobile-app .member-topbar .user-avatar,.member-mobile-app .member-topbar .user-avatar-photo,.member-mobile-app .member-topbar .brand-image-fallback{width:32px;height:32px;min-width:0;min-height:0;max-width:32px;max-height:32px}
-.member-mobile-app .member-topbar .user-avatar{flex:0 0 32px;padding:0;overflow:hidden}
-.member-mobile-app .member-topbar .user-avatar-photo{object-fit:cover;border-radius:inherit;display:block}
+/* 23 December 2026: the avatar was pinned to 32px by this block while the rule above it said
+   44 in a comment, and the two switches measured 58x32 and 83x32 at 390 on 3bb8ca3b. The bar
+   has a fixed height, so a 44px child cannot grow it; the avatar's photo fills the circle
+   instead of sitting in a ring, and the switches grow only in their hit area. */
+.member-mobile-app .member-topbar .user-avatar,.member-mobile-app .member-topbar .user-avatar-photo,.member-mobile-app .member-topbar .brand-image-fallback{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px}
+.member-mobile-app .member-topbar .user-avatar{flex:0 0 44px;padding:0;overflow:hidden}
+.member-mobile-app .member-topbar .user-avatar-photo{object-fit:cover;border-radius:inherit;display:block;width:100%;height:100%}
 .member-mobile-app .member-topbar .brand-image-fallback{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:var(--text-14);line-height:1}
 .member-mobile-app .member-topbar .account-menu-wrap{max-height:100%;display:flex;align-items:center}
-.member-mobile-app .member-topbar .member-theme-switch{height:32px;min-height:0;max-height:32px;padding-block:0}
-.member-mobile-app .member-topbar .button{height:32px;min-height:0;max-height:32px;padding-block:0}
+.member-mobile-app .member-topbar .member-theme-switch{height:44px;min-height:44px;max-height:44px;min-width:44px;padding-block:0}
+.member-mobile-app .member-topbar .button{height:44px;min-height:44px;max-height:44px;min-width:44px;padding-block:0}
 
 /* The remaining way a 48px bar can grow is text: an Android WebView with a large
    system font scale inflates the club name's line box, and a bar sized by its

@@ -26,6 +26,9 @@
 .brand {
   display: flex;
   align-items: center;
+  /* Measured 143x42 at 390 on 3bb8ca3b: the logo is a link home, so it takes the 44px height
+     the rest of the row already has. The header is 69px, so nothing moves. */
+  min-height: 44px;
   gap: 10px;
   font-weight: 900;
   color: var(--text, #242338);
@@ -109,6 +112,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* Measured 38x44 at 390 on 3bb8ca3b: 44 tall and 38 wide. A two-letter link is a thumb
+     target like any other, so it takes the width too. */
+  min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--line, var(--border, #efeff5));

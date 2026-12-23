@@ -672,7 +672,7 @@ export default function Announcements({
       if (playbackGeneration.current !== currentGen) throw new Error('cancelled');
       setCurrentPlayback({
         activeId: item.id,
-        phaseName: t(`الجزء 1: صوت تنبيه البداية (Alert Chime)`, `Part 1: start alert chime`),
+        phaseName: t(`الجزء 1: نغمة تنبيه البداية`, `Part 1: start alert chime`),
         repeatIndex: 1,
         totalRepeats: 1,
         isPaused: false
@@ -738,7 +738,7 @@ export default function Announcements({
       if (playbackGeneration.current !== currentGen) throw new Error('cancelled');
       setCurrentPlayback({
         activeId: item.id,
-        phaseName: t(`الجزء 3: صوت تنبيه النهاية (Alert Chime)`, `Part 3: end alert chime`),
+        phaseName: t(`الجزء 3: نغمة تنبيه النهاية`, `Part 3: end alert chime`),
         repeatIndex: 1,
         totalRepeats: 1,
         isPaused: false
@@ -1125,7 +1125,7 @@ export default function Announcements({
             {ar ? (
               <>
                 نظام موحد متعدد المنصات (Web و Windows و Android) لتشغيل النداءات وفق تسلسل إجباري متسق:{' '}
-                <strong>صوت التنبيه (Alert Chime) ➔ النداء الصوتي ➔ صوت التنبيه</strong> بإجمالي مدة أقل من 30 ثانية.
+                <strong>نغمة التنبيه ➔ النداء الصوتي ➔ نغمة التنبيه</strong> بإجمالي مدة أقل من 30 ثانية.
               </>
             ) : (
               <>
@@ -1277,7 +1277,7 @@ export default function Announcements({
             <div className="card" style={{ padding: '1.25rem', background: 'var(--surface-soft)' }}>
               <div className="card-head">
                 <h3>
-                  <Music size={18} /> {t('نغمة التنبيه (Alert Chime)', 'Alert chime')}
+                  <Music size={18} /> {t('نغمة التنبيه', 'Alert chime')}
                 </h3>
                 <span className="badge" style={{ background: 'var(--gx-purple, #7C3AED)', color: 'var(--on-accent)' }}>
                   {t('البداية والنهاية', 'Start and end')}
