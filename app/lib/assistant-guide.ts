@@ -260,10 +260,27 @@ export function guideFor(id: string): GuideSection | undefined {
  * The ids are in the prompt only so the model can name a destination in its structured field,
  * and it used to repeat them in the answer itself ("use the memberConsole section").
  */
+export function replyLang(text: string, fallback: 'ar' | 'en'): 'ar' | 'en' {
+  // The first letters of the answer decide it: an English sentence that quotes an Arabic screen name
+  // still opens in English, and an Arabic sentence that quotes an English one still opens in Arabic.
+  // Counting letters instead let a short Arabic sentence around a long English name flip to English.
+  const first = /[A-Za-z]|[\u0600-\u06FF]/.exec(text);
+  if (!first) return fallback;
+  return /[A-Za-z]/.test(first[0]) ? 'en' : 'ar';
+}
+
 export function replaceSectionIds(text: string, lang: 'ar' | 'en'): string {
+  // The name has to match the sentence around it, not the interface. An English question asked on
+  // an Arabic screen was answered in English with the Arabic section name inside it - «use the
+  // "إدارة الأعضاء والحضور" section» - which tells an English reader to look for a label that is not
+  // on their screen (audit, 23 December 2026). The language of the answer decides the name.
+  const target = replyLang(text, lang);
   let out = text;
   for (const section of GUIDE_SECTIONS) {
-    out = out.replace(new RegExp(`\\b${section.id}\\b`, 'g'), lang === 'ar' ? section.ar : section.en);
+    const name = target === 'ar' ? section.ar : section.en;
+    const other = target === 'ar' ? section.en : section.ar;
+    out = out.replace(new RegExp(`\\b${section.id}\\b`, 'g'), name);
+    if (other && other !== name) out = out.split(other).join(name);
   }
   return out;
 }
@@ -271,12 +288,11 @@ export function replaceSectionIds(text: string, lang: 'ar' | 'en'): string {
 /** The compact guide text that goes into the model prompt, in the user's language. */
 export function guideText(lang: 'ar' | 'en'): string {
   const rule = lang === 'ar'
-    ? 'اكتب اسم القسم زي ما هو في العمود التاني. المعرّف الإنجليزي الأول للتنظيم بس — متكتبهوش في ردك أبدًا.'
-    : 'Name a section exactly as the second column writes it. The English id on the left is for structure only - never repeat it in your answer.';
+    ? 'اسم القسم بيتبع لغة ردك: رد عربي يكتب الاسم العربي، ورد إنجليزي يكتب الاسم الإنجليزي. العمودين التاني والتالت هما الاسمان، والمعرّف الإنجليزي الأول للتنظيم بس — متكتبهوش في ردك أبدًا.'
+    : 'The section name follows the language of your answer: an Arabic answer uses the Arabic name, an English answer uses the English name. The second and third columns are those two names; the English id on the left is for structure only - never repeat it in your answer.';
   return [rule, ...GUIDE_SECTIONS.map((s) => {
-    const title = lang === 'ar' ? s.ar : s.en;
     const does = lang === 'ar' ? s.doesAr : s.doesEn;
     const tasks = (lang === 'ar' ? s.tasksAr : s.tasksEn).join(lang === 'ar' ? '، ' : ', ');
-    return `- ${s.id} | ${title} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}`;
+    return `- ${s.id} | ${s.ar} | ${s.en} | ${does} | ${lang === 'ar' ? 'أمثلة' : 'examples'}: ${tasks}`;
   })].join('\n');
 }
