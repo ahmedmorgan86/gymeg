@@ -9,7 +9,7 @@ import type {ReactNode} from 'react';
 // person signs out: member app, admin console and support shell all use it. It also
 // carries the password/PIN change and, where the device has it, the biometric
 // switch, so the three things people look for are one tap from any screen.
-export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,biometric,onSignOut,onNotifications,unread=0,defaultOpen=false}:{
+export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,biometric,onSignOut,onNotifications,unread=0,defaultOpen=false,photoFromAccount=true}:{
  initial:string;
  photo?:string|null;
  ar:boolean;
@@ -23,6 +23,9 @@ export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,bio
  onNotifications?:()=>void;
  unread?:number;
  defaultOpen?:boolean;
+ /** The member app carries the member's own photo, and its session is not an account session:
+  *  asking /api/account/avatar there answered 403 after a PIN login. False means "never ask". */
+ photoFromAccount?:boolean;
 }){
  const t=(a:string,e:string)=>ar?a:e;
  const [open,setOpen]=useState(defaultOpen);
@@ -30,12 +33,13 @@ export default function AccountMenu({initial,photo,ar,onSettings,onChangePin,bio
  // from the account endpoint; the commercial shells pass it in instead.
  const [fetched,setFetched]=useState<string|null|undefined>(undefined);
  useEffect(()=>{
+  if(!photoFromAccount)return;
   if(!photoNeedsFetch(photo))return;
   let alive=true;
   void fetch('/api/account/avatar').then(r=>r.ok?r.json():null).then(d=>{if(alive)setFetched(typeof d?.photo==='string'?d.photo:null);}).catch(()=>{if(alive)setFetched(null);});
   return()=>{alive=false;};
- },[photo]);
- const shown=photoNeedsFetch(photo)?fetched??null:photo;
+ },[photo,photoFromAccount]);
+ const shown=photoFromAccount&&photoNeedsFetch(photo)?fetched??null:photo;
  const wrap=useRef<HTMLDivElement|null>(null);
  const trigger=useRef<HTMLButtonElement|null>(null);
  useEffect(()=>{
