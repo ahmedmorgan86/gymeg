@@ -1,15 +1,14 @@
 name: Publish Windows release
 
 on:
-  # Anything that changes the desktop shell ships a build. The version in GymOS.Windows.csproj and in
-  # app/lib/windows-release.ts must be bumped in the same pull request; the guard below refuses to
-  # publish a version that already exists, or one the site does not point at yet.
-  push:
-    branches: [main]
-    paths:
-      - 'windows/**'
-      - 'app/lib/windows-release.ts'
-      - '.github/workflows/windows-release.yml'
+  # A release is an explicit act, never a side effect of a merge. This used to run on every push to
+  # main that touched the desktop shell, so merging a pull request put an installer in front of
+  # users with nobody deciding to ship it - on 2026-12-23 that published windows-1.1.36 minutes
+  # after a merge, while the picture of its update banner was still in question. Now the bump is
+  # merged first (GymOS.Windows.csproj and app/lib/windows-release.ts in the same pull request) and
+  # someone dispatches this workflow on main when the build is wanted. The guard below still refuses
+  # a version that already exists, or one the site does not point at yet, and the page-versus-release
+  # spec fails while a merged bump has no release behind it, so a forgotten dispatch is visible.
   workflow_dispatch:
 
 permissions:
