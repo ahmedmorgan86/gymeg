@@ -1,5 +1,6 @@
 'use client';
 import {Activity, AlertTriangle, CalendarClock, ChevronLeft, Clock, UserCheck, Users, Wallet} from 'lucide-react';
+import type {ReactNode} from 'react';
 import type {GymState, Member} from './lib/domain';
 import {branchTotals} from './lib/branch-totals';
 import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
@@ -33,12 +34,17 @@ export default function ClubBoard({
   today,
   ar,
   onTask,
+  monthlySummary,
+  monthlyRings,
 }: {
   state: GymState;
   branch: string;
   today: string;
   ar: boolean;
   onTask?: (task: 'collect' | 'checkin' | 'classes' | 'members') => void;
+  // The control room's month figures and rings, kept inside a card rather than beside the cards.
+  monthlySummary?: ReactNode;
+  monthlyRings?: ReactNode;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const money = (minor: number) =>
@@ -133,6 +139,8 @@ export default function ClubBoard({
               <li key={method}><span>{method}</span><b>{money(minor)}</b></li>
             ))}
           </ul>
+          {monthlySummary}
+          {monthlyRings}
         </article>
 
         <article className={styles.card}>
