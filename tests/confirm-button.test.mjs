@@ -3,10 +3,21 @@ const dom=new JSDOM('<!doctype html><div id="root"></div>',{url:'https://gymos.t
 Object.defineProperty(globalThis,'window',{value:dom.window,configurable:true});
 Object.defineProperty(globalThis,'document',{value:dom.window.document,configurable:true});
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const component=new URL('../components/ui/confirm-button.tsx',import.meta.url).href;
+// The component is .tsx and this is a .mjs test, so it is transpiled on the way in, the same way
+// the other render tests in this suite load a component.
+const hook=registerHooks({
+ resolve(spec,ctx,next){try{return next(spec,ctx);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&spec.startsWith('.')&&!/\.[a-z]+$/i.test(spec)){try{return next(spec+'.ts',ctx);}catch{return next(spec+'.tsx',ctx);}}throw e;}},
+ load(url,ctx,next){if(url.endsWith('.tsx'))return{format:'module',shortCircuit:true,source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText};return next(url,ctx);},
+});
 const React=await import('react');
 const {createRoot}=await import('react-dom/client');
 const {act}=React;
-const {default:ConfirmButton}=await import('../components/ui/confirm-button.tsx');
+const {default:ConfirmButton}=await import(component);
+hook.deregister();
 const h=React.createElement;
 
 // Ahmed's rule (23 December 2026): no single click writes anything. Every button in groups (a), (b)
