@@ -50,7 +50,12 @@ next-env.d.ts
 /.wrangler/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/
-/.agents/
+# .agents/ is local tooling, except the rules AGENTS.md tells every reader to open: a
+# pointer to a file that no clone has is worse than no pointer, so that one file is tracked.
+/.agents/*
+!/.agents/rules/
+/.agents/rules/*
+!/.agents/rules/ponytail.md
 /.codex/
 /outputs/
 /output/
