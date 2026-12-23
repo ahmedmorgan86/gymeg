@@ -27,7 +27,20 @@ test('a customer club listed for the platform owner reads as oversight, with its
   );
   assert.match(
     src,
-    /c\.role==='platform-owner'&&data\.platform&&<Link className="quiet" href="\/platform">/,
-    'the platform owner card no longer links to /platform',
+    /\{data\.platform&&<Link className="quiet" href="\/platform">/,
+    'a card in the platform owner\'s own list no longer links to /platform',
   );
+});
+
+// 23 December 2026, third report on the same card. The link to /platform existed, but only on the
+// cards the server labels platform-owner - the customer clubs. On the owner's OWN club the card
+// read «صاحب النادي» and offered «دخول لوحة النادي» alone, so the one card he opens had no way to
+// his own dashboard. The condition is the viewer's platform flag, not the card's role.
+test('every card in the platform owner list reaches /platform, his own clubs included', () => {
+  const src = read('app/club-hub.tsx');
+  assert.doesNotMatch(src, /c\.role==='platform-owner'&&data\.platform&&<Link className="quiet" href="\/platform">/,
+    'the platform link is gated on the card role again');
+  assert.match(src, /\{data\.platform&&<Link className="quiet" href="\/platform">\{t\('لوحة المنصة/, 'the link carries its own label');
+  assert.match(src, /<button disabled=\{busy\} onClick=\{\(\)=>open\(c\)\}>\{t\('دخول لوحة النادي','Enter club workspace'\)\}<\/button>\{data\.platform&&<Link/,
+    'the platform link sits beside «دخول لوحة النادي», not instead of it');
 });
