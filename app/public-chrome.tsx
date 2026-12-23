@@ -39,7 +39,20 @@ export function PublicHeader({en, otherHref, current}: {en: boolean; otherHref?:
   );
 }
 
-export function PublicFooter({en}: {en: boolean}) {
+// compact is for the auth pages. Ahmed's rule: a sign-in page does not scroll, and the full footer
+// put 480px under a card that used to sit on one screen (23 December 2026: 1194-1337px of scroll on a
+// 1280x800 desktop, 1578-1681px on a 390x844 phone). The bar alone is the 46px the page had before.
+export function PublicFooter({en, compact = false}: {en: boolean; compact?: boolean}) {
+  if (compact) {
+    return (
+      <footer className={styles.footer} data-compact="true">
+        <div className={styles.footerBar}>
+          <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
+          <span><Link href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms')}</Link> · <Link href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'الخصوصية', 'Privacy')}</Link></span>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className={styles.footer}>
       <div className={styles.footerTop}>
