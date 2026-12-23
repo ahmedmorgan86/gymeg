@@ -43,7 +43,8 @@ test('the public pricing line, the plan editor and the homepage answers keep the
     'app/plan-editor.tsx': /const priceText=keepUnits\(/,
     // The price now comes from plan-catalogue.ts, so the line is a template literal: the
     // rule is still that the price is passed through keepUnits with its unit beside it.
-    'app/public-site.tsx': /keepUnits\(t\(['`]⁦Basic⁩/,
+    // The Arabic answer names the plan in Arabic now (23 December 2026), so the guard reads that name.
+    'app/public-site.tsx': /keepUnits\(t\(['`]الأساسية/,
   };
   for (const [file, pattern] of Object.entries(files)) {
     const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
