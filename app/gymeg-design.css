@@ -20,7 +20,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
    purpose: it was dead inside :where() and reviving it would apply the light palette to every
    .app-shell without .theme-dark - the console and the internal app - which is neither measured nor
    needed. Anything without data-color-mode=light keeps exactly what it has today. */
-html[data-color-mode=light]{--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED20;--pt-success-text:#15803D;--pt-danger-text:#B91C1C;--pt-warning-text:#C2410C;color-scheme:light}
+html[data-color-mode=light]{--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-panel-raised:#F0ECFA;--pt-text:#21172F;--pt-muted:#675B77;--pt-line:#7C3AED20;--pt-success-text:#15803D;--pt-danger-text:#B91C1C;--pt-warning-text:#92400E;color-scheme:light}
 :where([data-color-mode=dark],.theme-dark){--pt-success-text:#22C55E;--pt-danger-text:#EF4444;--pt-warning-text:#F97316;color-scheme:dark}
 .badge.active,.badge.completed,.badge.approved{color:var(--pt-success-text,#22C55E)}.badge.soon,.badge.proposed{color:var(--pt-warning-text,#F97316)}.badge.expired,.badge.rejected{color:var(--pt-danger-text,#EF4444)}
 

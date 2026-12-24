@@ -43,6 +43,14 @@ function composite(tint, alpha, surface) {
   return tint.map((channel, i) => Math.round(surface[i] * (1 - alpha) + channel * alpha));
 }
 
+function warningText() {
+  const css = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
+  const dark = css.match(/:where\(\[data-color-mode=dark\][^{]*\{[^}]*--pt-warning-text:(#[0-9a-fA-F]{6})/)?.[1];
+  const light = css.match(/html\[data-color-mode=light\]\{[^}]*--pt-warning-text:(#[0-9a-fA-F]{6})/)?.[1];
+  assert.ok(dark && light, 'both warning text tokens must exist');
+  return {dark: hex(dark).rgb, light: hex(light).rgb};
+}
+
 function dangerText() {
   const css = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
   const dark = css.match(/:where\(\[data-color-mode=dark\][^{]*\{[^}]*--pt-danger-text:(#[0-9a-fA-F]{6})/)?.[1];
@@ -50,6 +58,30 @@ function dangerText() {
   assert.ok(dark && light, 'both danger text tokens must exist');
   return {dark: hex(dark).rgb, light: hex(light).rgb};
 }
+
+function failuresFor(token, text) {
+  const failures = [];
+  for (const file of css()) {
+    const source = readFileSync(file, 'utf8');
+    for (const rule of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = rule[2];
+      if (!new RegExp(`color:\\s*var\\(${token}`).test(body)) continue;
+      const background = body.match(/background:\s*(#[0-9a-fA-F]{8})/)?.[1];
+      if (!background) continue;
+      const tint = hex(background);
+      for (const [name, surface] of Object.entries(SURFACES)) {
+        const colour = name.startsWith('dark') ? text.dark : text.light;
+        const ratio = contrast(colour, composite(tint.rgb, tint.alpha, surface));
+        if (ratio < 4.5) failures.push(`${file} ${rule[1].trim().slice(0, 40)} ${background} on ${name} = ${ratio.toFixed(2)}`);
+      }
+    }
+  }
+  return failures;
+}
+
+test('warning text clears 4.5 on its own tint, composited over every surface', () => {
+  assert.deepEqual(failuresFor('--pt-warning-text', warningText()), [], 'a warning text tint puts the text under 4.5');
+});
 
 test('danger text clears 4.5 on its own tint, composited over every surface', () => {
   const text = dangerText();
