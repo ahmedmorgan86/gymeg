@@ -6,7 +6,7 @@
   padding: 20px;
   background: #f6f7fb;
   color: #242338;
-  font-family: 'Cairo', system-ui, sans-serif;
+  font-family: 'Cairo', 'Cairo Fallback',system-ui, sans-serif;
 }
 
 .card {
@@ -104,9 +104,9 @@
    member on a light theme got a white card floating on a near-black page - the one combination that
    looks broken in both themes (Ahmed, 23 December 2026). --kit-bg is the theme's own page colour and
    flips with data-theme; the glow stays purple in both. */
-.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.22),transparent 60%),var(--kit-bg,#0b0816);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.page{background:radial-gradient(ellipse at 50% -10%,rgba(124,58,237,.22),transparent 60%),var(--kit-bg,#0b0816);color:var(--gx-ink,#F5F3FF);font-family:var(--gx-font-ui,Cairo,'Cairo Fallback',Inter,sans-serif)}
 .card{background:linear-gradient(160deg,rgba(124,58,237,.16),transparent 55%),var(--gx-panel,#171126);border:1px solid rgba(168,85,247,.38);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.55)}
-.card h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.card h1{font-family:var(--gx-font-display,Cairo,'Cairo Fallback',sans-serif)}
 .small{color:var(--gx-sub,#B2A9C5)}
 .yes,.no{border-radius:14px;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
 .yes{background:linear-gradient(110deg,#7C3AED,#5B21B6);color:var(--on-accent);box-shadow:0 12px 36px rgba(124,58,237,.45)}

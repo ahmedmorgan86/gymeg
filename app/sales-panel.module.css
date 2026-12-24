@@ -6,7 +6,7 @@
   min-height: 100vh;
   background: var(--bg, #f6f7fb);
   color: var(--text, #242338);
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Cairo', 'Cairo Fallback',sans-serif;
 }
 
 .topbar {
@@ -374,9 +374,9 @@
 }
 
 /* Internal polish: sales desk joins the purple control-room system. */
-.page{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
+.page{font-family:var(--gx-font-ui,Cairo,'Cairo Fallback',Inter,sans-serif)}
 .topbar{border-bottom:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line,#efeff5));backdrop-filter:blur(10px)}
-.brand strong,.cardTitle,.sectionHead h1,.sectionHead h2{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.brand strong,.cardTitle,.sectionHead h1,.sectionHead h2{font-family:var(--gx-font-display,Cairo,'Cairo Fallback',sans-serif)}
 .card{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line,#efeff5));border-top:3px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 65%,transparent);border-radius:20px;box-shadow:0 24px 56px rgba(6,3,26,.18)}
 .button,.input,.langButton,.tinyButton{border-radius:14px}
 .primary,.startButton{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);box-shadow:var(--btn-shadow)}

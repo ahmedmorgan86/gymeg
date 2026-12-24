@@ -141,8 +141,8 @@
 :global(html[data-theme="light"]) .none,:global(html[data-theme="light"]) .open{color:#675B77}
 
 /* Internal polish: status board radii/accent match the control room. */
-.page{font-family:var(--gx-font-ui,Cairo,Inter,sans-serif)}
-.brand,.state h1{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.page{font-family:var(--gx-font-ui,Cairo,'Cairo Fallback',Inter,sans-serif)}
+.brand,.state h1{font-family:var(--gx-font-display,Cairo,'Cairo Fallback',sans-serif)}
 .state{border:1px solid rgba(168,85,247,.32);border-top:3px solid var(--gx-purple,#7C3AED);border-radius:20px}
 .list li{border:1px solid rgba(168,85,247,.22);border-radius:14px}
 .lang:hover{border-color:var(--gx-purple-bright,#A855F7);background:rgba(124,58,237,.18)}

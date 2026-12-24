@@ -4,7 +4,7 @@
 
 /* Internal polish: device center cards join the purple system. */
 .center{border-radius:20px;border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line))}
-.head h2,.grid h3{font-family:var(--gx-font-display,Cairo,sans-serif)}
+.head h2,.grid h3{font-family:var(--gx-font-display,Cairo,'Cairo Fallback',sans-serif)}
 .grid article{border:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 24%,var(--line));border-top:3px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 65%,transparent);border-radius:20px;background:color-mix(in srgb,var(--gx-purple,#7C3AED) 5%,transparent)}
 .grid select,.grid input{border-radius:14px}
 .grid select:focus,.grid input:focus{border-color:var(--gx-purple-bright,#A855F7);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,transparent);outline:none}
