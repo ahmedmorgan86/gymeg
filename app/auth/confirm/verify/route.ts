@@ -1,5 +1,6 @@
 import {serverAuth} from '../../../lib/auth';
 import {publicOrigin} from '../../../lib/public-origin';
+import {carrySessionCookie} from '../../../lib/recovery-redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +41,12 @@ export async function POST(request: Request) {
     const {data, error} = await auth.auth.verifyEmailToken(tokenHash, type);
     if (!error && data.session) {
       const destination = type === 'recovery' ? '/auth/action?mode=resetPassword' : '/clubs';
-      return Response.redirect(new URL(destination, origin), 303);
+      // The session has to arrive with the redirect, or the person lands on /clubs signed out
+      // and the confirmation looks like it failed when it worked.
+      return carrySessionCookie(
+        Response.redirect(new URL(destination, origin), 303),
+        typeof auth.auth.sessionCookieValue === 'function' ? auth.auth.sessionCookieValue() : undefined,
+      );
     }
   } catch {
     // Fall through to the failure redirect; the page names the next step.

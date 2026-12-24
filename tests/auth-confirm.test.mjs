@@ -36,6 +36,7 @@ beforeEach(() => {
       verifyEmailToken: async (tokenHash, type) => tokenHash === 'genuine-hash'
         ? {data: {session: {access_token: 'session'}}, error: null}
         : {data: {session: null}, error: {message: 'Invalid confirmation code', status: 400}},
+      sessionCookieValue: () => 'gymos-session-value',
       // The old flow's exchange; the confirmation page must never call it.
       exchangeCodeForSession: async () => { throw new Error('the confirmation button must not use the PKCE exchange'); },
     },
@@ -46,6 +47,11 @@ test('C1: a genuine token_hash confirms and lands signed-in on /clubs', async ()
   const response = await post({token_hash: 'genuine-hash', type: 'signup'});
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), 'https://gym.example/clubs');
+});
+
+test('C1b: the confirmed session travels on the redirect, or /clubs would be signed out', async () => {
+  const response = await post({token_hash: 'genuine-hash', type: 'signup'});
+  assert.match(String(response.headers.get('set-cookie')), /gymos_session=gymos-session-value/);
 });
 
 test('C2: a spent or invalid token goes back to the page, never to a dead end', async () => {
