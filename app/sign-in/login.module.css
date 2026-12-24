@@ -23,7 +23,7 @@
 .wordmark{font-family:Montserrat,sans-serif!important;font-size:var(--text-24)!important;line-height:1.1!important;font-weight:850!important;letter-spacing:-1.1px;color:var(--pt-text);margin:0!important}
 .brandCaption{font-family:Inter,sans-serif;font-size:var(--text-13)!important;letter-spacing:2.4px;color:var(--pt-muted);margin:0}
 .tagline{font-family:Montserrat,sans-serif;font-size:var(--text-13);letter-spacing:3.4px;color:var(--pt-electric);margin-top:2px;opacity:.85}
-.card h1{text-align:center;font-size:var(--text-21);line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:750}
+.card h1{text-align:center;font-size:var(--text-21);line-height:1.5;margin:0 0 6px;color:var(--pt-text);font-weight:800}
 .card h1+p{text-align:center;color:var(--pt-muted);font-size:var(--text-13);line-height:1.85;max-width:330px;margin:0 auto}
 .entryTabs{display:flex;gap:4px;margin-top:16px;background:color-mix(in srgb, var(--ink) 20%, transparent);border:1px solid var(--line);padding:4px;border-radius:12px}
 .entryTabs button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;line-height:1.25;flex:1;min-width:0;padding:13px 6px;border-radius:9px;font-size:var(--text-13);font-weight:600;color:var(--pt-text);background:transparent;border:0;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48,7 +48,7 @@
 @media(prefers-reduced-motion:reduce){.card .submit{transition:none}.card .submit:active:not(:disabled){transform:none!important}.card .submit[aria-busy="true"]::after{animation-duration:2s}}
 .divider{display:flex;align-items:center;gap:12px;margin:14px 0 11px;color:var(--pt-muted);font-size:var(--text-13)}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
-.register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:var(--text-14);font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.register{width:100%;min-height:50px;border:1px solid var(--line);background:var(--pt-panel-raised);color:var(--pt-text);border-radius:12px;font-size:var(--text-14);font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .15s,background .15s}
 .register:hover{border-color:#a855f766;background:color-mix(in srgb, var(--paper) 5.9%, transparent)}
 .register[hidden]{display:none}
 .links{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:13px;flex-wrap:wrap;font-size:var(--text-13)}
