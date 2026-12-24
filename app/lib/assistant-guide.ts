@@ -416,14 +416,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     // Labels read out of app/engagement-page.tsx.
     stepsAr: [
       'افتح «المتابعة والدعم». أول الصفحة أربع خانات: «متابعة التجديد» و«رسائل تحتاج اعتمادًا» و«تذاكر مفتوحة» و«أجهزة مفعلة».',
-      'فلتر بالتابات: «كل الأولويات» / «التجديد وSMS» / «تذاكر النادي» / «أجهزة الحضور»، أو ابحث في «بحث سريع في شاشة الفرع».',
+      'فلتر بالتابات: «كل الأولويات» / «التجديد و SMS» / «تذاكر النادي» / «أجهزة الحضور»، أو ابحث في «بحث سريع في شاشة الفرع».',
       'موافقة SMS: «إدارة موافقة SMS» → اختر «العضو» → «القرار الموثق من العضو» («موافق على SMS» أو «إيقاف SMS») → «حفظ الموافقة».',
       'أولوية المتابعة بتتجاهل الفترة الملغاة، والتجديد المحجوز والتجميد بيمنعوا التنبيه المبكر.',
       'الصفحة بتوري أحدث 50 رسالة وتذكرة و50 متابعة، فالأقدم بيتوصل له بالبحث.',
     ],
     stepsEn: [
       'Open «المتابعة والدعم» (Follow-up & support). The four counters at the top are «متابعة التجديد» (renewal follow-up), «رسائل تحتاج اعتمادًا» (messages awaiting approval), «تذاكر مفتوحة» (open tickets) and «أجهزة مفعلة» (active devices).',
-      'Filter with the tabs: «كل الأولويات» (all), «التجديد وSMS» (renewal & SMS), «تذاكر النادي» (club tickets), «أجهزة الحضور» (attendance devices), or use «بحث سريع في شاشة الفرع» (quick search).',
+      'Filter with the tabs: «كل الأولويات» (all), «التجديد و SMS» (renewal & SMS), «تذاكر النادي» (club tickets), «أجهزة الحضور» (attendance devices), or use «بحث سريع في شاشة الفرع» (quick search).',
       'SMS consent: «إدارة موافقة SMS» (Manage SMS consent), pick the «العضو» (member), set «القرار الموثق من العضو» (the recorded decision: «موافق على SMS» or «إيقاف SMS»), then «حفظ الموافقة» (Save the consent).',
       'The follow-up priority ignores cancelled periods, and a booked renewal or a freeze suppresses the early warning.',
       'The page shows the latest 50 messages, tickets and follow-ups, so older ones are reached through search.',

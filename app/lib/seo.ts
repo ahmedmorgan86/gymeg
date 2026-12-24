@@ -29,7 +29,7 @@ const shareImage='/images/gymeg-share-20261201.png';
 export function homeMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en':'/';
  const title=en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
- const description=en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 14 يومًا ثم باقات بالجنيه.';
+ const description=en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب و Android. تجربة 14 يومًا ثم باقات بالجنيه.';
  const shareTitle=en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/',en:origin+'/en','x-default':origin+'/'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
@@ -46,7 +46,7 @@ export function aboutMetadata(en=false):Metadata{
 export function publicMetadata(en=false,trial=false):Metadata{
  const origin=siteOrigin(),path=trial?'/demo':en?'/en':'/';
  const title=trial?'GymEG — تجربة مجانية 14 يومًا':en?'Gym Management Software for Gyms in Egypt | GymEG':'برنامج إدارة الجيم في مصر | اشتراكات وحضور وتحصيل | GymEG';
- const description=trial?'أنشئ حساب مالك، أكّد بريدك، وابدأ تجربة 14 يومًا على ناديك ببياناتك. لا تحتاج كود دعوة، والدفع بعد التجربة بتحويل InstaPay أو المحفظة.':en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب وAndroid. تجربة 14 يومًا ثم باقات بالجنيه.';
+ const description=trial?'أنشئ حساب مالك، أكّد بريدك، وابدأ تجربة 14 يومًا على ناديك ببياناتك. لا تحتاج كود دعوة، والدفع بعد التجربة بتحويل InstaPay أو المحفظة.':en?'Gym management software for gyms in Egypt: members, memberships, attendance, collections and branches on Windows, web and Android. 14-day free trial.':'برنامج إدارة الجيمات وصالات الجيم: الأعضاء والاشتراكات والحضور والتحصيل والفروع على Windows والويب و Android. تجربة 14 يومًا ثم باقات بالجنيه.';
  const shareTitle=trial?title:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG | قوة الإدارة في إيدك';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,...(!trial?{languages:{ar:origin+'/',en:origin+'/en','x-default':origin+'/'}}:{})},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:en?'GymEG — YOUR GYM. ONE SYSTEM.':'GymEG — قوة الإدارة في إيدك'}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
@@ -54,7 +54,7 @@ export function publicMetadata(en=false,trial=false):Metadata{
 export function pricingMetadata(en=false):Metadata{
  const origin=siteOrigin(),path=en?'/en/pricing':'/pricing';
  const title=en?'GymEG pricing | Three plans in EGP, 14-day free trial':'أسعار GymEG | ثلاث باقات بالجنيه المصري وتجربة 14 يومًا';
-const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standard ${planPriceText.standard.m} and Pro ${planPriceText.pro.m} per month, SMS in every plan, and a 14-day free trial before you pay.`:`أسعار GymEG بالجنيه المصري: Basic بـ${planPriceText.basic.m} وStandard بـ${planPriceText.standard.m} وPro بـ${planPriceText.pro.m} شهريًا، مع SMS في كل باقة، وتجربة 14 يومًا قبل ما تدفع.`;
+const description=en?`GymEG plans in EGP: Basic ${planPriceText.basic.m}, Standard ${planPriceText.standard.m} and Pro ${planPriceText.pro.m} per month, SMS in every plan, and a 14-day free trial before you pay.`:`أسعار GymEG بالجنيه المصري: Basic بـ${planPriceText.basic.m} و Standard بـ${planPriceText.standard.m} و Pro بـ${planPriceText.pro.m} شهريًا، مع SMS في كل باقة، وتجربة 14 يومًا قبل ما تدفع.`;
  const shareTitle=en?'GymEG — clear pricing, no surprises':'GymEG — أسعار واضحة من الأول';
  return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/pricing',en:origin+'/en/pricing','x-default':origin+'/pricing'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
