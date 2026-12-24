@@ -16,6 +16,7 @@ import {PublicFooter} from '../public-chrome';
 import own from './features.module.css';
 import PublicAssistantEmbed from '../public-assistant-embed';
 import FeaturesTrialBar from './features-trial-bar';
+import ContactBand from '../contact-band';
 
 // The assistant widget hides its floating button on a phone; these two entries are how the panel
 // opens there. Same contract as the landing page.
@@ -171,6 +172,8 @@ export default function FeaturesSite({en}:{en:boolean}){
     ? <p className={own.tryLine} data-trial-line="button"><span>{t('جرّب القسم ده على ناديك','Try this part on your own club')}</span><Link prefetch={false} className={own.tryLineButton} href={trialHref}>{t('ابدأ التجربة','Start the trial')}<ArrowUpRight size={16}/></Link></p>
     : <p className={own.tryLine} data-trial-line="link"><Link prefetch={false} className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
   </section>)}
+
+  <ContactBand ar="صفحة التواصل" en="Contact page" question={t('مش متأكد إنه يناسب ناديك؟','Not sure it fits your club?')} />
 
   <section className={own.shots}>
    <div className={own.groupHead}>

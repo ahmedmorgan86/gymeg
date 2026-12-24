@@ -5,7 +5,7 @@ import PublicMeasurement from '../public-measurement';
 import {usePublicTheme} from '../use-public-theme';
 import PublicHeader from '../public-header';
 import Image from 'next/image';
-import {WHATSAPP_NUMBER} from '../whatsapp-contact';
+import ContactBand from '../contact-band';
 import Link from 'next/link';
 import {keepUnits} from '../lib/number-text';
 import {limitCount} from '../lib/plan-labels';
@@ -108,6 +108,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     </tbody>
    </table>
    <p className={styles.note}>{t('الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل. الحدود قابلة للزيادة باتفاق، والترقية أو التنزيل بنفس الحساب وبنفس البيانات.','Prices are in Egyptian pounds before any tax or transfer fee. Limits can be raised by agreement, and you can move up or down on the same account and the same data.')}</p>
+   <ContactBand ar="صفحة التواصل" en="Contact page" question={t('عندك بيانات قديمة وعايز تعرف بتتحوّل إزاي؟','Have old records and want to know how they move over?')} />
   </section>
 
   <section className={styles.cta}>
