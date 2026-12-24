@@ -1464,7 +1464,8 @@ html{scroll-padding-bottom:96px}
    now, and the members table scrolls sideways instead of clipping (overflow-x was clip, which is
    why «المتبقي» could not be reached at 1112px even after the sticky column was released). */
 @media(min-width:641px) and (max-width:1250px){
-  :root{--sidebar:calc(220px * var(--reading-scale,1))}
+  /* The sidebar token itself is declared once, below, from 641 up (patch 06d); this range only
+     needs the workspace to start after it. */
   .app-shell .workspace{margin-inline-start:calc(220px * var(--reading-scale,1))}
 }
 /* The clipping above is declared !important from 721px up, so this has to answer in kind - it is
