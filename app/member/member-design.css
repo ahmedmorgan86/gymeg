@@ -427,3 +427,9 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 .member-pass-head h2{font-size:var(--text-21);font-weight:700;margin:0}
 .member-pass-backdrop .member-pass-panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);padding:18px;width:min(520px,100%);max-height:min(88vh,860px);overflow:auto;margin:0}
 @media(max-width:520px){.member-pass-backdrop{padding:14px}.member-pass-backdrop .member-pass-panel{max-height:86vh;border-radius:18px}}
+
+/* 24 December 2026: the membership number is one token. With white-space normal the browser broke
+   it at the dash - "20261224-" on one line and "0001" on the next - inside a 146px bdi that had
+   two client rects and was 53px tall at 14px/27.3px type (measured on the member portal at 390).
+   The card has 160px for it, so it fits on one line once breaking is refused. */
+.digital-pass-number bdi{white-space:nowrap}
