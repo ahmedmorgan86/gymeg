@@ -202,7 +202,7 @@ test('text scaling inside the member header cannot grow the bar', () => {
 // to become two rows: the tools took a full-width second row and the language
 // control dropped under the toggle and avatar. It is one row now, one centre.
 test('the staff topbar keeps one row and one centre on a phone', () => {
-  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
   const block = css.match(/@media\(max-width:480px\)\{\.topbar\{([^}]*)\}/)?.[1] ?? '';
   // The bar is 48px on a phone, the same height the member shell uses, so the two shells do
   // not shift when a person moves between them. The point of the assertion is the fixed
@@ -215,7 +215,7 @@ test('the staff topbar keeps one row and one centre on a phone', () => {
 });
 
 test('the account menu sits above the notification panel instead of under it', () => {
-  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
   const menu = css.match(/\.account-menu\{[^}]*z-index:(\d+)/)?.[1];
   const panel = css.match(/\.notification-panel\{[^}]*z-index:(\d+)/)?.[1];
   assert.ok(menu && panel, 'both layers must declare a z-index');

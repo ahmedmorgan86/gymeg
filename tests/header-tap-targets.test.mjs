@@ -35,14 +35,14 @@ test('member app: the display controls and the avatar are 44px', () => {
 });
 
 test('panel: the header icons keep a 44px hit area under the design rules', () => {
-  const css = read('app/globals.css');
+  const css = ((read('app/globals.css') + read('app/app-globals.css')).replace(/@media \(/g,'@media('));
   assert.match(css, /\.icon-button\{min-width:44px;min-height:44px\}/, 'the phone rule is present');
   assert.match(css, /\.topbar \.user-avatar\{min-width:44px;min-height:44px\}/, 'the avatar too');
   assert.match(css, /\.topbar \.language-button\{min-width:44px;min-height:44px\}/, 'and the language button');
 });
 
 test('no header changed height', () => {
-  const globals = read('app/globals.css');
+  const globals = ((read('app/globals.css') + read('app/app-globals.css')).replace(/@media \(/g,'@media('));
   assert.match(globals, /\.topbar\{height:48px;padding:0 16px;gap:10px\}/, 'the panel bar is still 48px');
   const member = read('app/member/member-design.css');
   assert.match(member, /height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the member bar is still 48px');
