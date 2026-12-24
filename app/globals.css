@@ -1491,3 +1491,17 @@ html{scroll-padding-bottom:96px}
 .sidebar .workspace-switch span{color:var(--paper)}
 .sidebar input[type="search"]{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:var(--paper)!important}
 .sidebar input[type="search"]::placeholder{color:rgba(248,250,252,.62)}
+
+/* 24 Dec review (#6, measured on b6e3a80): the members table header did not stay on screen. Three
+   things broke it at once - gymeg-design.css paints .table-scroll with overflow-y:hidden and
+   max-height:none !important, so the box never scrolled; the card AND the header were both sticky;
+   and the console's own sticky tab strip (top:60, z-index:8) floated over the top 61px of the table
+   box, painting on top of the header. One owner now: the table box scrolls, the header sticks to it
+   at 0, and the card and its tab strip stay in flow so nothing overlaps the header. The box keeps
+   its horizontal scroll, so the wide table still reaches the last columns instead of clipping. */
+@media(min-width:721px){
+  section.card:has(> #console-members-table){position:static!important}
+  section.card:has(> #console-members-table)>[class*="tabs"]{position:static!important}
+  #console-members-table .table-scroll{overflow:auto!important;max-height:calc(100vh - 220px)!important}
+  #console-members-table .table-scroll thead th{position:sticky;top:0;z-index:7}
+}
