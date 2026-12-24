@@ -5,7 +5,7 @@ import {SUPPORT_EMAIL} from '../contact-band';
 
 export const metadata: Metadata = {
   title: 'تواصل معنا · Contact GymEG',
-  description: 'ابعت لنا على بريد الدعم أو من صفحة التواصل — رد بشري من فريق GymEG.',
+  description: 'أرسل لنا على بريد الدعم أو من صفحة التواصل — رد بشري من فريق GymEG.',
   alternates: {canonical: '/contact', languages: {'ar-EG': '/contact', en: '/contact?lang=en'}},
   robots: {index: true, follow: true},
 };
@@ -27,7 +27,7 @@ export default async function Contact({searchParams}: {searchParams: Promise<{la
         <h1>{t('تواصل معنا', 'Contact us')}</h1>
         <p>
           {t(
-            'ابعت لنا على بريد الدعم وبنرد على الأسئلة عن الباقات والتجربة والترحيل من نظام تاني. الرد بييجي من حد في الفريق، مش من روبوت.',
+            'أرسل لنا على بريد الدعم وبنرد على الأسئلة عن الباقات والتجربة والترحيل من نظام تاني. الرد بييجي من حد في الفريق، مش من روبوت.',
             'Email the support inbox with questions about plans, the trial, or moving from another system. A person on the team answers, not a robot.',
           )}
         </p>

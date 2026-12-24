@@ -51,7 +51,7 @@ export default function BiometricSwitch({ar}:{ar:boolean}){
  function reason(status:number){
   if(status===401)return t('سجّل الدخول تاني.','Sign in again.');
   if(status===403)return t('حسابك مش مسموح له يفعل البصمة في التطبيق ده.','Your account is not allowed to enable fingerprint sign-in in this app.');
-  if(status===503)return t('مش متاح على السيرفر لسه.','Not available on this server yet.');
+  if(status===503)return t('غير متاح على السيرفر بعد.','Not available on this server yet.');
   return t('تعذر تفعيل البصمة. حاول مجددًا.','Could not enable fingerprint sign-in. Try again.');
  }
  async function enable(){

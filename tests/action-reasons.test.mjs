@@ -8,7 +8,7 @@ import {actionReason, failureCode} from '../app/lib/action-reasons.ts';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('the club-being-written reason is the sentence the owner asked for, and offers a retry', () => {
-  assert.equal(actionReason('clubChanged', true).text, 'النادي بيتعدّل دلوقتي، جرّب بعد شوية');
+  assert.equal(actionReason('clubChanged', true).text, 'النادي قيد التعديل الآن، حاول بعد قليل');
   assert.equal(actionReason('clubChanged', true).retry, true);
   assert.equal(actionReason('conflict', true).text, actionReason('clubChanged', true).text, 'a revision conflict says the same thing');
 });

@@ -29,7 +29,7 @@ export default function ConsistencyStrip({
         : t('منتظم', 'Steady');
   const detail =
     strip.gapDays === null
-      ? t('لسه مسجلش حضور', 'Has not checked in yet')
+      ? t('لم يسجّل حضورًا بعد', 'Has not checked in yet')
       : strip.gapDays === 0
         ? t('حضر اليوم', 'Visited today')
         : t(`آخر زيارة قبل ${strip.gapDays} يومًا`, `Last visit ${strip.gapDays} days ago`);

@@ -191,7 +191,7 @@ export function graceOwnerMessage(club: string, plan: string, endsAt: string, gr
     `النادي: ${oneLine(club)}`,
     `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
-    `النادي لسه شغال خلال فترة السماح، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)}، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددش.`,
+    `النادي ما زال يعمل خلال فترة السماح، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)}، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددش.`,
     'للتجديد: لوحة المنصة ← الأندية ← تجديد الاشتراك',
   ].join('\n');
 }
@@ -203,7 +203,7 @@ export function graceClubMessage(club: string, plan: string, endsAt: string, gra
     `النادي: ${oneLine(club)}`,
     `الباقة: ${oneLine(plan)}`,
     `انتهى في: ${arabicDate(endsAt)}`,
-    `حسابك لسه شغال، فاضل ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)} من فترة السماح، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددتش. بياناتك كلها محفوظة زي ما هي.`,
+    `حسابك ما زال يعمل، والمتبقي ${arabicCount(graceDaysLeftAt(graceUntil, nowMs), arabicForms.day)} من فترة السماح، والحساب بيتقفل في ${arabicCairoDate(graceUntil)} لو ما جددتش. بياناتك كلها محفوظة زي ما هي.`,
     payLine(pay),
   ].join('\n');
 }

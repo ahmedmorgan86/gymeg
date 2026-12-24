@@ -10,7 +10,7 @@ export default function ServiceDown({en=false}:{en?:boolean}){
   const title=en?'Service unavailable':'الخدمة مش متاحة';
   const body=en
     ?'We cannot reach the server right now. Nothing was changed. Try again in a moment.'
-    :'مش قادرين نوصل للسيرفر دلوقتي. مفيش حاجة اتغيرت. جرّب تاني بعد لحظة.';
+    :'تعذّر الوصول إلى السيرفر الآن. لم يتغيّر شيء. حاول مرة أخرى بعد لحظة.';
   const action=en?'Try again':'حاول تاني';
   return <main dir={en?'ltr':'rtl'} style={{minHeight:'100dvh',display:'grid',placeItems:'center',padding:24,background:'var(--bg, #0b0f14)',color:'var(--fg, #e8eef5)',fontFamily:'system-ui, sans-serif'}}>
     <div style={{maxWidth:460,textAlign:'center',display:'grid',gap:12}}>

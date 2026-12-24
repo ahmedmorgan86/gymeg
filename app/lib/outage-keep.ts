@@ -56,7 +56,7 @@ export function appendKept(queue:KeptItem[],item:KeptItem):{queue:KeptItem[];ful
 }
 
 export const keepCopy=(ar:boolean)=>({
-  kept:ar?'لسه ماتسجلش — هيتسجل أول ما الخدمة ترجع':'Not recorded yet — it will be recorded as soon as the service returns',
+  kept:ar?'لم يُسجّل بعد — سيُسجّل أول ما تعود الخدمة':'Not recorded yet — it will be recorded as soon as the service returns',
   full:ar?'الحضور ماتسجلش — الذاكرة المؤقتة على الجهاز امتلأت. امسح الكارت تاني بعد ما الخدمة ترجع.':"The check-in was not recorded — the device's pending list is full. Scan the card again once the service returns.",
   waiting:ar?'الخدمة مش متاحة. الحضور المعلق محفوظ على الجهاز وهيتسجل أول ما ترجع.':'Service unavailable. Pending attendance is stored on this device and will be recorded when the service returns.',
 });

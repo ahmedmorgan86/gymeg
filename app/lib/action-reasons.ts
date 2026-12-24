@@ -15,9 +15,9 @@ export type ActionReason = {text: string; retry: boolean};
 const REASONS: Record<string, {ar: string; en: string; retry: boolean}> = {
   // The club is being written to: someone else saved, a restore is running, or the open tab is holding
   // the previous revision. The same words for the pre-click case and the 409, so the two never disagree.
-  clubChanged: {ar: 'النادي بيتعدّل دلوقتي، جرّب بعد شوية', en: 'The club is being updated right now. Try again in a moment.', retry: true},
-  conflict: {ar: 'النادي بيتعدّل دلوقتي، جرّب بعد شوية', en: 'The club is being updated right now. Try again in a moment.', retry: true},
-  busy: {ar: 'الخادم مشغول بمعالجة صور دلوقتي، جرّب بعد شوية', en: 'The server is busy processing photos. Try again in a moment.', retry: true},
+  clubChanged: {ar: 'النادي قيد التعديل الآن، حاول بعد قليل', en: 'The club is being updated right now. Try again in a moment.', retry: true},
+  conflict: {ar: 'النادي قيد التعديل الآن، حاول بعد قليل', en: 'The club is being updated right now. Try again in a moment.', retry: true},
+  busy: {ar: 'الخادم مشغول بمعالجة الصور الآن، حاول بعد قليل', en: 'The server is busy processing photos. Try again in a moment.', retry: true},
   forbidden: {ar: 'الإجراء ده مش مسموح لدورك في النادي', en: 'Your role in this club does not allow this.', retry: false},
   auth: {ar: 'انتهت الجلسة، سجّل الدخول تاني', en: 'Your session ended. Sign in again.', retry: false},
   unauthorized: {ar: 'انتهت الجلسة، سجّل الدخول تاني', en: 'Your session ended. Sign in again.', retry: false},
@@ -55,7 +55,7 @@ export function actionReason(error: unknown, ar: boolean): ActionReason {
     return {text: ar ? REASONS.network.ar : REASONS.network.en, retry: true};
   }
   return {
-    text: ar ? 'الإجراء مكتملش. جرّب تاني، ولو المشكلة فضلت ابعت لنا من صفحة الدعم.' : 'The action did not go through. Try again, and if it keeps failing send us a message from the support page.',
+    text: ar ? 'الإجراء مكتملش. جرّب تاني، ولو استمرت المشكلة أرسل لنا من صفحة الدعم.' : 'The action did not go through. Try again, and if it keeps failing send us a message from the support page.',
     retry: true
   };
 }

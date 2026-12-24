@@ -64,7 +64,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
       // SMS connected, so "we sent a code" would be a lie. It stays in front of the success
       // path, and the notice below is the one this branch introduced for that path.
       if (reply.status === 200 && (reply.data as { channel?: string }).channel === 'none') {
-        setError(t('مش قادرين نبعت كود دلوقتي: مفيش خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
+        setError(t('تعذّر إرسال الرمز الآن: لا يوجد خط واتساب أو SMS متاح. سجّل بالبريد وكلمة المرور.', 'We cannot send a code right now: no WhatsApp or SMS line is available. Sign in with email and password.'));
         return;
       }
       if (reply.status === 200) {
@@ -132,7 +132,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
         <p>{t('الدخول بالكود متاح لأرقام الحسابات اللي ليها حساب دخول في النظام (المالك أو الموظفين)، والكود بيوصل على واتساب النادي أو SMS. رقم عضو النادي لوحده مش كفاية — الأعضاء بيدخلوا من بوابة الأعضاء. أو ادخل بالبريد وكلمة المرور.', 'Code login works for numbers on an existing sign-in account (owner or staff), and the code arrives on the club WhatsApp or by SMS. A member record on its own is not enough - members sign in from the member portal. Or use email and password.')}</p>
         {error && <p role="alert">{error}</p>}
         <button className={styles.submit} disabled={busy} aria-busy={busy}>
-          {busy ? t('جارٍ الإرسال…', 'Sending…') : t('ابعتلي الكود', 'Send me the code')}
+          {busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل لي الرمز', 'Send me the code')}
         </button>
       </form>
     );
@@ -159,7 +159,7 @@ export default function PhoneLogin({ ar, returnTo = '/clubs' }: { ar: boolean; r
         {busy ? t('جارٍ التحقق…', 'Checking…') : t('دخول', 'Sign in')}
       </button>
       <button type="button" className={styles.passwordToggle} disabled={busy || seconds > 0} onClick={() => void send()}>
-        {seconds > 0 ? t(`ابعت تاني بعد ${seconds} ثانية`, `Resend in ${seconds}s`) : t('ابعت الكود تاني', 'Resend the code')}
+        {seconds > 0 ? t(`أعد الإرسال بعد ${seconds} ثانية`, `Resend in ${seconds}s`) : t('أعد إرسال الرمز', 'Resend the code')}
       </button>
       <button type="button" className={styles.passwordToggle} disabled={busy} onClick={() => { setStage('phone'); setCode(''); setError(''); setNotice(''); }}>
         {t('تغيير الرقم', 'Change the number')}

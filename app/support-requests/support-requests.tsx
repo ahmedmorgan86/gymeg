@@ -146,7 +146,7 @@ export default function SupportRequests({ platform, userId, available }: { platf
     {available && <section className="card" aria-label="الطلبات">
       <h2>{tickets ? `الطلبات (${tickets.length})` : 'الطلبات'}</h2>
       {tickets === null ? <p aria-busy={!error}>{error ? 'تعذر تحميل القائمة' : 'جارٍ التحميل…'}</p>
-        : tickets.length === 0 ? <p>مفيش طلبات دعم حاليًا.</p>
+        : tickets.length === 0 ? <p>لا توجد طلبات دعم حاليًا.</p>
         : <ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:'8px'}}>{tickets.map(ticket => <li key={ticket.id}><button type="button" className="button secondary" style={{width:'100%',justifyContent:'space-between'}}
           disabled={busy} aria-pressed={selected === ticket.id} onClick={() => { setSelected(ticket.id); setError(''); }}>
           <span>{ticket.title}</span><span>{statusLabels[ticket.status]}</span>

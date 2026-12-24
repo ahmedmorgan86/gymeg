@@ -54,7 +54,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
   try{
    const ok=await mutate({type:'company.assign',id:String(f.get('company')??''),member:String(f.get('member')??''),paid:Math.round(Number(f.get('paid')??0)*100),method:String(f.get('method')??'cash'),due:today});
    if(ok)setNotice(t('تم ربط العضو بالشركة وإصدار فاتورة بسعر الشركة.','Member linked to the company and invoiced at the company price.'));
-   else setNotice(t('مفيش فاتورة جديدة: العضو مربوط بالشركة وفاتورة النهاردة بنفس الشركة موجودة بالفعل.','No new invoice: the member is already linked and this company already has an invoice for that due date.'));
+   else setNotice(t('لا توجد فاتورة جديدة: العضو مربوط بالشركة، وفاتورة اليوم بنفس الشركة موجودة بالفعل.','No new invoice: the member is already linked and this company already has an invoice for that due date.'));
   }finally{setWorking(false);}
  }
 
@@ -79,7 +79,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
     <span><b>{m?m.name:t('عضو محذوف','Removed member')}</b><small>{g.days} {t('يوم','days')} · {t('حتى','until')} {displayDate(g.expires)} · {g.note||t('بدون ملاحظة','no note')}{g.revoked?` · ${t('ملغاة','revoked')}`:''}</small></span>
     {!g.revoked&&<ConfirmButton question={m?t(`إلغاء دعوة ${m.name}؟`,'Revoke this guest invitation?'):t('إلغاء الدعوة؟','Revoke this guest invitation?')} detail={t('الدعوة هتتشال ومش هينفع العضو يدخل بيها.','The invitation is withdrawn and cannot be used.')} irreversible confirmLabel={t('الغي','Revoke')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'guest.revoke',id:g.id})}>{t('إلغاء الدعوة','Revoke')}</ConfirmButton>}
    </div>;})}</div>
-   {!guests.length&&<p className="muted small">{t('مفيش دعوات ضيوف لسه.','No guest invitations yet.')}</p>}
+   {!guests.length&&<p className="muted small">{t('لا توجد دعوات ضيوف بعد.','No guest invitations yet.')}</p>}
   </section>
   <section className="card">
    <h2>{t('حسابات الشركات','Company accounts')}</h2>
@@ -100,7 +100,7 @@ export default function GuestsPanel({state:s,branch,ar,busy,today,mutate}:Props)
     <span><b>{c.name}</b><small>{c.minor?money(c.minor):t('بدون سعر بعد','no price yet')} · {t('مقاعد','seats')} {c.seats} · {t('أعضاء مربوطون','linked members')} {c.members.length}{c.contact?` · ${c.contact}`:''}{c.archived?` · ${t('مؤرشفة','archived')}`:''}</small></span>
     <ConfirmButton question={c.archived?t(`استعادة ${c.name}؟`,`Restore ${c.name}?`):t(`أرشفة ${c.name}؟`,`Archive ${c.name}?`)} irreversible={!c.archived} confirmLabel={c.archived?t('استعادة','Restore'):t('أرشفة','Archive')} className="text-button" disabled={busy||working} onConfirm={()=>void mutate({type:'company.archive',id:c.id})}>{c.archived?t('استعادة','Restore'):t('أرشفة','Archive')}</ConfirmButton>
    </div>)}</div>
-   {!companies.length&&<p className="muted small">{t('مفيش شركات مسجلة لسه.','No company accounts yet.')}</p>}
+   {!companies.length&&<p className="muted small">{t('لا توجد شركات مسجلة بعد.','No company accounts yet.')}</p>}
    {companies.some(c=>!c.archived)&&<form onSubmit={e=>void assign(e)}>
     <h3>{t('ربط عضو بشركة','Link a member to a company')}</h3>
     <div className="form-row">

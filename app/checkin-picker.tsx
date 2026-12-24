@@ -21,7 +21,7 @@ export default function CheckinPicker({state,members,today,value,onChange,query,
  if(member)return <>{notice}</>;
  return <>
   <label>{t('ابحث عن العضو','Find the member')}<input type="search" value={query} onChange={e=>{onQuery(e.target.value);onChange('');}} placeholder={t('الاسم أو رقم العضوية أو الكارنيه','Name, membership number or card')} autoComplete="off"/></label>
-  <label>{t('العضو','Member')}<select name="member" id={id} required value={value} onChange={e=>onChange(e.target.value)}><option value="" disabled>{t('اختار عضو...','Select a member...')}</option>{options.map(m=><option value={m.id} key={m.id}>{label(m)}{m.demo?t(' · تجريبي',' · Demo'):''}</option>)}</select></label>
+  <label>{t('العضو','Member')}<select name="member" id={id} required value={value} onChange={e=>onChange(e.target.value)}><option value="" disabled>{t('اختر عضوًا...','Select a member...')}</option>{options.map(m=><option value={m.id} key={m.id}>{label(m)}{m.demo?t(' · تجريبي',' · Demo'):''}</option>)}</select></label>
   {notice}
   {term&&!options.length&&<p className="operation-notice">{t('لا عضو بهذا الاسم أو الرقم.','No member matches that name or number.')}</p>}
  </>;

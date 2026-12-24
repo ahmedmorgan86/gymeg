@@ -30,6 +30,6 @@ export function memberCodeDeliveryAnswer(input: { line?: CodeLine; smsAvailable:
 
 /** The words the member reads when the club has no channel at all. */
 export const NO_CHANNEL_MESSAGE = {
-  ar: 'ناديك مش موصّل خط واتساب ولا SMS دلوقتي، فمفيش طريقة نبعتلك كود. استخدم رقم العضوية والرقم السري.',
+  ar: 'ناديك غير موصول بخط واتساب أو SMS الآن، فلا توجد طريقة لإرسال رمز إليك. استخدم رقم العضوية والرقم السري.',
   en: 'Your club has no WhatsApp or SMS line connected right now, so no code can reach you. Use your membership number and PIN.',
 } as const;

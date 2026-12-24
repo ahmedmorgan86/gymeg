@@ -37,9 +37,9 @@ test('the same column reads clearly in English',()=>{
 
 test('the segment send is offered as its own button and stays disabled until there is text',()=>{
  const html=render(true);
- assert.match(html,/ابعت للشريحة كلها/);
+ assert.match(html,/أرسل إلى الشريحة كاملة/);
  assert.match(html,/افتح واتساب للعضو الحالي/);
  assert.match(html,/نسخ أرقام الشريحة/);
- const sendButton=html.match(/<button[^>]*>ابعت للشريحة كلها<\/button>/)?.[0]??'';
+ const sendButton=html.match(/<button[^>]*>أرسل إلى الشريحة كاملة<\/button>/)?.[0]??'';
  assert.match(sendButton,/disabled/,'no text typed yet, so nothing can be sent');
 });

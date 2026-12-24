@@ -52,7 +52,7 @@ export function otpErrorMessage(input: OtpErrorInput, lang: OtpLang): string {
   }
   if (input.status === 503 || code === 'connection' || code === 'notSupported' || code === 'notEnabled')
     return ar
-      ? 'الدخول بالكود مش متاح دلوقتي. ادخل بالبريد وكلمة المرور أو بحساب جوجل.'
+      ? 'الدخول بالرمز غير متاح الآن. ادخل بالبريد وكلمة المرور أو بحساب جوجل.'
       : 'Code login is unavailable right now. Sign in with email and password, or with Google.';
   if (code === 'invalid_phone')
     return ar ? 'رقم الموبايل مش صحيح. اكتبه بالشكل 01xxxxxxxxx أو +201xxxxxxxxx.' : 'That mobile number is not valid. Use 01xxxxxxxxx or +201xxxxxxxxx.';

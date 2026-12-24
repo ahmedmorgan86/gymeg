@@ -7,7 +7,7 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<Reco
   const query=await searchParams;const en=resolveLang(query.lang,(await cookies()).get(LANG_COOKIE)?.value)==='en';
   return {
     title:en?'Choose a new password — GymEG':'كلمة مرور جديدة — GymEG',
-    description:en?'Choose a new password for your GymEG account.':'اختار كلمة مرور جديدة لحسابك في GymEG.',
+    description:en?'Choose a new password for your GymEG account.':'اختر كلمة مرور جديدة لحسابك في GymEG.',
     robots:{index:false,follow:false},
   };
 }

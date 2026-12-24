@@ -109,13 +109,13 @@ export function guideAnswer(
     return {
       reply:
         lang === 'ar'
-          ? 'المساعد مشغول دلوقتي، والسؤال ده مش موجود في دليل الشاشات. جرّب تسأل باسم الشاشة اللي محتاجها، أو ابعت لنا من صفحة طلبات الدعم.'
+          ? 'المساعد مشغول الآن، والسؤال غير موجود في دليل الشاشات. اسأل باسم الشاشة التي تحتاجها، أو أرسل لنا من صفحة طلبات الدعم.'
           : 'The assistant is busy right now and the screen guide does not cover that. Try naming the screen you need, or write to us from the support requests page.',
     };
   }
   const reply =
     lang === 'ar'
-      ? `${entry.doesAr}\nهفتح لك «${entry.ar}» دلوقتي.`
+      ? `${entry.doesAr}\nأفتح لك «${entry.ar}» الآن.`
       : `${entry.doesEn}\nOpening “${entry.en}” for you now.`;
   return { reply, section: entry.id };
 }

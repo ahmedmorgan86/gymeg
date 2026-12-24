@@ -22,7 +22,7 @@ test('a visit with more than one session says so, so the history cannot read as 
 });
 
 test('the shared forms carry the one, two, few and many Arabic words', () => {
-  for (const word of ['زيارة واحدة', 'زيارتين', 'زيارات']) {
+  for (const word of ['زيارة واحدة', 'زيارتان', 'زيارات']) {
     assert.ok(counts.includes(word), `arabic-count must keep the form ${word}`);
   }
 });

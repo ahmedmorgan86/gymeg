@@ -36,7 +36,7 @@ test('the sign-in screen offers the way back in after a dead link', () => {
   assert.match(login, /if\(code==='email_not_confirmed'\)setConfirmNeeded\(true\)/, 'and after a sign-in attempt that says the address is unconfirmed');
   assert.match(login, /fetch\('\/api\/register\/resend'/, 'it posts the address to the resend route');
   assert.match(login, /new FormData\(form\)\.get\('email'\)/, 'taking the address the person already typed, not asking twice');
-  assert.match(login, /ابعتلي رابط تأكيد تاني/, 'Arabic label');
+  assert.match(login, /أرسل لي رابط تأكيد آخر/, 'Arabic label');
   assert.match(login, /Send me a new confirmation link/, 'English label');
   assert.match(login, /data-resend/, 'a hook the screenshot and the guard share');
 });

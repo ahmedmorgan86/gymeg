@@ -135,7 +135,7 @@ export async function POST(request: Request) {
         error: result.reason,
         message:
           lang === 'ar'
-            ? 'المساعد مشغول دلوقتي ومش قادر يجاوب. جرّب تاني بعد شوية، أو ابعت سؤالك من صفحة طلبات الدعم.'
+            ? 'المساعد مشغول الآن ولا يستطيع الإجابة. حاول مرة أخرى بعد قليل، أو أرسل سؤالك من صفحة طلبات الدعم.'
             : 'The assistant is busy and cannot answer right now. Try again in a moment, or send your question from the support requests page.',
       },
       { status }
