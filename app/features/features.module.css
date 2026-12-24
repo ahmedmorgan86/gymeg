@@ -1,4 +1,4 @@
-/* Detailed features page. Reuses the public site tokens (Cairo, purple accent,
+/* Detailed features page. Reuses the public site tokens (Cairo, 'Cairo Fallback',purple accent,
    light/dark themes) from public-site.module.css; only new layout rules live here. */
 
 .hero{max-width:1300px;margin:auto;padding:72px 32px 42px}

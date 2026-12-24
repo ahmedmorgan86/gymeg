@@ -14,7 +14,7 @@
     radial-gradient(circle at 85% 90%, rgba(20, 184, 166, 0.1), transparent 40%);
   background-attachment: fixed;
   color: var(--kit-text);
-  font-family: Cairo, system-ui, sans-serif;
+  font-family: Cairo, 'Cairo Fallback',system-ui, sans-serif;
 }
 
 .bar {

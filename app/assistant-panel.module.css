@@ -14,7 +14,7 @@
   background: var(--surface, var(--paper));
   color: var(--text, #1c1b26);
   box-shadow: 0 10px 28px rgba(24, 18, 46, 0.16);
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Cairo', 'Cairo Fallback',sans-serif;
   font-size:var(--text-13);
   font-weight: 700;
   cursor: pointer;
@@ -59,7 +59,7 @@
   border-radius: 18px;
   box-shadow: 0 24px 60px rgba(24, 18, 46, 0.24);
   overflow: hidden;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Cairo', 'Cairo Fallback',sans-serif;
   animation: assistantRise 180ms ease-out;
 }
 
@@ -364,7 +364,7 @@
   background: var(--accent, var(--pt-primary));
   color: var(--paper); /* replaced at runtime by the contrast-chosen ink */
   box-shadow: 0 10px 24px rgba(24, 18, 46, 0.18);
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Cairo', 'Cairo Fallback',sans-serif;
   font-size:var(--text-14);
   font-weight: 800;
   cursor: pointer;
@@ -420,7 +420,7 @@
     border: 1px solid var(--line, #e7ebf4);
     background: var(--surface, var(--paper));
     color: var(--text, #172540);
-    font-family: 'Cairo', sans-serif;
+    font-family: 'Cairo', 'Cairo Fallback',sans-serif;
     font-size:var(--text-13);
     font-weight: 800;
     line-height: 1.35;
