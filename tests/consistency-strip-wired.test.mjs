@@ -44,7 +44,7 @@ test('a member with no visits reads as empty, not as a number or an error', () =
 });
 
 test('the strip has styles, so it renders as bars and not as a line of text', () => {
-  const css = read('app/globals.css');
+  const css = ((read('app/globals.css') + read('app/app-globals.css')).replace(/@media \(/g,'@media('));
   assert.match(css, /\.consistency-strip-bars i\{[^}]*width:/, 'a bar has a width');
   assert.match(css, /\.consistency-strip-bars i\[data-filled="1"\]\{[^}]*background:var\(--accent/, 'a filled bar carries the shell accent');
   // The empty bar must contrast with the row it sits on: --surface-soft on a dark row is the

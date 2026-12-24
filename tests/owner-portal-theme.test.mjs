@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const panel=readFileSync(new URL('../app/commercial-panel.tsx',import.meta.url),'utf8');
-const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+const css=((readFileSync(new URL('../app/globals.css',import.meta.url),'utf8') + readFileSync(new URL('../app/app-globals.css',import.meta.url),'utf8')).replace(/@media \(/g,'@media('));
 test('The owner portal follows the stored theme choice instead of forcing a light shell',()=>{
  // 19 December: every public surface reads one stored choice through usePublicTheme, so the
  // portal cannot disagree with the page around it any more. The pin names the one hook that

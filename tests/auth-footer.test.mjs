@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const login = read('../app/sign-in/login.tsx');
-const css = read('../app/globals.css');
+const css = ((read('../app/globals.css') + read('../app/app-globals.css')).replace(/@media \(/g,'@media('));
 const support = read('../app/support-login/page.tsx');
 
 test('the sign-in screen renders the compact public footer, not the ownership footer', () => {

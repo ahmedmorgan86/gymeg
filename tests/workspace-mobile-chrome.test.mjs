@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
 // The phone block this batch added, at the end of the stylesheet so it wins on order.
 const phone = css.slice(css.lastIndexOf('@media (max-width: 640px) {'));
 const rule = (selector) => {

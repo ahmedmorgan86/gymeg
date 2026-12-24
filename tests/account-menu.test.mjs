@@ -89,7 +89,7 @@ test('the sign-out screen speaks one language and offers a way back',()=>{
 });
 
 test('the avatar initial is centred in its badge, not pushed to the bottom',()=>{
- const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+ const css=((readFileSync(new URL('../app/globals.css',import.meta.url),'utf8') + readFileSync(new URL('../app/app-globals.css',import.meta.url),'utf8')).replace(/@media \(/g,'@media('));
  const rule=css.match(/\.user-avatar\{display:inline-flex[^}]*\}/)?.[0]??'';
  assert.match(rule,/align-items:center/,'the initial must be centred vertically');
  assert.match(rule,/justify-content:center/);
