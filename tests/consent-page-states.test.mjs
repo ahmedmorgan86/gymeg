@@ -73,7 +73,10 @@ test('the answered state is the club name and the confirmation, nothing else', (
   assert.ok(gate > 0, 'the card branches on one answered flag');
   assert.ok(card.indexOf('<h1>{club}</h1>') < gate, 'the club name shows in both states');
   assert.ok(card.indexOf('styles.lead') > gate, 'the question only renders while the link can take an answer');
-  assert.ok(card.indexOf('اللينك ده بيبطّل بعد ما تستخدمه') > gate, 'and so does the line about the link expiring');
+  // 24 December: the link does not expire (main's decision - the reception scenario needs it to work
+  // any time, and an answered member must see their answer). The line now says exactly that, and it
+  // still renders only while the link can take an answer.
+  assert.ok(card.indexOf('اللينك ده مخصص للعضو اللي وصله بس، وبيفضل شغال') > gate, 'and so does the line about who the link is for and that it keeps working');
   assert.ok(card.indexOf('<ConsentConfirmation') > gate, 'the answered branch is the confirmation alone');
   // One flag for both ways in: the press and the reload of a used link.
   assert.match(card, /onAnswered=\{\(enabled\) => setAnswer\(enabled \? 'yes' : 'no'\)\}/);
