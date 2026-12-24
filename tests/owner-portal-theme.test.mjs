@@ -28,6 +28,10 @@ test('The owner portal follows the stored theme choice instead of forcing a ligh
  assert.doesNotMatch(shared,/prefers-color-scheme: light\]?\.matches \? 'light'/,'the system preference no longer decides the default');
 });
 test('The page around the portal matches the shell in both modes',()=>{
- assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=light\]\)\{background:#F5F3FF;color-scheme:light\}/);
- assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=dark\]\)\{background:#12101C;color-scheme:dark\}/);
+ // 24 December 2026: these two rules exist because the page behind the portal follows the
+ // portal's own mode even when <html data-theme> disagrees, so they cannot read a token that
+ // is resolved from <html> - they carry the kit's two backgrounds literally. The old pair
+ // (#F5F3FF / #12101C) was the design kit v1 palette and left the page off the kit in both modes.
+ assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=light\]\)\{background:#F4F4F8;color-scheme:light\}/);
+ assert.match(css,/body:has\(\.commercial-shell\[data-color-mode=dark\]\)\{background:#09090F;color-scheme:dark\}/);
 });

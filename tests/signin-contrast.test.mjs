@@ -15,13 +15,13 @@ const tokens=(mode)=>{const m=css.match(new RegExp(`\\.shell\\[data-color-mode=$
 
 const THEMES={
   light:{panel:'#FCFCFE',text:'#21172F',muted:'#675B77',ink:'#242338'},
-  dark:{panel:'#1B1729',text:'#F5F3FF',muted:'#B2A9C5',ink:'#F5F3FF'},
+  dark:{panel:'#12121A',text:'#F8FAFC',muted:'#94A3B8',ink:'#F8FAFC'},
 };
 
 test('the card and its text come from one theme, not two',()=>{
   for(const mode of ['light','dark']){
     const t=tokens(mode);
-    const expectedPanel=mode==='light'?'var(--paper)':'#1B1729';
+    const expectedPanel=mode==='light'?'var(--paper)':'#12121A';
     assert.equal(t['--pt-panel'],expectedPanel,`${mode}: panel is pinned with the text`);
     assert.equal(t['--pt-muted'],THEMES[mode].muted,`${mode}: muted is pinned with the panel`);
     assert.equal(t['--pt-text'],THEMES[mode].text,`${mode}: text is pinned with them`);
