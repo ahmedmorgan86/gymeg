@@ -39,6 +39,8 @@ export default function ClubBoard({
   monthlySummary,
   canSeeMoney = true,
   canCollect = true,
+  canCheckin = true,
+  canAdd = true,
 }: {
   state: GymState;
   branch: string;
@@ -57,6 +59,10 @@ export default function ClubBoard({
   // The dues tab is owner/manager work (duesTabVisible in access.ts). A role that may see the
   // figure but cannot open the tab gets the number and no button, so nothing on this card fails.
   canCollect?: boolean;
+  // The two board actions belong to whoever may actually do them: a role that cannot check a
+  // member in or add one gets no button that opens a dialog it is not allowed to use.
+  canCheckin?: boolean;
+  canAdd?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const money = (minor: number) =>
@@ -139,12 +145,12 @@ export default function ClubBoard({
       <header className={styles.head}>
         <h2>{t('النوارة في النادي', 'The club at a glance')}</h2>
         <div className={styles.headActions}>
-          <button type="button" className={styles.primary} onClick={() => onTask?.('checkin')}>
+          {canCheckin && <button type="button" className={styles.primary} onClick={() => onTask?.('checkin')}>
             <UserCheck size={16}/>{t('تسجيل حضور سريع', 'Quick check-in')}
-          </button>
-          <button type="button" className={styles.ghost} onClick={() => onTask?.('members')}>
+          </button>}
+          {canAdd && <button type="button" className={styles.ghost} onClick={() => onTask?.('members')}>
             <Users size={16}/>{t('إضافة عضو جديد', 'Add a member')}
-          </button>
+          </button>}
         </div>
       </header>
 
