@@ -36,7 +36,9 @@ registerHooks({
     if (url.endsWith('/app/lib/firestore-db.ts')) return module('export const isFirebaseConfigured=()=>false;export const isFirestorePersistence=()=>false;export const getFirestoreDb=()=>{throw Error("unexpected Firestore access")};');
     if (url.endsWith('/app/lib/firebase-member-auth.ts')) return module('export const memberPortalRef=()=>{throw Error("unexpected Firestore")};export const firebaseMemberLicense=async()=>null;');
     if (url.endsWith('/app/lib/entity-store.ts')) return module('export const persistSpace=async()=>true;');
-    if (url.endsWith('/app/lib/domain.ts')) return module('export class RuleError extends Error {} export const applyOperation=()=>({});');
+    // 24 December 2026: shop.ts now imports dayAt from domain.ts (a closed period refuses every money
+    // write), so the stub has to carry it or the whole route dies on the import rather than on a test.
+    if (url.endsWith('/app/lib/domain.ts')) return module('export class RuleError extends Error {} export const applyOperation=()=>({}); export const dayAt=(iso)=>String(iso??"").slice(0,10);');
     // The hot path is default-off and covered at the real POST boundary by workspace-post.integration.mjs; this suite only stubs it out of the import graph.
     if (url.endsWith('/app/lib/hot-route.ts')) return module('export const tryHotOperation=async()=>null;');
     if (url.endsWith('/app/lib/access.ts')) return module('export const receptionPermitted=()=>true;export const fullAdministration=()=>true;');

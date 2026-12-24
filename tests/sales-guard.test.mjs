@@ -8,7 +8,10 @@ test('the sales branch sits inside onmessage, after normalisation and before the
   const source=read('../app/api/whatsapp/wpp-webhook/route.ts');
   const onmessage=source.indexOf("event === 'onmessage'");
   const branch=source.indexOf("conn.branch === 'sales'");
-  const clubDedupe=source.indexOf('FROM gymos.whatsapp_messages WHERE owner_id = $1 AND provider_message_id');
+  // 24 December 2026: the dedupe stopped being a SELECT in the flow. The message is stored with
+  // ON CONFLICT ... DO NOTHING and the insert's rowCount decides, so the anchor is the call that
+  // stores it - the branch still has to run before that, or a sales row is stored as club mail.
+  const clubDedupe=source.indexOf('const stored = await storeInboundOnce(');
   assert.ok(onmessage>0&&branch>0&&clubDedupe>0,'all three anchors exist');
   assert.ok(branch>onmessage,'the branch is inside the onmessage block');
   assert.ok(branch<clubDedupe,'the branch runs before the club dedupe');
