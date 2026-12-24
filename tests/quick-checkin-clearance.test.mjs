@@ -17,10 +17,17 @@ test('the band below the content clears the floating button on every phone scree
   assert.match(css, /@media \(max-width:430px\)\{\s*\.workspace\{/, 'the band belongs to the shell, so the board and the members screen both get it');
 });
 
-test('the members screen carries no floating button, because its field is above the fold', () => {
-  assert.match(css, /\.app-shell\[data-page="memberConsole"\] \.quick-checkin\{display:none\}/, 'the members screen drops the pill');
-  const block = css.slice(css.indexOf('@media (max-width:430px)'));
-  assert.ok(block.indexOf('.app-shell[data-page="memberConsole"]') > 0 && block.indexOf('.app-shell[data-page="memberConsole"]') < block.indexOf('/* 24 December 2026, on a 390 phone') + 2000, 'the rule sits in the phone block');
+test('the members screen carries no floating button, because its field and its actions are above the fold', () => {
+  // 24 December 2026: the rule used to sit in the 430 block, which left 431-640 uncovered - on a
+  // 500px phone the pill covered «تصدير», «تحديث البيانات» and «فلاتر متقدمة», and a tap meant for
+  // «تحديث البيانات» would have opened the check-in sheet. The whole band the pill is fixed in
+  // (max-width:640) drops it on this screen now.
+  const at = css.indexOf('.app-shell[data-page="memberConsole"] .quick-checkin{display:none}');
+  assert.ok(at > 0, 'the members screen drops the pill');
+  const band = css.lastIndexOf('@media (max-width:640px)', at);
+  assert.ok(band > 0 && at - band < 4000, 'the rule sits in the band the floating button is fixed in');
+  const before = css.slice(band, at);
+  assert.ok(before.includes('.quick-checkin{position:fixed'), 'and that band is the one that makes the button float');
   const ws = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
   assert.match(ws, /data-page=\{page\}/, 'and the shell says which page it is, or the rule never matches');
 });
