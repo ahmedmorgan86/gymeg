@@ -20,4 +20,4 @@ const Workspace=dynamic(async()=>{
     throw error;
   }
 });
-export default function WorkspaceLazy(){return <Workspace/>;}
+export default function WorkspaceLazy({initialBrand}:{initialBrand?:import('./lib/brand-cookie').BrandCookie|null}){return <Workspace initialBrand={initialBrand}/>;}
