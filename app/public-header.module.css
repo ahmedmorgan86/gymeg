@@ -29,6 +29,11 @@
   justify-content: space-between;
   gap: 24px;
   max-width: 1200px;
+  /* 100% so the pill fills its bar even when the bar is a flex row: install.css styles
+     .mobile-install-guide header as display:flex, which made this div a shrink-to-fit flex item and
+     the document pages (/windows-install, /terms, /privacy) drew a 347px pill centred in the page
+     instead of the bar every other page has (measured 24 December). */
+  width: 100%;
   margin: auto;
   padding: 12px 24px;
   position: relative;

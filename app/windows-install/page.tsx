@@ -49,13 +49,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const list = en ? steps.en : steps.ar;
   return (
     <main className="mobile-install-guide" dir={en ? 'ltr' : 'rtl'}>
+      {/* The language chip is the header's own, and it needs this page's other-language address:
+          the page used to pass a second language link of its own as well, so the bar printed
+          "English English" (measured on the live build, 24 December, at 1112 and 390). */}
       <PublicHeader
         en={en}
         variant="document"
-        documentLinks={[
-          {href: '/', label: t('الرئيسية', 'Home')},
-          {href: '/windows-install' + (en ? '' : '?lang=en'), label: en ? 'العربية' : 'English'},
-        ]}
+        documentLinks={[{href: '/', label: t('الرئيسية', 'Home')}]}
+        langHref={'/windows-install' + (en ? '' : '?lang=en')}
       />
       <section className="install-intro">
         <small>WINDOWS</small>
