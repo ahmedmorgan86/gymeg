@@ -283,3 +283,8 @@
 .card[data-featured='true']{border-color:var(--landing-accent,#7c3aed);box-shadow:0 0 0 1px rgba(124,58,237,.30),0 10px 26px rgba(124,58,237,.18)}
 .cta{border-radius:12px}
 .matrix table{border-radius:12px}
+
+/* The help block is not a plan: it was a fourth child of the three-column grid, so it took a cell
+   and pushed the third plan onto a second row. It takes the whole row underneath the plans now,
+   and the three plans share one row from 900px up. */
+.plans > .form-note{grid-column:1 / -1}

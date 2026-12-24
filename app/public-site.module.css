@@ -27,9 +27,9 @@
 
 .downloadOptionsTitle{text-align:center;font-size:var(--text-20);font-weight:700;line-height:1.8;margin:0 0 24px}
 .downloadGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;align-items:stretch}
-.dlCard{grid-row:span 7;display:grid;grid-template-rows:subgrid;row-gap:0;justify-items:center;text-align:center;padding:30px 26px 24px;background:var(--surface);border:1px solid var(--border);border-radius:23px;transition:transform .3s,box-shadow .3s,border-color .3s;margin-bottom:22px}
+.dlCard{grid-row:span 7;display:grid;grid-template-rows:subgrid;row-gap:0;justify-items:center;text-align:center;padding:30px 26px 24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;transition:transform .3s,box-shadow .3s,border-color .3s;margin-bottom:22px}
 .dlCard:hover{transform:translateY(-5px);border-color:#9870dc80;box-shadow:0 20px 45px #7951d410}
-.dlIcon{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:#9472dd14;color:var(--landing-accent);overflow:hidden}
+.dlIcon{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#9472dd14;color:var(--landing-accent);overflow:hidden}
 .dlIcon img{width:56px;height:56px;border-radius:14px}
 .dlCard h3{font-size:var(--text-20);font-weight:700;line-height:1.7;margin:16px 0 8px}
 .dlCard p{font-size:var(--text-14);line-height:2;color:var(--landing-sub);margin:0 0 18px;max-width:34ch}
