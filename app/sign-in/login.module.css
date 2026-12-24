@@ -435,4 +435,4 @@
 .resend button{background:transparent;border:1px solid currentColor;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;opacity:.9}
 .resend button:hover:not(:disabled){opacity:1}
 .resend button:disabled{opacity:.5;cursor:default}
-.resend p{margin:0;font-size:.9rem;opacity:.85}
+.resend p{margin:0;font-size:var(--text-13);opacity:.85}
