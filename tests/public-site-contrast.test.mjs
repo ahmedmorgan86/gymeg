@@ -157,3 +157,14 @@ test('the header sets its own colour, so it does not inherit the light page ink'
   assert.equal(header.get('color'), 'var(--band-ink)', 'the header must set color, not only the custom property');
   assert.ok(ratio(token('--band-ink'), token('--band')) >= 4.5);
 });
+
+/* The trial button sits inside <main class="site"> on the marketing pages, where `.site a{color:inherit}`
+   (0,1,1) beat `.trial` (0,1,0): the button took the page's body ink and measured 3.00:1 on /, /features
+   and /about while the same button on /pricing measured 5.49:1. A guard that only reads `.header` does
+   not cover it, so this one reads the rule that wins: two classes deep, no !important, same token. */
+test('the trial button keeps the on-accent token inside the page that inherits its ink', () => {
+  assert.match(css, /\.site a\s*\{[^}]*color:\s*inherit/, 'the page rule that beat the button is still in the sheet');
+  const header = readFileSync(new URL('../app/public-header.module.css', import.meta.url), 'utf8');
+  assert.match(header, /\.bar \.trial,\s*\.barDocument \.trial,\s*\.bar \.mobileTrial,\s*\.barDocument \.mobileTrial \{\s*color: var\(--on-accent\);/, 'two classes must beat the page rule, on the token the other purple buttons use');
+  assert.doesNotMatch(header, /\.mobileTrial \{[^}]*!important/, 'and the hand-applied !important stays gone');
+});
