@@ -1451,3 +1451,26 @@ html{scroll-padding-bottom:96px}
 @media(max-width:640px){:root{--admin-topbar-h:48px}}
 #console-members-table .table-scroll th:last-child,
 #console-members-table .table-scroll td:last-child{position:static;box-shadow:none}
+
+/* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
+   white that does not match the background the photos themselves carry, so every tile showed a
+   white rectangle inside the dark page. The photo now sits on --photo-plate, the colour those
+   photos are actually shot on, with the same rounded frame. */
+.shop-product-photo{background:var(--photo-plate);border:1px solid var(--line)}
+
+/* Review 24 Dec (#5/#6 follow-up): the width-based collapse was in the CSS as well as in the JS
+   class, so removing the class still left --sidebar at 78px between 641 and 1250 - measured on
+   gymeg.com at 1112px after patch 05: sidebar 78px wide. The sidebar is the fixed 220px one there
+   now, and the members table scrolls sideways instead of clipping (overflow-x was clip, which is
+   why «المتبقي» could not be reached at 1112px even after the sticky column was released). */
+@media(min-width:641px) and (max-width:1250px){
+  :root{--sidebar:calc(220px * var(--reading-scale,1))}
+  .app-shell .workspace{margin-inline-start:calc(220px * var(--reading-scale,1))}
+}
+/* The clipping above is declared !important from 721px up, so this has to answer in kind - it is
+   scoped to the members table by its id, and every other table keeps the clip. */
+#console-members-table .table-scroll,#console-members-table .table-stack{overflow-x:auto!important}
+
+/* Review 24 Dec (#5): Ahmed asked for one fixed 220px sidebar. The base token was 276px and 212px
+   below 1250, so the desktop sidebar measured 276. One rule for every width from 641 up. */
+@media(min-width:641px){:root{--sidebar:calc(220px * var(--reading-scale,1))}}

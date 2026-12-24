@@ -42,6 +42,11 @@ html[data-color-mode='dark'],
      menus, the search results card): glass there shows the page through it. #14141E is the
      value Ahmed named in his 24 Dec review. */
   --kit-surface-solid: #14141e;
+  /* The plate a product photo sits on. It is the background colour the club's product photos
+     already carry (measured on Morgan Club's: rgb(245,246,251)), so the photo's own edge does not
+     show against it. Light in both appearances on purpose: a product shot on a white card reads
+     the way a shop reads, and the design rule against pure white keeps it off a pure white. */
+  --photo-plate: #f5f6fb;
   --kit-border: rgba(255, 255, 255, 0.1);
   --kit-border-strong: rgba(139, 92, 246, 0.55);
   --kit-purple: #7c3aed;
@@ -110,6 +115,7 @@ html[data-color-mode='light'] {
   --kit-glass-hover: #f1f5f9;
   /* The light counterpart of the dark #14141E: the tinted paper token, never pure white. */
   --kit-surface-solid: var(--kit-bg-2);
+  --photo-plate: #f5f6fb;
   --kit-border: #e2e8f0;
   --kit-border-strong: #7c3aed;
   --kit-purple: #7c3aed;
@@ -343,4 +349,16 @@ html[data-theme='light'] .stat-card {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
   }
+}
+
+/* Review 24 Dec (#4): the kit paints every .card with the glass token, and this file is imported
+   last, so a rule in globals.css at the same specificity never won and the notification popover
+   stayed see-through. The floating surfaces take the opaque token here, where they win. */
+.app-shell .notification-panel.card,
+.app-shell .global-search .card,
+.header-menu-list{
+  background:var(--kit-surface-solid);
+  border:1px solid var(--kit-border);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }

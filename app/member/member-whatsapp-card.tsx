@@ -12,15 +12,20 @@ export default function MemberWhatsappCard({ar,readOnly}:{ar:boolean;readOnly:bo
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   useEffect(()=>{
-    const controller=new AbortController();
+    // Switching tabs unmounted this card and aborted the read, which the browser logged as
+    // net::ERR_ABORTED for /api/member-whatsapp (24 Dec review). The read is a small one: it is
+    // allowed to finish, and its answer is dropped when the card is gone.
+    let live=true;
     void (async()=>{
       try{
-        const r=await fetch('/api/member-whatsapp',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
+        const r=await fetch('/api/member-whatsapp',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+        if(!live)return;
         if(!r.ok)throw new Error();
-        setState(await r.json() as State);
-      }catch{if(!controller.signal.aborted)setError(t('تعذر تحميل إعدادات واتساب','Could not load WhatsApp settings'));}
+        const data=await r.json() as State;
+        if(live)setState(data);
+      }catch{if(live)setError(t('تعذر تحميل إعدادات واتساب','Could not load WhatsApp settings'));}
     })();
-    return()=>controller.abort();
+    return()=>{live=false;};
   },[]);
   async function save(enabled:boolean,lang?:string){
     if(busy||readOnly)return;
