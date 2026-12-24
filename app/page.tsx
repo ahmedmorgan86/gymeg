@@ -8,6 +8,7 @@ import {authState} from "./chatgpt-auth";
 import ServiceDown from "./service-down";
 import PublicSite from "./public-site";
 import {publishedPlans} from './lib/public-plans';
+import {BRAND_COOKIE,readBrandCookie} from './lib/brand-cookie';
 import {homeMetadata} from './lib/seo';
 type HomeProps={searchParams:Promise<Record<string,string|string[]|undefined>>};
 export async function generateMetadata({searchParams}:HomeProps){if(workspaceRequested(await searchParams)&&(await authState()).user)return{robots:{index:false,follow:false},other:{'gymos-offline-shell':'1'}};return homeMetadata();}
@@ -38,5 +39,8 @@ export default async function Home({searchParams}:HomeProps){
       throw error;
     }
   }
-  return <Workspace/>;
+  // The splash is drawn on the server, so the club's own logo has to be known before the packet
+  // arrives: the cookie carries the name and the logo's version, validated here because the browser
+  // writes it. No cookie (a new visitor, a club with no logo) falls back to the app mark.
+  return <Workspace initialBrand={readBrandCookie((await cookies()).get(BRAND_COOKIE)?.value)}/>;
 }
