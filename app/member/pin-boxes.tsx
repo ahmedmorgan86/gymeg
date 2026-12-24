@@ -100,3 +100,40 @@ export default function PinBoxes({ar,label,autoComplete,disabled,error,onChange,
   {message&&<p id={errorId} className="pin-boxes-error" role="alert">{message}</p>}
  </div>;
 }
+
+/**
+ * One field for a whole six-digit PIN, with the six digits inside it. The forced PIN change used to
+ * show three rows of six boxes - eighteen boxes for three numbers - and a member standing at the
+ * club door was asked to type eighteen digits one box at a time (24 Dec review). One field per
+ * number gives paste and password managers the shape they already handle, and the digits stay in
+ * reading order because the field itself is dir="ltr" inside an RTL page.
+ */
+export function PinField({ar,label,autoComplete,disabled,error,value,onChange,onComplete,name}:{
+ ar:boolean;
+ label:string;
+ autoComplete?:string;
+ disabled?:boolean;
+ error?:string|null;
+ value:string;
+ onChange:(value:string)=>void;
+ onComplete?:(value:string)=>void;
+ name?:string;
+}){
+ const id=useId(),errorId=useId();
+ const message=(error??'').trim();
+ const accept=(raw:string)=>{
+  const digits=toAsciiDigits(raw).slice(0,PIN_LENGTH);
+  onChange(digits);
+  if(digits.length===PIN_LENGTH)onComplete?.(digits);
+ };
+ return <div className={'pin-field'+(message?' is-error':'')}>
+  <label className="pin-field-label" htmlFor={id}>{label}</label>
+  <input id={id} name={name} className="pin-field-input" type="password" inputMode="numeric" pattern="[0-9]*"
+   dir="ltr" autoComplete={autoComplete} maxLength={PIN_LENGTH} value={value} disabled={disabled}
+   aria-invalid={message?true:undefined} aria-describedby={message?errorId:undefined}
+   onChange={event=>accept(event.target.value)}
+   onPaste={event=>{event.preventDefault();accept(event.clipboardData.getData('text'));}}/>
+  <span className="pin-field-live" aria-live="polite" aria-atomic="true">{ar?`${value.length} من ${PIN_LENGTH} أرقام`:`${value.length} of ${PIN_LENGTH} digits`}</span>
+  {message&&<p className="pin-boxes-error" id={errorId} role="alert">{message}</p>}
+ </div>;
+}
