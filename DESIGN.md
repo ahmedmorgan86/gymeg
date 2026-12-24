@@ -443,6 +443,7 @@ Arabic RTL is the first case, not an afterthought.
 - **Touch target 44px minimum.** Buttons, inputs, selects, textareas and nav items carry `min-height: 44px` (31 declarations in `app/globals.css`); an icon-only control grows its hit area with `::after { inset: -9px }` instead of growing the visible button.
 - **The keyboard must not squeeze the form.** `dvh` for full-height surfaces, capped modals, `visualViewport` measurement where iOS overlays the layout, and two-column rows that collapse at 700px.
 - **Arabic text is never clipped.** Nav titles and section labels wrap rather than ellipsize.
+- **The wordmark's tagline is two lines by counter, not by wrapping.** `GYM MANAGEMENT` / `SYSTEM`, 13px with .3px tracking (13 is the scale floor), in the 220px sidebar. One line is 201px at 14px, so it would need a 293px sidebar; the wider sidebar costs more than the tagline is worth. The break is a `<br/>` in `app/workspace.tsx` and `white-space: nowrap` in `app/globals.css`, and the brand's end padding drops to 16px to pay for it (56px below 1000px, where the drawer's close button appears).
 - **Errors are Arabic sentences, not codes.**
 - **Focus is always visible**, on every field and every button, in both themes.
 - **Nothing hides under the assistant.** The 112px clearance and the lifted toast.
