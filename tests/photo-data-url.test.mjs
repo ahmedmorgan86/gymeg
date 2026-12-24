@@ -40,12 +40,15 @@ test('WebP is rejected on bytes, not on prefix', async () => {
   assert.equal(K(good.slice(0, -1) + '!'), null, 'non-base64 char');
   assert.equal(K(good + '='), null, 'bad padding');
 });
-test('WebP carrying animation, alpha or metadata (VP8X) is refused', async () => {
+test('WebP carrying metadata is refused, and a transparent one is accepted', async () => {
   const withExif = await (await face()).webp({quality: 85}).withMetadata({exif: {IFD0: {Copyright: 'x'}}}).toBuffer();
   assert.equal(withExif.subarray(12, 16).toString(), 'VP8X', 'fixture really is extended');
   assert.equal(K(url('image/webp', withExif)), null);
+  /* A product photo with a transparent background is a supported result: the container is checked,
+     not refused for carrying alpha. */
   const alpha = await sharp({create: {width: 320, height: 320, channels: 4, background: {r: 1, g: 2, b: 3, alpha: .5}}}).webp().toBuffer();
-  assert.equal(K(url('image/webp', alpha)), null);
+  assert.equal(alpha.subarray(12, 16).toString(), 'VP8X', 'the alpha fixture is extended');
+  assert.equal(K(url('image/webp', alpha)), 'webp');
 });
 test('dimension and cap bounds', async () => {
   assert.equal(K(await webp(513, 512)), null);
@@ -90,12 +93,17 @@ const vp8x = (flags, w, h) => { const p = Buffer.alloc(10); p[0] = flags; p[4] =
 const riff = (chunks) => { const body = Buffer.concat([Buffer.from('WEBP', 'latin1'), ...chunks]); return Buffer.concat([Buffer.from('RIFF', 'latin1'), u32(body.length), body]); };
 const plainVp8x = () => url('image/webp', riff([chunk('VP8X', vp8x(0, 320, 320)), chunk('VP8 ', vp8Payload(320, 320))]));
 
-test('a plain VP8X container is accepted, and one that declares alpha, animation, ICC or metadata is not', () => {
+test('a plain VP8X container is accepted, and a flag with no chunk to back it is not', () => {
   assert.equal(K(plainVp8x()), 'webp');
-  for (const [flag, label] of [[0x10, 'alpha'], [0x02, 'animation'], [0x08, 'exif'], [0x04, 'xmp'], [0x20, 'icc']]) {
+  /* The alpha flag now passes when an ALPH chunk backs it, so on its own it is an inconsistent file. */
+  for (const [flag, label] of [[0x10, 'alpha flag without an ALPH chunk'], [0x02, 'animation'], [0x08, 'exif'], [0x04, 'xmp'], [0x20, 'icc']]) {
     const bad = url('image/webp', riff([chunk('VP8X', vp8x(flag, 320, 320)), chunk('VP8 ', vp8Payload(320, 320))]));
     assert.equal(K(bad), null, label);
   }
+  const withAlpha = url('image/webp', riff([chunk('VP8X', vp8x(0x10, 320, 320)), chunk('ALPH', Buffer.alloc(64, 0)), chunk('VP8 ', vp8Payload(320, 320))]));
+  assert.equal(K(withAlpha), 'webp', 'alpha flag with a real ALPH chunk');
+  const alphaTruncated = url('image/webp', riff([chunk('VP8X', vp8x(0x10, 320, 320)), chunk('ALPH', Buffer.alloc(64, 0))]));
+  assert.equal(K(alphaTruncated), null, 'an ALPH chunk with no image behind it');
 });
 
 test('a VP8X container with a trailing chunk, a wrong canvas size or a truncated tail is rejected', () => {
@@ -108,7 +116,7 @@ test('a VP8X container with a trailing chunk, a wrong canvas size or a truncated
   assert.equal(K(plain.slice(0, plain.length - 8) + 'AAAA'), null, 'tampered tail');
 });
 
-test('the encoder strip drops an ICC profile, EXIF or alpha chunk and leaves a plain container that passes', () => {
+test('the encoder strip drops ICC, EXIF and XMP, keeps ALPH, and leaves a container that passes', () => {
   const withIcc = riff([chunk('VP8X', vp8x(0x20, 320, 320)), chunk('ICCP', Buffer.alloc(128, 7)), chunk('VP8 ', vp8Payload(320, 320))]);
   assert.equal(K(url('image/webp', withIcc)), null, 'raw VP8X with ICC is refused');
   const clean = stripWebpMetadata(url('image/webp', withIcc));
@@ -116,12 +124,19 @@ test('the encoder strip drops an ICC profile, EXIF or alpha chunk and leaves a p
   const bytes = Buffer.from(clean.split(',')[1], 'base64');
   assert.equal(bytes.slice(0, 4).toString('latin1'), 'RIFF');
   assert.equal(bytes.slice(8, 12).toString('latin1'), 'WEBP');
-  assert.equal(bytes.slice(12, 16).toString('latin1'), 'VP8 ', 'only the image chunk survives');
+  assert.equal(bytes.slice(12, 16).toString('latin1'), 'VP8X', 'the extended header survives');
+  assert.equal(bytes.slice(30, 34).toString('latin1'), 'VP8 ', 'the image chunk follows it');
+  assert.equal(bytes.includes(Buffer.from('ICCP', 'latin1')), false, 'the ICC profile is gone');
+  assert.equal(bytes[20] & 0x20, 0, 'the ICC flag is cleared');
   assert.equal(bytes.readUInt32LE(4), bytes.length - 8, 'riff size recomputed');
-  for (const extra of [['ALPH', 4], ['EXIF', 6], ['XMP ', 8], ['ANIM', 6]]) {
+  for (const extra of [['ALPH', 4], ['EXIF', 6], ['XMP ', 8]]) {
     const bad = riff([chunk('VP8X', vp8x(0x10, 320, 320)), chunk(extra[0], Buffer.alloc(extra[1])), chunk('VP8 ', vp8Payload(320, 320))]);
     assert.equal(K(stripWebpMetadata(url('image/webp', bad))), 'webp', extra[0] + ' dropped');
   }
+  /* An animation is refused, not rebuilt into a still: the frames are the file. */
+  const animated = url('image/webp', riff([chunk('VP8X', vp8x(0x02, 320, 320)), chunk('ANIM', Buffer.alloc(6)), chunk('VP8 ', vp8Payload(320, 320))]));
+  assert.equal(stripWebpMetadata(animated), animated, 'an animation is left untouched');
+  assert.equal(K(animated), null, 'and still refused');
   assert.equal(stripWebpMetadata('data:image/jpeg;base64,abc'), 'data:image/jpeg;base64,abc', 'non-WebP untouched');
   assert.equal(stripWebpMetadata('nonsense'), 'nonsense', 'junk untouched');
 });

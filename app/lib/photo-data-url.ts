@@ -5,10 +5,12 @@
  * bytes, not by prefix: strict padded base64, RIFF container whose declared size equals the
  * real size, a single lossy (VP8) or lossless (VP8L) image chunk whose declared size closes the
  * file exactly, a valid bitstream signature, and dimensions inside the caller's bound.
- * A VP8X (extended) container is accepted only when its flag byte declares no ICC profile, no alpha,
- * no EXIF/XMP metadata and no animation, and its single image chunk closes the file: Chrome's canvas
+ * A VP8X (extended) container is accepted when its flag byte declares no ICC profile, no EXIF/XMP
+ * metadata and no animation, and either a single image chunk closes the file or - with the alpha flag
+ * set - an ALPH chunk of a sane size is followed by an image chunk that closes it. Chrome's canvas
  * encoder wraps even an opaque still in VP8X, so refusing the container outright meant no WebP photo
- * was ever stored. A stored photo still can never carry metadata, transparency or frames.
+ * was ever stored; and a product photo with a transparent background is a supported result, so alpha
+ * is carried rather than refused. A stored photo still never carries metadata or frames.
  *
  * The container check is NOT a decode: a fabricated header with no valid bitstream passes it. Full decode is photo-decode.ts (server).
  *
@@ -43,20 +45,33 @@ export function photoDataUrlKind(value:unknown,max:number,maxSide:number):PhotoK
  const pad=b64.endsWith('==')?2:b64.endsWith('=')?1:0;
  const total=b64.length/4*3-pad;
  if(total<30)return null;
- const h=head(b64,48);
+ let h=head(b64,48);
  if(tag(h,0)!=='RIFF'||tag(h,8)!=='WEBP')return null;
  if(u32(h,4)!==total-8)return null;
  // A plain image is a single VP8/VP8L chunk. Chrome's canvas encoder wraps even an opaque still in a VP8X
  // (extended) container, so VP8X is accepted only when its flag byte declares no ICC profile, no alpha, no
  // EXIF/XMP metadata and no animation, and the very next chunk closes the file exactly: a stored photo may
  // carry no frames, no transparency and no metadata. Everything else still falls through to the JPEG ladder.
- let off=12;
+ let off=12,alpha=false;
  if(tag(h,12)==='VP8X'){
   if(u32(h,16)!==10)return null;
-  if((h[20]&0x3e)!==0)return null; // ICC 0x20, alpha 0x10, EXIF 0x08, XMP 0x04, animation 0x02
+  if((h[20]&0x2e)!==0)return null; // ICC 0x20, EXIF 0x08, XMP 0x04, animation 0x02 stay refused
+  alpha=(h[20]&0x10)!==0;
   const canvasW=(h[24]|(h[25]<<8)|(h[26]<<16))+1,canvasH=(h[27]|(h[28]<<8)|(h[29]<<16))+1;
   if(canvasW<1||canvasH<1||canvasW>maxSide||canvasH>maxSide)return null;
   off=30;
+ }
+ // A transparent product photo is a supported result: the alpha flag is honoured when an ALPH chunk of a
+ // sane size sits in front of the image and the image chunk still closes the file exactly. Anything else
+ // in the flag byte is still refused, and the container is still checked, not decoded.
+ if(alpha){
+  if(tag(h,off)!=='ALPH')return null;
+  const alphaSize=u32(h,off+4);
+  if(alphaSize<1||alphaSize>total)return null;
+  const alphaEnd=off+8+alphaSize+(alphaSize&1);
+  if(alphaEnd+8>total)return null;
+  h=head(b64,Math.min(total,alphaEnd+32)); // the image header runs to p+9 after alphaEnd+8, so 16 was two bytes short
+  off=alphaEnd;
  }
  const kind=tag(h,off),size=u32(h,off+4),p=off+8;
  if(kind!=='VP8 '&&kind!=='VP8L')return null;
@@ -69,7 +84,11 @@ export function photoDataUrlKind(value:unknown,max:number,maxSide:number):PhotoK
  }else{
   if(h[p]!==0x2f)return null;
   const bits=u32(h,p+1);w=(bits&0x3fff)+1;hgt=((bits>>>14)&0x3fff)+1;
-  if(((bits>>>28)&1)!==0)return null; // alpha_is_used: stored photos are drawn on an opaque background
+  // VP8L carries its own transparency flag: bit 28 is alpha_is_used, bits 29-31 are the version. A plain
+  // lossless chunk has no ALPH chunk to check, so the flag is the only place the alpha shows up - and a
+  // stored photo never carries transparency unless it arrived in a container the rule above admitted.
+  if((bits&0x10000000)!==0)return null; // alpha_is_used
+  if((bits>>>29)!==0)return null; // version must be 0
  }
  if(w<1||hgt<1||w>maxSide||hgt>maxSide)return null;
  return 'webp';
@@ -107,23 +126,40 @@ export function stripWebpMetadata(value:string):string{
  const m=WEBP.exec(value);if(!m)return value;
  const raw=decodeB64(m[1]);if(!raw||raw.length<20)return value;
  if(ascii(raw,0)!=='RIFF'||ascii(raw,8)!=='WEBP')return value;
- let off=12,image:Uint8Array|null=null;
+ /* Rebuild the container keeping what draws the picture - the VP8X header, the ALPH chunk and the image
+    chunk - and dropping EXIF, XMP and the ICC profile. An earlier version kept the image chunk alone,
+    which threw the alpha away and decoded every transparent pixel black (measured on a product photo
+    uploaded on 24 December: one VP8 chunk, corner rgb(0,0,0,255)). */
+ const keep:Uint8Array[]=[];let off=12,image=false,alpha=false,dropped=false;
  while(off+8<=raw.length){
   const tag=ascii(raw,off);
   const size=raw[off+4]|(raw[off+5]<<8)|(raw[off+6]<<16)|(raw[off+7]<<24);
   if(size<0)return value;
   const end=off+8+size+(size&1);
   if(end>raw.length)return value;
-  if(tag==='VP8 '||tag==='VP8L'){if(image)return value;image=raw.subarray(off,end);}
+  if(tag==='VP8X'){keep.push(raw.subarray(off,end));}
+  else if(tag==='ALPH'){alpha=true;keep.push(raw.subarray(off,end));}
+  else if(tag==='VP8 '||tag==='VP8L'){if(image)return value;image=true;keep.push(raw.subarray(off,end));}
+  else if(tag==='ANIM'||tag==='ANMF')return value; // an animation is refused rather than rebuilt into a still
+  else dropped=true;
   off=end;
  }
  if(!image)return value;
- const out=new Uint8Array(12+image.length);
+ if(!dropped)return value;
+ const length=keep.reduce((sum,part)=>sum+part.length,12);
+ const out=new Uint8Array(length);
  out[0]=82;out[1]=73;out[2]=70;out[3]=70;
- const riff=out.length-8;
+ const riff=length-8;
  out[4]=riff&255;out[5]=(riff>>8)&255;out[6]=(riff>>16)&255;out[7]=(riff>>>24)&255;
  out[8]=87;out[9]=69;out[10]=66;out[11]=80;
- out.set(image,12);
+ let at=12;
+ for(const part of keep){out.set(part,at);at+=part.length;}
+ // The VP8X flag byte: ICC 0x20, alpha 0x10, EXIF 0x08, XMP 0x04, animation 0x02. The three that were
+ // just dropped are cleared, and the alpha flag follows whether an ALPH chunk survived.
+ /* Every chunk that is not kept has just been removed, so no flag may survive except alpha: keeping
+    the ICC bit (0x20) beside a container with no ICCP chunk produced a header that contradicted the
+    file, and the validator refused the result. */
+ if(ascii(out,12)==='VP8X')out[20]=alpha?0x10:0;
  return 'data:image/webp;base64,'+encodeB64(out);
 }
 export function isPhotoDataUrl(value:unknown,max:number,maxSide:number){return photoDataUrlKind(value,max,maxSide)!==null;}
