@@ -37,10 +37,11 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
             <li>{t('التجربة تبدأ من التفعيل، لا من إنشاء النادي. لو مافعلتش الخيار، أو انضميت لنادي موجود، كارت النادي في «أنديتي» بيعرض زر «ابدأ تجربتك المجانية — 14 يومًا»؛ اضغطه وبعدها افتح النادي.', 'The trial starts at activation, not at club creation. If you left the option off, or you joined an existing club, the club’s card in “My clubs” carries a “Start your free 14-day trial” button; select it, then open your club.')}</li>
           </ol>
           <p>{t('التجربة مرة واحدة للمالك. بعد انتهائها يتوقف التشغيل وفق الترخيص. للاستمرار اختر Basic أو Standard أو Pro بالأسعار المعلنة في صفحة الباقات، والدفع بالتحويل بدون تحصيل تلقائي.', 'The trial is available once per owner. After it ends, operation stops according to the license. To continue, choose Basic, Standard or Pro at the prices on the Pricing page. You pay by transfer, with no automatic charge.')}</p>
+          {/* One trial button on this page, not two: the card carried a second copy of the same
+              "Create an account and start the trial" button the strip above it already shows, and
+              both were on one 1112 screen (measured 24 December, y=124 and y=819). The strip keeps
+              the button - it is the one above the fold - and the card ends on the way back. */}
           <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', marginTop: '20px'}}>
-            <Link prefetch={false} className="button primary" href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'} style={{whiteSpace: 'normal', textAlign: 'center'}}>
-              {t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')}
-            </Link>
             <Link prefetch={false} href={en ? '/en' : '/'} style={{padding: '10px 4px'}}>{t('العودة للرئيسية', 'Back to home')}</Link>
           </div>
         </section>
