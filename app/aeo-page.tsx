@@ -6,6 +6,7 @@ import {aeoPage, aeoPages, type AeoPage} from './lib/aeo-pages';
 import {Fragment} from 'react';
 import {inlineParts, plainText, splitParagraphs} from './lib/aeo-tables';
 import {PublicChrome} from './public-chrome';
+import ContactBand from './contact-band';
 import PublicMeasurement from './public-measurement';
 import styles from './aeo-page.module.css';
 
@@ -116,6 +117,7 @@ export default function AeoPageView({page, en}: {page: AeoPage | null; en: boole
             <details key={q}><summary><Inline text={q}/></summary><p><Inline text={a}/></p></details>
           ))}
         </section>
+        <ContactBand ar="صفحة التواصل" en="Contact page" question={en ? 'Your question is not here?' : 'سؤالك مش هنا؟'} />
         <p className={styles.start}>
           <Link prefetch={false} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{en ? 'Start the 14-day trial' : 'ابدأ تجربة 14 يومًا'}</Link>
           <Link prefetch={false} href={en ? '/en/pricing' : '/pricing'}>{en ? 'Plans and prices' : 'الأسعار والباقات'}</Link>

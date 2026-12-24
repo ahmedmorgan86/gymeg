@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {demoMetadata} from '../lib/seo';
 import {PublicChrome} from '../public-chrome';
 import PublicMeasurement from '../public-measurement';
+import ContactBand from '../contact-band';
 
 export async function generateMetadata({searchParams}: {searchParams: Promise<{lang?: string | string[]}>}): Promise<Metadata> {
   const {lang} = await searchParams;
@@ -26,6 +27,7 @@ export default async function Trial({searchParams}: {searchParams: Promise<{lang
             {t('إنشاء حساب وبدء التجربة', 'Create an account and start the trial')}
           </Link>
         </div>
+        <ContactBand ar="صفحة التواصل" en="Contact page" question={t('مش جاهز تعمل حساب؟', 'Not ready to create an account?')} />
         <section className="auth-card">
           <h1>{t('جرّب GymEG لمدة 14 يومًا مجانًا', 'Try GymEG free for 14 days')}</h1>
           <p>{t('نفس التطبيق الكامل، بنادٍ مستقل وبيانات خاصة بك. لا تحتاج دعوة من فريق أو كود دعوة.', 'The full application, with an independent club and your own data. No team invitation or invite code is required.')}</p>
