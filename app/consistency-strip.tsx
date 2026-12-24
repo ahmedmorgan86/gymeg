@@ -13,13 +13,15 @@ export default function ConsistencyStrip({
   ar,
   compact = false,
 }: {
-  days: string[];
+  /** Absent when the packet left the collection out: no strip is honest, an empty one is not. */
+  days?: string[];
   today: string;
   ar: boolean;
   /** In a member list the bars are all that fits; the words live in the member's file. */
   compact?: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
+  if (!days) return null;
   const strip = consistencyStrip(days, today, 8);
   const label =
     strip.state === 'none'
