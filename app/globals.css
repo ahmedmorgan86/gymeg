@@ -1491,3 +1491,12 @@ html{scroll-padding-bottom:96px}
 .sidebar .workspace-switch span{color:var(--paper)}
 .sidebar input[type="search"]{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:var(--paper)!important}
 .sidebar input[type="search"]::placeholder{color:rgba(248,250,252,.62)}
+
+/* 24 Dec review (#5 follow-up, measured on b6e3a80): the brand lockup has 66px inside the 220px
+   sidebar once the 52px mark and the gaps are taken, and the second line needs about 170px at the
+   13px floor. It broke into three lines ("GymEG" / "GYM MANAGEMENT" / "SYSTEM"). Below 1250px the
+   mark and the wordmark carry the identity on their own; the subtitle returns with the wide
+   sidebar. Nothing changes above 1250px, where the lockup has the room. */
+@media(min-width:641px) and (max-width:1250px){
+  .brand-word small{display:none}
+}
