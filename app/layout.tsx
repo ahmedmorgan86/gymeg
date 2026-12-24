@@ -25,7 +25,8 @@ function pageChunkPreloads(route:string):string[]{
   try{pageChunkMap=JSON.parse(readFileSync(join(process.cwd(),"public","_perf","page-chunks.json"),"utf8")) as Record<string,string[]>;}
   catch{pageChunkMap=null;}
  }
- const files=pageChunkMap?.[route];
+ // The /en aliases render the same route: fall back to the page without the prefix.
+ const files=pageChunkMap?.[route]??(route.startsWith('/en')?pageChunkMap?.[route.slice(3)||'/']:undefined);
  return Array.isArray(files)?files:[];
 }
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>){const requestHeaders=await headers();const en=requestHeaders.get("x-gymeg-lang")==="en";
