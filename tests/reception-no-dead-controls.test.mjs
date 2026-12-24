@@ -22,8 +22,11 @@ test('the board actions belong to the roles that can perform them', () => {
   assert.match(board, /\{canCheckin && <button type="button" className=\{styles\.primary\} onClick=\{\(\) => onTask\?\.\('checkin'\)\}/, 'quick check-in renders only when it works');
   assert.match(board, /\{canAdd && <button type="button" className=\{styles\.ghost\} onClick=\{\(\) => onTask\?\.\('members'\)\}/, 'add a member renders only when it works');
   const ws = read('app/workspace.tsx');
-  assert.match(ws, /canCheckin=\{canEdit\|\|can\('visit\.add'\)\}/, 'a reception holding visit.add still gets it');
-  assert.match(ws, /canAdd=\{canEdit\|\|can\('member\.register'\)\}/, 'and one holding member.register still gets its button');
+  // The board asks only for what the dialog actually allows: ModalContent refuses every role
+  // except owner/manager, so a grant alone must not put the button back (24 December 2026, the
+  // live reception frame still showed both buttons after the first attempt).
+  assert.match(ws, /canCheckin=\{canEdit\}/, 'the board offers check-in only where the dialog opens');
+  assert.match(ws, /canAdd=\{canEdit\}/, 'and add-a-member the same way');
 });
 
 test('the dues card never offers a collect action to a role that cannot collect', () => {

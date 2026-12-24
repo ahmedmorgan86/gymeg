@@ -1392,6 +1392,11 @@ html{scroll-padding-bottom:96px}
    the button steps out of the way while a field has focus. */
 @media (max-width:430px){
   .workspace{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+  /* The members screen is the one phone screen with a text field at the fold: the pill sat over
+     «امسح الكارت أو اكتب الرقم» and the field had to be scrolled into view. Space below the
+     content cannot fix a field that is above the fold, so on that screen the shortcut goes: the
+     screen carries its own actions and attendance is one tap away in the tab bar. */
+  .app-shell[data-page="memberConsole"] .quick-checkin{display:none}
 }
 .app-shell:has(input:focus) .quick-checkin,
 .app-shell:has(textarea:focus) .quick-checkin,
