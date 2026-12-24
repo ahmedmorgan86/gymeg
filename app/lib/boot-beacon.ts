@@ -76,7 +76,10 @@ w.addEventListener('unhandledrejection',function(e){
 // longer than the ten-second budget the screen itself uses, so this fires only after the person
 // has already been told something is wrong.
 setTimeout(function(){
-  try{if(!boot.ready){boot.slow=true;send('error','boot: still on the splash after 9s','');}}catch(e){}
+  // Only a page that carries a splash can be stuck on one. This beacon runs in <head> on every
+  // page, and boot.ready is set by the workspace bundle alone, so without this check every public
+  // visitor who stayed nine seconds reported a splash that was never on the page.
+  try{var splash=document.querySelector('.loading-page');if(splash&&!boot.ready){boot.slow=true;send('error','boot: still on the splash after 9s','');}}catch(e){}
 },9000);
 }catch(e){}
 })();
