@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useId,useRef,useState} from 'react';
+import type {RefObject} from 'react';
 
 export const PIN_LENGTH=6;
 
@@ -108,7 +109,7 @@ export default function PinBoxes({ar,label,autoComplete,disabled,error,onChange,
  * number gives paste and password managers the shape they already handle, and the digits stay in
  * reading order because the field itself is dir="ltr" inside an RTL page.
  */
-export function PinField({ar,label,autoComplete,disabled,error,value,onChange,onComplete,name}:{
+export function PinField({ar,label,autoComplete,disabled,error,value,onChange,onComplete,name,focusRef}:{
  ar:boolean;
  label:string;
  autoComplete?:string;
@@ -118,6 +119,8 @@ export function PinField({ar,label,autoComplete,disabled,error,value,onChange,on
  onChange:(value:string)=>void;
  onComplete?:(value:string)=>void;
  name?:string;
+ /** The input itself, so the form can hand the caret to the next field when this one is full. */
+ focusRef?:RefObject<HTMLInputElement|null>;
 }){
  const id=useId(),errorId=useId();
  const message=(error??'').trim();
@@ -128,7 +131,7 @@ export function PinField({ar,label,autoComplete,disabled,error,value,onChange,on
  };
  return <div className={'pin-field'+(message?' is-error':'')}>
   <label className="pin-field-label" htmlFor={id}>{label}</label>
-  <input id={id} name={name} className="pin-field-input" type="password" inputMode="numeric" pattern="[0-9]*"
+  <input id={id} ref={focusRef} name={name} className="pin-field-input" type="password" inputMode="numeric" pattern="[0-9]*"
    dir="ltr" autoComplete={autoComplete} maxLength={PIN_LENGTH} value={value} disabled={disabled}
    aria-invalid={message?true:undefined} aria-describedby={message?errorId:undefined}
    onChange={event=>accept(event.target.value)}

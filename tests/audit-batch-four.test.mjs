@@ -30,8 +30,16 @@ test('the close-snapshot press is answered, not swallowed', () => {
 });
 
 test('the forced PIN change walks the caret from one field to the next', () => {
+  // 24 December 2026: the screen is three fields now, not eighteen boxes, so the old assertions
+  // (focusField, .pin-boxes) named a design that no longer exists and would have stayed red
+  // forever without protecting anything. The behaviour is the same and is what is asserted: the
+  // current PIN hands the caret to the new one, and the new one to the confirmation.
   const src = read('app/member/member-pin-form.tsx');
-  assert.match(src, /onComplete=\{\(\)=>focusField\(1\)\}/, 'the current PIN hands over to the new one');
-  assert.match(src, /onComplete=\{\(\)=>focusField\(2\)\}/, 'and the new one to the confirmation');
-  assert.match(src, /querySelectorAll\('\.pin-boxes'\)/, 'by field, not by guessing an index');
+  const fields = src.split('<PinField ').slice(1);
+  assert.equal(fields.length, 3, 'three fields: current, new, confirm');
+  const next = (chunk) => (chunk.match(/onComplete=\{\(\)=>(\w+)\.current\?\.focus\(\)\}/) ?? [])[1];
+  const ref = (chunk) => (chunk.match(/focusRef=\{(\w+)\}/) ?? [])[1];
+  assert.equal(next(fields[0]), ref(fields[1]), 'the current PIN hands over to the new one');
+  assert.equal(next(fields[1]), ref(fields[2]), 'and the new one to the confirmation');
+  assert.equal(next(fields[2]), undefined, 'the last field submits instead of moving on');
 });
