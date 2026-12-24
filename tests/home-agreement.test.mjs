@@ -65,9 +65,10 @@ test('money visibility is one function, used by the packet and by the home', () 
   const packet = readFileSync(new URL('../app/lib/workspace-packet.ts', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
   const board = readFileSync(new URL('../app/club-board.tsx', import.meta.url), 'utf8');
-  assert.match(packet, /export function moneyVisible\(/, 'the rule is exported once');
+  const rule = readFileSync(new URL('../app/lib/money-visibility.ts', import.meta.url), 'utf8');
+  assert.match(rule, /export function moneyVisible\(/, 'the rule is exported once, from its own module');
   assert.match(packet, /if\(!moneyVisible\('reception',grants\)\)\{state\.payments=\[\];state\.invoices=\[\];\}/, 'the packet strips by that rule');
-  assert.match(home, /import \{moneyVisible\} from '\.\/lib\/workspace-packet'/, 'the home imports the same function');
+  assert.match(home, /import \{moneyVisible\} from '\.\/lib\/money-visibility'/, 'the home imports the same function');
   assert.match(home, /moneyAllowed=packet\?moneyVisible\(packet\.role,/, 'the home asks it, it does not restate it');
   assert.match(home, /canSeeMoney=\{moneyAllowed\}/, 'the flag reaches the card');
   assert.match(board, /canSeeMoney \?/, 'the card branches on it');

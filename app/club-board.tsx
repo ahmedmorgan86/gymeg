@@ -131,8 +131,11 @@ export default function ClubBoard({
         <article className={styles.card}>
           <h3><Activity size={16}/>{t('داخل النادي الآن', 'In the club now')}</h3>
           <p className={styles.figure}>
+            {/* "0 / 12" reads as "12 من 0" in Arabic: the two numbers swap places for the reader
+                because the slash carries no direction. Words carry it, so the card says
+                «0 من 12» and needs no bidi trick. */}
             <b>{inside.length}</b>
-            {activeCount > 0 && <span>/ {activeCount}</span>}
+            {activeCount > 0 && <span> {t(`من ${activeCount}`, `of ${activeCount}`)}</span>}
           </p>
           <p className={styles.note}>
             {activeCount > 0
@@ -206,7 +209,7 @@ export default function ClubBoard({
                 <li key={c.id}>
                   <b>{displayTime(c.at, ar, state.settings.timezone)}</b>
                   <span>{c.title}</span>
-                  <small>{c.members.length}/{c.capacity}</small>
+                  <small>{t(`${c.members.length} من ${c.capacity}`, `${c.members.length} of ${c.capacity}`)}</small>
                 </li>
               ))}
             </ul>

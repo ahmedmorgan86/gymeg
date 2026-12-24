@@ -1369,3 +1369,15 @@ html{scroll-padding-bottom:96px}
   .topbar .header-menu-trigger .header-menu-value{display:none}
   .topbar .header-menu-trigger{justify-content:center;gap:0}
 }
+
+/* Phone navigation (design kit v2, dashboard-mobile board): five tabs along the bottom and the
+   floating quick check-in above them. Above 640 the rail carries the same routes, so both hide. */
+.mobile-tabs{display:none}
+@media (max-width:640px){
+  .mobile-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  .mobile-tabs button{display:grid;justify-items:center;gap:3px;padding:6px 2px;font-size:var(--text-13);color:var(--muted);border-radius:10px;min-height:44px}
+  .mobile-tabs button.active{color:var(--purple);font-weight:800}
+  .mobile-tabs button svg{width:20px;height:20px}
+  .quick-checkin{position:fixed;inset-inline-end:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:31;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 18px;min-height:44px;font-weight:800;background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 24px #8258ef4d}
+  .workspace{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}
