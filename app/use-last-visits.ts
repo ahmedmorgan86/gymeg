@@ -19,13 +19,19 @@ export function useLastVisits(state:GymState,owner:string|undefined,branch:strin
   const [got,setGot]=useState<Got|null>(null),[failedFor,setFailedFor]=useState<GymState|null>(null),[bump,setBump]=useState(0);
   const retry=useCallback(()=>setBump(n=>n+1),[]);
   useEffect(()=>{
-    if(!LAST_VISITS_ON||!owner||!enabled)return;const ac=new AbortController();
+    if(!LAST_VISITS_ON||!owner||!enabled)return;let live=true;
+    // The packet hands the workspace a new state object on every poll and after every write, so
+    // this effect re-runs about once a minute. Aborting the in-flight read on each re-run made the
+    // browser log net::ERR_ABORTED for /api/workspace/last-visits every time (24 Dec review); the
+    // read is a small one, so it is allowed to finish and its answer is dropped when it is stale.
     const timer=setTimeout(()=>{(async()=>{try{
-      const r=await fetch('/api/workspace/last-visits?branch='+encodeURIComponent(branch)+'&today='+today,{headers:{'X-GymOS-Tenant':owner},signal:ac.signal,cache:'no-store'});
+      const r=await fetch('/api/workspace/last-visits?branch='+encodeURIComponent(branch)+'&today='+today,{headers:{'X-GymOS-Tenant':owner},cache:'no-store'});
+      if(!live)return;
       const d=r.ok?await r.json() as {status?:string;last?:Record<string,string>;days?:Record<string,string[]>}:null;
+      if(!live)return;
       if(d&&d.status==='ok'&&d.last&&typeof d.last==='object'){setGot({owner,branch,today,forState:state,last:new Map(Object.entries(d.last)),days:new Map(Object.entries(d.days??{}))});setFailedFor(null);}else{setGot(null);setFailedFor(state);}
-    }catch{if(!ac.signal.aborted){setGot(null);setFailedFor(state);}}})();},bump?0:REFETCH_DEBOUNCE_MS);
-    return()=>{clearTimeout(timer);ac.abort();};
+    }catch{if(live){setGot(null);setFailedFor(state);}}})();},bump?0:REFETCH_DEBOUNCE_MS);
+    return()=>{live=false;clearTimeout(timer);};
   },[owner,branch,today,state,bump,enabled]);
   return{last:enabled?chooseLastVisits(LAST_VISITS_ON,got,state,owner??'',branch,today):null,days:enabled?chooseVisitDays(LAST_VISITS_ON,got,state,owner??'',branch,today):null,failed:LAST_VISITS_ON&&enabled&&failedFor!==null&&failedFor===state,retry};
 }

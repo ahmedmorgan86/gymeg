@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from 'react';
+import {isGymegShell} from './lib/biometric-ua';
 
 type BridgeState={state?:string;ready?:boolean;enrolled?:boolean};
 type Device={deviceId:string;client:string;label:string;createdAt:string;lastUsedAt:string|null;expiresAt:string};
@@ -26,6 +27,10 @@ export default function BiometricSwitch({ar}:{ar:boolean}){
  },[]);
 
  useEffect(()=>{
+  // In a browser there is no bridge, so asking for it only painted a 404 in the console on every
+  // staff page. The shells announce themselves in the user agent; ask only when one of ours is
+  // talking. (24 Dec review)
+  if(!isGymegShell(navigator.userAgent)){setState('missing');return;}
   let live=true;
   void fetch('/__gymeg/biometric',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:BridgeState|null)=>{
    if(!live)return;
