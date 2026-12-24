@@ -1385,6 +1385,18 @@ html{scroll-padding-bottom:96px}
   .table-scroll,.table-wrap,.table-stack{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
 
+/* 24 December 2026, on a 390 phone: the floating check-in covered the members search field
+   («امسح الكارت أو اكتب الرقم»), so it could not be read or typed into. The button stays where the
+   kit puts it. Two things make it stop covering what a person touches: the page keeps a band below
+   its content taller than the button and its margin, so anything can be scrolled clear of it, and
+   the button steps out of the way while a field has focus. */
+@media (max-width:430px){
+  .workspace{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+}
+.app-shell:has(input:focus) .quick-checkin,
+.app-shell:has(textarea:focus) .quick-checkin,
+.app-shell:has(select:focus) .quick-checkin{opacity:0;pointer-events:none;transition:opacity .12s}
+
 /* His phone header: club, branch and date, above the cards. Hidden where the rail names the club. */
 .mobile-head{display:none}
 @media (max-width:640px){
