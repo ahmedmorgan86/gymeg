@@ -1475,3 +1475,19 @@ html{scroll-padding-bottom:96px}
 /* Review 24 Dec (#5): Ahmed asked for one fixed 220px sidebar. The base token was 276px and 212px
    below 1250, so the desktop sidebar measured 276. One rule for every width from 641 up. */
 @media(min-width:641px){:root{--sidebar:calc(220px * var(--reading-scale,1))}}
+
+/* 24 Dec review (#6): the sidebar keeps its own dark surface in both themes, so the controls inside
+   it must not take the light theme's white surfaces. Measured on 81d43497 at 1112 in the light
+   theme: sidebar rgb(39,35,54); .workspace-switch and .rail-toggle rgb(255,255,255); the section
+   search field rgb(253,253,255) with text rgb(23,22,29). A translucent white keeps every label
+   readable on the dark rail in both themes, so nothing here depends on --surface or --surface-soft.
+   The search field needs !important: the generic field rule that paints it (input:not([type=checkbox])
+   :not([type=radio]):not([type=file]):not(...) => var(--surface-soft)) outranks every plain
+   .sidebar input[type=search] selector, measured in the live page. */
+.sidebar .workspace-switch,
+.sidebar .rail-toggle{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--paper)}
+.sidebar .workspace-switch strong,
+.sidebar .workspace-switch small,
+.sidebar .workspace-switch span{color:var(--paper)}
+.sidebar input[type="search"]{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:var(--paper)!important}
+.sidebar input[type="search"]::placeholder{color:rgba(248,250,252,.62)}
