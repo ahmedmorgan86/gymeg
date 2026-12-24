@@ -75,12 +75,21 @@ w.addEventListener('unhandledrejection',function(e){
 // A boot that never finishes is a defect even when nothing throws: nine seconds on the splash is
 // longer than the ten-second budget the screen itself uses, so this fires only after the person
 // has already been told something is wrong.
-setTimeout(function(){
-  // Only a page that carries a splash can be stuck on one. This beacon runs in <head> on every
-  // page, and boot.ready is set by the workspace bundle alone, so without this check every public
-  // visitor who stayed nine seconds reported a splash that was never on the page.
-  try{var splash=document.querySelector('.loading-page');if(splash&&!boot.ready){boot.slow=true;send('error','boot: still on the splash after 9s','');}}catch(e){}
-},9000);
+// A server-rendered page (public site, sign-in) carries its <main> in the HTML the browser already
+// has: there is no bundle to wait for, so it can never be stuck on a splash. Console routes render
+// client-side and have no <main> until the bundle mounts, which is the failure this beacon exists
+// for. Gating on .loading-page would have gone blind instead: the splash is rendered by the same
+// bundle that fails to arrive. The wait counts from first contentful paint, not from this script,
+// so a slow network is not reported as a stuck screen.
+function armSplashCheck(){
+  var fcp=0;
+  try{var paints=performance.getEntriesByType('paint')||[];for(var i=0;i<paints.length;i++){if(paints[i].name==='first-contentful-paint')fcp=paints[i].startTime;}}catch(e){}
+  var wait=Math.max(1000,9000-Math.round(fcp||0));
+  setTimeout(function(){
+    try{if(boot.ready)return;if(document.querySelector('main'))return;boot.slow=true;send('error','boot: still on the splash after 9s','');}catch(e){}
+  },wait);
+}
+armSplashCheck();
 }catch(e){}
 })();
 `;
