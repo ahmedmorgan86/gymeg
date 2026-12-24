@@ -1380,6 +1380,9 @@ html{scroll-padding-bottom:96px}
   .mobile-tabs button svg{width:20px;height:20px}
   .quick-checkin{position:fixed;inset-inline-end:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:31;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 18px;min-height:44px;font-weight:800;background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 24px #8258ef4d}
   .workspace{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  /* The floating check-in sits over the bottom-right of a table that scrolls. Give the tables room
+     so their last row can clear it: space, not z-index — a row you cannot tap is not there. */
+  .table-scroll,.table-wrap,.table-stack{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
 
 /* His phone header: club, branch and date, above the cards. Hidden where the rail names the club. */

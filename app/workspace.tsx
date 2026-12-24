@@ -251,6 +251,14 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
  function download(name:string,data:string,type:string){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
  const nav:{id:Page;icon:LucideIcon;ar:string;en:string}[]=[...(canEdit?[{id:"community" as Page,icon:MessageCircle,ar:"رسائل الأعضاء",en:"Member messages"}]:[]),...(canEdit?[{id:"competitions" as Page,icon:Trophy,ar:"البطولات والإنجازات",en:"Competitions & achievements"}]:[]),...(canEdit?[{id:"hr" as Page,icon:Briefcase,ar:"الموظفون والرواتب",en:"Staff & payroll"}]:[]),...(canEdit?[{id:"book" as Page,icon:Vault,ar:"الخزنة والمصروفات",en:"Cash desk & expenses"}]:[]),...(canEdit?[{id:"engagement" as Page,icon:LifeBuoy,ar:"المتابعة والدعم",en:"Follow-up & support"}]:[]),...(canEdit?[{id:"coaches" as Page,icon:ClipboardList,ar:"المدربون الخارجيون",en:"External coaches"},{id:"shifts" as Page,icon:Timer,ar:"شيفتات الأعضاء",en:"Member shifts"},{id:"whatsapp" as Page,icon:Megaphone,ar:"رسائل النادي",en:"Club messages"}]:[]),...(admin?[{id:"import" as Page,icon:Download,ar:"الاستيراد والنسخ",en:"Import & backups"}]:[]),{id:"music",icon:Music2,ar:"موسيقى النادي",en:"Music room"},{id:"users",icon:KeyRound,ar:"المستخدمون والصلاحيات",en:"Users & permissions"},{id:"announcements",icon:Mic,ar:"الرسائل الصوتية",en:"Voice announcements"},{id:"shop",icon:ShoppingBag,ar:"متجر المكملات",en:"Supplement store"},{id:"training",icon:Dumbbell,ar:"برامج التدريب",en:"Training programs"},{id:"memberConsole",icon:Users,ar:"إدارة الأعضاء والحضور",en:"Member management"},{id:"operations",icon:ShieldCheck,ar:"الاشتراكات والمستحقات",en:"Memberships & balances"},{id:"overview",icon:LayoutDashboard,ar:"ابدأ يومك",en:"Start here"},{id:"cards",icon:CreditCard,ar:"كروت الحضور",en:"Member passes"},{id:"attendance",icon:Footprints,ar:"الحضور",en:"Attendance"},{id:"classes",icon:CalendarDays,ar:"الحصص والحجوزات",en:"Classes & bookings"},{id:"pulse",icon:Zap,ar:"متابعة الاشتراكات",en:"Membership follow-up"},{id:"finance",icon:HandCoins,ar:"التحصيل",en:"Collections"},{id:"reports",icon:BarChart3,ar:"التقارير",en:"Reports"},{id:"activity",icon:Activity,ar:"سجل النشاط",en:"Activity"},{id:"settings",icon:Settings,ar:"الإعدادات",en:"Settings"} ];const navOrder:Page[]=["overview","memberConsole","operations","attendance","cards","book","finance","classes","training","coaches","competitions","shifts","shop","pulse","reports","engagement","community","whatsapp","announcements","music","hr","users","import","activity","settings"];nav.sort((a,b)=>navOrder.indexOf(a.id)-navOrder.indexOf(b.id));
+ // The phone tabs are drawn from the rail's own list, so the two cannot drift apart: a tab only
+ // exists if the rail carries that page for this role. The one extra rule is the dues screen, which
+ // is owner/manager work (duesTabVisible): reception gets attendance there instead, because
+ // attendance is what reception actually does all day.
+ const tabShort:Partial<Record<Page,[string,string]>>={overview:['الرئيسية','Home'],memberConsole:['الأعضاء','Members'],operations:['الاشتراكات','Subscriptions'],finance:['المالية','Money'],attendance:['الحضور','Attendance']};
+ const phoneTabs=(['overview','memberConsole','operations',duesTabVisible(packet!.role)?'finance':'attendance'] as Page[])
+  .map(id=>nav.find(n=>n.id===id))
+  .filter((n):n is {id:Page;icon:LucideIcon;ar:string;en:string}=>!!n);
  // The five rail groups, each with the one icon that stands for it when the sidebar is collapsed.
  // His eight sections, in his order (design kit v2, 23 December 2026). Every route the console had
  // is still here exactly once - the rule was that no page becomes unreachable: the member services
@@ -396,8 +404,8 @@ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentT
       bottom, plus the floating quick check-in above them. Both are hidden from 641px up, where the
       rail already carries the same routes. */}
   <nav className="mobile-tabs" aria-label={t("تنقل النادي","Club navigation")}>
-    {(([['overview',t('الرئيسية','Home'),LayoutDashboard],['memberConsole',t('الأعضاء','Members'),Users],['operations',t('الاشتراكات','Subscriptions'),CreditCard],['finance',t('المالية','Money'),Wallet]]) as const).map(([id,label,Icon])=>
-      <button key={id} type="button" className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/>{label}</button>)}
+    {phoneTabs.map(({id,icon:Icon,ar:arLabel,en})=>{const short=tabShort[id];return (
+      <button key={id} type="button" className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/>{short?t(short[0],short[1]):t(arLabel,en)}</button>);})}
     <button type="button" onClick={()=>setMobile(true)}><Ellipsis/>{t('المزيد','More')}</button>
   </nav>
   {canEdit&&<button type="button" className="quick-checkin" onClick={()=>setModal({type:'checkin'})}><ScanLine size={18}/>{t('تسجيل حضور سريع','Quick check-in')}</button>}

@@ -83,3 +83,11 @@ test('money visibility is one function, used by the packet and by the home', () 
   assert.match(access, /export function duesTabVisible\(role:Role\)\{return role==='owner'\|\|role==='manager';\}/, 'one rule for who the dues tab serves');
   assert.match(route, /if\(!duesTabVisible\(ctx\.role\)\)/, 'the endpoint uses the same rule');
 });
+
+test('the phone tabs come from the rail, and the dues tab follows the role', () => {
+  const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+  assert.match(home, /const phoneTabs=\(/, 'the phone tabs are derived, not written twice');
+  assert.match(home, /duesTabVisible\(packet!\.role\)\?'finance':'attendance'/, 'the dues screen is a tab only for the roles that can work it');
+  assert.match(home, /\.map\(id=>nav\.find\(n=>n\.id===id\)\)/, 'every tab is a page the rail already carries');
+  assert.ok(!home.includes("[['overview',t('الرئيسية','Home'),LayoutDashboard]"), 'the old hardcoded tab list is gone');
+});
