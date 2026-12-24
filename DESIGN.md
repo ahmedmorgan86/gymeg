@@ -490,7 +490,7 @@ Arabic RTL is the first case, not an afterthought.
 | `app/member/member-design.css` | Member app surface: `100dvh`, 48px top bar, club mark, mobile typography |
 | `app/assistant-panel.tsx` | Keyboard handling through `visualViewport` and `--assistant-keyboard` |
 | `app/public-site.module.css` | The public site: control-room tokens in marketing use, the marquee, the header band |
-| `public/fonts/cairo.css`, `/fonts/cairo-N-ar.woff2` | Cairo subsets per weight |
+| `public/fonts/cairo-var-ar-latin.woff2` | The one Cairo face: 400-800 variable, 669 codepoints, `unicode-range` declared in `app/globals.css` |
 | `tests/harness/design-spec.mjs` | The scale, radii, control height and font families as data |
 | `tests/type-scale.test.mjs` | Fails the build for any size outside the scale or below 13, in CSS and in inline styles |
 | `tests/harness/design-gate.mjs` | Measures a live page against the spec and fails on anything outside it |
