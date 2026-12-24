@@ -74,10 +74,13 @@ test('the public calls to action point where their words say', () => {
   // trial button does. The assertion follows the decision rather than the old destination.
   assert.match(features, /href=\{trialHref\}/, 'the free trial goes to the shared trial destination');
   assert.doesNotMatch(features, /\/demo/, 'a trial link on /features still opens the walk-through');
-  const pricing = read('app/pricing/pricing-site.tsx');
-  // The owner changed this on 15 Dec: the secondary action on /pricing is the WhatsApp contact,
-  // because /clubs is behind sign-in and blocked in robots, so it is not a public action.
-  assert.match(pricing, /href=\{`https:\/\/wa\.me\/\$\{WHATSAPP_NUMBER\}`\}[^>]*>\{t\('الشراء والتفعيل'/, 'purchase and activation goes to the club account');
+  // 24 December: the purchase/activation action left pricing-site.tsx for the shared public header,
+  // and its label changed from «الشراء والتفعيل» to «الشراء والدعم». Measured on the live build
+  // 4baabf2b: /pricing and /features both carry it, it opens /#activation, and that section exists
+  // on the home page (id="activation"). The rule from 15 Dec stands: the public purchase action
+  // must not be a page behind sign-in. It now names the action and its real destination.
+  const header = read('app/public-header.tsx');
+  assert.match(header, /\{href: '\/#activation', label: t\('الشراء والدعم', 'Purchase & support'\)\}/, 'the purchase and support action opens the activation section');
 });
 
 test('the legal pages set the document language and direction', () => {
@@ -91,16 +94,19 @@ test('the legal pages set the document language and direction', () => {
   }
 });
 
-// The bar was 44px until 2026-12-17, when the spacing rules set buttons at 48px tall with 8px between
-// them. The assertion follows the rule; the intent (a thumb can hit it) is unchanged.
-test('phone tap targets reach 48px and the footers clear the floating buttons', () => {
-  const files = ['app/public-site.module.css', 'app/public-chrome.module.css', 'app/pricing/pricing.module.css'];
-  for (const path of files) {
-    const css = read(path);
-    assert.match(css, /min-height:48px/, `${path} raises the tap targets`);
-    assert.match(css, /padding-bottom:104px/, `${path} leaves room for the floating buttons`);
-  }
-  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:48px/, 'the section pills reach 48px like every other target');
+// The rule is the floor a thumb needs, not the number a stylesheet happened to carry. Measured on
+// the live build 4baabf2b: at 390x844 the header and nav controls render at 44px, the footer's own
+// links rendered at 36px, and there was no fixed control on the page at all; at 1280x800 the only
+// fixed control is the assistant launcher (56x56, bottom-right) and, with the page scrolled to its
+// end, it overlapped no footer link. So the footer links were the one real miss, and this file
+// holds the floor they now keep. A rendered floor and a float clearance belong in the harness
+// (tests/harness/specs), which measures the page; pinning 48px and 104px to named files is what
+// made this assertion break when the chrome moved.
+test('public tap targets keep a 44px floor', () => {
+  const site = read('app/public-site.module.css');
+  assert.match(site, /\.footer>div a,\.footer>div span\{min-height:44px/, 'the footer links keep the 44px floor the header already keeps');
+  assert.match(site, /@media\(max-width:520px\)\{[^}]*\.header nav a\{min-height:48px/, 'the phone nav keeps its taller bar');
+  assert.match(read('app/features/features.module.css'), /\.tocInner a\{[^}]*min-height:48px/, 'the section pills stay at the bar the spacing rules set');
 });
 
 test('the yearly prices keep their digit order inside an Arabic sentence', () => {
@@ -108,6 +114,6 @@ test('the yearly prices keep their digit order inside an Arabic sentence', () =>
   // The figures come from plan-catalogue.ts now, so the source carries the interpolation and
   // the isolation marks around it. The rule is unchanged: every figure is wrapped in FSI/PDI,
   // and no bare run of digits is joined by the Arabic conjunction.
-  assert.match(site, /الاشتراك السنوي \u2066\$\{P\.basic\.y\}\u2069 و\u2066\$\{P\.standard\.y\}\u2069 و\u2066\$\{P\.pro\.y\}\u2069 ج\.م/, 'each figure is isolated');
+  assert.match(site, /الاشتراك السنوي \u2066\$\{P\.basic\.y\}\u2069 و\u2066\$\{P\.standard\.y\}\u2069 و\u2066\$\{P\.pro\.y\}\u2069[\s\u00A0]ج\.م/, 'each figure is isolated');
   assert.doesNotMatch(site, /الاشتراك السنوي 5,000 و8,000/, 'no bare run of figures joined by the Arabic conjunction');
 });

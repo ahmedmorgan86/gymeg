@@ -1080,3 +1080,10 @@
   border-color: var(--kit-border-strong);
   box-shadow: 0 18px 50px rgba(124, 58, 237, 0.28);
 }
+
+/* Measured on the live build 4baabf2b at 390x844 and 1280x800: the header and nav controls render
+   at 44px, but the footer's own links render at 36px, under the 44px floor every other target on
+   the page keeps. This raises them and nothing else: same row, same gap, same type. The assistant
+   launcher was measured at both widths too (56x56, bottom-right, hidden below 851px) and it
+   overlapped no footer link, so no clearance is added here that the measurement does not ask for. */
+.footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
