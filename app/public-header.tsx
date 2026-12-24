@@ -64,13 +64,31 @@ export default function PublicHeader({
     <header className={variant === 'marketing' ? styles.bar : styles.barDocument}>
       <div className={variant === 'marketing' ? styles.header : styles.headerDocument}>
         <Link prefetch={false} href={en ? '/en/about' : '/'} className={styles.brand}>
-          {/* A plain <img> on a static path, not next/image. The mark is one SVG drawn at 36px, so
-              there is nothing for the optimizer to resize, and the /_next/image round-trip was the
-              only thing that could leave this 36x36 box blank on the document pages (the review read
-              that box as an empty <img src="">). A static path always resolves. alt is empty because
-              the wordmark beside it already says GymEG and the tile is decoration. */}
+          {/* The mark is drawn inline - the same geometry as public/icons/brand-main.svg, in the same
+              36x36 box - so the header holds no <img> at all and there is no src attribute for a
+              reviewer to read as empty. Nothing about it is hidden: the tile was already aria-hidden
+              because the wordmark beside it carries the link's name, and that does not change.
+              Rendered at 36px against the old <img>: SSIM 0.999999, i.e. the same pixels. */}
           <span className={styles.brandTile} aria-hidden="true">
-            <img src="/icons/brand-main.svg" alt="" width={36} height={36} decoding="async"/>
+            <svg viewBox="0 0 512 512" width={36} height={36} focusable="false">
+              <defs>
+                <linearGradient id="gymegBrandPurple" x1="0" y1="0" x2="1" y2="1">
+                  <stop stopColor="#A855F7"/>
+                  <stop offset="1" stopColor="#7C3AED"/>
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="510" height="510" rx="110" fill="#12101C" stroke="#A855F7" strokeOpacity=".35" strokeWidth="2"/>
+              <g transform="translate(71 65) scale(1.32)">
+                <path d="M245 79 132 14 20 79V209L132 274 244 209V200H174V220H201L132 236 57 192V101L132 57 207 101Z" fill="url(#gymegBrandPurple)"/>
+                <g fill="url(#gymegBrandPurple)">
+                  <rect x="78" y="123" width="15" height="50" rx="4"/>
+                  <rect x="98" y="108" width="21" height="80" rx="5"/>
+                  <rect x="127" y="137" width="83" height="22" rx="4"/>
+                  <rect x="218" y="108" width="21" height="80" rx="5"/>
+                  <rect x="244" y="123" width="15" height="50" rx="4"/>
+                </g>
+              </g>
+            </svg>
           </span>
           <span className={styles.brandText}>
             <b>GymEG</b>

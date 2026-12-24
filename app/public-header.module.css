@@ -402,9 +402,11 @@
   overflow: hidden;
 }
 
-.brandTile img {
+.brandTile img,
+.brandTile svg {
   width: 36px;
   height: 36px;
+  display: block;
 }
 
 /* The mark is public/icons/brand-main.svg, which is itself a dark rounded square (#12101C) with the
