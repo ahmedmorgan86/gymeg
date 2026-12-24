@@ -181,8 +181,15 @@
 /* 24 Dec: the members screen is a fixed-height column so the page never scrolls on it and the table
    header cannot slide under the 60px top bar. The card and the table box stretch; the box scrolls. */
 @media(min-width:721px){
-  .console{display:flex;flex-direction:column;height:calc(100dvh - var(--admin-topbar-h) - 14px);overflow:hidden;gap:10px}
+  .console{display:flex;flex-direction:column;height:calc(100dvh - var(--admin-topbar-h) - 14px);overflow-x:hidden;overflow-y:auto;gap:10px}
   .console>*{flex:0 0 auto}
-  .tableCard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  /* The card is the column's only flexible item, so every pixel the chrome above it took came out
+     of the table box: 18px at 1280x900 and 2px at 900x900 on the live build, no row on screen. The
+     floor is a header plus four rows; when the chrome leaves less than that the column scrolls
+     instead of squeezing the table to nothing. */
+  .tableCard{flex:1 1 auto;min-height:360px;display:flex;flex-direction:column;overflow:hidden}
   .tableCard>*{flex:0 0 auto}
 }
+/* Below 1035 the same rows are stacked cards about 320px tall, so the table floor would still cut
+   the first member in half. One card is the floor there. */
+@media(min-width:701px) and (max-width:1034px){.tableCard{min-height:430px}}
