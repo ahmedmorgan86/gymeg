@@ -11,6 +11,12 @@ function luminance(hex:string){const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2
 export function contrast(a:string,b:string){const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 export function validClubDesign(value:unknown):value is ClubDesign{const p=clubDesignSchema.safeParse(value);return p.success&&contrast(p.data.text,p.data.background)>=4.5&&contrast(p.data.text,p.data.surface)>=4.5&&contrast(p.data.sidebarText,p.data.sidebar)>=4.5&&contrast(p.data.muted,p.data.surface)>=3;}
 export function defaultClubDesign(id?:ThemeId):ClubDesign{const t=themes.find(t=>t.id===id)??themes[0];return{accent:t.accent,background:t.bg,surface:t.surface,text:t.text,sidebar:t.surface,sidebarText:t.text,muted:t.dark?'#bcc1c9':'#626a76',border:t.dark?'#555565':'#dcdce5',radius:20,buttonRadius:12,fontSize:16,fontWeight:700,density:'comfortable',motion:true,backgroundImage:null,memberImage:null};}
+/* The accent and the colour scheme only. The page palette belongs to app/design-kit.css, and anything
+   this function writes is applied inline on <html>, where inline beats every stylesheet - so a theme
+   preset that carried --bg/--surface/--line kept the old palette on screen while the kit's tokens
+   measured correct. Surfaces that need the preset's palette scoped to themselves (a card, a pass)
+   keep using presetThemeStyle. */
+export function presetAccentStyle(id?:ThemeId){const t=themes.find(t=>t.id===id)??themes[0];return{'--purple':t.accent,'--accent':t.accent,'--pt-primary':t.accent,'--pt-electric':t.accent,'--club-accent-text':contrast('#ffffff',t.accent)>=4.5?'#ffffff':'#101018',colorScheme:t.dark?'dark':'light'} as const;}
 export function presetThemeStyle(id?:ThemeId){const t=themes.find(t=>t.id===id)??themes[0];return{'--purple':t.accent,'--accent':t.accent,'--pt-primary':t.accent,'--pt-electric':t.accent,'--club-accent-text':contrast('#ffffff',t.accent)>=4.5?'#ffffff':'#101018','--bg':surfaceTier(t.bg,t.surface),'--surface':t.surface,'--surface-soft':t.surface,'--text':t.text,'--muted':t.dark?'#bcc1c9':'#626a76','--line':t.dark?'#ffffff24':'#17212d1c','--purple-soft':t.accent+'1c',colorScheme:t.dark?'dark':'light'};}
 /** True when a background and a surface are so close in lightness that the two read as one field. */
 export function surfaceTier(background:string,surface:string){
