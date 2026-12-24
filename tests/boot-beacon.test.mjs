@@ -40,7 +40,8 @@ test('the context says what a dead boot needs: build, worker, caches, and both r
 });
 
 test('a boot that never finishes reports itself, and a boot that lands does not', () => {
-  assert.match(beacon, /setTimeout\(function\(\)\{\n  try\{if\(!boot\.ready\)\{boot\.slow=true;send\('error','boot: still on the splash after 9s',''\);\}\}/, 'nine seconds on the splash is a failure even with nothing thrown');
+  assert.match(beacon, /setTimeout\(function\(\)\{[\s\S]*?querySelector\('\.loading-page'\)[\s\S]*?if\(splash&&!boot\.ready\)/, 'the splash timeout reads the page for a splash first');
+  assert.doesNotMatch(beacon, /try\{if\(!boot\.ready\)\{boot\.slow=true/, 'a page with no splash cannot report one');
   assert.match(read('app/workspace.tsx'), /if\(b\)b\.ready=true;/, 'the packet marks the boot finished');
 });
 
