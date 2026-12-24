@@ -678,7 +678,6 @@
 .crHead{display:flex;align-items:center;gap:10px;color:var(--gx-ink);font-size:var(--text-16);margin-bottom:18px;position:relative}
 .crDot{width:10px;height:10px;border-radius:50%;background:var(--gx-purple-bright);box-shadow:0 0 12px var(--gx-purple-bright);animation:crPulse 2.4s var(--gx-ease) infinite}
 .crLive{margin-inline-start:auto;font-size:var(--text-13);font-weight:800;color:#0B0714;background:var(--gx-volt);border-radius:999px;padding:3px 12px}
-.crKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:relative}
 .crKpi{display:grid;justify-items:center;gap:2px;text-align:center;padding:16px 8px;border:1px solid var(--gx-line);border-radius:18px;background:rgba(255,255,255,.03)}
 .crRing{width:74px;height:74px;transform:rotate(-90deg)}
 .crRingTrack{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7}
@@ -883,16 +882,21 @@
   transform: rotate(4.5deg);
 }
 
-/* His three cards sit outside the dashboard's edge, stacked down its start side. */
+/* The three stat cards are a row inside the panel at every width (24 December 2026). They used to
+   sit absolutely on the panel's start edge - 186px wide over 56px of reserved padding - which laid
+   them on top of the member rows: five card/row overlaps measured on the live build at 1112, 1280
+   and 1440, in Arabic and in English. Clearing the row layout without clearing this absolute box
+   was worse still: three cards squeezed into 186px over the panel's own header. Nothing here
+   positions them out of the flow, and every property the old box set is set here. */
 .crKpis {
-  position: absolute;
-  z-index: 3;
-  inset-inline-start: -34px;
-  inset-block-start: 34px;
+  position: static;
+  inset: auto;
+  transform: none;
+  width: auto;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  width: 186px;
-  margin: 0;
+  margin: 0 0 14px;
 }
 
 .crKpi {
@@ -993,18 +997,6 @@
 
 .productVisual {
   overflow: visible;
-}
-
-/* One layout at every width (24 December 2026). The cards used to be absolute on the panel's start
-   edge, 186px wide over 56px of reserved padding, which laid them on top of the member rows: five
-   card/row overlaps measured on the live build at 1112, 1280 and 1440, in Arabic and in English.
-   Below 1200px they were already this three-column row, so the row is now the only layout and
-   nothing can overlap. */
-.crKpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 14px;
 }
 
 .crKpi {
