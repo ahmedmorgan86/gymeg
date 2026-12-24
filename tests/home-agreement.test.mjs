@@ -105,8 +105,10 @@ test('money visibility is one rule, defined once, and it answers for the three r
   assert.match(dues, /canCollect && <button/, 'the collect button follows the tab, not the figure');
   const access = readFileSync(new URL('../app/lib/access.ts', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../app/api/workspace/dues/route.ts', import.meta.url), 'utf8');
-  assert.match(access, /export function duesTabVisible\(role:Role\)\{return role==='owner'\|\|role==='manager';\}/, 'one rule for who the dues tab serves');
-  assert.match(route, /if\(!duesTabVisible\(ctx\.role\)\)/, 'the endpoint uses the same rule');
+  // 24 December 2026: the desk that takes the money opens the tab. The product's own rule in
+  // receptionPermitted() already granted invoice.pay to reception; the endpoint's 403 was the outlier.
+  assert.match(access, /export function duesTabVisible\(role:Role,grants:string\[\]=\[\]\)\{return role==='owner'\|\|role==='manager'\|\|\(role==='reception'&&grants\.includes\('invoice\.pay'\)\);\}/, 'one rule for who the dues tab serves, grant included');
+  assert.match(route, /duesTabVisible\(ctx\.role,grants\)/, 'the endpoint uses the same rule, with the caller grants');
 
   // 3. The rule's own answers: an owner sees money, reception without a grant does not, and
   //    reception holding invoice.pay does. Behaviour, not text.
