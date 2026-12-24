@@ -41,7 +41,7 @@ test('the migration defines the function without needing an auth schema at creat
 test('a 200 from the provider is not an account: the row is checked before success', () => {
   const src = read('app/api/register/route.ts');
   const after = src.indexOf('const created = await emailAlreadyRegistered(credentials.email)');
-  const ok = src.lastIndexOf("return { status: 200, body: { ok: true } }");
+  const ok = src.lastIndexOf("body: { ok: true, confirmation }");
   assert.ok(after > 0, 'the account is looked up after the provider answers');
   assert.ok(ok > after, 'the success answer comes after that lookup');
   const guard = src.indexOf("created !== 'exists'");

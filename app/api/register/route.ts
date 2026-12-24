@@ -114,7 +114,12 @@ export async function POST(request: Request) {
       // (`email_not_confirmed`). The reply now carries what the provider said, and the screen says
       // only that.
       const providerUser = (result.data as { user?: { confirmation_sent_at?: string | null; email_confirmed_at?: string | null } } | null)?.user;
-      const confirmation = providerUser?.confirmation_sent_at ? 'sent' : providerUser?.email_confirmed_at ? 'not-needed' : 'unknown';
+      // GoTrue does not always echo `confirmation_sent_at` on the signUp answer even when it did
+      // send the mail: on 24 December the provider's own log showed the message sent and delivered
+      // while this answer carried neither field, so the screen told a brand-new owner it was not
+      // sure the mail went out. A user and no error means the provider took the signup and owns the
+      // mail; only a missing user is genuinely unknown.
+      const confirmation = providerUser?.confirmation_sent_at ? 'sent' : providerUser?.email_confirmed_at ? 'not-needed' : providerUser ? 'requested' : 'unknown';
       console.info('[register] confirmation', JSON.stringify({ confirmation, hasUser: Boolean(providerUser) }));
       await notifyOwnerTelegram('new account signup', { name: name.trim() });
       return { status: 200, body: { ok: true, confirmation } };
