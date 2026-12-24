@@ -173,7 +173,7 @@ test('the passes and reports steps name controls that exist in their own files',
 
   const reportSteps = stepsOf('reports');
   assert.ok(reportSteps.length, 'the reports section has steps');
-  for (const label of ['اختر الفترة', 'تصدير CSV', 'التقرير الشامل / حفظ PDF', 'عرض وتحصيل', 'الإجمالي المعتمد']) {
+  for (const label of ['اختر الفترة', 'تصدير CSV', 'التقرير الشامل / حفظ PDF', 'الإجمالي المعتمد', 'خيارات التقرير الشامل', 'ملف Excel شامل بكل التفاصيل']) {
     assert.ok(reports.includes(label), `«${label}» is in app/reports-page.tsx`);
   }
   // Two labels the steps quote verbatim have to be named in a step as well.
@@ -207,7 +207,7 @@ test('the users and training steps name controls that exist in their own files',
     training: readFileSync(new URL('../app/training-page.tsx', import.meta.url), 'utf8'),
   };
   const expected = {
-    users: ['دعوة موظف جديد', 'الاسم داخل النادي', 'إلغاء الوصول', 'إعادة الوصول بالصلاحيات المحددة', 'سجل الصلاحيات', 'إضافة أو إزالة فروع الوصول'],
+    users: ['دعوة موظف جديد', 'إضافة مستخدم بدعوة', 'إنشاء كود صالح 24 ساعة ولمرة واحدة', 'الفروع المسموحة', 'معنى الصلاحيات', 'إلغاء الوصول', 'إعادة الوصول بالصلاحيات المحددة', 'سجل الصلاحيات'],
     training: ['إنشاء برنامج مخصص', 'ربط البرنامج بعضو', 'اعتماد برنامج العضو', 'إنهاء برنامج العضو', 'إظهار السجل', 'عرض للطباعة'],
   };
   for (const [id, labels] of Object.entries(expected)) {
@@ -308,11 +308,11 @@ test('the member-messages steps name controls that exist in their own file', () 
 
 test('the start-here and activity steps name controls that exist in their own files', () => {
   const files = {
-    overview: readFileSync(new URL('../app/daily-home.tsx', import.meta.url), 'utf8'),
+    overview: readFileSync(new URL('../app/club-board.tsx', import.meta.url), 'utf8'),
     activity: readFileSync(new URL('../app/activity-log.tsx', import.meta.url), 'utf8'),
   };
   const expected = {
-    overview: ['كل الفروع', 'ينتهي خلال 7 أيام', 'محصّل اليوم', 'حضور بالكارت', 'تسجيل دفعة', 'حصصك اليوم'],
+    overview: ['النوارة في النادي', 'تسجيل حضور سريع', 'إضافة عضو جديد', 'داخل النادي الآن', 'الخزنة والإيرادات اليومية', 'مستحقات معلقة', 'الحاضرون الآن', 'جدول الحصص المتبقية اليوم', 'تنبيهات تحتاج متابعة', 'مش متاح لدورك'],
     activity: ['عرض أحداث أقدم', 'سجل تشغيلي محفوظ'],
   };
   for (const [id, labels] of Object.entries(expected)) {
