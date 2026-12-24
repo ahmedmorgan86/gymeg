@@ -1409,3 +1409,18 @@ html{scroll-padding-bottom:96px}
   .mobile-head b{display:block;font-size:var(--text-18);font-weight:800}
   .mobile-head small{display:block;color:var(--muted);font-size:var(--text-13);margin-top:2px}
 }
+
+/* Review 24 Dec (#4): a surface that floats above the page cannot be glass. The kit paints
+   every .card with --kit-glass, which is 4% white in the dark palette, so the notification
+   panel read straight through to the cards behind it. --kit-surface-solid is the opaque
+   counterpart of that token (#14141E dark, white light) and every floating surface below
+   uses it, so the next popover added cannot repeat the fault. In-flow cards keep the glass
+   Ahmed drew in the design kit. */
+.notification-panel.card,
+.global-search .card,
+.header-menu-list{
+  background:var(--kit-surface-solid,#14141E);
+  border:1px solid color-mix(in srgb,var(--kit-text,#f8fafc) 18%,transparent);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}

@@ -25,6 +25,10 @@ html[data-color-mode='dark'],
   --kit-bg-3: #1a1330;
   --kit-glass: rgba(255, 255, 255, 0.04);
   --kit-glass-hover: rgba(255, 255, 255, 0.07);
+  /* Opaque counterpart of --kit-glass, for surfaces that float over the page (popovers,
+     menus, the search results card): glass there shows the page through it. #14141E is the
+     value Ahmed named in his 24 Dec review. */
+  --kit-surface-solid: #14141e;
   --kit-border: rgba(255, 255, 255, 0.1);
   --kit-border-strong: rgba(139, 92, 246, 0.55);
   --kit-purple: #7c3aed;
@@ -91,6 +95,8 @@ html[data-color-mode='light'] {
   --kit-bg-3: #f1f5f9;
   --kit-glass: rgba(255, 255, 255, 0.92);
   --kit-glass-hover: #f1f5f9;
+  /* The light counterpart of the dark #14141E: the tinted paper token, never pure white. */
+  --kit-surface-solid: var(--paper);
   --kit-border: #e2e8f0;
   --kit-border-strong: #7c3aed;
   --kit-purple: #7c3aed;
