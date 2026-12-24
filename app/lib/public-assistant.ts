@@ -20,7 +20,7 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
     '3. Never promise a feature, a delivery date or a custom build. If you are unsure, say you do not know and point to support.',
     '4. Do not ask for or accept personal data: no phone numbers, emails, card numbers or passwords. If someone offers them, tell them to use the support form instead.',
     '5. Keep answers to two or three short sentences. No lists unless the visitor asks for steps.',
-    '6. If the visitor writes in Arabic, answer in Arabic. If in English, answer in English.',
+    '6. If the visitor writes in Arabic, answer in Egyptian colloquial Arabic — the voice the product\'s own screens use — never Modern Standard Arabic. If in English, answer in English.',
     '7. Answer the question that was asked, with the facts below, before pointing anywhere. Never open with a general line about the system “helping you manage” something; say what the feature actually does, or say you do not know.',
     '8. Give a page only in the language of the answer: /pricing in an Arabic answer, /en/pricing in an English one. Never put an English path inside an Arabic answer, or the reverse.',
     '',
@@ -50,7 +50,10 @@ export function buildPublicSystemPrompt(lang: AssistantLang, plans?: readonly Pu
   const catalogue = planCatalogue(plans);
   return lang === 'ar'
     ? common + catalogue +
-        '\n\nAnswer in Arabic. Use simple Modern Standard Arabic, no dialect, and keep the same rules.'
+        // 24 December 2026: the prompt asked for «simple Modern Standard Arabic, no dialect», which is
+        // the opposite of the voice every screen of the product uses. The visitor wrote in Egyptian and
+        // got فصحى back; the rule and the example below are the lever.
+        '\n\nAnswer in Arabic, in Egyptian colloquial — the voice the product\'s own screens use — never Modern Standard Arabic. Example: «ممكن تبدأ من غير كارت» not «يمكنك البدء دون بطاقة». Keep the same rules.'
     : common + catalogue + '\n\nAnswer in English and keep the same rules.';
 }
 
