@@ -2,11 +2,18 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {PublicChrome} from '../public-chrome';
 import {SUPPORT_EMAIL} from '../contact-band';
+import {siteOrigin} from '../lib/seo';
 
 export const metadata: Metadata = {
   title: 'تواصل معنا · Contact GymEG',
   description: 'أرسل لنا على بريد الدعم أو من صفحة التواصل — رد بشري من فريق GymEG.',
-  alternates: {canonical: '/contact', languages: {'ar-EG': '/contact', en: '/contact?lang=en'}},
+  // The contact page declared relative alternates under the ar-EG key and no x-default, so it was
+  // the one public page whose pair Google could not resolve to absolute URLs (measured 24 December
+  // 2026: two <link rel=alternate> tags, both relative). The other pages name absolute URLs.
+  alternates: {
+    canonical: siteOrigin() + '/contact',
+    languages: {ar: siteOrigin() + '/contact', en: siteOrigin() + '/contact?lang=en', 'x-default': siteOrigin() + '/contact'},
+  },
   robots: {index: true, follow: true},
 };
 

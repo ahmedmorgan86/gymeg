@@ -4,6 +4,23 @@ import {TRIAL_DAYS} from './licensing.ts';
 export function siteOrigin(){const value=process.env.NEXT_PUBLIC_SITE_URL??'https://gymeg.com';const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('NEXT_PUBLIC_SITE_URL must be an HTTPS origin');return url.origin;}
 export const publicContentUpdated='2026-12-11';
 export const publicPaths=['/','/en','/about','/features','/en/features','/pricing','/en/pricing','/en/about','/downloads','/en/downloads','/demo','/terms','/en/terms','/privacy','/en/privacy'] as const;
+/** The public pages that exist under /en as their own route. Everything else publishes its
+ *  English on the same path with ?lang=en (/demo, /contact, /windows-install), which is why the
+ *  language chip cannot be one site-wide guess: /en/demo does not exist, and /en/contact returns 404.
+ *  Measured 24 December 2026: the chip on /en/pricing went to / and the chip on /pricing went to
+ *  /en/about, so a reader who asked for Arabic on the pricing page landed on the home page. */
+export const englishTwins=['/about','/features','/faq','/pricing','/downloads','/terms','/privacy'] as const;
+
+/** The address of the same page in the other language. `en` is the language of the page you are
+ *  standing on, so the result is the counterpart, never the site root. */
+export function languageCounterpart(pathname:string,en:boolean):string{
+ const clean=(pathname||'/').split('?')[0].replace(/\/+$/,'')||'/';
+ const bare=clean==='/en'?'/':clean.startsWith('/en/')?clean.slice(3):clean;
+ if(en)return bare;
+ if(bare==='/')return '/en';
+ return (englishTwins as readonly string[]).includes(bare)?'/en'+bare:bare+'?lang=en';
+}
+
 export function indexingAllowed(){return !process.env.VERCEL_ENV||process.env.VERCEL_ENV==='production';}
 const shareImage='/images/gymeg-share-20261201.png';
 /** The home page, in each language. `/en` is the English home, not a copy of `/en/about`: it used
