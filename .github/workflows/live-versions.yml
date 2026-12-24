@@ -1,0 +1,101 @@
+# متعطّل حاليًا: Actions متعطّلة على الحساب (422 "Actions has been disabled for this user"،
+# تذكرة دعم #5197202). النسخة الشغالة هي اللي على البوكس بعد كل نشر: نفس السكربت
+# scripts/verify-live-versions.mjs بنفس --expect-build، بعد الـpurge، وبيفشل النشر لو رجع غير صفر.
+# الملف بيفضل هنا لأنه المكان الصح لما Actions ترجع - ومحدش يقراه على إنه حارس شغّال دلوقتي.
+#
+# DISABLED TODAY: GitHub Actions is switched off for the account (422 "Actions has been disabled
+# for this user", support ticket #5197202). The copy that actually runs is on the site server after
+# every deploy: the same scripts/verify-live-versions.mjs with the same --expect-build, run after
+# the purge, failing the deploy on a non-zero exit. This file stays because it is the right home
+# once Actions is back - it is not a running guard today.
+
+# The version numbers on the live site, checked against the release records after every deploy.
+#
+# 24 December 2026: /downloads advertised the management app as 1.1.28 and the members app as
+# 1.1.30 while the workspace settings said 1.1.29 and 1.1.31. The repository can be made consistent
+# and still serve an older build - the site picks up main on a timer, and a standby can lag - so the
+# check has to read the live pages, and it has to know which build it read them from. A number
+# measured on an unknown build is an unrecorded number.
+#
+# Three rules this job keeps:
+#   * it fails the run, it does not warn: a warning in a log nobody opens is not a check;
+#   * a network failure is a failure: "could not ask" is never "everything is fine";
+#   * it names the build it checked, and refuses to check a build other than the merged commit.
+name: Live versions
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      expect_build:
+        description: 'Commit to require (default: the served build, whatever it is)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the sha, like merge-gate: a second merge must not cancel the check for the commit the
+  # deploy gate is waiting on.
+  group: live-versions-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  live-versions:
+    name: live / version numbers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Wait for the deploy of this commit
+        id: wait
+        run: |
+          set -uo pipefail
+          expected='${{ inputs.expect_build || github.sha }}'
+          if [ -z "$expected" ]; then
+            echo "no commit to require: checking whatever build the site serves"
+            echo "build=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The standby rebuilds from origin/main on a ten-minute timer and the repository's own
+          # build-drift check allows 25 minutes, so 30 is where a refresh becomes a deploy that did
+          # not happen. This waits for the merge, it does not wait out a broken deploy forever.
+          deadline=$(( $(date -u +%s) + 30 * 60 ))
+          while :; do
+            served=$(curl -sS --max-time 20 https://gymeg.com/api/version | jq -r '.build // empty' 2>/dev/null || true)
+            if [ -z "$served" ]; then
+              echo "::error::could not read /api/version; cannot tell which build is live"
+              exit 1
+            fi
+            if [ "$served" = "$expected" ]; then
+              echo "the site serves ${served}"
+              echo "build=${served}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(date -u +%s)" -ge "$deadline" ]; then
+              echo "::error::the site serves ${served} 30 minutes after ${expected} was merged; the deploy did not land"
+              exit 1
+            fi
+            sleep 60
+          done
+
+      - name: Every page prints a published build, and every download answers
+        env:
+          EXPECTED: ${{ steps.wait.outputs.build }}
+        run: |
+          set -uo pipefail
+          args=()
+          if [ -n "${EXPECTED}" ]; then args=(--expect-build "${EXPECTED}"); fi
+          node scripts/verify-live-versions.mjs "${args[@]}" | tee live-versions.txt
+          {
+            echo '### Live versions'
+            echo '```'
+            cat live-versions.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -9,6 +9,24 @@
 // This test fails when a version number is typed anywhere a visitor can read it - including inside
 // Arabic prose, where the number is just as visible as in a variable - and when a generated file
 // stops matching the release records it is built from.
+//
+// WHAT THIS GUARD DOES NOT CATCH, and must not be read as catching: a wrong number written into a
+// release record itself. If public/downloads/*.json or app/lib/windows-release-record.ts names a
+// build that was never published, every surface agrees with it and this test passes. What catches
+// that instead:
+//   * Android - scripts/check-release-consistency.mjs reads the APK the record points at and
+//     compares its bytes, SHA-256 and versionCode/versionName; a record naming a file that is not
+//     there fails. tests/download-redirects.test.mjs holds the other half: the only APK on disk is
+//     the published one.
+//   * Windows - tests/windows-release-record.test.mjs proves the record is complete and never
+//     ahead of the version this repository builds, but it cannot prove the release exists without
+//     the network. A well-formed but fabricated Windows record passes offline.
+//   * Both - scripts/verify-live-versions.mjs HEADs the advertised file on gymeg.com after every
+//     deploy and fails on a 404. That is the only check that catches a fabricated Windows record,
+//     which is why it runs as a post-deploy job (.github/workflows/live-versions.yml) and not as
+//     an optional script.
+// A guard that covers half the story is worse than no guard, because people trust it. This one
+// covers the half it can prove and says so here.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, statSync, existsSync} from 'node:fs';

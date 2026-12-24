@@ -9,7 +9,49 @@
 // advertises does not answer 200.
 import {readFileSync} from 'node:fs';
 
+// --expect-build <sha>: also require that the site serves that build. The post-deploy workflow
+// passes the merged commit, so a run can never be read as evidence about a build it did not check:
+// a number measured on an unknown build is an unrecorded number (24 December 2026).
+const args = process.argv.slice(2);
+const expectBuild = (() => {
+  const index = args.indexOf('--expect-build');
+  return index === -1 ? null : String(args[index + 1] ?? '').trim() || null;
+})();
+
 const ORIGIN = process.env.GYMEG_ORIGIN ?? 'https://gymeg.com';
+
+// A failed request is a failed check, never a pass: "could not ask" is not "everything is fine".
+// The post-deploy job must go red when the network is down, otherwise a silent run looks like a
+// clean one.
+async function get(pathname, init) {
+  try {
+    return await fetch(ORIGIN + pathname, init);
+  } catch (error) {
+    console.error(`could not reach ${ORIGIN}${pathname} (${error?.name ?? error}); this is a failed check, not a pass`);
+    process.exit(1);
+  }
+}
+
+async function servedBuild() {
+  const response = await get('/api/version', {cache: 'no-store'});
+  if (!response.ok) {
+    console.error(`/api/version answered ${response.status}; cannot establish which build this is`);
+    process.exit(1);
+  }
+  const build = String((await response.json())?.build ?? '').trim();
+  if (!build) {
+    console.error('/api/version returned no build id; cannot establish which build this is');
+    process.exit(1);
+  }
+  return build;
+}
+
+const build = await servedBuild();
+console.log(`checking build ${build} at ${ORIGIN} (${new Date().toISOString()})`);
+if (expectBuild && build !== expectBuild) {
+  console.error(`the site serves build ${build}, not ${expectBuild}: this is not the deploy that was just merged`);
+  process.exit(1);
+}
 const record = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const management = record('public/downloads/gymeg-management-android.json');
 const members = record('public/downloads/gymeg-members-android.json');
@@ -30,7 +72,7 @@ const VERSION = /(?<![\d.])[0-9]+(?:\.[0-9]+){2}(?![\d.])/g;
 const problems = [];
 const seen = new Map();
 for (const page of PAGES) {
-  const response = await fetch(ORIGIN + page, {redirect: 'follow'});
+  const response = await get(page, {redirect: 'follow'});
   if (!response.ok) {
     problems.push(`${page} answered ${response.status}`);
     continue;
@@ -63,8 +105,14 @@ for (const [name, entry] of Object.entries(published)) {
     problems.push(`${name}: the record carries no download URL`);
     continue;
   }
-  const target = entry.url.startsWith('http') ? entry.url : ORIGIN + entry.url;
-  const head = await fetch(target, {method: 'HEAD', redirect: 'follow'});
+  const absolute = entry.url.startsWith('http');
+  const target = absolute ? entry.url : ORIGIN + entry.url;
+  const head = absolute
+    ? await fetch(target, {method: 'HEAD', redirect: 'follow'}).catch((error) => {
+        console.error(`could not reach ${target} (${error?.name ?? error}); this is a failed check, not a pass`);
+        process.exit(1);
+      })
+    : await get(entry.url, {method: 'HEAD', redirect: 'follow'});
   if (head.status !== 200) problems.push(`${name}: ${entry.url} answered ${head.status}`);
   console.log(`${name}: ${entry.version} -> ${entry.url} ${head.status}`);
 }
@@ -76,3 +124,4 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(`\nEvery live page prints one of the four published builds (${[...allowed].join(', ')}), and every advertised download answers 200.`);
+console.log(`Checked build ${build}${expectBuild ? ' (the expected build)' : ''} at ${new Date().toISOString()}.`);
