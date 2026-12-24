@@ -4,7 +4,7 @@ import type {ReactNode} from 'react';
 import type {GymState, Member} from './lib/domain';
 import {branchTotals} from './lib/branch-totals';
 import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
-import {membershipIssue} from './lib/extensions';
+import {membershipIssue, outstanding} from './lib/extensions';
 import {displayTime} from './lib/display-date';
 import styles from './club-board.module.css';
 
@@ -110,6 +110,26 @@ export default function ClubBoard({
     return last < today && daysBetween(last, today) >= 21;
   });
 
+  // His phone dues card names who owes what, so reception can collect from the card itself.
+  // The rows are mobile-only (CSS); the desktop card keeps the total it has always shown.
+  const duesRows = (() => {
+    const byId = new Map(state.members.map((m) => [m.id, m]));
+    const totals = new Map<string, {minor: number; due: string}>();
+    for (const i of state.invoices ?? []) {
+      if (i.voided || i.branch !== branch) continue;
+      const m = byId.get(i.member);
+      if (m?.archived) continue;
+      const left = outstanding(state, i);
+      if (left <= 0) continue;
+      const seen = totals.get(i.member);
+      totals.set(i.member, {minor: (seen?.minor ?? 0) + left, due: !seen || i.due < seen.due ? i.due : seen.due});
+    }
+    return [...totals.entries()]
+      .sort((a, b) => b[1].minor - a[1].minor)
+      .slice(0, 3)
+      .map(([id, v]) => ({m: byId.get(id), minor: v.minor, late: Math.max(0, daysBetween(v.due, today))}));
+  })();
+
   const share = activeCount > 0 ? Math.min(100, Math.round((inside.length / activeCount) * 100)) : 0;
   const name = (m: Member | undefined) => m?.name ?? t('عضو', 'Member');
 
@@ -172,6 +192,25 @@ export default function ClubBoard({
           {canSeeMoney ? <>
             <p className={styles.figure}><b>{money(row?.dues ?? 0)}</b></p>
             <p className={styles.note}>{t('على الأعضاء المتأخرين في هذا الفرع', 'owed by members in this branch')}</p>
+            {duesRows.length > 0 && (
+              <ul className={styles.duesRows}>
+                {duesRows.map((r) => (
+                  <li key={r.m?.id ?? r.minor}>
+                    <span className={styles.avatar}>{(r.m?.name ?? '?').slice(0, 1)}</span>
+                    <span className={styles.who}>
+                      <b>{name(r.m)}</b>
+                      <small>{r.late > 0 ? t(`متأخر ${r.late} يوم`, `${r.late} days late`) : t('مستحق الآن', 'Due now')}</small>
+                    </span>
+                    <b className={styles.amount}>{money(r.minor)}</b>
+                    {canCollect && (
+                      <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
+                        {t('تحصيل', 'Collect')}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             {canCollect && <button type="button" className={styles.ghost} onClick={() => onTask?.('collect')}>
               {t('تحصيل', 'Collect')}
             </button>}

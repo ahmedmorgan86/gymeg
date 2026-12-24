@@ -75,7 +75,8 @@ test('money visibility is one function, used by the packet and by the home', () 
   assert.match(board, /'Not available for your role'/, 'the card says why the figure is missing');
   const dues = board.slice(board.indexOf("t('مستحقات معلقة'"), board.indexOf("t('الحاضرون الآن'"));
   assert.ok(dues.includes('canSeeMoney'), 'the dues card knows the flag');
-  assert.equal((dues.match(/onTask\?\.\('collect'\)/g) ?? []).length, 1, 'the collect button exists once, inside the visible branch');
+  assert.equal((dues.match(/onTask\?\.\('collect'\)/g) ?? []).length, 2, 'the collect button: one on the card, one on each dues row');
+  assert.equal((dues.match(/canCollect &&/g) ?? []).length, 2, 'both follow the tab, not the figure');
   assert.match(dues, /canCollect && <button/, 'the collect button follows the tab, not the figure');
   const access = readFileSync(new URL('../app/lib/access.ts', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../app/api/workspace/dues/route.ts', import.meta.url), 'utf8');

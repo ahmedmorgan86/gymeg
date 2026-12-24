@@ -1381,3 +1381,11 @@ html{scroll-padding-bottom:96px}
   .quick-checkin{position:fixed;inset-inline-end:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:31;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 18px;min-height:44px;font-weight:800;background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 24px #8258ef4d}
   .workspace{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
+
+/* His phone header: club, branch and date, above the cards. Hidden where the rail names the club. */
+.mobile-head{display:none}
+@media (max-width:640px){
+  .mobile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+  .mobile-head b{display:block;font-size:var(--text-18);font-weight:800}
+  .mobile-head small{display:block;color:var(--muted);font-size:var(--text-13);margin-top:2px}
+}
