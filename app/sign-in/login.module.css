@@ -14,8 +14,8 @@
    for the forgot-password link and 1.92 for the terms line at 11px - both far under 4.5. Pinning
    the three tokens together on the shell, above the global :where() block in specificity, removes
    the split: the pair now moves as one with data-color-mode. */
-.shell[data-color-mode=light]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--pt-background:#F5F3FF;--pt-panel:var(--paper);--pt-text:#21172F;--pt-muted:#675B77}
-.shell[data-color-mode=dark]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-panel:#1B1729;--pt-text:#F5F3FF;--pt-muted:#B2A9C5}
+.shell[data-color-mode=light]{--ink-ok:#0b7a5a;--ink-accent:#7C3AED;--pt-background:#F4F4F8;--pt-panel:var(--paper);--pt-text:#21172F;--pt-muted:#675B77}
+.shell[data-color-mode=dark]{--ink-ok:#6EE7B7;--ink-accent:#C4B5FD;--pt-panel:#12121A;--pt-text:#F8FAFC;--pt-muted:#94A3B8}
 .language{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 12px;border:1px solid var(--line);background:color-mix(in srgb, var(--paper) 2%, transparent);color:var(--pt-muted);font-size:var(--text-13);font-weight:600;border-radius:9px;cursor:pointer;transition:color .15s,border-color .15s}
 .language:hover{color:var(--pt-text);border-color:#a855f74d}
 .brand{text-align:center;display:flex;flex-direction:column;align-items:center;margin:10px 0 12px;gap:6px}
