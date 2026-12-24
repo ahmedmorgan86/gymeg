@@ -3,6 +3,7 @@ import SiteBadge from './site-badge';
 import PublicThemeSync from './public-theme-sync';
 import styles from './public-chrome.module.css';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
+import {SUPPORT_EMAIL} from './contact-band';
 
 // The header and footer the public pages share outside the home page. Plain markup with no state,
 // so a server page and a client page can both use them, in either language.
@@ -48,7 +49,19 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
       <footer className={styles.footer} data-compact="true">
         <div className={styles.footerBar}>
           <span>© {new Date().getUTCFullYear()} GymEG · {t(en, 'جميع الحقوق محفوظة', 'All rights reserved.')}</span>
-          <span><Link prefetch={false} href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms')}</Link> · <Link prefetch={false} href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'الخصوصية', 'Privacy')}</Link></span>
+          {/* 24 December 2026: the sign-in screen is one of the pages a visitor reaches with a
+              question and no way to ask it, so the bar carries the company's own address and the
+              contact page, the same two the full footer carries. The owner's personal WhatsApp
+              stays where it is; this adds the official route beside it, it does not replace it. */}
+          <span className={styles.footerBarLinks}>
+            <Link prefetch={false} href={'/contact' + (en ? '?lang=en' : '')}>{t(en, 'تواصل', 'Contact')}</Link>
+            <span aria-hidden="true">·</span>
+            <a className={styles.footerEmail} href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
+            <span aria-hidden="true">·</span>
+            <Link prefetch={false} href={'/terms' + (en ? '?lang=en' : '')}>{t(en, 'شروط الخدمة', 'Terms')}</Link>
+            <span aria-hidden="true">·</span>
+            <Link prefetch={false} href={'/privacy' + (en ? '?lang=en' : '')}>{t(en, 'الخصوصية', 'Privacy')}</Link>
+          </span>
         </div>
       </footer>
     );
@@ -78,6 +91,11 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
             <Link prefetch={false} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>{t(en, 'ابدأ التجربة المجانية', 'Start the free trial')}</Link>
           </div>
           <div><h3>{t(en, 'تواصل', 'Contact')}</h3>
+            {/* 24 December 2026: every public page carries the route the company owns. The support
+                inbox and the contact page come first, because they are the address that answers on
+                the record; WhatsApp and Facebook stay below them, unchanged. */}
+            <a className={styles.footerEmail} href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
+            <Link prefetch={false} href={'/contact' + (en ? '?lang=en' : '')}>{t(en, 'صفحة التواصل', 'Contact page')}</Link>
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">{t(en, 'واتساب', 'WhatsApp')}</a>
             <a href="https://www.facebook.com/1456163137578933" target="_blank" rel="noopener noreferrer">{t(en, 'فيسبوك', 'Facebook')}</a>
           </div>

@@ -215,6 +215,19 @@
   color: var(--pc-ink);
 }
 
+.footerBarLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The address is one unbreakable token: a line break inside support@gymeg.com reads as two
+   different addresses. */
+.footerEmail {
+  white-space: nowrap;
+}
+
 .footerBar {
   max-width: 1200px;
   margin: 0 auto;

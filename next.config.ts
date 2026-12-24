@@ -70,6 +70,7 @@ const config:NextConfig={output:'standalone',env:{NEXT_PUBLIC_BUILD_ID:buildId,N
  {source:'/sign-up',destination:'/sign-in?register=1',permanent:false},// /signup is the spelling people and outside links use, and it answered 404 (measured 22 December 2026,
 // 12,263 bytes of not-found for a visitor looking for «إنشاء حساب»). It is the same destination as
 // /sign-up, permanent because the real page is not coming back under this name.
+{source:'/signin',destination:'/sign-in',permanent:true},// /signin is the spelling a typed address or an old link uses; no page in the site links to it (412 internal links checked, 24 December 2026), so it only ever answered 404.
 {source:'/signup',destination:'/sign-in?register=1',permanent:true},{source:'/en/signup',destination:'/sign-in?register=1&lang=en',permanent:true},{source:'/compare',destination:'/features',permanent:false},{source:'/en/compare',destination:'/en/features',permanent:false},
  {source:'/guides',destination:'/#downloads',permanent:false},{source:'/en/guides',destination:'/en/about#downloads',permanent:false},{source:'/en/guides/windows',destination:'/guides/windows?lang=en',permanent:false},
 {source:'/manifest.json',destination:'/manifest.webmanifest',permanent:true},// Probes ask for /manifest.json because that is the common spelling; the site declares /manifest.webmanifest, so the bare path answered 404 (measured 23 December 2026). One permanent redirect instead of a second file to keep in step.

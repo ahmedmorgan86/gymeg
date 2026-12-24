@@ -6,6 +6,7 @@ import {ArrowLeft, ArrowRight, BadgeCheck, Check, Dumbbell, Moon, ShieldCheck, S
 import {usePublicTheme} from '../use-public-theme';
 import PublicThemeSync from '../public-theme-sync';
 import {TRIAL_DAYS} from '../lib/licensing';
+import {SUPPORT_EMAIL} from '../contact-band';
 import styles from './paths.module.css';
 
 // The owner's design kit v2 draws /sign-in as a chooser, not a form: three ways in, the third
@@ -140,6 +141,14 @@ export default function SignInPaths({lang}: {lang: 'ar' | 'en'}) {
         <span aria-hidden="true"> • </span>
         {t('بحاجة لمساعدة؟ ', 'Need help? ')}
         <a href="https://wa.me/201097905455" target="_blank" rel="noopener noreferrer">{t('تواصل مع الدعم الفني', 'Talk to support')}</a>
+        {/* 24 December 2026: the chooser is the first screen of /sign-in and it offered one route
+            to a person - the owner's personal WhatsApp. The company's own address and the contact
+            page sit beside it now, so a visitor with a question does not need anyone's phone
+            number. The WhatsApp link stays: removing it is the owner's decision. */}
+        <span aria-hidden="true"> • </span>
+        <Link prefetch={false} href={'/contact' + (en ? '?lang=en' : '')}>{t('صفحة التواصل', 'Contact page')}</Link>
+        <span aria-hidden="true"> • </span>
+        <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
       </p>
     </main>
   );
