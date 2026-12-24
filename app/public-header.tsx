@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import {Menu, MessageCircle, Moon, Sun} from 'lucide-react';
+import {usePathname} from 'next/navigation';
 import {usePublicTheme} from './use-public-theme';
+import {languageCounterpart} from './lib/seo';
 import {TRIAL_DAYS} from './lib/licensing';
 import styles from './public-header.module.css';
 
@@ -55,7 +57,12 @@ export default function PublicHeader({
     {href: en ? '/clubs?lang=en' : '/clubs', label: t('أنديتي', 'My clubs')},
   ];
   const links = variant === 'marketing' ? marketing : documentLinks;
-  const langHref = langHrefProp ?? (variant === 'marketing' ? (en ? '/' : '/en/about') : en ? '/en/about' : '/');
+  // 24 December 2026: the chip used one site-wide guess - the home page, or /en/about - so on
+  // /en/pricing "عربي" went to / and on /pricing "EN" went to /en/about. It now names the same page
+  // in the other language. A page that publishes its English on a path this component cannot derive
+  // (/windows-install?lang=en) still passes langHref, and that prop still wins.
+  const pathname = usePathname();
+  const langHref = langHrefProp ?? languageCounterpart(pathname || '/', en);
   const signInHref = en ? '/sign-in?lang=en' : '/sign-in';
   const trialHref = en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1';
   const trialLabel = en ? `Start ${TRIAL_DAYS} days free` : `ابدأ تجربة ${TRIAL_DAYS} يومًا`;
