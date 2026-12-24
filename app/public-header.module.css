@@ -413,3 +413,21 @@
 :global(html[data-theme='light']) .brandTile {
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12);
 }
+
+/* The pill overflowed its own box between 901px and 1180px (measured on the live build, 24
+   December, /en/pricing at 1112: scrollWidth 1151 against clientWidth 1102 - the trial button
+   ended at 1151 and was cut). The bar wraps instead of shrinking anything: a row that does not
+   fit drops to a second line, the tools keep to the end of it, and every control keeps the 44px
+   thumb target the accessibility rules pinned. The Arabic header still fits on one row at 1112
+   and does not wrap; the phone (390) was overflowing too, and this is what stops it. */
+@media (max-width: 1180px) {
+  .header,
+  .headerDocument {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .tools {
+    margin-inline-start: auto;
+  }
+}
