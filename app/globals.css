@@ -1466,7 +1466,7 @@ html{scroll-padding-bottom:96px}
 @media(min-width:641px) and (max-width:1250px){
   /* The sidebar token itself is declared once, below, from 641 up (patch 06d); this range only
      needs the workspace to start after it. */
-  .app-shell .workspace{margin-inline-start:calc(220px * var(--reading-scale,1))}
+  .app-shell .workspace{margin-inline-start:var(--sidebar)}
 }
 /* The clipping above is declared !important from 721px up, so this has to answer in kind - it is
    scoped to the members table by its id, and every other table keeps the clip. */
