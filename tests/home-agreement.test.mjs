@@ -117,10 +117,15 @@ test('money visibility is one rule, defined once, and it answers for the three r
   assert.equal(moneyVisible('coach', ['invoice.pay']), false, 'a coach never does, grant or not');
 });
 
-test('the phone tabs come from the rail, and the dues tab follows the role', () => {
+test('the phone tabs come from the rail, and the dues tab follows the role', async () => {
   const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
   assert.match(home, /const phoneTabs=\(/, 'the phone tabs are derived, not written twice');
-  assert.match(home, /duesTabVisible\(packet!\.role\)\?'finance':'attendance'/, 'the dues screen is a tab only for the roles that can work it');
+  assert.match(home, /packet!==null&&duesTabVisible\(packet\.role\)\?'finance':'attendance'/, 'the dues screen is a tab only for the roles that can work it, and a packet that has not loaded cannot throw before the splash');
+  const {duesTabVisible} = await import('../app/lib/access.ts');
+  assert.equal(duesTabVisible('owner'), true, 'the owner works the dues screen');
+  assert.equal(duesTabVisible('manager'), true, 'so does a manager');
+  assert.equal(duesTabVisible('reception'), false, 'reception does not');
+  assert.equal(duesTabVisible('coach'), false, 'and neither does a coach');
   assert.match(home, /\.map\(id=>nav\.find\(n=>n\.id===id\)\)/, 'every tab is a page the rail already carries');
   assert.ok(!home.includes("[['overview',t('الرئيسية','Home'),LayoutDashboard]"), 'the old hardcoded tab list is gone');
 });

@@ -8,12 +8,26 @@ test('held set is used only for the same state, owner, branch and day and only w
   for(const args of [[B,'o','a','d'],[A,'x','a','d'],[A,'o','b','d'],[A,'o','a','e']])assert.equal(chooseQuotaIssues(true,got,...args),null);
   assert.equal(chooseQuotaIssues(false,got,A,'o','a','d'),null);assert.equal(chooseQuotaIssues(true,null,A,'o','a','d'),null);
 });
-test('Overview contract: every membershipIssue consumer goes through issueOf/composeIssue; day mismatch is unknown',()=>{
-  const w=readFileSync(new URL('../app/workspace.tsx',import.meta.url),'utf8'),h=readFileSync(new URL('../app/use-quota-issues.ts',import.meta.url),'utf8');
-  assert.match(w,/composeIssue\(s,m,today,QUOTA_ISSUES_ON,qSet,qStrict\)/);
-  assert.equal((w.match(/membershipIssue\(/g)??[]).length,0,'workspace.tsx never reads packet visits directly');
-  assert.match(w,/quotaUnknown\?"—":String\(active\.length\)/);assert.match(w,/issueFor=\{issueOf\}/);
-  assert.match(h,/d\.day===day/);
+test('Overview contract: the issue is composed in one place, and a day mismatch is unknown',async()=>{
+  const {composeIssue:compose}=await import('../app/lib/quota-compose.ts');
+  const {normalize:norm}=await import('../app/lib/extensions.ts');
+  const {emptyState:blank}=await import('../app/lib/domain.ts');
+  const s=norm(blank());s.settings.timezone='Africa/Cairo';
+  const limited={id:'q',branch:'a',name:'q',joined:'2026-01-01',expires:'2026-12-31',archived:false,membershipPeriods:[{id:'p1',start:'2026-01-01',end:'2026-12-31',visits:2}]};
+  const unlimited={...limited,id:'u',membershipPeriods:[{id:'p2',start:'2026-01-01',end:'2026-12-31',visits:null}]};
+  const state=(m,visits)=>({...s,members:[m],visits});
+  const D='2026-11-22';
+  const v=(id,day,member='q')=>({id,member,branch:'a',day,at:day+'T10:00:00.000Z',leftAt:day+'T11:00:00.000Z'});
+  // Strict without the server set cannot know the count for a visit-limited member: unknown, never a wrong Active.
+  assert.equal(compose(state(limited,[v('v1',D),v('v2',D)]),limited,D,true,null,true),'unknown','a day mismatch is unknown, not Active');
+  // The same member, unlimited periods: there is no count to be unsure about.
+  assert.equal(compose(state(unlimited,[]),unlimited,D,true,null,true),null,'an unlimited member has no quota to doubt');
+  // Non-strict reads the packet's own rows, and only the rows for the day being asked about.
+  assert.equal(compose(state(limited,[v('v3','2026-11-20'),v('v4','2026-11-21')]),limited,D,true,null,false),'quota','the packet path counts the period visits it has');
+  assert.equal(compose(state(limited,[v('v5','2026-11-20')]),limited,D,true,null,false),null,'one visit leaves the allowance');
+  // With the server set the answer is the set, whatever the rows say.
+  assert.equal(compose(state(limited,[]),limited,D,true,new Set(['q']),true),'quota');
+  assert.equal(compose(state(limited,[]),limited,D,true,new Set(),true),null);
 });
 const {composeIssue}=await import('../app/lib/quota-compose.ts');const {emptyState}=await import('../app/lib/domain.ts');const {normalize,membershipIssue}=await import('../app/lib/extensions.ts');
 test('flag/set/strict combinations: never a wrong Active; strict-without-set is unknown only for visit-limited members',()=>{
