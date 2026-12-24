@@ -59,3 +59,12 @@ test('the variable is server-only and documented empty', () => {
   const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
   assert.match(example, /^GYMEG_SUPABASE_AUTH_URL=$/m);
 });
+
+test('the code says why the variable must stay unset', () => {
+  // The 24 December attempt cost a live sign-in for two minutes. The reason has to be readable in
+  // the file, not only in a chat log, so the next person does not try it again.
+  const helper = readFileSync(new URL('../app/lib/supabase-server-url.ts', import.meta.url), 'utf8');
+  assert.match(helper, /NOT SET IN ANY ENVIRONMENT TODAY/, 'the decision is written down');
+  assert.match(helper, /container on the docker bridge/, 'with the reason');
+  assert.match(helper, /503 with code FETCH/, 'and what the failure looked like');
+});

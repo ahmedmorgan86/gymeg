@@ -13,6 +13,13 @@
  * the full auth base rather than a project URL: the two addresses do not share a path shape.
  *
  * Unset, this returns the public base and behaviour is exactly what it was.
+ *
+ * NOT SET IN ANY ENVIRONMENT TODAY, and that is a decision, not an oversight. The app runs in a
+ * container on the docker bridge, and GoTrue listens on the host's 127.0.0.1:9999 only - so
+ * 127.0.0.1 inside the app is the container itself, and no host address reaches it. Tried live on
+ * 24 December: every authenticated route answered 503 with code FETCH, which means the request never
+ * left the container, and the variable was reverted within minutes. It becomes worth revisiting only
+ * if GoTrue binds to the bridge address, which is a separate decision about this server.
  */
 export function supabaseAuthBase(env: NodeJS.ProcessEnv = process.env): string | null {
   const configured = (env.GYMEG_SUPABASE_AUTH_URL ?? '').trim();
