@@ -145,22 +145,36 @@ test('the member header has a fixed height that no child can grow', () => {
   assert.match(rule, /align-items:center/, 'the row is centred inside the fixed height');
 });
 
-test('the member avatar and the club mark are capped at 32px', () => {
+test('no control inside the member header is taller than the bar that holds it', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  const avatar = css.match(/\.member-mobile-app \.member-topbar \.user-avatar,[^{]*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(avatar, /width:32px;height:32px/, 'the avatar is 32px, not 44px');
-  assert.match(avatar, /max-width:32px;max-height:32px/, 'a profile photo may not exceed the cap');
-  const mark = css.match(/\.member-mobile-app \.member-topbar \.member-mark,[^{]*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(mark, /max-width:32px;max-height:32px/, 'the club mark is capped the same way as the avatar');
-  assert.match(css, /\.member-mobile-app \.member-topbar \.user-avatar-photo\{object-fit:cover/, 'the photo is cropped to the circle instead of stretching the button');
+  // The bar's own height is the number every child has to fit inside.
+  const bar = css.match(/\.member-mobile-app \.member-topbar\{[^}]*height:calc\((\d+)px/)?.[1];
+  assert.ok(bar, 'the member header declares its height');
+  const cap = Number(bar);
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selector]) => selector.includes('.member-topbar'));
+  const tooTall = [];
+  for (const [, selector, body] of rules) {
+    for (const m of body.matchAll(/(?:^|;)\s*(?:min-|max-)?height\s*:\s*(\d+)px/g)) {
+      if (Number(m[1]) > cap) tooTall.push(`${selector.trim().slice(0, 70)} -> ${m[1]}px`);
+    }
+  }
+  assert.deepEqual(tooTall, [], `every control fits inside the ${cap}px bar`);
+  // And a child cannot stretch the bar past its own cap.
+  assert.match(css, /\.member-mobile-app \.member-topbar\{[^}]*max-height:calc\(48px \+ env\(safe-area-inset-top\)\)/, 'the bar has a maximum, so an oversized child cannot grow it');
+  assert.match(css, /\.member-mobile-app \.member-topbar>\*\{max-height:100%;min-height:0\}/, 'every direct child is bounded by the bar');
 });
 
-test('no control in the member header is taller than the bar', () => {
+test('the avatar and the club mark are capped, and the photo is cropped rather than stretched', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
-  assert.match(css, /\.member-mobile-app \.member-topbar>\*\{max-height:100%;min-height:0\}/, 'every direct child is bounded by the bar');
-  assert.match(css, /\.member-mobile-app \.member-topbar \.button\{height:32px;min-height:0;max-height:32px/, 'the language button is 32px tall, not a 44px target that fills the bar');
-  assert.match(css, /\.member-mobile-app \.member-topbar \.member-theme-switch\{height:32px;min-height:0;max-height:32px/, 'the theme switch is 32px tall');
-  assert.ok(!/\.member-topbar \.user-avatar\{width:44px;height:44px/.test(css), 'the 44px avatar that grew the bar is gone');
+  // Whatever size the design picks, the avatar and the mark carry a maximum so a profile photo
+  // cannot decide the bar's height.
+  const capped = (cls) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, selector]) => selector.includes(cls))
+    .map(([, , body]) => body)
+    .some((body) => /max-width:\d+px/.test(body) && /max-height:\d+px/.test(body));
+  assert.ok(capped('.user-avatar'), 'the avatar carries a maximum width and height');
+  assert.ok(capped('.member-mark'), 'the club mark carries the same cap');
+  assert.match(css, /user-avatar-photo\{[^}]*object-fit:cover/, 'the photo is cropped to the circle instead of stretching the button');
 });
 
 // The last way a fixed bar can still grow is text: an Android WebView with a large

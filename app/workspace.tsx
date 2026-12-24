@@ -256,7 +256,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
  // is owner/manager work (duesTabVisible): reception gets attendance there instead, because
  // attendance is what reception actually does all day.
  const tabShort:Partial<Record<Page,[string,string]>>={overview:['الرئيسية','Home'],memberConsole:['الأعضاء','Members'],operations:['الاشتراكات','Subscriptions'],finance:['المالية','Money'],attendance:['الحضور','Attendance']};
- const phoneTabs=(['overview','memberConsole','operations',duesTabVisible(packet!.role)?'finance':'attendance'] as Page[])
+ const phoneTabs=(['overview','memberConsole','operations',packet!==null&&duesTabVisible(packet.role)?'finance':'attendance'] as Page[])
   .map(id=>nav.find(n=>n.id===id))
   .filter((n):n is {id:Page;icon:LucideIcon;ar:string;en:string}=>!!n);
  // The five rail groups, each with the one icon that stands for it when the sidebar is collapsed.
@@ -292,7 +292,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
       that used to sit under them is gone. What it showed still exists - the month's collections and
       the seven-day renewals ride in the cash card, the month's three gauges sit in a strip under
       the cards, and the rest lives on the screen each figure belongs to. */}
-  {s&&<><ClubBoard state={s} branch={branch} today={today} ar={ar} canSeeMoney={moneyAllowed} canCollect={moneyAllowed&&duesTabVisible(packet.role)}
+  {s&&<><ClubBoard state={s} branch={branch} today={today} ar={ar} canSeeMoney={moneyAllowed} canCollect={moneyAllowed&&packet!==null&&duesTabVisible(packet.role)}
     onTask={(task)=>{if(task==="checkin"){go("attendance");return;}if(task==="collect"){go("operations");setOperationTab("dues");return;}if(task==="members"){go("memberConsole");return;}go("classes");}}
     monthlySummary={moneyAllowed?<p className="small">{t("تحصيل الشهر","Collected this month")}: <b>{money(gxCollections)}</b> · {t("تجديدات خلال 7 أيام","Renewals within 7 days")}: <b>{gxRenewals}</b></p>:undefined}
     />
