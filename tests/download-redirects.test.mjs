@@ -1,10 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
+import config from '../next.config.ts';
 
 // A retired build must never be downloadable, even on a host that still has the old file on disk.
 // Every version named in the redirect list points at the build that replaced it.
-const config = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
+//
+// 24 December 2026: the target used to be typed into next.config.ts (`current:'1.1.31'`) and this
+// test read that string. The typed copy lagged the release record, so an old link was redirected to
+// a file the release had already removed - a 404 on a link the site itself published. The target now
+// comes from the record, and this test asks the config for the redirect it actually builds and
+// compares the destination with the published file. It no longer cares how the target is written,
+// only that a visitor following an old link lands on the build that is published.
 const records = {
   Members: JSON.parse(readFileSync(new URL('../public/downloads/gymeg-members-android.json', import.meta.url), 'utf8')),
   Manager: JSON.parse(readFileSync(new URL('../public/downloads/gymeg-management-android.json', import.meta.url), 'utf8')),
@@ -12,16 +19,15 @@ const records = {
 };
 const published = readdirSync(new URL('../public/downloads/', import.meta.url)).filter((n) => n.endsWith('.apk'));
 
-test('every retired version redirects to the build that replaced it', () => {
-  const block = config.slice(config.indexOf('function staleDownloads()'), config.indexOf('const config:NextConfig='));
+test('every retired version redirects to the build that replaced it', async () => {
+  const redirects = await config.redirects();
   for (const [app, record] of Object.entries(records)) {
-    const line = block.split('\n').find((l) => l.includes(`app:'${app}'`));
-    assert.ok(line, `${app}: the redirect list names this app`);
-    const current = /current:'([^']+)'/.exec(line)?.[1];
-    assert.equal(current, record.version, `${app}: the redirect target is the published version`);
-    const versions = [...(/versions:\[([^\]]+)\]/.exec(line)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    assert.ok(versions.length > 0, `${app}: retired versions are listed`);
-    assert.ok(!versions.includes(record.version), `${app}: the current version is not redirected`);
+    const mine = redirects.filter((rule) => String(rule.source).startsWith(`/downloads/GymEG-${app}-Android-`));
+    assert.ok(mine.length > 0, `${app}: the redirect list names this app`);
+    for (const rule of mine) {
+      assert.equal(rule.destination, record.url, `${app}: ${rule.source} must land on the published file ${record.url}, not ${rule.destination}`);
+      assert.ok(!rule.destination.endsWith(String(rule.source).split('/').pop()), `${app}: the current version is not redirected`);
+    }
   }
 });
 

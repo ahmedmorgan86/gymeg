@@ -19,11 +19,21 @@ const securityHeaders=[
 // Older builds stay reachable by URL for a while after they leave the bundle: a mirror that pulls
 // the repository keeps serving files it already has. Every retired build now points at the build
 // that replaced it, so an old link can never hand someone an outdated installer.
+// The retired list is history and stays typed. The build each old link is redirected to is read
+// from the published release record at build time: typed here, it lagged the record and sent an old
+// link to a file the release had already removed - a 404 on a link the site itself published.
+function publishedVersion(record:string):string{
+ try{
+  return JSON.parse(readFileSync(join(process.cwd(),record),'utf8')).version;
+ }catch{
+  throw new Error(`next.config: cannot read the published version from ${record}; refusing to redirect old download links to a guess`);
+ }
+}
 function staleDownloads(){
  const retired:{app:string;versions:string[];current:string}[]=[
-  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27','1.1.28','1.1.29','1.1.30'],current:'1.1.31'},
-  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25','1.1.26','1.1.27','1.1.28'],current:'1.1.29'},
-  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25','1.0.26','1.0.27','1.0.28'],current:'1.0.29'},
+  {app:'Members',versions:['1.1.12','1.1.13','1.1.14','1.1.15','1.1.16','1.1.17','1.1.22','1.1.23-diag','1.1.24-safe','1.1.24','1.1.25','1.1.26','1.1.27','1.1.28','1.1.29','1.1.30'],current:publishedVersion('public/downloads/gymeg-members-android.json')},
+  {app:'Manager',versions:['1.1.13','1.1.14','1.1.16','1.1.17','1.1.18','1.1.23','1.1.25','1.1.26','1.1.27','1.1.28'],current:publishedVersion('public/downloads/gymeg-management-android.json')},
+  {app:'Support',versions:['1.0.13','1.0.14','1.0.16','1.0.17','1.0.18','1.0.23','1.0.25','1.0.26','1.0.27','1.0.28'],current:publishedVersion('public/downloads/support-android.json')},
  ];
  return retired.flatMap(({app,versions,current})=>versions.map(version=>({
   source:`/downloads/GymEG-${app}-Android-${version}.apk`,

@@ -16,6 +16,7 @@
     "test:integration": "GYMOS_DATA_BACKEND=postgres node scripts/run-integration-tests.mjs",
     "test:all": "npm test && npm run test:integration",
     "release:check": "node scripts/check-release-consistency.mjs",
+    "verify:live-versions": "node scripts/verify-live-versions.mjs",
     "check:env": "node scripts/check-required-env.mjs",
     "verify:payment": "node scripts/verify-payment-boundaries.mjs --ephemeral",
     "typecheck": "tsc --noEmit",

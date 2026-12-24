@@ -2,10 +2,13 @@ import QRCode from 'qrcode';
 import supportRelease from '../../public/downloads/support-android.json' with { type: 'json' };
 import managementRelease from '../../public/downloads/gymeg-management-android.json' with { type: 'json' };
 import membersRelease from '../../public/downloads/gymeg-members-android.json' with { type: 'json' };
+import {appVersions} from './app-versions';
 
 export type AndroidVariantId = 'support' | 'management' | 'members';
 
-export const supportApkVersion = supportRelease.version;
+// The numbers below come from app/lib/app-versions.ts, the one place a version is read; the
+// records here supply the URL and the minimum Android build that go with it.
+export const supportApkVersion = appVersions.support;
 export const supportApkUrl = supportRelease.url;
 export const supportApkFilename = supportRelease.url.split('/').pop() ?? `GymEG-Support-Android-${supportRelease.version}.apk`;
 export const supportMinAndroid = supportRelease.minAndroid;
@@ -13,7 +16,7 @@ export const supportInstallPath = '/support-install';
 export const supportMobileEntryPath = '/mobile/support';
 export const supportFallbackQrPath = '/downloads/support-mobile-qr.png';
 
-export const managementApkVersion = managementRelease.version;
+export const managementApkVersion = appVersions.manager;
 export const managementApkUrl = managementRelease.url;
 export const managementApkFilename = managementRelease.url.split('/').pop() ?? `GymEG-Manager-Android-${managementRelease.version}.apk`;
 export const managementMinAndroid = managementRelease.minAndroid;
@@ -21,7 +24,7 @@ export const managementInstallPath = '/management-install';
 export const managementMobileEntryPath = '/mobile/management';
 export const managementFallbackQrPath = '/downloads/gymeg-management-qr.png';
 
-export const membersApkVersion = membersRelease.version;
+export const membersApkVersion = appVersions.members;
 export const membersApkUrl = membersRelease.url;
 export const membersApkFilename = membersRelease.url.split('/').pop() ?? `GymEG-Members-Android-${membersRelease.version}.apk`;
 export const membersMinAndroid = membersRelease.minAndroid;

@@ -23,22 +23,39 @@ W, H = A4
 INK = HexColor('#202338')
 MUTED = HexColor('#596176')
 ACCENT = HexColor('#7C3AED')
-def newest_apk(app):
-  found = []
-  for path in (ROOT / 'public' / 'downloads').glob(f'GymEG-{app}-Android-*.apk'):
-    match = re.search(r'-Android-([0-9.]+)\.apk$', path.name)
-    if match:
-      found.append((tuple(int(part) for part in match.group(1).split('.')), match.group(1)))
-  return max(found)[1] if found else None
+# Every number below comes from the published release record - the same files the download
+# links and the APK bytes are served from, and the same files app/lib/app-versions.ts reads for
+# the site. A record that cannot be read stops the build instead of falling back to a number typed
+# here: the fallbacks that used to sit in this file ('1.1.14', '1.1.13') would have printed an
+# app two dozen builds old if the downloads folder were ever empty.
+def record_version(name):
+  path = ROOT / 'public' / 'downloads' / name
+  try:
+    version = str(json.loads(path.read_text(encoding='utf-8')).get('version') or '').strip()
+  except (OSError, ValueError) as error:
+    raise SystemExit(f'build-manuals: cannot read the release record {name} ({error})')
+  if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+    raise SystemExit(f'build-manuals: {name} carries no usable version')
+  return version
 
-MANAGER_VERSION = newest_apk('Manager') or '1.1.14'
-MEMBERS_VERSION = newest_apk('Members') or '1.1.13'
-SUPPORT_VERSION = newest_apk('Support') or '1.0.14'
+def windows_record_version():
+  # The record written by the release workflow when the installer is published. It is what the
+  # site serves and what the installer route streams, so it is what a manual may name.
+  path = ROOT / 'app' / 'lib' / 'windows-release-record.ts'
+  try:
+    text = path.read_text(encoding='utf-8')
+  except OSError as error:
+    raise SystemExit(f'build-manuals: cannot read {path.name} ({error})')
+  match = re.search(r'"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"', text)
+  if not match:
+    raise SystemExit('build-manuals: the Windows release record carries no version')
+  return match.group(1)
+
+MANAGER_VERSION = record_version('gymeg-management-android.json')
+MEMBERS_VERSION = record_version('gymeg-members-android.json')
+SUPPORT_VERSION = record_version('support-android.json')
+WINDOWS_VERSION = windows_record_version()
 windows_release = (ROOT / 'app' / 'lib' / 'windows-release.ts').read_text(encoding='utf-8')
-windows_match = re.search(r"windows(?:Source)?Version\s*=\s*'([0-9.]+)'", windows_release)
-if not windows_match:
-  raise SystemExit('build-manuals: cannot read the Windows version from app/lib/windows-release.ts')
-WINDOWS_VERSION = windows_match.group(1)
 installer_match = re.search(r"windowsInstallerName\s*=\s*\(version:string\)\s*=>\s*`([^`]+)`", windows_release)
 if not installer_match:
   raise SystemExit('build-manuals: cannot read the Windows installer name template from app/lib/windows-release.ts')
@@ -198,28 +215,40 @@ def fill(text):
   return text
 
 def read_topics(name):
+  """The guide text with its {{VERSION}} tokens still in place.
+
+  The tokens are filled for the PDFs (fill_tokens below) and left alone for
+  app/lib/guides-data.json, where the site fills them at render from the release records. A number
+  written into the JSON would be a copy that goes stale the next time a release ships, which is
+  exactly how the guides came to quote an older build than the download card.
+  """
   topics = []
   for line in (SRC / name).read_text(encoding='utf-8').splitlines():
+    line = re.sub(r'<!--.*?-->', '', line)
     if line.startswith('## '):
       a, e = line[3:].split('|', 1)
-      topics.append([fill(a), fill(e), []])
+      topics.append([a, e, []])
     elif line.strip():
       a, e = line.split('|', 1)
-      topics[-1][2].append([fill(a), fill(e)])
+      topics[-1][2].append([a, e])
   return topics
 
+
+def fill_topics(topics):
+  return [[fill(a), fill(e), [[fill(pa), fill(pe)] for pa, pe in pairs]] for a, e, pairs in topics]
+
 content = [
-  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en=f'Club Manager (Android {MANAGER_VERSION})',
+  dict(file='GymEG_Club_Manager_AR_EN.pdf', ar='مدير ومالك النادي', en='Club Manager (Android {{MANAGER}})',
        audience='دليل التشغيل والإعداد والباقات والحضور ومدة البقاء والإشعارات والنسخ الاحتياطي.',
        topics=read_topics('manager.txt'), url='https://gymeg.com/management-install', qr='public/downloads/gymeg-management-qr.png'),
-  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en=f'Members App (Android {MEMBERS_VERSION})',
+  dict(file='GymEG_Members_Mobile_AR_EN.pdf', ar='أعضاء النادي', en='Members App (Android {{MEMBERS}})',
        audience='دليل تطبيق الأعضاء: تسجيل الدخول، كارت الحضور، مدة البقاء، البرامج، والتنبيهات.',
        topics=read_topics('members.txt'), url='https://gymeg.com/member-install', qr='public/downloads/gymeg-member-qr.png'),
-  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en=f'Support App (Android {SUPPORT_VERSION})',
+  dict(file='GymEG_Support_Mobile_AR_EN.pdf', ar='تطبيق الدعم الفني', en='Support App (Android {{SUPPORT}})',
        audience='دليل تطبيق الدعم الفني: جلسات الدعم المؤقتة، طلبات الدعم الخاصة، وإشعارات الدعم.',
        topics=read_topics('support.txt'), url='https://gymeg.com/support-install', qr='public/downloads/support-mobile-qr.png'),
-  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en=f'Windows Desktop ({WINDOWS_VERSION})',
-       audience=f'دليل تشغيل {WINDOWS_INSTALLER}، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
+  dict(file='GymEG_Windows_Desktop_AR_EN.pdf', ar='تطبيق Windows لسطح المكتب', en='Windows Desktop ({{WINDOWS}})',
+       audience='دليل تشغيل {{WINDOWS_INSTALLER}}، تسجيل الدخول، اسم النافذة، وحالة التوقيع.',
        topics=read_topics('windows.txt'), url='https://gymeg.com/downloads/windows', qr='public/downloads/gymeg-windows-qr.png'),
   dict(file='GymEG_Platform_Owner_AR_EN.pdf', ar='صاحب التطبيق والمنصة', en='Platform Owner',
        audience='دليل داخلي لإدارة التراخيص والتفعيل وطلبات الدعم وتسليم العملاء.',
@@ -229,7 +258,10 @@ content = [
        topics=read_topics('employees.txt'), url='https://gymeg.com/management-install', qr='public/downloads/gymeg-management-qr.png'),
 ]
 
-result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in content]
+def filled(d):
+  return dict(d, ar=fill(d['ar']), en=fill(d['en']), audience=fill(d['audience']), topics=fill_topics(d['topics']))
+
+result = [manual(d['file'], d['ar'], d['en'], d['topics'], d['audience'], d['url'], d['qr']) for d in map(filled, content)]
 (ROOT/'app'/'lib'/'guides-data.json').write_text(json.dumps([dict(file=d['file'],ar=d['ar'],en=d['en'],audience=d['audience'],topics=d['topics']) for d in content],ensure_ascii=False),encoding='utf-8')
 (PDF / 'manuals-manifest.json').write_text(json.dumps({'versionLine': VERSION_LINE, 'manuals': result}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 # The fingerprint is what makes a stale manual visible: the manifest line can be edited by hand
