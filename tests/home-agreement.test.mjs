@@ -1,6 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {existsSync, readdirSync, statSync} from 'node:fs';
+import {join} from 'node:path';
+
+/** Every source file under a directory, as repo-relative paths. */
+function sourceFiles(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (name !== 'node_modules') out.push(...sourceFiles(path));
+    } else if (/\.(ts|tsx)$/.test(name)) {
+      out.push(path);
+    }
+  }
+  return out;
+}
 import {collectionsIn, MONEY_SCOPE} from '../app/lib/collections.ts';
 
 // Two numbers on the console home disagreed with the screens they link to (24 Dec 2026).
@@ -61,12 +77,21 @@ test('the card denominator is the members screen count, demo in and archived out
 // A reception account without a money grant used to receive no invoices or payments and the home
 // printed three confident zeros (dues, today's cash, the month) beside a collect button that the
 // dues API answers with 403. The rule now lives in moneyVisible() and the console asks it.
-test('money visibility is one function, used by the packet and by the home', () => {
+test('money visibility is one rule, defined once, and it answers for the three roles', async () => {
   const packet = readFileSync(new URL('../app/lib/workspace-packet.ts', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
   const board = readFileSync(new URL('../app/club-board.tsx', import.meta.url), 'utf8');
-  const rule = readFileSync(new URL('../app/lib/money-visibility.ts', import.meta.url), 'utf8');
-  assert.match(rule, /export function moneyVisible\(/, 'the rule is exported once, from its own module');
+
+  // 1. Defined in exactly one place in the whole tree. The old check named a file, so moving the
+  //    function made the test fail on a healthy tree - it was testing a location, not the rule.
+  const definitions = [];
+  for (const file of [...sourceFiles('app'), ...(existsSync('lib') ? sourceFiles('lib') : [])]) {
+    if (/export function moneyVisible\(/.test(readFileSync(new URL('../' + file, import.meta.url), 'utf8'))) definitions.push(file);
+  }
+  assert.deepEqual(definitions, ['app/lib/money-visibility.ts'], 'the rule is defined once');
+
+  // 2. The packet still hands it on, so every server path that imported it from there is unchanged.
+  assert.match(packet, /export \{MONEY_GRANTS, moneyVisible\}/, 'the packet re-exports the rule');
   assert.match(packet, /if\(!moneyVisible\('reception',grants\)\)\{state\.payments=\[\];state\.invoices=\[\];\}/, 'the packet strips by that rule');
   assert.match(home, /import \{moneyVisible\} from '\.\/lib\/money-visibility'/, 'the home imports the same function');
   assert.match(home, /moneyAllowed=packet\?moneyVisible\(packet\.role,/, 'the home asks it, it does not restate it');
@@ -82,6 +107,14 @@ test('money visibility is one function, used by the packet and by the home', () 
   const route = readFileSync(new URL('../app/api/workspace/dues/route.ts', import.meta.url), 'utf8');
   assert.match(access, /export function duesTabVisible\(role:Role\)\{return role==='owner'\|\|role==='manager';\}/, 'one rule for who the dues tab serves');
   assert.match(route, /if\(!duesTabVisible\(ctx\.role\)\)/, 'the endpoint uses the same rule');
+
+  // 3. The rule's own answers: an owner sees money, reception without a grant does not, and
+  //    reception holding invoice.pay does. Behaviour, not text.
+  const {moneyVisible} = await import('../app/lib/money-visibility.ts');
+  assert.equal(moneyVisible('owner'), true, 'an owner sees money');
+  assert.equal(moneyVisible('reception'), false, 'reception without a grant does not');
+  assert.equal(moneyVisible('reception', ['invoice.pay']), true, 'reception with invoice.pay does');
+  assert.equal(moneyVisible('coach', ['invoice.pay']), false, 'a coach never does, grant or not');
 });
 
 test('the phone tabs come from the rail, and the dues tab follows the role', () => {
