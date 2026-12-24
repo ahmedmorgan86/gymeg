@@ -1,4 +1,4 @@
-import { SESSION_MAX_AGE_SECONDS } from '../../../../lib/auth-backend';
+import { sessionCookieParts } from '../../../../lib/session-cookie';
 import { consumeHandoff, isHandoffClient, CHALLENGE_PATTERN } from '../../../../lib/mobile-handoff.ts';
 
 export const dynamic = 'force-dynamic';
@@ -42,14 +42,7 @@ export async function POST(request: Request) {
   // Same attributes as the browser session cookie (sessionCookieOptions):
   // HttpOnly + SameSite=Lax + Path=/, Secure in production. The app copies
   // this header into the WebView's CookieManager verbatim.
-  const parts = [
-    `gymos_session=${session}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
-  ];
-  if (process.env.NODE_ENV === 'production') parts.push('Secure');
+  const parts = sessionCookieParts(session);
   return new Response(null, {
     status: 204,
     headers: { 'set-cookie': parts.join('; '), 'cache-control': 'no-store' },

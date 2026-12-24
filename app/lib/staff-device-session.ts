@@ -1,6 +1,7 @@
 import {encodeSession,SESSION_COOKIE_MAX_BYTES} from './supabase-session-codec.ts';
 import {SESSION_MAX_AGE_SECONDS} from './auth-backend.ts';
 import {supabaseAuthBase} from './supabase-server-url.ts';
+import {sessionCookieParts} from './session-cookie.ts';
 
 /**
  * Staff device sign-in mints a session through the Supabase auth admin API.
@@ -97,7 +98,5 @@ export async function mintStaffSession(email:string):Promise<MintedStaffSession|
 
 /** The Set-Cookie parts the shells copy into their WebView, matching the handoff exchange. */
 export function staffSessionCookieParts(cookieValue:string):string[]{
- const parts=[`gymos_session=${cookieValue}`,'Path=/','HttpOnly','SameSite=Lax',`Max-Age=${SESSION_MAX_AGE_SECONDS}`];
- if(process.env.NODE_ENV==='production')parts.push('Secure');
- return parts;
+ return sessionCookieParts(cookieValue);
 }
