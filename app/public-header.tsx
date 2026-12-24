@@ -104,7 +104,7 @@ export default function PublicHeader({
               <Link prefetch={false} href={langHref} hrefLang={en ? 'ar' : 'en'} className={styles.lang}>
                 {en ? 'عربي' : 'EN'}
               </Link>
-              <Link prefetch={false} href={signInHref} className={styles.signIn}>{t('تسجيل الدخول', 'Sign in')}</Link>
+              <Link prefetch={false} href={signInHref} className={styles.signIn}><span className={styles.signInLong}>{t('تسجيل الدخول', 'Sign in')}</span><span className={styles.signInShort}>{t('دخول', 'Sign in')}</span></Link>
               <Link prefetch={false} href={trialHref} className={styles.trial}>{trialLabel}</Link>
             </div>
             <details className={styles.mobileNav}>

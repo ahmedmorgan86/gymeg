@@ -191,6 +191,10 @@
   transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
 
+.signInShort {
+  display: none;
+}
+
 .signIn {
   border: 1px solid var(--kit-border, var(--line));
   background: var(--kit-glass, transparent);
@@ -269,8 +273,18 @@
     gap: 16px;
   }
 
+  /* His phone header keeps a sign-in link, short: «دخول». Hiding it left a phone visitor with no
+     way in except the menu. */
   .signIn {
+    display: inline-flex;
+  }
+
+  .signInLong {
     display: none;
+  }
+
+  .signInShort {
+    display: inline;
   }
 }
 
