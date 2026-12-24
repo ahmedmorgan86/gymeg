@@ -222,7 +222,7 @@ export default function CommercialPanel({platform=false,initialData,paymobAvaila
     <div className="commercial-directory-bar" id="club-directory">
      <label className="commercial-search-label">
       <span>{t('البحث عن نادي بالاسم أو المعرّف','Find a club by name or ID')}</span>
-      <input type="search" value={clubSearch} onChange={e=>setClubSearch(e.target.value)} placeholder={t('ابحث عن نادٍ','Search a club')} title={t('اكتب اسم النادي أو الكود للبحث','Type a club name or ID to filter')}/>
+      <input type="search" value={clubSearch} onChange={e=>setClubSearch(e.target.value)} placeholder={t('اسم النادي أو الكود','Club name or ID')} title={t('اكتب اسم النادي أو الكود للبحث','Type a club name or ID to filter')}/>
      </label>
      <span className="commercial-count-badge" role="status">{data.clubs.filter(club=>[club.name,club.id].some(value=>value.toLocaleLowerCase().includes(clubSearch.trim().toLocaleLowerCase()))).length} {t('نادي مطابق','matching clubs')}</span>
      <small className="commercial-note">{t('البحث بيدور في الأندية المحمّلة بس، مش في كل الأندية.','Search only looks at the clubs already loaded, not all of them.')}</small>
