@@ -56,7 +56,7 @@ export default async function ConfirmEmail({searchParams}: {searchParams: Search
   return (
     <main style={wrap} dir={en ? 'ltr' : 'rtl'}>
       <section style={card} data-confirm-email>
-        <div style={{fontSize: '22px', fontWeight: 800, letterSpacing: '.5px'}}>GymEG</div>
+        <div style={{fontSize: 'var(--text-24)', fontWeight: 800, letterSpacing: '.5px'}}>GymEG</div>
         <h1 style={{fontSize: '20px', margin: '18px 0 8px'}}>
           {failed ? t('الرابط مش صالح', 'This link is not valid') : t('أكّد بريدك الإلكتروني', 'Confirm your email')}
         </h1>
