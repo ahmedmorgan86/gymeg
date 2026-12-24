@@ -26,10 +26,12 @@
 .groupHead p{font-size:var(--text-15);line-height:2;color:var(--landing-sub)}
 
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.card{display:flex;flex-direction:column;padding:24px 22px;border:1px solid var(--border);border-radius:18px;background:var(--surface);transition:transform .25s,border-color .25s,box-shadow .25s}
+/* Same card as the answer cards: 12px corners, one border, the same hover edge, so the two
+   pages read as one family. */
+.card{display:flex;flex-direction:column;padding:22px 20px;border:1px solid var(--border);border-radius:12px;background:var(--surface);transition:transform .25s,border-color .25s,box-shadow .25s}
 .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--landing-accent) 45%,transparent);box-shadow:0 16px 34px #2a1a4d14}
 .icon{display:grid;place-items:center;width:44px;height:48px;border-radius:13px;color:var(--landing-accent);background:color-mix(in srgb,var(--landing-accent) 12%,transparent)}
-.card h3{font-size:var(--text-16);font-weight:900;margin:16px 0 9px;line-height:1.6}
+.card h3{font-size:var(--text-16);font-weight:900;margin:12px 0 8px;line-height:1.6}
 .card>p{font-size:var(--text-13);line-height:1.95;color:var(--landing-sub);margin:0}
 .bullets{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
 .bullets li{display:flex;gap:8px;font-size:var(--text-13);line-height:1.8;font-weight:600}
@@ -37,17 +39,17 @@
 
 .shots{max-width:1300px;margin:auto;padding:58px 32px 8px}
 .shotGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
-.shot{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface)}
+.shot{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
 .shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top center}
 .shot figcaption{padding:13px 16px;font-size:var(--text-13);font-weight:800}
 .phones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
-.phone{border:1px solid var(--border);border-radius:18px;padding:10px;background:var(--soft);text-align:center}
+.phone{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--soft);text-align:center}
 .phone img{display:block;width:100%;height:auto;border-radius:12px}
 .phone span{display:block;padding:10px 4px 4px;font-size:var(--text-13);font-weight:800}
 
 .honest{max-width:1300px;margin:auto;padding:58px 32px 10px}
 .honestGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
-.honestCard{padding:26px 24px;border:1px solid var(--border);border-radius:18px;background:var(--soft)}
+.honestCard{padding:26px 24px;border:1px solid var(--border);border-radius:12px;background:var(--soft)}
 .honestCard h3{display:flex;align-items:center;gap:9px;font-size:var(--text-16);font-weight:900;margin:0 0 14px}
 .honestCard ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .honestCard li{display:flex;gap:9px;font-size:var(--text-13);line-height:1.85;color:var(--landing-sub);font-weight:600}
@@ -98,7 +100,7 @@
 
 /* One short invitation at the end of a group: a button where trying the feature is the argument,
    a plain link everywhere else. */
-.tryLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--soft);font-size:var(--text-13);font-weight:800;color:var(--landing-sub)}
+.tryLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--soft);font-size:var(--text-13);font-weight:800;color:var(--landing-sub)}
 .tryLine .tryLineButton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--btn-h);padding:var(--btn-pad);border-radius:var(--btn-r);font-size:var(--text-16);font-weight:700;transition:background-color 140ms ease-out,transform 140ms ease-out;background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow)}
 .tryLineLink{display:inline-flex;align-items:center;gap:6px;color:var(--landing-accent);font-weight:900;text-decoration:underline;text-underline-offset:3px}
 .tryLineButton:focus-visible,.tryLineLink:focus-visible{outline:2px solid var(--landing-accent);outline-offset:2px}
