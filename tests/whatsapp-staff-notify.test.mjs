@@ -68,10 +68,15 @@ test('the drain claims before it sends, and gives up instead of looping forever'
 
 test('the webhook queues only for a handoff, and drains after the response',()=>{
   const handoff=routeSource.indexOf('router.handoff');
-  const queue=routeSource.indexOf('queueStaffNotification(client');
+  // The handoff branch ends where the opt-out branch begins. The alert has to sit inside that
+  // window: a plain "somewhere after the handoff" search found the switch-off branch's own alert
+  // and still passed with the handoff's call deleted (24 December 2026).
+  const nextBranch=routeSource.indexOf("} else if (optedOut) {");
+  const queue=routeSource.indexOf('queueStaffNotification(client', handoff);
   const rulePath=routeSource.indexOf('} else if (!optedOut) {');
-  assert.ok(handoff>0&&queue>0,'both anchors exist');
+  assert.ok(handoff>0&&queue>0&&nextBranch>0&&rulePath>0,'all four anchors exist');
   assert.ok(queue>handoff,'the alert is queued in the handoff branch');
+  assert.ok(queue<nextBranch,'the alert is queued inside the handoff branch, before the next branch');
   assert.ok(rulePath>queue,'the rule path is the other branch: an answered message does not alert');
   assert.match(routeSource,/after\(\(\) => drainStaffNotifications\(conn\.owner_id\)/);
   // A missing notifications table must never fail the inbound: the queue is savepoint-guarded.

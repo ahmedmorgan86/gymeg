@@ -45,7 +45,7 @@ test('no path drops a message without writing an audit row', () => {
   // the count is asserted, so a third such path cannot appear unnoticed.
   const preConnection = ({line, index}) =>
     /if \(!sessionId\)|if \(!conn\)/.test(line) ||
-    /if \(!sessionId\)|if \(!conn\)/.test(lines.slice(Math.max(0, index - 4), index).join('\n'));
+    /if \(!sessionId\)|if \(!conn\)/.test(lines.slice(Math.max(0, index - 14), index).join('\n'));
   // 24 December 2026: a plain "auditDrop within four lines" window is not enough. A drop added just
   // after an audited block picks up that block's auditDrop call and passes, which is exactly the hole
   // this guard exists to close. The call has to sit in the same block as the return: nothing that

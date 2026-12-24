@@ -28,6 +28,10 @@ const replyRows = (sql) => {
   if (/SELECT id, last_auto_reply_at FROM gymos\.whatsapp_inbox/.test(sql)) return [];
   if (/SELECT gymos\.whatsapp_opted_out/.test(sql)) return [{ out: false }];
   if (/FROM gymos\.whatsapp_auto_replies/.test(sql)) return rules;
+  // The route stores the message and trusts the insert's rowCount: zero means a redelivery and the
+  // message is dropped. A fake that answers every unlisted statement with [] says "duplicate" to
+  // every message, so the store has to answer like a real insert (24 December 2026).
+  if (/INSERT INTO gymos\.whatsapp_messages\(/.test(sql)) return [{ stored: 1 }];
   if (/FROM gymos\.whatsapp_auto_reply_sends/.test(sql)) return [];
   if (/FROM gymos\.whatsapp_staff_notifications/.test(sql)) return [];
   return [];

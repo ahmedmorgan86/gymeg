@@ -78,7 +78,9 @@ test('the cooldown starts on the send, not on the queue',()=>{
   assert.equal((routeSource.match(/recordReplyQueued\(client, \{/g)??[]).length,2);
   // Four skip lines since 16 Dec 2026: the opt-out, a confident message no rule matched, and one
   // on each reply branch for the club switch that withholds a reply the router would have sent.
-  assert.equal((routeSource.match(/'router\.skip'/g)??[]).length,4);
+  // Five skip lines since 24 December 2026: the four above, plus the group branch, which writes
+  // skip=group because a message that is never answered must not look like one nobody read.
+  assert.equal((routeSource.match(/'router\.skip'/g)??[]).length,5);
 });
 
 test('the migration records sends per rule without widening access',()=>{
