@@ -31,7 +31,13 @@ test('footer restores WhatsApp and Facebook with mobile clearance', () => {
   const s = read('app/public-chrome.tsx');
   assert.match(s, /wa\.me\/\$\{WHATSAPP_NUMBER\}/);
   assert.match(s, /facebook\.com\/1456163137578933/);
-  assert.match(read('app/public-chrome.module.css'), /\.footerBar\{padding-bottom:104px\}/);
+  // 24 December 2026: this guard asked for `.footerBar{padding-bottom:104px}`, a value the design-kit
+  // commit 8bf1dd22 replaced with 96px (git log -S'padding-bottom:104px' -- app/public-chrome.module.css),
+  // so it now reads the shipped number. The number alone is not the story: 96px only clears a button
+  // that is on screen, and the assistant button hides at 850px, so the second assertion is the one
+  // that fails if the floating button ever comes back on a phone.
+  assert.match(read('app/public-chrome.module.css'), /\.footerBar \{\s*padding-bottom: 96px/);
+  assert.match(read('public/embed/gymeg-assistant.js'), /@media \(max-width:850px\)\{\.gymeg-embed__button[^}]*display:none!important/);
 });
 
 test('copy qualifies WhatsApp automation and drops ambiguous marquee claims', () => {
@@ -44,7 +50,12 @@ test('copy qualifies WhatsApp automation and drops ambiguous marquee claims', ()
 
 test('aeo selectors are scoped to the page class', () => {
   const css = read('app/aeo-page.module.css');
-  assert.match(css, /\.page,\.page section\{border-top/);
+  // 24 December 2026: this guard asked for `.page,.page section{border-top`, which never matched the
+  // file: 64dce012 wrote `.page article,.page section{border-top...}`, and 60e1fe40 replaced that with
+  // the answer-card design (`.page{border-top...}` plus `.page section{border:1px...}`). The guard now
+  // names the two rules that ship, and keeps the scoping it was written for.
+  assert.match(css, /\.page\{border-top:3px/);
+  assert.match(css, /\.page section\{border:1px/);
   assert.doesNotMatch(css, /^h1\{/m);
   assert.doesNotMatch(css, /^article,section\{/m);
 });
