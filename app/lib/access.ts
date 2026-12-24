@@ -12,7 +12,7 @@ export function duesTabVisible(role:Role,grants:string[]=[]){return role==='owne
  *  screen shows a collect button that lands on a page it will not open (24 December 2026).
  *  payment.add is here because the API accepts it: a reception granted it can record a payment,
  *  so the page that records it must open. */
-export const OPERATIONS_GRANTS=['member.freeze','member.unfreeze','invoice.pay','payment.add','visit.add','visit.scan','visit.exit','visit.discard','period.cancel','class.book','class.cancel'] as const;
+export const OPERATIONS_GRANTS=['member.freeze','member.unfreeze','invoice.pay','payment.add','visit.add','visit.scan','visit.exit','visit.discard','class.book','class.cancel'] as const;
 export function operationsPageVisible(role:Role,grants:string[]=[]){
   if(role==='owner'||role==='manager')return true;
   if(role!=='reception')return false;
@@ -20,7 +20,7 @@ export function operationsPageVisible(role:Role,grants:string[]=[]){
 }
 export function fullAdministration(role:Role,scope:string[]|null,branches:string[]){return role==='owner'||(role==='manager'&&Array.isArray(scope)&&branches.every(id=>scope.includes(id)));}
 
-export function receptionPermitted(role:Role,type:string,grants:string[]=[]){return permitted(role,type)||role==='manager'&&['card.restore','backup.restore'].includes(type)&&grants.includes(type)||role==='reception'&&['member.register','member.details','visit.add','visit.scan','visit.exit','visit.discard','payment.add','invoice.pay','card.replace','card.serial','member.freeze','member.unfreeze','class.book','class.cancel','device.check','period.cancel'].includes(type)&&grants.includes(type)
+export function receptionPermitted(role:Role,type:string,grants:string[]=[]){return permitted(role,type)||role==='manager'&&['card.restore','backup.restore'].includes(type)&&grants.includes(type)||role==='reception'&&['member.register','member.details','visit.add','visit.scan','visit.exit','visit.discard','payment.add','invoice.pay','card.replace','card.serial','member.freeze','member.unfreeze','class.book','class.cancel','device.check'].includes(type)&&grants.includes(type)
  // A kept scan still unrecorded after a day is raised by the device that kept it, and that device
  // could only keep it because it holds visit.scan: the alert follows the scan, not a grant the
  // desk may never have been given.
