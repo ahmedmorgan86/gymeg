@@ -22,7 +22,14 @@ test('the client boot has a ceiling and a way out of the splash', () => {
   const workspace = read('app/workspace.tsx');
   assert.match(workspace, /AbortSignal\.timeout\(12000\)/, 'the boot fetch gives up after 12 seconds');
   assert.doesNotMatch(workspace, /AbortSignal\.timeout\(45000\)/, 'the 45-second boot wait is gone');
-  assert.match(workspace, /setTimeout\(\(\)=>setError\(t\("الخدمة مش متاحة — جاري إعادة المحاولة\.\.\.","Service unavailable — retrying\.\.\."\)\),12000\)/, 'a splash watchdog shows the line and the retry button');
+  // 24 December 2026, second pass: the watchdog ran from the effect, so the error line arrived 13-15
+  // seconds after the load. The budget is now measured from navigation start.
+  assert.match(workspace, /const BOOT_BUDGET_MS=10000;/, 'ten seconds from the load, at most');
+  assert.match(workspace, /const since=typeof performance!=='undefined'\?performance\.now\(\):0;/, 'measured from navigation start');
+  assert.match(workspace, /const remaining=Math\.max\(0,BOOT_BUDGET_MS-since\);/, 'what is left of the budget, not a fresh twelve seconds');
+  assert.match(workspace, /setTimeout\(\(\)=>setError\(t\("الخدمة مش متاحة — جاري إعادة المحاولة\.\.\.","Service unavailable — retrying\.\.\."\)\),remaining\)/, 'a splash watchdog shows the line and the retry button');
+  // And the line has to stay: an automatic retry with no packet put the animation back 4 seconds later.
+  assert.match(workspace, /const serviceRetry=\(\)=>\{if\(!packetRef\.current\)return;/, 'no automatic retry while the splash is up');
   // The splash renders the retry button from `error`; a watchdog that never sets it would be silent.
   assert.match(workspace, /error\?<><p>\{errors\[error\]\?\?errors\.unavailable\}<\/p>/, 'the error state is what replaces the animation');
 });
