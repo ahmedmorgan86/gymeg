@@ -1,0 +1,65 @@
+<!--
+  GymEG confirmation email (Arabic, branded).
+  Deployed to the auth server as the confirmation template
+  (GOTRUE_MAILER_TEMPLATES_CONFIRMATION pointing at this file).
+
+  The button points at OUR page, never at the auth server's /verify URL: that
+  URL confirms on the first GET it receives, so a mail scanner or a link
+  preview used to burn the token before the person clicked (24 December 2026).
+  /auth/confirm only spends the token when the person presses the button.
+
+  {{ .SiteURL }} must be https://gymeg.com on the auth server for this link to
+  land on the live site.
+-->
+<div style="max-height:0;">أهلًا بك في GymEG</div>
+<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#12101C" style="background-color:#12101C;padding:32px 12px;">
+  <tbody>
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
+          <tbody>
+            <tr>
+              <td align="center" style="padding:4px 0 24px;">
+                <div style="font-family:Cairo, 'Segoe UI', Tahoma, Arial, sans-serif;font-size:24px;font-weight:800;color:#F5F3FF;letter-spacing:.5px;">GymEG</div>
+                <div style="font-family:Cairo, 'Segoe UI', Tahoma, Arial, sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;color:#A855F7;margin-top:4px;">YOUR GYM. ONE SYSTEM.</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#1B1830;border-radius:20px;padding:28px 24px;font-family:Cairo, 'Segoe UI', Tahoma, Arial, sans-serif;color:#F5F3FF;direction:rtl;text-align:right;">
+                <p style="margin:0 0 12px;font-size:18px;font-weight:700;">أكّد بريدك الإلكتروني</p>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.9;color:#C9C4E0;">
+                  أهلًا بك في GymEG. اضغط الزرار اللي تحت لتأكيد بريدك وفتح حسابك.
+                  الرابط صالح لمرة واحدة، ومش بيتأكد غير لما تدوس بنفسك.
+                </p>
+                <table cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
+                  <tbody>
+                    <tr>
+                      <td align="center" bgcolor="#A855F7" style="border-radius:12px;">
+                        <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=signup"
+                           style="display:inline-block;padding:14px 28px;font-family:Cairo, 'Segoe UI', Tahoma, Arial, sans-serif;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;">
+                          تأكيد بريدي
+                        </a>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p style="margin:18px 0 0;font-size:12px;line-height:1.8;color:#8F88AC;direction:ltr;text-align:left;word-break:break-all;">
+                  {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=signup
+                </p>
+                <p style="margin:16px 0 0;font-size:12px;line-height:1.8;color:#8F88AC;">
+                  لو مطلبتش الحساب ده، اتجاهل الرسالة. ومحتاج رابط جديد؟ من شاشة الدخول في
+                  <span style="direction:ltr;unicode-bidi:embed;">gymeg.com</span> فيه زرار «ابعتلي رابط تأكيد تاني».
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:18px 8px 0;font-family:Cairo, 'Segoe UI', Tahoma, Arial, sans-serif;font-size:11px;color:#6F688C;">
+                GymEG · إدارة النوادي في مكان واحد
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </td>
+    </tr>
+  </tbody>
+</table>
