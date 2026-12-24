@@ -1009,7 +1009,45 @@ html{scrollbar-gutter:stable}
 @keyframes splash-fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes splash-scan{0%,100%{opacity:.2;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
 @keyframes splash-glow{0%,100%{opacity:.65}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}}
+@media (prefers-reduced-motion: reduce){.loading-page.splash .splash-tilt{transform:none!important;transition:none!important}.loading-page.splash::before,.loading-page.splash .splash-stage,.loading-page.splash .splash-ring,.loading-page.splash .splash-club,.loading-page.splash .splash-app,.loading-page.splash .splash-words,.loading-page.splash small,.loading-page.splash .splash-progress,.loading-page.splash .splash-progress i{animation:none}.loading-page.splash.splash-leaving{animation:none!important}.loading-page.splash.splash-leaving .splash-veil{-webkit-mask:none!important;mask:none!important}}
+/* The splash is the wait, so it carries the shape of the screen that is coming: the rail,
+   the top bar, the stat cards, the search panel and the table, in grey, in the places the
+   real ones land. A wait that shows the shape of the answer reads as loading; a logo on an
+   empty screen reads as stuck. The grey fades away from the mark, so the club's own logo
+   stays the thing the eye lands on. */
+.loading-page.splash .splash-veil{position:absolute;inset:0;z-index:0;pointer-events:none}
+.loading-page.splash .splash-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px}
+.loading-page.splash .splash-skeleton{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.62;-webkit-mask:radial-gradient(ellipse 56% 48% at 50% 44%,transparent 0 36%,#000 88%);mask:radial-gradient(ellipse 56% 48% at 50% 44%,transparent 0 36%,#000 88%)}
+.loading-page.splash .splash-skeleton>span{position:absolute;display:flex;gap:15px;border-radius:14px}
+.loading-page.splash .splash-skeleton i{display:block;flex:1;border-radius:12px;background:color-mix(in srgb,var(--pt-text) 8%,transparent);animation:splash-skeleton-breathe 2.6s ease-in-out infinite}
+.loading-page.splash .splash-skeleton i:nth-child(3n+2){animation-delay:.22s}
+.loading-page.splash .splash-skeleton i:nth-child(3n){animation-delay:.44s}
+.loading-page.splash .sk-bar{inset-block-start:0;inset-inline-start:var(--sidebar);inset-inline-end:0;height:60px;border-radius:0;background:color-mix(in srgb,var(--pt-text) 5%,transparent)}
+.loading-page.splash .sk-rail{inset-block:0;inset-inline-start:0;width:var(--sidebar);flex-direction:column;gap:11px;padding:26px 16px;border-radius:0;background:color-mix(in srgb,var(--pt-text) 4%,transparent)}
+.loading-page.splash .sk-rail i{flex:none;height:22px;border-radius:8px}
+.loading-page.splash .sk-rail i:first-child{height:38px;margin-bottom:16px}
+.loading-page.splash .sk-cards{inset-block-start:190px;inset-inline-start:calc(var(--sidebar) + 36px);inset-inline-end:36px;height:70px}
+.loading-page.splash .sk-panel{inset-block-start:375px;inset-inline-start:calc(var(--sidebar) + 36px);inset-inline-end:36px;height:125px;background:color-mix(in srgb,var(--pt-text) 4%,transparent)}
+.loading-page.splash .sk-table{inset-block-start:520px;inset-block-end:40px;inset-inline-start:calc(var(--sidebar) + 36px);inset-inline-end:36px;flex-direction:column;gap:16px;padding:22px;background:color-mix(in srgb,var(--pt-text) 4%,transparent)}
+.loading-page.splash .sk-table i{flex:none;height:26px}
+.loading-page.splash .sk-tabbar{display:none}
+@media(max-width:1000px){.loading-page.splash .sk-bar{inset-inline-start:0;height:48px}.loading-page.splash .splash-skeleton>.sk-rail{display:none}.loading-page.splash .splash-skeleton>.sk-cards{inset-block-start:205px;inset-inline:14px;height:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}.loading-page.splash .sk-cards i{height:58px}.loading-page.splash .sk-panel{inset-block-start:425px;inset-inline:14px;height:95px}.loading-page.splash .sk-table{inset-block-start:540px;inset-block-end:78px;inset-inline:14px;padding:16px;gap:13px}.loading-page.splash .sk-table i{height:22px}.loading-page.splash .sk-tabbar{display:flex;inset-block-end:0;inset-inline:0;height:64px;gap:18px;padding:18px;border-radius:0;background:color-mix(in srgb,var(--pt-text) 4%,transparent)}.loading-page.splash .sk-tabbar i{height:20px;border-radius:7px}}
+@keyframes splash-skeleton-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* The handoff: the mark opens into the screen that was loading behind it. A hole the size of
+   the club mark grows from the mark to the whole viewport while the stage zooms through it, so
+   the grey shapes are replaced by the real ones instead of the screen cutting. --splash-zoom is
+   registered so the hole can be animated; where it is not supported the same animation still
+   fades the splash out rather than leaving a hole in the middle of the screen. */
+@property --splash-zoom{syntax:'<number>';inherits:true;initial-value:0}
+.loading-page.splash.splash-leaving::before{content:none}
+.loading-page.splash.splash-leaving{position:fixed;inset:0;z-index:200;background:none;pointer-events:none;animation:splash-handoff .82s cubic-bezier(.34,.02,.2,1) forwards}
+.loading-page.splash.splash-leaving .splash-veil{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--pt-primary) 20%,transparent),transparent 62%),radial-gradient(ellipse at 50% 0,#7c3aed24,transparent 65%),var(--pt-background);-webkit-mask:radial-gradient(circle at var(--splash-hole-x,50%) var(--splash-hole-y,42%),transparent 0 calc(var(--splash-hole-r,54px) + var(--splash-zoom) * 70vmax),#000 calc(var(--splash-hole-r,54px) + var(--splash-zoom) * 70vmax + 2px));mask:radial-gradient(circle at var(--splash-hole-x,50%) var(--splash-hole-y,42%),transparent 0 calc(var(--splash-hole-r,54px) + var(--splash-zoom) * 70vmax),#000 calc(var(--splash-hole-r,54px) + var(--splash-zoom) * 70vmax + 2px))}
+.loading-page.splash.splash-leaving .splash-ring{inset:50% auto auto 50%;width:calc(152px + var(--splash-zoom) * 140vmax);height:calc(152px + var(--splash-zoom) * 140vmax);transform:translate(-50%,-50%);animation:none}
+.loading-page.splash.splash-leaving .splash-club,.loading-page.splash.splash-leaving .splash-app{animation:splash-mark-out .82s cubic-bezier(.34,.02,.2,1) forwards}
+.loading-page.splash.splash-leaving .splash-words,.loading-page.splash.splash-leaving small,.loading-page.splash.splash-leaving .splash-progress,.loading-page.splash.splash-leaving .splash-content>p{animation:none;opacity:0;transition:opacity .18s linear}
+@keyframes splash-handoff{from{--splash-zoom:0;opacity:1}72%{opacity:1}to{--splash-zoom:1;opacity:0}}
+@keyframes splash-mark-out{0%{transform:none;opacity:1}10%{opacity:1}30%{transform:scale(1.35);opacity:0}100%{transform:scale(1.4);opacity:0}}
 
 /* The listing badge: same box everywhere (240x56), first line of every public footer, so the
    page never shifts while it loads. */
