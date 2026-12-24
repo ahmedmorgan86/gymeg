@@ -1464,8 +1464,16 @@ html{scroll-padding-bottom:96px}
    bar itself is 60px from 641px up (review #5), so the header sat 22px off its bar. */
 :root{--admin-topbar-h:60px}
 @media(max-width:640px){:root{--admin-topbar-h:48px}}
-#console-members-table .table-scroll th:last-child,
-#console-members-table .table-scroll td:last-child{position:static;box-shadow:none}
+/* 24 December 2026 (#6): the pinned last column used to be the actions column, and this rule turned
+   that pinning off. The outstanding figure is the last column now and it is pinned on purpose: on
+   the live build at 1112 it sat at left -100 with the box starting at 27, so the owner had to
+   scroll 127px before seeing who owes what. The money column stays; anything else that ends a row
+   keeps the old static behaviour. */
+#console-members-table .table-scroll th:last-child:not(.remaining),
+#console-members-table .table-scroll td:last-child:not(.remaining){position:static;box-shadow:none}
+#console-members-table .table-scroll td.remaining,
+#console-members-table .table-scroll th.remaining{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
+#console-members-table .table-scroll thead th.remaining{background:var(--surface-soft);z-index:6}
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
