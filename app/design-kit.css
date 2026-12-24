@@ -35,12 +35,13 @@ html[data-color-mode='dark'],
   /* --- the six he named on 24 Dec. Each one is an alias of the kit token that already carries the
      value, so a colour has one declaration and the light theme follows it by itself. --gx-line is
      not restated here: it is defined further down as var(--kit-border), and --kit-border is the
-     white 8% he wrote. --gx-action-hover is the only value with no kit token of its own. --- */
+     white 8% he wrote. The hover reads --kit-purple-glow, which now carries his #8B5CF6: one violet
+     for the action, one for its glow, and no third. --- */
   --gx-obsidian: var(--kit-bg);
   --gx-surface: var(--kit-bg-2);
   --gx-surface-2: var(--kit-bg-3);
   --gx-action: var(--kit-purple);
-  --gx-action-hover: #8b5cf6;
+  --gx-action-hover: var(--kit-purple-glow);
   --gx-gold: #d4af37;
 
   /* --- the kit's own names --- */
@@ -61,7 +62,7 @@ html[data-color-mode='dark'],
   --kit-border: rgba(255, 255, 255, 0.08);
   --kit-border-strong: rgba(255, 255, 255, 0.16);
   --kit-purple: #7c3aed;
-  --kit-purple-glow: #9333ea;
+  --kit-purple-glow: #8b5cf6;
   --kit-teal: #14b8a6;
   --kit-ok: #10b981;
   --kit-warn: #f59e0b;
@@ -130,7 +131,7 @@ html[data-color-mode='light'] {
   --kit-border: rgba(9, 9, 15, 0.1);
   --kit-border-strong: rgba(9, 9, 15, 0.16);
   --kit-purple: #7c3aed;
-  --kit-purple-glow: #9333ea;
+  --kit-purple-glow: #8b5cf6;
   --kit-teal: #0f9e8e;
   --kit-text: #0f172a;
   --kit-text-2: #334155;
