@@ -742,7 +742,7 @@
 .footerCols a:hover{color:#C6F135}
 .footerBar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid rgba(168,85,247,.28);padding:20px 0 26px;color:#B2A9C5;font-size:var(--text-14);font-weight:700}
 .site h2{letter-spacing:-.02em}
-.bento article,.entryGrid article,.answerList li{border-top:3px solid var(--gx-purple)}
+.bento article,.entryGrid article{border-top:3px solid var(--gx-purple)}
 .ctaBand{--cta-band-ink:#F5F3FF;background:var(--gx-grad-soft);border:1px solid rgba(168,85,247,.45);border-radius:24px;color:var(--cta-band-ink);box-shadow:var(--gx-shadow-glow)}
 @media(max-width:700px){.footerCols{grid-template-columns:1fr}.marqueeChunk b{font-size:var(--text-20)}}
 /* Marquee RTL fix: track is dir=ltr so the -50% loop never leaves an empty half. */
