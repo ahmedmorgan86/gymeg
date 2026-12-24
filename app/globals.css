@@ -1396,6 +1396,13 @@ html{scroll-padding-bottom:96px}
   /* The floating check-in sits over the bottom-right of a table that scrolls. Give the tables room
      so their last row can clear it: space, not z-index — a row you cannot tap is not there. */
   .table-scroll,.table-wrap,.table-stack{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  /* 24 December 2026, measured at 431, 500, 600 and 640: the pill sat over the members console's
+     action row - «تصدير» x34 y753 108x44, «تحديث البيانات» x152 y753 108x44, «فلاتر متقدمة» x34
+     y807 353x44 - and the pill is 199x51 at y769. A tap meant for «تحديث البيانات» would have opened
+     the check-in sheet, so a receptionist could record an attendance by accident. The band is
+     above the fold, so no padding below the content can clear it: on this one screen the pill goes
+     for the whole phone-and-tablet range, and attendance stays one tap away in the tab bar. */
+  .app-shell[data-page="memberConsole"] .quick-checkin{display:none}
 }
 
 /* 24 December 2026, on a 390 phone: the floating check-in covered the members search field
@@ -1405,11 +1412,6 @@ html{scroll-padding-bottom:96px}
    the button steps out of the way while a field has focus. */
 @media (max-width:430px){
   .workspace{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
-  /* The members screen is the one phone screen with a text field at the fold: the pill sat over
-     «امسح الكارت أو اكتب الرقم» and the field had to be scrolled into view. Space below the
-     content cannot fix a field that is above the fold, so on that screen the shortcut goes: the
-     screen carries its own actions and attendance is one tap away in the tab bar. */
-  .app-shell[data-page="memberConsole"] .quick-checkin{display:none}
 }
 .app-shell:has(input:focus) .quick-checkin,
 .app-shell:has(textarea:focus) .quick-checkin,
