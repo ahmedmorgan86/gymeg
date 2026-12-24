@@ -5,11 +5,18 @@
 .lead{font-size:var(--text-18);color:var(--pc-ink,#242338)}
 .page ul{margin:8px 0 8px 22px}
 .page li{margin:6px 0}
-.faq details{border-top:1px solid var(--pc-line,#efeff5);padding:12px 0}
+/* The answer pages speak the same language as the answer cards on the home page: one rounded
+   panel per section, one card per question, the same corners and the same rhythm. */
+.page section{border:1px solid var(--pc-line,#efeff5);border-radius:14px;padding:16px 18px;margin:18px 0;background:var(--pc-panel,rgba(127,127,127,.045))}
+.page section h2{margin-top:0}
+.faq{background:none;border:0;padding:0}
+.faq details{border:1px solid var(--pc-line,#efeff5);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--pc-panel,rgba(127,127,127,.045))}
+.faq details[open]{border-color:var(--pc-accent,#6b4bd6)}
 .faq summary{cursor:pointer;font-weight:700}
 .faq p{margin-top:8px;color:var(--pc-sub,#607087)}
-.start{display:flex;gap:16px;flex-wrap:wrap;margin-top:36px}
-.start a{font-weight:700;color:var(--pc-accent,#6b4bd6)}
+.start{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.start a{display:inline-flex;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--pc-line,#efeff5);border-radius:12px;font-weight:700;color:var(--pc-accent,#6b4bd6);text-decoration:none}
+.start a:first-child{border-color:var(--pc-accent,#6b4bd6);box-shadow:0 0 0 1px rgba(124,58,237,.28),0 10px 26px rgba(124,58,237,.18)}
 
 /* Comparison tables: readable on a phone by scrolling the table, never the page. */
 .tableWrap{overflow-x:auto;margin:18px 0;border:1px solid var(--pc-line,#efeff5);border-radius:12px}
@@ -28,4 +35,4 @@
 
 /* Redesign polish: purple Club Control Room titles and cards on answer/FAQ pages. */
 .page h1{letter-spacing:0}
-.page,.page section{border-top:3px solid rgba(124,58,237,.55)}
+.page{border-top:3px solid rgba(124,58,237,.55)}
