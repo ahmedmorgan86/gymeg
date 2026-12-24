@@ -58,7 +58,7 @@ export function PublicFooter({en, compact = false}: {en: boolean; compact?: bool
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
           <strong>GymEG</strong>
-          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في ⁦Standard و Pro⁩.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
+          <p>{t(en, 'برنامج إدارة الجيم والنوادي الرياضية — عضويات وحضور وتحصيل في نظام واحد، وواتساب تلقائي في ⁦Standard + Pro⁩.', 'Gym and fitness club management — memberships, attendance and collections in one system, with automated WhatsApp in Standard and Pro.')}</p>
           <Link prefetch={false} className={styles.footerCta} href={en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1'}>
             {t(en, 'ابدأ 14 يوم مجانًا', 'Start 14 days free')}
             <small>{t(en, 'من غير كارت — إلغاء في أي وقت', 'No card — cancel anytime')}</small>
