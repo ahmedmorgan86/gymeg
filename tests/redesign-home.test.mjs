@@ -21,10 +21,16 @@ test('redesign hero leads with a clear benefit headline, price as support', () =
   assert.match(site, /data-testid="hero-price"/);
 });
 
-test('control room visual, marquee and calculator keep measurement hooks', () => {
+test('control room visual, hero pills and calculator keep measurement hooks', () => {
   assert.match(site, /controlRoom/);
   assert.match(site, /data-count="128"/);
-  assert.match(site, /marqueeTrack/);
+  // The volt marquee came out on 24 December (b1cf340, "the volt marquee comes out": his board
+  // puts three pills under the hero and does not have the band). The guard follows the board: it
+  // now holds the three pills that replaced the marquee in place, so a future redesign cannot drop
+  // them silently. The marquee's CSS is left in the stylesheet; nothing renders it.
+  assert.match(site, /عربي \+ EN/);
+  assert.match(site, /نسخة مشفرة كاملة يوميًا/);
+  assert.doesNotMatch(site, /marqueeTrack/);
   assert.match(site, /calculator/);
   assert.match(site, /data-measure="tour_open"/);
   assert.match(site, /<PublicMeasurement\/>/);
