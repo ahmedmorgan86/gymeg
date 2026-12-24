@@ -19,13 +19,13 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<{lan
 
 const steps = {
   ar: [
-    'حمّل ملف التثبيت من الزر أدناه، واتركه حتى ينتهي التنزيل.',
+    'حمّل ملف التثبيت من زر «تحميل نسخة Windows» أعلى الصفحة، واتركه حتى ينتهي التنزيل.',
     'افتح الملف من مجلد التنزيلات. اسم الملف يبدأ بـ GymEG.',
     'إذا ظهرت رسالة "Windows protected your PC" اضغط More info ثم Run anyway.',
     'أكمل التثبيت، افتح التطبيق، وسجّل بنفس حسابك الحالي.',
   ],
   en: [
-    'Download the installer with the button below and let it finish.',
+    'Download the installer with the “Download for Windows” button at the top of the page and let it finish.',
     'Open the file from your Downloads folder. The file name starts with GymEG.',
     'If "Windows protected your PC" appears, choose More info, then Run anyway.',
     'Finish setup, open the app, and sign in with your existing account.',

@@ -64,7 +64,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
 
   <section className={styles.plans} aria-label={t('الباقات المتاحة','Available plans')}>
    {/* One company route under the cards, for the club that wants to ask before it picks. */}
-   <ContactBand ar="صفحة التواصل" en="Contact page" question={t('عايز تعرف الباقة المناسبة لناديك؟','Want to know which plan fits your club?')} />
+   <ContactBand ar="صفحة التواصل" en="Contact page" english={en} question={t('عايز تعرف الباقة المناسبة لناديك؟','Want to know which plan fits your club?')} />
    {plans.map(plan=>{const yearly=cycle==='yearly';const perMonth=Math.round(plan.annualMinor/12/100).toLocaleString('en-US');return <article key={plan.id} className={styles.card} data-plan={plan.id} data-featured={plan.id===featured}>
     <div className={styles.cardHead}><h2>{en?plan.name:plan.nameAr}</h2><span className={styles.planPill}>{plan.id==='basic'?t('لنادٍ واحد','For one club'):plan.id==='standard'?t('الأكثر اختيارًا','Most chosen'):t('لسلاسل النوادي','For club chains')}</span></div>
     <p className={styles.price}><strong>{yearly?money(plan.annualMinor):money(plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
@@ -110,7 +110,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
     </tbody>
    </table>
    <p className={styles.note}>{t('الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل. الحدود قابلة للزيادة باتفاق، والترقية أو التنزيل بنفس الحساب وبنفس البيانات.','Prices are in Egyptian pounds before any tax or transfer fee. Limits can be raised by agreement, and you can move up or down on the same account and the same data.')}</p>
-   <ContactBand ar="صفحة التواصل" en="Contact page" question={t('عندك بيانات قديمة وعايز تعرف بتتحوّل إزاي؟','Have old records and want to know how they move over?')} />
+   <ContactBand ar="صفحة التواصل" en="Contact page" english={en} question={t('عندك بيانات قديمة وعايز تعرف بتتحوّل إزاي؟','Have old records and want to know how they move over?')} />
   </section>
 
   <section className={styles.cta}>

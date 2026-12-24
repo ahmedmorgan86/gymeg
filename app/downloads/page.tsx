@@ -56,7 +56,7 @@ export default async function Downloads() {
             </div>
           </div>
         </section>
-        <ContactBand ar="صفحة التواصل" en="Contact page" question="مش جاهز تعمل حساب؟" />
+        <ContactBand ar="صفحة التواصل" en="Contact page" english={false} question="مش جاهز تعمل حساب؟" />
       </main>
      <PublicFooter en={false}/>
     </div>
