@@ -14,13 +14,16 @@ export default async function LegalPage({kind,en=false}:{kind:'terms'|'privacy';
  const title=isTerms?t('شروط الخدمة','Terms of Service'):t('سياسة الخصوصية','Privacy Policy');
  const otherHref=en?(isTerms?'/terms':'/privacy'):(isTerms?'/en/terms':'/en/privacy');
  return <><main className="mobile-install-guide" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
+  {/* The language chip belongs to the header, which is told this document's other-language address
+      instead of drawing a second link of its own: two of them printed "English English" and
+      "العربية العربية" on /terms, /en/terms, /privacy and /en/privacy (live, 24 December). */}
   <PublicHeader
    en={en}
    variant="document"
    documentLinks={[
     {href:en?(isTerms?'/en/privacy':'/en/terms'):(isTerms?'/privacy':'/terms'),label:isTerms?t('سياسة الخصوصية','Privacy Policy'):t('شروط الخدمة','Terms of Service')},
-    {href:otherHref,label:en?'العربية':'English'},
    ]}
+   langHref={otherHref}
   />
   <section className="install-intro" style={{textAlign:en?'left':'right',maxWidth:'820px',margin:'0 auto 24px'}}>
    <h1>{title}</h1>

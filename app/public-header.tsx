@@ -32,10 +32,15 @@ export default function PublicHeader({
   en,
   variant = 'marketing',
   documentLinks = [],
+  langHref: langHrefProp,
 }: {
   en: boolean;
   variant?: 'marketing' | 'document';
   documentLinks?: PublicHeaderLink[];
+  // A document page owns its own language address (/windows-install?lang=en, /en/terms, /en/privacy),
+  // and this bar cannot guess it. Without the prop the chip went to the home page while the page also
+  // drew its own language link, which is what printed "English English" twice on those pages.
+  langHref?: string;
 }) {
   const [theme, setTheme] = usePublicTheme();
   const t = (ar: string, english: string) => (en ? english : ar);
@@ -51,7 +56,7 @@ export default function PublicHeader({
     {href: en ? '/clubs?lang=en' : '/clubs', label: t('أنديتي', 'My clubs')},
   ];
   const links = variant === 'marketing' ? marketing : documentLinks;
-  const langHref = variant === 'marketing' ? (en ? '/' : '/en/about') : en ? '/en/about' : '/';
+  const langHref = langHrefProp ?? (variant === 'marketing' ? (en ? '/' : '/en/about') : en ? '/en/about' : '/');
   const signInHref = en ? '/sign-in?lang=en' : '/sign-in';
   const trialHref = en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1';
   const trialLabel = en ? `Start ${TRIAL_DAYS} days free` : `ابدأ تجربة ${TRIAL_DAYS} يومًا`;
