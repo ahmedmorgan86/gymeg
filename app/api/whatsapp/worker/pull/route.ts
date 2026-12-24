@@ -214,6 +214,12 @@ export async function GET(request: Request) {
       }
     }
 
+    // A live probe for /api/health. The worker's pull has no log of its own and the egress counter
+    // records a fraction of them, so nothing could tell "every 15s" from "every 5min". One row per
+    // pull, pruned to the hour. Never allowed to break the pull itself: a probe that throws would
+    // take the replies down with it.
+    await client.query('INSERT INTO gymos.whatsapp_pull_probe(at) VALUES (now())').catch(() => undefined);
+    await client.query("DELETE FROM gymos.whatsapp_pull_probe WHERE at < now() - interval '1 hour'").catch(() => undefined);
     return reply({ sessionCommands, outboxJobs });
   } catch (error) {
     // A 503 must not swallow its own cause: on 2026-12-22 this branch answered three times in
