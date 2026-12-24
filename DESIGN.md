@@ -449,6 +449,7 @@ Arabic RTL is the first case, not an afterthought.
 - **Print is a real output.** `@media print` forces the paper background, `#12101C` text and `#7C3AED` primary.
 - **Icons:** one stroke weight per set (the sidebar uses 1.65), Lucide only (`lucide-react` in `package.json`), never an emoji as a UI icon.
 - **Sign-in pages fit the screen** with no scroll, and the account menu does not appear on them.
+- **A label in the source is not evidence the control is on the screen.** On 24 December 2026 the assistant guide quoted «دعوة موظف جديد» and a test went green because that string exists in `app/team-page.tsx` — while the button a person actually presses on that screen is «إنشاء كود صالح 24 ساعة ولمرة واحدة». The rendered screen is the source; a string match only proves the string exists somewhere in the file.
 
 ## 12. Do's and Don'ts
 

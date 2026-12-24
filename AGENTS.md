@@ -19,3 +19,7 @@ accessibility. It is a rule file, not a tool - nothing here installs or runs any
 Before calling anything live, follow [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md):
 the head's `Application quality` **build step** green, and `/api/version` on gymeg.com returning that
 commit.
+
+Read a deployed page with a cache-buster (`?cb=<random>`); without one the edge can answer with a
+copy from an earlier build, and a stale page read as evidence is how a 14-day trial was reported as
+30 on 24 December 2026.
