@@ -286,5 +286,11 @@
 
 /* The help block is not a plan: it was a fourth child of the three-column grid, so it took a cell
    and pushed the third plan onto a second row. It takes the whole row underneath the plans now,
-   and the three plans share one row from 900px up. */
-.plans > .form-note{grid-column:1 / -1}
+   and the three plans share one row from 900px up.
+
+   Two things this selector needs and did not have. `form-note` is a global class from globals.css,
+   so inside this module it has to be written :global() — written plainly it compiles to a hashed
+   name that matches nothing, which is why the block still sat in a cell on the live page. And the
+   block is the first child in the markup, so spanning the row alone would have put it above the
+   plans; order:1 places it after them. */
+.plans > :global(.form-note){grid-column:1 / -1;order:1}
