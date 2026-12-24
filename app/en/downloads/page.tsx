@@ -30,7 +30,9 @@ export default async function EnglishDownloads(){
  return <main className={styles.site} lang="en" dir="ltr">
   <PublicHeader en/>
   <DownloadsSync en/>
-  <DownloadsSection en supportCard={supportCard} detailed/>
+  {/* 24 December 2026: the Arabic page passes titleAs="h1"; this one did not, so /en/downloads
+      printed its title as an h2 and had no heading at all - the only public page measured with h1:0. */}
+  <DownloadsSection en titleAs="h1" supportCard={supportCard} detailed/>
   <DownloadsAfter en/>
   <PublicFooter en/>
  </main>;
