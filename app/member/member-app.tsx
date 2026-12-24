@@ -75,6 +75,11 @@ export default function MemberApp({previewData,staffRequest}:{previewData?:View;
  const clubBackground=clubDesign?clubDesign.background:(themes.find(x=>x.id===clubTheme)??themes[0]).bg;
  const clubIsDark=contrast(clubBackground,'#ffffff')>=3;
  const memberTheme=themeOverride??(clubIsDark?'dark':'light');
+ // The palette tokens live on html[data-color-mode=...] (design-kit.css:97), not on this <main>. The
+ // app only ever set the attribute here, so in the light mode the page background turned light while
+ // every card inside kept the dark tokens (24 Dec QA). Mirror the mode onto the root for as long as
+ // this screen is mounted, and put back whatever was there when it unmounts.
+ useEffect(()=>{const el=document.documentElement,prev=el.getAttribute('data-color-mode');el.setAttribute('data-color-mode',memberTheme);return()=>{if(prev)el.setAttribute('data-color-mode',prev);else el.removeAttribute('data-color-mode');};},[memberTheme]);
  const [phone,setPhone]=useState(''),[pin,setPin]=useState(''),[pinError,setPinError]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]),[loginMessage,setLoginMessage]=useState('');
  const [selectedBranch,setSelectedBranch]=useState('');
  const [mustChangePin,setMustChangePin]=useState(false),[showPinForm,setShowPinForm]=useState(false);const accountTrigger=useRef<HTMLElement|null>(null);
