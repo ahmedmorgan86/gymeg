@@ -25,6 +25,7 @@ test('the public pages that ask a question offer the company route', () => {
     ['app/pricing/pricing-site.tsx', 'under the price table'],
     ['app/features/features-site.tsx', 'not sure it fits your club'],
     ['app/downloads/page.tsx', 'not ready to create an account, on the downloads page'],
+    ['app/sign-in/login.tsx', 'need help before you create an account'],
     ['app/pricing/pricing-site.tsx', 'which plan fits your club, under the cards'],
   ]) {
     const src = read(file);
