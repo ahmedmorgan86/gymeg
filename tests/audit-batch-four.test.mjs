@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('the workspace header keeps 44px targets at every width', () => {
-  const css = ((read('app/globals.css') + read('app/app-globals.css')).replace(/@media \(/g,'@media('));
+  const css = read('app/globals.css');
   // The 44px block sits outside any media query now, so 1280 gets it too.
   const rule = css.match(/\.topbar \.icon-button,\.topbar \.user-avatar,\.topbar \.language-button,\.topbar \.branch-select,\.topbar \.header-menu-trigger\{min-width:44px;min-height:44px\}/);
   assert.ok(rule, 'the always-on rule is present');

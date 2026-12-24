@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const workspace = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
-const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 
 test('ctrl+B toggles the rail next to the existing ctrl+K search', () => {
   assert.match(workspace, /e\.key\.toLowerCase\(\)==="b"[\s\S]{0,80}setRail\(r=>!r\)/, 'ctrl+B must toggle the rail');

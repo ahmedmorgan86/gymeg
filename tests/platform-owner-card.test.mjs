@@ -48,7 +48,7 @@ test('every card in the platform owner list reaches /platform, his own clubs inc
 // The link is inline by default, so it shared the button's line and its label wrapped across two
 // lines on the served card (seen on e95d35ae, 390 and 1280). It gets its own line under the button.
 test('the platform link under a club card sits on its own line', () => {
-  const css = ((read('app/globals.css') + read('app/app-globals.css')).replace(/@media \(/g,'@media('));
+  const css = read('app/globals.css');
   assert.match(css, /\.commercial-card>a\.quiet\{display:inline-flex;align-items:center;margin-block-start:10px/, 'the quiet link is a block-level link with its own spacing');
   assert.match(css, /\.commercial-card>a\.quiet\{[^}]*border:0/, 'it no longer draws a second button border');
 });
