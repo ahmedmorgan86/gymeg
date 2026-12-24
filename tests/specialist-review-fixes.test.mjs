@@ -36,10 +36,10 @@ test('footer restores WhatsApp and Facebook with mobile clearance', () => {
 
 test('copy qualifies WhatsApp automation and drops ambiguous marquee claims', () => {
   const s = read('app/public-site.tsx');
-  assert.match(s, /واتساب التلقائي في Standard وPro/);
+  assert.match(s, /واتساب التلقائي في ⁦Standard \+ Pro⁩/);
   assert.doesNotMatch(s, /'24\/7'/);
   assert.doesNotMatch(s, /\[t\('عضويات','Memberships'\),'500 '/);
-  assert.match(read('app/public-chrome.tsx'), /واتساب تلقائي في Standard وPro/);
+  assert.match(read('app/public-chrome.tsx'), /واتساب تلقائي في ⁦Standard \+ Pro⁩/);
 });
 
 test('aeo selectors are scoped to the page class', () => {
