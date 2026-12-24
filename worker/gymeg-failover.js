@@ -107,11 +107,28 @@ function isCacheablePageRequest(request) {
   return false;
 }
 
-function isCacheablePageResponse(res) {
+// A public page is never this small. During a container restart the origin answered 200 with an
+// empty body, the Worker stored it as a page, and every HTML client (crawlers, directory sites,
+// anything that is not a browser holding its own copy) got a blank pricing page for a minute and a
+// stale one for five. On 24 December 2026 the live /en/pricing answered Content-Length: 0 with
+// X-Gymeg-Cache: HIT, and the directory listings kept the old trial length and prices. Status alone
+// is not evidence that a page answered.
+const MIN_PAGE_BYTES = 2048;
+
+async function pageBodyTooSmall(res) {
+  const type = (res.headers.get('content-type') || '').toLowerCase();
+  if (!type.includes('text/html')) return false;
+  let body = '';
+  try { body = await res.clone().text(); } catch (e) { return true; }
+  return body.length < MIN_PAGE_BYTES;
+}
+
+async function isCacheablePageResponse(res) {
   if (res.status !== 200) return false;
   if (res.headers.has('set-cookie')) return false;
   const vary = res.headers.get('vary');
   if (vary && /cookie/i.test(vary)) return false;
+  if (await pageBodyTooSmall(res)) return false;
   return true;
 }
 
@@ -155,7 +172,12 @@ async function toPrimary(request, env, safe, ctx) {
   const key = pageEligible ? new Request('https://gymeg.com' + url.pathname) : null;
   if (pageEligible && cache) {
     const hit = await cache.match(key);
-    if (hit) {
+    // A stored copy that is a stub is not a copy: drop it and go to the origin rather than answer
+    // one more visitor with a blank page.
+    if (hit && await pageBodyTooSmall(hit)) {
+      const drop = cache.delete(key).catch(() => {});
+      if (ctx && ctx.waitUntil) ctx.waitUntil(drop); else await drop;
+    } else if (hit) {
       const out = new Response(hit.body, hit);
       out.headers.set('X-Served-By', 'mirror');
       out.headers.set('X-Gymeg-Cache', 'HIT');
@@ -182,7 +204,7 @@ async function toPrimary(request, env, safe, ctx) {
     // browser keep it, and keep a stronger origin answer if there is one.
     const origin = out.headers.get('Cache-Control') ?? '';
     if (!/immutable|max-age=\d{4,}/i.test(origin)) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  } else if (pageEligible && isCacheablePageResponse(out)) {
+  } else if (pageEligible && await isCacheablePageResponse(out)) {
     // A public page that carries nothing of anybody's session: minutes at the edge, and a
     // copy in the Worker so the next request does not touch the origin at all.
     out.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
