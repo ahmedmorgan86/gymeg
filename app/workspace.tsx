@@ -227,7 +227,12 @@ export default function Workspace(){
  useEffect(()=>{if(!packet?.license||packet.support)return;const host=(window as Window&{chrome?:{webview?:{postMessage:(v:unknown)=>void}}}).chrome?.webview;host?.postMessage({type:'gymos-desktop',action:'trial',mode:packet.license.mode,owner:packet.owner,start:packet.license.starts_at,end:packet.license.ends_at,serverNow:packet.serverNow});},[packet]);
  useEffect(()=>{document.documentElement.dataset.textSize=localStorage.getItem("gymos.text-size")??"normal";const initialFrame=requestAnimationFrame(()=>initialLoad());return()=>cancelAnimationFrame(initialFrame);},[]); // one account-scoped server read; no business records in browser storage
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=ar?"rtl":"ltr";},[lang,ar]);
- useEffect(()=>{const root=document.documentElement;const vars={...presetAccentStyle(effectiveTheme.id),...clubDesignStyle(s?.settings.design,effectiveTheme.id)};for(const [key,value] of Object.entries(vars))root.style.setProperty(key,String(value));root.style.colorScheme=selectedTheme.dark?"dark":"light";return()=>{for(const key of Object.keys(vars))root.style.removeProperty(key);root.style.removeProperty('color-scheme');};},[selectedTheme,s?.settings.design]);
+ useEffect(()=>{const root=document.documentElement;const vars={...presetAccentStyle(effectiveTheme.id),...clubDesignStyle(s?.settings.design,effectiveTheme.id)};for(const [key,value] of Object.entries(vars))root.style.setProperty(key,String(value));root.style.colorScheme=selectedTheme.dark?"dark":"light";
+ // The kit's token blocks are keyed on <html data-theme>, and the shell no longer carries a palette inline
+ // (#1326), so without this the light choice kept the dark kit colours: measured on 77bf7f60 in light mode,
+ // .app-shell computed --bg #09090f and background rgb(9,9,15) with no theme-dark class at all.
+ root.dataset.theme=selectedTheme.dark?"dark":"light";
+ return()=>{for(const key of Object.keys(vars))root.style.removeProperty(key);root.style.removeProperty('color-scheme');delete root.dataset.theme;};},[selectedTheme,s?.settings.design]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),6000);return()=>clearTimeout(timer);},[toast]);
   useEffect(() => {
     if (!memberActionAnchor) return;
