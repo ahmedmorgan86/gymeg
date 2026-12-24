@@ -1,6 +1,6 @@
 import {RuleError,type GymState} from './domain.ts';
 import {isRealDay} from './real-day.ts';
-import {assertCashOpen} from './finance-book.ts';
+import {assertMoneyOpen} from './finance-book.ts';
 import {applyMemberCredit,settlePayment} from './member-ledger.ts';
 import type {Invoice} from './extensions.ts';
 
@@ -47,7 +47,7 @@ export function addonsOperation(s:GymState,op:{type:string;branch:string;[k:stri
    const member=s.members.find(m=>m.id===op.member&&m.branch===op.branch&&!m.archived)??fail('notFound');
    const paid=integer(op.paid,0,addon.minor);
    if(paid>0&&!['cash','card','transfer'].includes(String(op.method)))fail();
-   if(paid>0&&String(op.method)==='cash')assertCashOpen(s,op.branch,now);
+   if(paid>0)assertMoneyOpen(s,op.branch,now,op.method);
    // A double press on the same sale is refused; a real second sale of the same extra is not.
    const stamp=Date.parse(now);
    const repeat=(s.invoices??[]).some(i=>!i.voided&&i.addon===addon.id&&i.member===member.id&&i.total===addon.minor&&i.allocations.reduce((n,a)=>n+a.minor,0)===paid&&i.at!==undefined&&Number.isFinite(stamp)&&Math.abs(stamp-Date.parse(String(i.at)))<=120000);

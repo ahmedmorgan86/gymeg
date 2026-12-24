@@ -24,8 +24,8 @@ export function normaliseFinanceBook(book:FinanceBook|undefined):FinanceBook{ret
 export function bookDay(s:GymState,at:string){return dayAt(at,s.settings.timezone);}
 // The guard itself lives in domain.ts so a cash collection can be checked without the finance
 // book; this import keeps every call below working and the re-export keeps outside callers working.
-import {assertCashOpen,assertPeriodOpen} from './domain.ts';
-export {assertCashOpen,assertPeriodOpen};
+import {assertCashOpen,assertMoneyOpen,assertPeriodOpen} from './domain.ts';
+export {assertCashOpen,assertMoneyOpen,assertPeriodOpen};
 /** What is still owed on a purchase: the invoice, less payments, less goods returned to the supplier.
  *  A return is a debit note against the invoice; money the supplier actually hands back is a separate
  *  cash movement and is deliberately not part of this number. */
