@@ -437,7 +437,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         // Every 409 used to read as "already sent today ✓", so a member who never agreed
         // looked sent while nothing was queued. Consent is a refusal, not a delivery.
         if(code==='consent'){
-          setNotice(t(`مفيش رسالة اتبعتت لـ ${m.name}: العضو مش موافق على استلام رسائل واتساب. سجّل موافقته من «موافقات الأعضاء» الأول، وبعدها ابعت.`, `Nothing was sent to ${m.name}: this member has not agreed to receive WhatsApp messages. Record their consent under Member consent first, then send.`));
+          setNotice(t(`لم تُرسل رسالة إلى ${m.name}: العضو غير موافق على استلام رسائل واتساب. سجّل موافقته من «موافقات الأعضاء» الأول، وبعدها أرسل.`, `Nothing was sent to ${m.name}: this member has not agreed to receive WhatsApp messages. Record their consent under Member consent first, then send.`));
         }else if(code==='alreadyQueued'){
           setSentKeys(prev=>({...prev,[`${m.id}|${tmplId??msgKind}`]:true}));
           setNotice(t(`تم إرسال هذا التذكير لـ ${m.name} بالفعل اليوم ✓`, `This reminder was already sent to ${m.name} today ✓`));
@@ -801,7 +801,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               <p style={{fontSize:'0.83rem',opacity:.8,margin:'6px 0 2px',maxWidth:'540px',whiteSpace:'pre-wrap',lineHeight:'1.5'}}>
                 {x.body.trim()===LEGACY_DUMMY_BODY?defaultWhatsApp(x.kind,ar):x.body}
               </p>
-              <small style={{display:'block',opacity:.7,marginTop:'4px'}}>{t('فترة التطبيق: ','Offset: ')}{x.offset} {t('أيام','days')}</small>
+              <small style={{display:'block',opacity:.7,marginTop:'4px'}}>{t('فترة التطبيق: ','Offset: ')}{x.offset===1?t('يوم واحد','1 day'):t(`${x.offset} أيام`,`${x.offset} days`)}</small>
             </div>
             <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
               <button type="button" className="button secondary" disabled={busy} onClick={()=>void toggleTemplateEnabled(x)}>

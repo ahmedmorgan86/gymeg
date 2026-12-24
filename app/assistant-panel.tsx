@@ -280,7 +280,7 @@ export default function AssistantPanel({
           setNote({
             text:
               degraded === 'busy'
-                ? t('المساعد مشغول دلوقتي، فجاوبتك من دليل الشاشة.', 'The assistant is busy, so this came from the screen guide.')
+                ? t('المساعد مشغول الآن، فجاوبتك من دليل الشاشة.', 'The assistant is busy, so this came from the screen guide.')
                 : t('وصلت للحد اليومي لأسئلة المساعد، فجاوبتك من دليل الشاشة.', 'You reached the daily assistant limit, so this came from the screen guide.'),
             action: target ?? (guideFor(section) ? section : undefined),
           });
@@ -289,7 +289,7 @@ export default function AssistantPanel({
       } else if (response.status === 429) {
         setNote({
           text: t(
-            'وصلت للحد اليومي لأسئلة المساعد. تقدر تكمل من الشاشة اللي إنت فيها دلوقتي.',
+            'وصلت للحد اليومي لأسئلة المساعد. يمكنك المتابعة من الشاشة التي أنت فيها الآن.',
             'You have reached the daily assistant limit. You can carry on from the screen you are on.'
           ),
           action: guideFor(section) ? section : undefined,
@@ -297,7 +297,7 @@ export default function AssistantPanel({
       } else if (data.error === 'notEnabled' || data.error === 'notConfigured') {
         if (!moveAsAsked(question)) {
           setNote({
-            text: t('المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', 'The assistant is not available right now. Try again shortly.'),
+            text: t('المساعد غير متاح الآن. حاول مرة أخرى بعد قليل.', 'The assistant is not available right now. Try again shortly.'),
             action: guideFor(section) ? section : undefined,
           });
         }
@@ -309,7 +309,7 @@ export default function AssistantPanel({
         if (!moveAsAsked(question)) {
           setNote({
             text: t(
-              'مش قادر أوصل للمساعد دلوقتي. الشاشة اللي إنت فيها فيها أغلب اللي بتسأل عنه.',
+              'لا أستطيع الوصول إلى المساعد الآن. الشاشة التي أنت فيها تحتوي أغلب ما تسأل عنه.',
               'I cannot reach the assistant right now. The screen you are on covers most of what you are asking about.'
             ),
             action: guideFor(section) ? section : undefined,

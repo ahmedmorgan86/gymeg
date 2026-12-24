@@ -20,16 +20,16 @@ export default function MaintenanceView() {
     <PublicChrome en={en} current={pathname}>
       <main className={styles.wrap}>
         <p className={styles.code}>{t('صيانة', 'Maintenance')}</p>
-        <h1 className={styles.title}>{t('الموقع بيتحدّث دلوقتي', 'GymEG is being brought back up')}</h1>
+        <h1 className={styles.title}>{t('الموقع قيد التحديث الآن', 'GymEG is being brought back up')}</h1>
         <p className={styles.text}>
           {t(
-            'الخدمة متوقفة مؤقتًا وإحنا بنرجّعها. مفيش أي عملية اتحفظت من هنا، ومحاولة الدخول دلوقتي مش هتفتح بيانات قديمة.',
+            'الخدمة متوقفة مؤقتًا ونعمل على إعادتها. لم تُحفظ أي عملية من هنا، ومحاولة الدخول الآن لن تفتح بيانات قديمة.',
             'The service is paused while we bring it back. Nothing entered here was saved, and signing in now will not open old records.'
           )}
         </p>
         <p className={styles.text}>
           {t(
-            'جرّب تحديث الصفحة بعد دقائق. لو محتاج حد دلوقتي، كلّم استقبال ناديك.',
+            'حدّث الصفحة بعد دقائق. وإذا احتجت مساعدة الآن، تواصل مع استقبال ناديك.',
             'Try refreshing in a few minutes. If you need someone now, call your club reception.'
           )}
         </p>

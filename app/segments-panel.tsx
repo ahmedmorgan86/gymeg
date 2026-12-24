@@ -52,13 +52,13 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
  }
  function sendError(d:{error?:string;recipients?:number;remaining?:number}){
   switch(d.error){
-   case 'noConnection':return t('مفيش رقم واتساب متوصل للكلوب. اربط الرقم من صفحة واتساب الأول.','No WhatsApp number is connected for the club. Connect it on the WhatsApp page first.');
+   case 'noConnection':return t('لا يوجد رقم واتساب موصول بالنادي. اربط الرقم من صفحة واتساب الأول.','No WhatsApp number is connected for the club. Connect it on the WhatsApp page first.');
    case 'plan':return t('خطة الكلوب الحالية مش بتشمل رسايل واتساب.','The club plan does not include WhatsApp messages.');
    case 'license':return t('الاشتراك موقوف، والإرسال مقفول. افتح الأندية والتراخيص للتفعيل أو التجديد.','The subscription is not active, so sending is blocked. Open Clubs & licenses to activate or renew.');
    case 'confirmLarge':return t(`الشريحة فيها ${arabicCount(d.recipients??0,arabicForms.member)}. لازم تأكد الإرسال لعدد كبير.`,`${d.recipients??0} members in this segment. Confirm the large send.`);
    case 'dailyLimit':return t(`حد الرسايل اليومي مش كافي (فاضل ${d.remaining??0}).`,`Today's message limit is not enough (${d.remaining??0} left).`);
    case 'tooMany':return t('الحد الأقصى 500 عضو في المرة الواحدة.','At most 500 members in one send.');
-   case 'noRecipients':return t('مفيش عضو في الشريحة دي عنده رقم وواتساب مفعّل.','No member in this segment has a number with WhatsApp enabled.');
+   case 'noRecipients':return t('لا يوجد عضو في هذه الشريحة لديه رقم وواتساب مفعّل.','No member in this segment has a number with WhatsApp enabled.');
    case 'forbidden':return t('مش مسموح لك بالإرسال.','You are not allowed to send.');
    default:return t('تعذر تجهيز الإرسال. جرّب تاني.','Could not prepare the send. Try again.');
   }
@@ -86,7 +86,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
    if(!r.ok||!d.ok){setSendNotice(sendError(d));return;}
    setConfirming(false);setConfirmedLarge(false);
    setSendNotice(d.status==='duplicate'
-    ? t('الرسالة دي اتحطت في قائمة الإرسال النهارده قبل كده، ومش هتتبعت تاني.','This message is already queued today, so it will not be sent twice.')
+    ? t('الرسالة دي اتحطت في قائمة الإرسال النهارده سابقًا، ولن تُرسل مرة أخرى.','This message is already queued today, so it will not be sent twice.')
     : t(`اتحطت ${arabicCount(d.queued??0,arabicForms.message)} في قائمة الإرسال من ${arabicCount(d.recipients??0,arabicForms.member)}. هتتبعت واحدة واحدة من رقم الكلوب.`,`${d.queued??0} messages queued for ${d.recipients??0} members. They go out one at a time from the club number.`));
    if(d.batch)await watch(d.batch);
   }catch{setSendNotice(t('تعذر الاتصال بالخادم. جرّب تاني.','Could not reach the server. Try again.'));}
@@ -94,7 +94,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
  }
  return <section className="card">
   <h2>{t('تقسيم الأعضاء والرسايل','Member segments and messages')}</h2>
-  <p className="small">{t('اختار الشريحة، وابعت نفس الرسالة لكل واحد فيها. اللي من غير نوع مسجل ليه شريحته لوحده، ومش بيتحسب رجال ولا نساء.','Pick a segment and send the same message to each member in it. Members with no recorded gender keep their own segment and are never counted as men or women.')}</p>
+  <p className="small">{t('اختر الشريحة، وأرسل الرسالة نفسها لكل واحد فيها. اللي من غير نوع مسجل ليه شريحته لوحده، ومش بيتحسب رجال ولا نساء.','Pick a segment and send the same message to each member in it. Members with no recorded gender keep their own segment and are never counted as men or women.')}</p>
   <div className="segment-filters" aria-label={t('الشرائح','Segments')}>{SEGMENTS.map(key=><button key={key} type="button" aria-pressed={segment===key} onClick={()=>pick(key)}>{t(segmentLabels[key].ar,segmentLabels[key].en)} <b>{counts[key]}</b></button>)}</div>
   {notice&&<p className="operation-notice" role="status">{notice}</p>}
   <label>{t('نص الرسالة','Message text')}<textarea value={text} onChange={e=>setText(e.target.value)} rows={3} maxLength={900} placeholder={t('مثال: أهلًا {name}، فيه عرض تجديد الشهر ده.','For example: Hi {name}, there is a renewal offer this month.')}/></label>
@@ -104,7 +104,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
    <button type="button" className="button secondary" disabled={!chosen.length} onClick={()=>void copy()}>{t('نسخ أرقام الشريحة','Copy segment numbers')}</button>
   </div>
   <div className="form-row">
-   <button type="button" className="button primary" disabled={!text.trim()||!reachable.length||sending} onClick={()=>{setConfirming(true);setSendNotice('');setProgress(null);}}>{t('ابعت للشريحة كلها','Send to the whole segment')}</button>
+   <button type="button" className="button primary" disabled={!text.trim()||!reachable.length||sending} onClick={()=>{setConfirming(true);setSendNotice('');setProgress(null);}}>{t('أرسل إلى الشريحة كاملة','Send to the whole segment')}</button>
   </div>
   {confirming&&<div className="segment-send" role="group" aria-label={t('تأكيد إرسال الشريحة','Confirm segment send')}>
    <p><b>{t(`هتتبعت رسالة واحدة لـ ${arabicCount(reachable.length,arabicForms.member)} في شريحة ${segmentLabels[segment].ar}.`,`One message will go to ${reachable.length} members in the ${segmentLabels[segment].en} segment.`)}</b></p>
@@ -116,10 +116,10 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
    </div>
   </div>}
   {sendNotice&&<p className="operation-notice" role="status">{sendNotice}</p>}
-  {progress&&<p className="small" role="status">{t(`اتبعت ${progress.sent} من ${progress.total}`,`Sent ${progress.sent} of ${progress.total}`)}{progress.failed>0?t(` · فشل ${progress.failed}`,` · ${progress.failed} failed`):''}{progress.pending+progress.sending>0?t(' · لسه في الطابور',' · still in the queue'):''}</p>}
+  {progress&&<p className="small" role="status">{t(`اتبعت ${progress.sent} من ${progress.total}`,`Sent ${progress.sent} of ${progress.total}`)}{progress.failed>0?t(` · فشل ${progress.failed}`,` · ${progress.failed} failed`):''}{progress.pending+progress.sending>0?t(' · في الطابور',' · still in the queue'):''}</p>}
   {reachable.length>0
    ? <p>{t('الشريحة فيها','Segment has')} <b>{chosen.length}</b> {t('عضو، منهم','members, of whom')} <b>{reachable.length}</b> {t('لهم رقم واتساب. العضو الحالي:','have a WhatsApp number. Current member:')} <b>{current?.name}</b> ({position+1}/{reachable.length})</p>
-   : <p className="muted small">{t('مفيش أعضاء بأرقام في الشريحة دي.','No members with numbers in this segment.')}</p>}
+   : <p className="muted small">{t('لا يوجد أعضاء بأرقام في هذه الشريحة.','No members with numbers in this segment.')}</p>}
   <div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
    <table><thead><tr><th>{t('العضو','Member')}</th><th>{t('الهاتف','Phone')}</th><th>{t('واتساب','WhatsApp')}</th></tr></thead>
     <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td data-label={t('العضو','Member')}>{m.name}</td><td dir="ltr" data-label={t('الهاتف','Phone')}>{m.phone||'—'}</td><td data-label={t('واتساب','WhatsApp')}>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>

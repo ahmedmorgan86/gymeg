@@ -78,7 +78,7 @@ export function LockedScreen({code,ar,unsaved=false,owner,onRetry}:{code:ClosedC
   {owner&&<button className="button secondary" type="button" disabled={exporting} onClick={()=>void exportData()}>{exporting?t('بنجهّز النسخة...','Preparing the copy...'):t('نزّل نسخة كاملة من بياناتك','Download a full copy of your data')}</button>}
   {exportNote&&<p className="form-note" role="status">{exportNote}</p>}
   <button className="button secondary" type="button" onClick={onRetry??(()=>{location.reload();})}>{ar?'تحقق من جديد':'Check again'}</button>
-  <p className="muted small">{ar?'مفيش أي بيانات اتمسحت. القفل على الدخول بس، وبياناتك تقدر تنزّلها من هنا في أي وقت.':'Nothing was deleted. The lock is on access, not on the record, and your data can be downloaded from here at any time.'}</p>
+  <p className="muted small">{ar?'لم تُمسح أي بيانات. القفل على الدخول بس، وبياناتك تقدر تنزّلها من هنا في أي وقت.':'Nothing was deleted. The lock is on access, not on the record, and your data can be downloaded from here at any time.'}</p>
   <Copyright/>
  </main>;
 }

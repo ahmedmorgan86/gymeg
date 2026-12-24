@@ -64,8 +64,8 @@ function PlanCard({plan,busy,submit,t}:{plan:Plan;busy:boolean;submit:(event:For
   </div>
 
   <div className="plan-confirm">
-   <p><b>{t('اللي هيتغير للأندية على الباقة دي:','What changes for clubs on this plan:')}</b> {changes.length?changes.join(' · '):t('مفيش تغيير لحد ما تعدّل حاجة.','Nothing until you change something.')}</p>
-   <p className="form-note">{t('الحفظ بيسري فورًا على كل نادي على الباقة دي. مفيش رجوع تلقائي، فاتأكد من الأرقام قبل الحفظ.','Saving applies immediately to every club on this plan. There is no automatic rollback, so check the numbers first.')}</p>
+   <p><b>{t('ما سيتغيّر للأندية على هذه الباقة:','What changes for clubs on this plan:')}</b> {changes.length?changes.join(' · '):t('لا تغيير حتى تعدّل شيئًا.','Nothing until you change something.')}</p>
+   <p className="form-note">{t('الحفظ بيسري فورًا على كل نادي على الباقة دي. لا رجوع تلقائي، فتأكد من الأرقام قبل الحفظ.','Saving applies immediately to every club on this plan. There is no automatic rollback, so check the numbers first.')}</p>
    <button type="submit" className="button primary" disabled={busy}>{t('حفظ الباقة','Save plan')}</button>
   </div>
  </form>;

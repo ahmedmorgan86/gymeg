@@ -41,7 +41,7 @@ export default function AddonsPanel({state:s,branch,ar,busy,today,mutate}:Props)
   try{
    const ok=await mutate({type:'addon.sell',id:f.get('addon'),member:f.get('member'),paid,method:f.get('method'),due:today});
    if(ok){form.reset();setNotice(t('تم إنشاء فاتورة مستقلة للإضافة.','A separate invoice for the extra was created.'));}
-   else setNotice(t('مفيش بيع جديد: نفس الإضافة اتباعت لنفس العضو بنفس المبلغ في آخر دقيقتين. لو ده بيع تاني فعلاً، استنى دقيقتين أو غيّر المبلغ.','No new sale: the same extra was sold to this member for the same amount in the last two minutes. If this is a real second sale, wait two minutes or change the amount.'));
+   else setNotice(t('لا يوجد بيع جديد: نفس الإضافة بيعت لنفس العضو بنفس المبلغ في آخر دقيقتين. لو ده بيع تاني فعلاً، استنى دقيقتين أو غيّر المبلغ.','No new sale: the same extra was sold to this member for the same amount in the last two minutes. If this is a real second sale, wait two minutes or change the amount.'));
   }finally{setWorking(false);}
  }
 
@@ -58,7 +58,7 @@ export default function AddonsPanel({state:s,branch,ar,busy,today,mutate}:Props)
    <button className="button primary" disabled={busy||working}>{t('حفظ الإضافة','Save extra')}</button>
    {editing&&<button type="button" className="button secondary" onClick={()=>setEditing(null)}>{t('إضافة جديدة','New extra')}</button>}
   </form>
-  {!addons.length&&<p className="muted small">{t('مفيش إضافات لسه.','No extras yet.')}</p>}
+  {!addons.length&&<p className="muted small">{t('لا توجد إضافات بعد.','No extras yet.')}</p>}
   <div className="plan-list">{addons.map(a=><div className="preference-row" key={a.id}>
    <span><b>{a.name}</b><small>{t(addonCategoryLabels[a.category].ar,addonCategoryLabels[a.category].en)} · {money(a.minor)}{a.archived?t(' · مؤرشفة',' · archived'):''}</small></span>
    <button className="text-button" disabled={busy} onClick={()=>setEditing(a.id)}>{t('تعديل','Edit')}</button>

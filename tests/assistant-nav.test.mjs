@@ -43,6 +43,6 @@ test('the destination follows the words in the question, not only the model', ()
 
 test('no answer points at a button, and the promise strip stays in place', () => {
   assert.ok(!/الزر تحت يفتحه/.test(fallback), 'the guide answer must not point at a button');
-  assert.ok(/هفتح لك/.test(fallback), 'the guide answer must say the panel opens the screen');
+  assert.ok(/أفتح لك/.test(fallback), 'the guide answer must say the panel opens the screen');
   assert.ok(/سأقوم\\s\+بنقلك/.test(fallback), 'the promise strip must stay in place');
 });

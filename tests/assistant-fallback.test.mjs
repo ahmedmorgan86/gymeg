@@ -37,7 +37,7 @@ test('the guide answers in the member voice and names the screen it opens', () =
   const answer = guideAnswer('ازاي اضيف عضو', 'ar');
   assert.equal(answer.section, 'memberConsole');
   assert.match(answer.reply, /الأعضاء/);
-  assert.match(answer.reply, /هفتح لك/, 'the answer says the panel opens the screen itself');
+  assert.match(answer.reply, /أفتح لك/, 'the answer says the panel opens the screen itself');
   assert.ok(!answer.reply.includes('الزر'), 'the answer never points at a button to press');
   assert.ok(!answer.reply.includes('مش قادر'), 'the fallback never says it cannot answer');
 });

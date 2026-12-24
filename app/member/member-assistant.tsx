@@ -27,7 +27,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
 
   const questions: {q: string; a: () => string}[] = [
     {
-      q: t('امتى ينتهي اشتراكي؟', 'When does my membership end?'),
+      q: t('متى ينتهي اشتراكي؟', 'When does my membership end?'),
       a: () => t(
         `اشتراكك ساري حتى ${displayDate(data.member.expires)}. لو محتاج تجديد، كلّم استقبال ${data.gym.name} أو اطلبه من صفحة مدفوعاتي.`,
         `Your membership runs to ${displayDate(data.member.expires)}. To renew, ask reception at ${data.gym.name} or do it from the payments screen.`
@@ -43,13 +43,13 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
         : t('لا يوجد حضور مسجل بعد. أول زيارة تتسجل من الاستقبال أو بالكارت.', 'No visits recorded yet. Your first one is recorded at reception or by card.'),
     },
     {
-      q: t('عليّا كام؟', 'What do I owe?'),
+      q: t('كم المتبقي عليّ؟', 'What do I owe?'),
       a: () => data.membership.outstanding > 0
         ? t(
             `المتبقي في الفواتير ${money(data.membership.outstanding)}. التفاصيل في تبويب مدفوعاتي، والسداد من الاستقبال أو أونلاين لو متاح.`,
             `You have ${money(data.membership.outstanding)} outstanding. Details are in the Payments tab; pay at reception or online when available.`
           )
-        : t('مفيش مبلغ مستحق عليك دلوقتي. رصيدك المقدم ' + money(data.membership.credit) + '.', 'Nothing is outstanding right now. Your advance credit is ' + money(data.membership.credit) + '.'),
+        : t('لا يوجد مبلغ مستحق عليك الآن. رصيدك المقدم ' + money(data.membership.credit) + '.', 'Nothing is outstanding right now. Your advance credit is ' + money(data.membership.credit) + '.'),
     },
     {
       q: t('إيه آخر مدفوعاتي؟', 'What are my last payments?'),
@@ -64,7 +64,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
       q: t('فين كارت الدخول؟', 'Where is my entry pass?'),
       a: () => data.member.card
         ? t('كارتك جاهز: من زر «كارت الدخول» في الرئيسية، وفيه الباركود اللي بيتقرأ على البوابة.', 'Your pass is ready from the «Entry pass» button on the home screen; it carries the barcode the gate reads.')
-        : t('مفيش كارت متاح لحسابك. اطلب إصداره من استقبال النادي.', 'No pass is issued for your account yet. Ask the club reception to issue one.'),
+        : t('لا يوجد كارت متاح لحسابك. اطلب إصداره من استقبال النادي.', 'No pass is issued for your account yet. Ask the club reception to issue one.'),
     },
   ];
 
@@ -93,7 +93,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
         <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => setOpen(false)}><X size={16} /></button>
       </header>
       <p className="member-assistant-lead">
-        {t('أسئلة من حسابك مباشرة. مفيش تخمين ومفيش وعود.', 'Questions answered straight from your account. No guesses, no promises.')}
+        {t('أسئلة من حسابك مباشرة. لا تخمين ولا وعود.', 'Questions answered straight from your account. No guesses, no promises.')}
       </p>
       <div className="member-assistant-chips">
         {questions.map((item) => (

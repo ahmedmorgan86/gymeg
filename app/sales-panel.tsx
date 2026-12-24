@@ -19,25 +19,25 @@ type Desk={
 const L={
   ar:{
     title:'مكتب مبيعات الأندية',platform:'لوحة المنصة',line:'خط الواتساب',connect:'اربط رقم',disconnect:'افصل الرقم',
-    noLine:'مفيش رقم مربوط للمبيعات — اربط الرقم اللي عايز الرسايل تطلع منه',
+    noLine:'لا يوجد رقم مربوط للمبيعات — اربط الرقم الذي تريد أن تخرج منه الرسائل',
     leads:'الليدز',list:'قائمة الأندية',start:'ابدأ المتابعة',pause:'وقّف المتابعة',
     startNeedsLine:'لازم تربط رقم الأول',
-    promise:'مفيش أي حاجة بتتبعت لوحدها. المتابعة مش بتشتغل غير لما تضغط «ابدأ المتابعة»، والرسالة الأولى مش بتتبعت من هنا خالص.',
+    promise:'لا يُرسل أي شيء تلقائيًا. المتابعة مش بتشتغل غير لما تضغط «ابدأ المتابعة»، والرسالة الأولى مش بتتبعت من هنا خالص.',
     unknown:'مش متأكد إنها وصلت',retry:'أعد المحاولة',
     retryWarn:'لو الرسالة وصلت فعلًا، إعادة المحاولة هتبعتها تاني. افتح المحادثة الأول لو ينفع.',
     sent:'اتبعتت',queued:'في الطابور',notSent:'مبعتتش',
     blind:(n:number)=>n+' رقم كتبوا الأسبوع ده ومش في القائمة',
-    empty:'مفيش ليدز لسه',
+    empty:'لا توجد ليدز بعد',
     ignoredNote:'الرسايل من أرقام مش في القائمة مش بتتحفظ، الرقم ده للعد بس.',
-    loadFailed:'مش قادرين نحمّل المكتب دلوقتي. جرّب تاني بعد شوية.',
+    loadFailed:'تعذّر تحميل المكتب الآن. حاول مرة أخرى بعد قليل.',
     tryAgain:'حاول تاني',
     positions:['الأولى','التانية','التالتة'] as string[],
     colGym:'النادي',colStatus:'الحالة',colMessages:'الرسايل',
     showMessages:'اعرض الرسايل',hideMessages:'اقفل الرسايل',
-    nextStep:'الخطوة الجاية',noNext:'مفيش خطوة جاية',
+    nextStep:'الخطوة الجاية',noNext:'لا توجد خطوة تالية',
     stepFollowup:'متابعة',stepFinal:'آخر رسالة',
     messagesTitle:'الرسايل اللي هتتبعت',
-    messagesNote:'دي نفس الكلمات بالحرف اللي بتتبعت للأندية، بالعربي. مفيش نسخة إنجليزية بتتبعت.',
+    messagesNote:'دي نفس الكلمات بالحرف اللي بتتبعت للأندية، بالعربي. لا تُرسل نسخة إنجليزية.',
     stateActive:'شغال',stateReplied:'رد',stateStopped:'طلب وقف',stateDeclined:'رفض',stateSignedUp:'اشترك',
   },
   en:{
@@ -201,7 +201,7 @@ export default function SalesPanel(){
           <div className={styles.sectionHead} style={{marginTop:14}}>
             <h2 className={styles.cardTitle} style={{marginBottom:0}}>{t.list} ({groups.length})</h2>
             <div className={styles.headActions}>
-              <ConfirmButton question={running?"توقف متابعة المبيعات؟":"تشغّل متابعة المبيعات؟"} detail={running?"مفيش رسالة جديدة هتتبعت لحد ما تشغّلها تاني.":"الرسايل المستحقة هتتبعت من خط المبيعات."} confirmLabel={running?"وقّف":"ابدأ"}
+              <ConfirmButton question={running?"توقف متابعة المبيعات؟":"تشغّل متابعة المبيعات؟"} detail={running?"لا تُرسل رسالة جديدة حتى تعيد تشغيلها.":"الرسايل المستحقة هتتبعت من خط المبيعات."} confirmLabel={running?"وقّف":"ابدأ"}
                 disabled={startDisabled}
                 aria-disabled={startDisabled}
                 aria-describedby={startDisabled&&!running?'start-reason':undefined}

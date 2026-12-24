@@ -77,7 +77,7 @@ export default function OpenInApp({
       </button>
       <span style={{display: 'block', opacity: 0.7, marginTop: '0.75rem'}}>
         {lang === 'ar'
-          ? 'لو مفيش حاجة حصلت، التطبيق مش مسجّل على الرابط ده على الموبايل ده بعد — حدّث التطبيق من gymeg.com/downloads.'
+          ? 'إذا لم يحدث شيء، التطبيق مش مسجّل على الرابط ده على الموبايل ده بعد — حدّث التطبيق من gymeg.com/downloads.'
           : 'If nothing happened, the app is not registered for this link on this phone yet. Update it from gymeg.com/downloads.'}
       </span>
     </p>
