@@ -64,8 +64,8 @@ export default function ConsentCard({
             <p className={styles.lead}>{consentText(lang, firstName, club)}</p>
             <p className={styles.small}>
               {lang === 'en'
-                ? 'The link stops working once you use it. If you want to change your answer later, ask the club for a new link.'
-                : 'اللينك ده بيبطّل بعد ما تستخدمه. لو حبيت تغيّر إجابتك بعدين، اطلب من النادي لينك جديد.'}
+                ? 'This link is for the member it reached, and it keeps working: open it any time to see the answer you recorded.'
+                : 'اللينك ده مخصص للعضو اللي وصله بس، وبيفضل شغال: افتحه في أي وقت وهتشوف إجابتك اللي سجلتها.'}
             </p>
             <ConsentButtons
               token={token}
