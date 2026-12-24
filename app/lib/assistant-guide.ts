@@ -46,9 +46,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       // 24 December 2026: read off the live screen at 390 with a reception account. The owner board
       // above is not what a reception account sees, and a guide that sends it to buttons it does not
       // have is worse than no guide.
-      'لو انت موظف استقبال: نفس الشاشة بشكل تاني — مفيش «تسجيل حضور سريع» ولا «إضافة عضو جديد»، وفوق بانر «عرض فقط — التعديل للأدمن وصاحب النادي»، وتحته «مساحة الموظف» و«موظف استقبال — عرض فقط».',
-      'وكروت الفلوس عند الاستقبال من غير صلاحية بتكتب «مش متاح لدورك» بدل الرقم — ده مش خطأ ومش صفر. ولو المالك إداك الصلاحية بتعرض أرقامها ويظهر «تحصيل».',
-      'وتحت التنبيهات عند الاستقبال «ماذا تريد أن تفعل؟» فيها «البحث عن عضو» و«جدول الحصص»، وبعدها «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت») و«تجديدات تحتاج متابعة» و«ملخص اليوم».',
+      // 24 December 2026: walked on gymeg.com with a reception account. The first screen after
+      // signing in is «إدارة الأعضاء والحضور», not this one, and its own section says so.
+      'لو انت موظف استقبال: أول شاشة بعد الدخول مش «ابدأ يومك» — هي «إدارة الأعضاء والحضور». و«ابدأ يومك» بتوصلها من «اللوحات» في القائمة الجانبية.',
+      'وفي «ابدأ يومك» عند الاستقبال: مفيش «تسجيل حضور سريع» ولا «إضافة عضو جديد» (الاتنين للمالك والمدير)، وفوق بانر «عرض فقط — التعديل للأدمن وصاحب النادي.». الكروت الستة بتظهر، بس «الخزنة والإيرادات اليومية» و«مستحقات معلقة» بيكتبوا «مش متاح لدورك» لحد ما المالك يديك صلاحية، ومفيش تلات حلقات تحت الكروت.',
+      'وتحت الكروت «مساحة الموظف» وجنبها «موظف استقبال — عرض فقط»، وتحتها «حسابك يعرض البيانات فقط. اطلب من المالك أو المدير تسجيل الحضور أو التحصيل.»، وبعدها «ماذا تريد أن تفعل؟» وفيها «البحث عن عضو» و«جدول الحصص» بس، ثم «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت») و«تجديدات تحتاج متابعة» و«ملخص اليوم».',
       'تحت الكروت تلات حلقات: «حلقة التحصيل» و«حلقة الحضور» و«حلقة التجديدات»، وكل واحدة بتقارن بالشهر اللي فات وبتقول نسبة «من الهدف» — وعندما لا توجد بيانات قديمة بتكتب «لا تحصيل الشهر الماضي للمقارنة».',
     ],
     stepsEn: [
@@ -56,33 +58,41 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'At the top, «النوارة في النادي» (The club at a glance) carries two buttons: «تسجيل حضور سريع» (Quick check-in) and «إضافة عضو جديد» (Add a member), so the work is one press away.',
       'Below them are six cards: «داخل النادي الآن» (In the club now), «الخزنة والإيرادات اليومية» (The cash desk today), «مستحقات معلقة» (Outstanding dues) with «تحصيل» (Collect) beside it, «الحاضرون الآن» (Inside right now), «جدول الحصص المتبقية اليوم» (Classes left today), and «تنبيهات تحتاج متابعة» (Needs attention: «تجديد لم يُفعّل» a renewal not activated, «ينتهي خلال 48 ساعة» ending within 48 hours, «غائب 3 أسابيع» absent 3 weeks).',
       'A card your role may not see says «مش متاح لدورك» (not available for your role) instead of the number: reception without the money grant and coaches see no money figures.',
-      'A reception account sees the same screen differently: no «تسجيل حضور سريع» and no «إضافة عضو جديد», a banner reading «عرض فقط — التعديل للأدمن وصاحب النادي», and «مساحة الموظف» with «موظف استقبال — عرض فقط».',
-      'Its money cards read «مش متاح لدورك» instead of a number when the account has no grant: not an error, not a zero. With the grant they show their numbers and a «تحصيل» button appears.',
-      'Below the alerts, reception gets «ماذا تريد أن تفعل؟» with «البحث عن عضو» and «جدول الحصص», then «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت»), «تجديدات تحتاج متابعة» and «ملخص اليوم».',
-      'Under the cards sit three rings: «حلقة التحصيل» (collections), «حلقة الحضور» (attendance) and «حلقة التجديدات» (renewals), each compared with last month and showing how far «من الهدف» (from the target) it is; with no earlier data it says «لا تحصيل الشهر الماضي للمقارنة» (no last month to compare).',
+      'For a reception account the first screen after signing in is not this one: it is «إدارة الأعضاء والحضور» (Member management). «ابدأ يومك» is reached from «اللوحات» (Dashboards) in the sidebar.',
+      'Reception gets no «تسجيل حضور سريع» and no «إضافة عضو جديد» here — both are owner and manager only — and a banner reads «عرض فقط — التعديل للأدمن وصاحب النادي.». The six cards show, but «الخزنة والإيرادات اليومية» and «مستحقات معلقة» read «مش متاح لدورك» until the owner grants it, and the three rings are absent.',
+      'Under the cards sit «مساحة الموظف» with «موظف استقبال — عرض فقط», then «حسابك يعرض البيانات فقط. اطلب من المالك أو المدير تسجيل الحضور أو التحصيل.», then «ماذا تريد أن تفعل؟» with only «البحث عن عضو» and «جدول الحصص», then «ملف العضو في مكان واحد», «تجديدات تحتاج متابعة» and «ملخص اليوم».',
+      'Under the cards sit three rings: «حلقة التحصيل», «حلقة الحضور» و«حلقة التجديدات», each compared with last month and showing how far «من الهدف» it is; with no earlier data it says «لا تحصيل الشهر الماضي للمقارنة».',
     ],
   },
   {
     id: 'memberConsole',
     ar: 'إدارة الأعضاء والحضور',
     en: 'Member management',
-    doesAr: 'شاشة الاستقبال: تسجيل حضور بالكود أو الباركود أو الوجه، والبحث عن عضو وتجديده وإضافة ملاحظة.',
-    doesEn: 'The reception screen: check members in by code, barcode or face, and search, renew or annotate a member.',
-    tasksAr: ['تسجيل حضور عضو', 'تجديد اشتراك من الاستقبال', 'البحث عن عضو بالاسم أو الموبايل'],
-    tasksEn: ['check a member in', 'renew a membership from reception', 'find a member by name or phone'],
+    doesAr: 'أول شاشة بعد الدخول: عدّادات الأعضاء والحضور، ومسح الكارت لتسجيل الحضور، والبحث عن عضو وفتح ملفه الكامل.',
+    doesEn: 'The first screen after signing in: the member and attendance counters, the card scan for check-in, and the search that opens a full member profile.',
+    tasksAr: ['معرفة عدد الأعضاء وحالتهم', 'فتح ملف عضو من الشاشة', 'تسجيل حضور بالكارت'],
+    tasksEn: ['see how many members there are and what state they are in', 'open a member profile from the screen', 'check a member in with the card'],
+    // 24 December 2026: walked on gymeg.com with a reception account, label by label. The old
+    // steps sent reception to «إضافة عضو جديد» and to the search box for a check-in; the live
+    // screen answers the first with «الإجراء ده مش مسموح لدورك في النادي» and checks in from the
+    // barcode field, not the search box.
     stepsAr: [
-      'افتح «إدارة الأعضاء والحضور» من القائمة الجانبية.',
-      'لتسجيل عضو جديد: اضغط «إضافة عضو جديد».',
-      'اكتب الاسم الكامل والهاتف الأساسي، واختر الباقة أو اكتب اسمها وسعرها لو كان النادي بلا باقات بعد.',
-      'اضغط «حفظ بيانات العضو والاشتراك». بعد الحفظ بتظهر لوحة فيها رقم العضوية والباركود والرقم السري المؤقت للعضو.',
-      'لتسجيل حضور: امسح الكارت أو اكتب رقم العضو في خانة البحث، وبعدها اضغط «تسجيل الحضور».',
+      '«إدارة الأعضاء والحضور» هي أول شاشة بعد الدخول، وعنوانها «الإدارة الشاملة للأعضاء والحضور»، وتحتها اسم الفرع و«شامل التجريبي · بدون المؤرشف».',
+      'فوق أربع عدّادات بتفلتر الجدول لما تدوس عليها: «إجمالي الأعضاء غير المؤرشفين» و«الموجودون الآن» و«المنتهية / غير المتاحة» و«قريب من الانتهاء». وجنبهم «حالة الأجهزة»، ولو الفحص مش مسموح لدورك بتكتب «الفحص يتطلب صلاحية المالك».',
+      'تحتهم شريط المسح: خانة «قارئ الباركود السريع» مكتوب فيها «امسح الكارت أو اكتب الرقم»، وجنبها زرار «تسجيل الحضور» اللي بيفضل مقفول لحد ما تكتب رقم أو تمسح كارت.',
+      'وفي «البحث والإجراءات»: خانة «بحث شامل عن الأعضاء»، وزرار «إضافة عضو جديد» و«تحديث البيانات» و«تصدير» و«فلاتر متقدمة». والشرائح السريعة «الكل» و«الموجودون الآن» و«المنتهية» و«قرب الانتهاء»، والفلاتر المتقدمة فيها كمان «السارية» و«أكثر من 90 دقيقة» و«الأعضاء الجدد» و«المؤرشفون».',
+      'الجدول أعمدته «العضو» و«الباركود» و«آخر زيارة» و«الاشتراك حتى» و«الحالة» و«إجراءات»، وفوقه تابين «جميع الأعضاء» و«الموجودون الآن». وزرار «عرض التفاصيل» في كل صف بيفتح «ملف العضو الكامل»: «ملخص العضوية» و«تطبيق الموبايل والـ PIN» و«تجديد الاشتراك» و«الكروت والباركود» و«سجل الحضور» و«تعديل البيانات» و«فترات الاشتراك»، وجنبه «تسجيل حضور» و«المزيد من الإجراءات».',
+      'ولو انت المالك أو المدير: «إضافة عضو جديد» بيفتح فورم الاسم والهاتف والباقة، و«حفظ بيانات العضو والاشتراك» بيسجّل العضوية ويطلع رقم العضوية والباركود والرقم السري المؤقت.',
+      'لو حسابك استقبال للقراءة فقط: فوق الشاشة «عرض فقط — التعديل للأدمن وصاحب النادي.»، و«إضافة عضو جديد» بيرد «الإجراء ده مش مسموح لدورك في النادي». الحفظ والتجديد والتحصيل محتاجين صلاحية من المالك — اسأل صاحب النادي لو شغلك محتاجها.',
     ],
     stepsEn: [
-      'Open «Member management» from the sidebar.',
-      'To register a member: press «إضافة عضو جديد» (Add new member).',
-      'Type the full name and the main phone, then pick a package - or type its name and price if the club has no packages yet.',
-      'Press «حفظ بيانات العضو والاشتراك» (Save member and subscription). The panel that follows carries the membership number, the barcode and the member\'s temporary PIN.',
-      'To check someone in: scan the card or type the member number in the search box, then press «تسجيل الحضور» (Check in).',
+      '«إدارة الأعضاء والحضور» (Member management) is the first screen after signing in, headed «الإدارة الشاملة للأعضاء والحضور», with the branch name under it.',
+      'Four counters at the top filter the table: «إجمالي الأعضاء غير المؤرشفين» (all), «الموجودون الآن» (inside now), «المنتهية / غير المتاحة» (expired) and «قريب من الانتهاء» (ending soon). Beside them «حالة الأجهزة», reading «الفحص يتطلب صلاحية المالك» when the role may not check.',
+      'Below is the scan bar: «قارئ الباركود السريع» (quick barcode) reading «امسح الكارت أو اكتب الرقم», with «تسجيل الحضور» (Check in) beside it, disabled until a number is typed or a card scanned.',
+      '«البحث والإجراءات» carries the «بحث شامل عن الأعضاء» box and the buttons «إضافة عضو جديد», «تحديث البيانات», «تصدير» و«فلاتر متقدمة». The quick chips are «الكل», «الموجودون الآن», «المنتهية» و«قرب الانتهاء»; the advanced filters add «السارية», «أكثر من 90 دقيقة», «الأعضاء الجدد» و«المؤرشفون».',
+      'The table columns are «العضو», «الباركود», «آخر زيارة», «الاشتراك حتى», «الحالة» and «إجراءات», under two tabs: «جميع الأعضاء» and «الموجودون الآن». «عرض التفاصيل» opens «ملف العضو الكامل»: «ملخص العضوية», «تطبيق الموبايل والـ PIN», «تجديد الاشتراك», «الكروت والباركود», «سجل الحضور», «تعديل البيانات» و«فترات الاشتراك», with «تسجيل حضور» و«المزيد من الإجراءات» beside them.',
+      'Owner or manager: «إضافة عضو جديد» (Add new member) opens the name, phone and package form, and «حفظ بيانات العضو والاشتراك» (Save member and subscription) records it and returns the membership number, barcode and temporary PIN.',
+      'On a read-only reception account the screen carries «عرض فقط — التعديل للأدمن وصاحب النادي.» and «إضافة عضو جديد» answers «الإجراء ده مش مسموح لدورك في النادي». Saving, renewing and collecting need a permission from the owner — ask the club owner when the work needs it.',
     ],
   },
   {
