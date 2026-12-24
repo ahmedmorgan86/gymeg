@@ -275,3 +275,11 @@
 @media (max-width: 768px) {
   .features li:nth-child(n+4) { display: none; }
 }
+
+/* One card shape across the public pages (24 Dec): the answer cards' 12px corners and their
+   featured edge — a purple border and a soft glow — so the pricing plans, the feature cards and
+   the answer cards read as one family. Text, prices and structure are untouched. */
+.card{border-radius:12px}
+.card[data-featured='true']{border-color:var(--landing-accent,#7c3aed);box-shadow:0 0 0 1px rgba(124,58,237,.30),0 10px 26px rgba(124,58,237,.18)}
+.cta{border-radius:12px}
+.matrix table{border-radius:12px}
