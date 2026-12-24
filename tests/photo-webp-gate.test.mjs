@@ -6,7 +6,7 @@ import {mkdtempSync, writeFileSync, readFileSync, symlinkSync, mkdirSync, exists
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {photoDataUrlKind} from '../app/lib/photo-data-url.ts';
+import {photoDataUrlKind,stripWebpMetadata} from '../app/lib/photo-data-url.ts';
 import {decodedPhotoKind} from '../app/lib/photo-decode.ts';
 import {applyOperation, emptyState} from '../app/lib/domain.ts';
 import {validateBackup} from '../app/lib/backup.ts';
@@ -92,4 +92,24 @@ test('default ON: WebP is accepted by every validator and JPEG still is', async 
   assert.ok(validateBackup(JSON.parse(JSON.stringify(st))));
   assert.ok(clubDesignSchema.safeParse({...defaultClubDesign(), backgroundImage: w}).success);
   assert.equal(await decodedPhotoKind(w, 96000, 320), 'webp');
+});
+
+test('a transparent photo the encoder produces is admitted end to end', async () => {
+  // 24 December 2026: the header check started admitting alpha (VP8X + ALPH) while photo-decode still
+  // refused any WebP with meta.hasAlpha, so the transparent product photo the editor stored came back
+  // 400 invalid. The two layers have to agree on the same container, and this pins that they do.
+  process.env.NEXT_PUBLIC_PHOTO_WEBP = '1';
+  try {
+    const png = await sharp({create: {width: 480, height: 480, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}}).png().toBuffer();
+    const canvas = await sharp(png).webp({quality: 80}).toBuffer();
+    assert.equal(canvas.subarray(12, 16).toString(), 'VP8X', 'the encoder wraps a still with alpha in VP8X');
+    const stored = stripWebpMetadata(durl(canvas));
+    assert.ok(stored.startsWith('data:image/webp'), 'the stripped value is still a WebP data URL');
+    const bytes = Buffer.from(stored.split(',')[1], 'base64');
+    const tags = []; let off = 12;
+    while (off + 8 <= bytes.length) { const t = bytes.subarray(off, off + 4).toString(); const sz = bytes.readUInt32LE(off + 4); tags.push(t); off += 8 + sz + (sz & 1); }
+    assert.ok(tags.includes('ALPH'), 'the alpha chunk survives the strip');
+    assert.equal(photoDataUrlKind(stored, 90000, 1024), 'webp', 'the header check admits it at the product cap');
+    assert.equal(await decodedPhotoKind(stored, 90000, 1024), 'webp', 'and the full decode admits it too');
+  } finally { delete process.env.NEXT_PUBLIC_PHOTO_WEBP; }
 });
