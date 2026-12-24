@@ -9,7 +9,7 @@ const src = readFileSync(new URL('../app/biometric-switch.tsx', import.meta.url)
 test('a refused fingerprint enrolment names the reason instead of a generic retry', () => {
   assert.match(src, /status===401\)return t\('سجّل الدخول تاني\.','Sign in again\.'\)/, 'a missing session asks for a sign-in');
   assert.match(src, /status===403\)return t\('حسابك مش مسموح له يفعل البصمة في التطبيق ده\.'/, 'a refused authority names the account, not a retry');
-  assert.match(src, /status===503\)return t\('مش متاح على السيرفر لسه\.'/, 'a server without a key says so');
+  assert.match(src, /status===503\)return t\('غير متاح على السيرفر بعد\.'/, 'a server without a key says so');
   assert.match(src, /البصمة ما اتقبلتش/, 'an off answer after the prompt says the fingerprint was not accepted');
 });
 

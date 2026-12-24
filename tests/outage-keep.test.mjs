@@ -43,7 +43,7 @@ test('the cap refuses honestly instead of dropping or claiming success', () => {
 test('the copy never says saved, in either language', () => {
   for(const ar of [false,true]){
     const copy=keepCopy(ar);
-    assert.match(copy.kept,/ماتسجلش|Not recorded yet/);
+    assert.match(copy.kept,/لم يُسجّل بعد|Not recorded yet/);
     assert.match(copy.full,/امتلأت|full/);
     assert.match(copy.waiting,/مش متاحة|unavailable/);
     assert.doesNotMatch(copy.kept,/تم الحفظ|saved/);

@@ -21,7 +21,7 @@ test('the saving the page prints is twelve months minus the yearly price',()=>{
 
 test('the page computes the saving instead of typing it',()=>{
   assert.match(page,/const savings=plan\.monthlyMinor\*12-plan\.annualMinor/,'saving is computed from the two prices');
-  assert.match(page,/توفير \$\{money\(savings\)\} ج\.م في السنة/,'the sentence carries the computed number');
+  assert.match(page,/توفير \$\{money\(savings\)\}[\s\u00a0]ج\.م في السنة/,'the sentence carries the computed number');
   assert.doesNotMatch(page,/توفير 1,?000/,'no typed saving number');
   assert.doesNotMatch(page,/توفير 1,?900/,'no typed saving number');
   assert.doesNotMatch(page,/توفير 3,?800/,'no typed saving number');

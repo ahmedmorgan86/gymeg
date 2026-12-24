@@ -39,7 +39,7 @@ test('the panel says nothing was sent instead of claiming a consent refusal was 
   const consent = send.indexOf("code==='consent'");
   const mark = send.indexOf('setSentKeys(');
   assert.ok(consent > 0, 'the panel must branch on the consent refusal');
-  assert.ok(send.indexOf('مفيش رسالة اتبعتت') > consent, 'the consent branch must say nothing was sent');
+  assert.ok(send.indexOf('لم تُرسل رسالة') > consent, 'the consent branch must say nothing was sent');
   assert.ok(!send.slice(consent, send.indexOf("}else if(code==='alreadyQueued')")).includes('setSentKeys('), 'a consent refusal must not mark the reminder as sent');
   assert.ok(mark > 0);
   assert.match(send.slice(send.indexOf("code==='alreadyQueued'"), send.indexOf('setNotice', send.indexOf("code==='alreadyQueued'"))), /alreadyQueued/, 'only the duplicate case keeps the sent-today wording');

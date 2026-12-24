@@ -59,7 +59,7 @@ test('the screen asks before it promises, and says plainly when it cannot send',
   assert.match(messages, /واتساب النادي/, 'the notice names the club WhatsApp');
   assert.match(messages, /SMS النادي/, 'and the SMS line, for a club without WhatsApp');
   assert.doesNotMatch(messages, /بيوصلك|arrives on WhatsApp|reaches you/, 'it does not promise delivery');
-  assert.match(client, /مش قادرين نبعت كود دلوقتي/, 'a club with no line says so');
+  assert.match(client, /تعذّر إرسال الرمز الآن/, 'a club with no line says so');
   // Superseded 2026-12-16: the screen used to say the code reaches "registered member numbers".
   // That was backwards. deliverOtp resolves the club from the requesting user's tenant
   // memberships, so only a number on an existing sign-in account (owner or staff) can ever

@@ -268,7 +268,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
  // is owner/manager work (duesTabVisible): reception gets attendance there instead, because
  // attendance is what reception actually does all day.
  const tabShort:Partial<Record<Page,[string,string]>>={overview:['الرئيسية','Home'],memberConsole:['الأعضاء','Members'],operations:['الاشتراكات','Subscriptions'],finance:['المالية','Money'],attendance:['الحضور','Attendance']};
- const phoneTabs=(['overview','memberConsole','operations',packet!==null&&duesTabVisible(packet.role)?'finance':'attendance'] as Page[])
+ const phoneTabs=(['overview','memberConsole','operations',packet!==null&&duesTabVisible(packet.role,packet.state.settings.receptionGrants?.[packet.user.id]??[])?'finance':'attendance'] as Page[])
   // A tab the role cannot open is a dead button: reception has no subscriptions section, so the
   // bar carries only what canOpenPage allows (24 December 2026).
   .filter(id=>canOpenPage(id))

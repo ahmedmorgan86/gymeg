@@ -122,7 +122,7 @@ test('money visibility is one rule, defined once, and it answers for the three r
 test('the phone tabs come from the rail, and the dues tab follows the role', async () => {
   const home = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
   assert.match(home, /const phoneTabs=\(/, 'the phone tabs are derived, not written twice');
-  assert.match(home, /packet!==null&&duesTabVisible\(packet\.role\)\?'finance':'attendance'/, 'the dues screen is a tab only for the roles that can work it, and a packet that has not loaded cannot throw before the splash');
+  assert.match(home, /packet!==null&&duesTabVisible\(packet\.role,packet\.state\.settings\.receptionGrants\?\.\[packet\.user\.id\]\?\?\[\]\)\?'finance':'attendance'/, 'the dues screen is a tab only for the roles that can work it (grant included), and a packet that has not loaded cannot throw before the splash');
   const {duesTabVisible} = await import('../app/lib/access.ts');
   assert.equal(duesTabVisible('owner'), true, 'the owner works the dues screen');
   assert.equal(duesTabVisible('manager'), true, 'so does a manager');
