@@ -209,7 +209,7 @@
 .member-legal-links a{display:inline-flex;align-items:center;min-height:44px}
 /* Account avatar: 44px minimum tap target. It measured 33x33 in the member top bar and is
    the only way into settings, PIN change and sign out. Apple HIG asks 44pt, Material 48dp. */
-.member-topbar .user-avatar{width:32px;height:32px;min-width:32px;min-height:32px;max-width:32px;max-height:32px}
+.member-topbar .user-avatar{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px}
 
 /* The row has to hold the club name on a 390 phone, and the name is the part that matters.
    Below 480px the switch keeps its track but loses the word (the track already shows the

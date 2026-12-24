@@ -164,6 +164,18 @@ test('no control inside the member header is taller than the bar that holds it',
   assert.match(css, /\.member-mobile-app \.member-topbar>\*\{max-height:100%;min-height:0\}/, 'every direct child is bounded by the bar');
 });
 
+// A tap target is 44px, and this header is used one-handed while the member is holding a bag.
+// The bar stays his 48px, so a 44px control leaves 2px above and below: that is the fit, not a
+// bar that grows. The club mark is a logo, not a control, so it stays small.
+test('every control in the member header is at least a 44px target', () => {
+  const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
+  const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => ({selector, body}));
+  const controls = blocks.filter(({selector}) => /\.member-topbar/.test(selector) && /(user-avatar|member-theme-switch|\.button)\b/.test(selector));
+  const heights = controls.flatMap(({body}) => [...body.matchAll(/(?:^|;)(?:min-|max-)?height:(\d+)px/g)].map((m) => Number(m[1])));
+  assert.ok(heights.length > 0, 'the header controls declare their height');
+  assert.deepEqual(heights.filter((h) => h < 44), [], 'no header control may be smaller than a 44px target');
+});
+
 test('the avatar and the club mark are capped, and the photo is cropped rather than stretched', () => {
   const css = readFileSync(new URL('../app/member/member-design.css', import.meta.url), 'utf8');
   // Whatever size the design picks, the avatar and the mark carry a maximum so a profile photo

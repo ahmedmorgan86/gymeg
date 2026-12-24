@@ -210,6 +210,17 @@
   font-size: var(--text-13);
 }
 
+.classBar {
+  display: none;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+
+.classBar[data-full='true'] {
+  background: var(--danger, #c0392b);
+}
+
 .classes li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -302,5 +313,19 @@
     justify-self: end;
     min-height: 32px;
     padding: 0 12px;
+  }
+}
+
+/* His phone classes card: a state bar at the row's leading edge, so a full class reads before the
+   numbers do. Desktop keeps the row it had. */
+@media (max-width: 640px) {
+  .classes li {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .classBar {
+    display: block;
+    height: 30px;
   }
 }
