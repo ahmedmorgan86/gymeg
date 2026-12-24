@@ -42,7 +42,7 @@ test('a linked id is never read as a phone number',()=>{
   assert.deepEqual(readInboundSender('+20 101 234 5678'),{kind:'phone',digits:'201012345678'});
   assert.deepEqual(readInboundSender('23949492670633@lid'),{kind:'lid',digits:'23949492670633'});
   assert.deepEqual(readInboundSender('123456789012345@lid'),{kind:'lid',digits:'123456789012345'});
-  assert.deepEqual(readInboundSender('120363012345678901@g.us'),{kind:'none'});
+  assert.deepEqual(readInboundSender('120363012345678901@g.us'),{kind:'group',digits:'120363012345678901'});
   for(const bad of ['',null,undefined,'@lid','abc@c.us']) assert.deepEqual(readInboundSender(bad),{kind:'none'});
 });
 
@@ -61,6 +61,15 @@ test('the inbox shows a LID as a LID, not as a phone number',()=>{
   assert.doesNotMatch(senderDisplay({kind:'lid',digits:'23949492670633'}),/^\+/);
 });
 
+test('a group is its own thread, and never a phone or a member',()=>{
+  const group={kind:'group',digits:'120363012345678901'};
+  assert.equal(senderThreadKey(group,hash),hash('group:120363012345678901'));
+  assert.notEqual(senderThreadKey(group,hash),senderThreadKey({kind:'phone',digits:'120363012345678901'},hash));
+  assert.equal(senderDisplay(group),'group:120363012345678901');
+  assert.equal(replyAddress(group,null),'120363012345678901@g.us');
+  assert.doesNotMatch(senderDisplay(group),/^\+/);
+});
+
 test('the webhook reads the text and the sender through the helpers, and logs the source',()=>{
   assert.match(routeSource,/readInboundText\(payload\)/);
   assert.doesNotMatch(routeSource,/typeof payload\.body === 'string' \? payload\.body/,'the route no longer trusts body alone');
@@ -69,7 +78,7 @@ test('the webhook reads the text and the sender through the helpers, and logs th
   assert.match(routeSource,/inbound\.source !== 'body'/);
   assert.match(routeSource,/inbound\.source/);
   // The thread shows the display form; the send address is unchanged.
-  assert.match(routeSource,/matchedMemberId, phoneHash, displayPhone, contactName/);
+  assert.match(routeSource,/matchedMemberId, phoneHash, displayPhone, threadName/);
 });
 
 test('a reply to a linked id goes to its chat id, because WPP refuses it as a phone',()=>{

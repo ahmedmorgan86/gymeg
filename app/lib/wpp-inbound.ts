@@ -41,11 +41,12 @@ export function readInboundText(payload: Record<string, unknown> | null | undefi
 export type InboundSender =
   | { kind: 'phone'; digits: string }
   | { kind: 'lid'; digits: string }
+  | { kind: 'group'; digits: string }
   | { kind: 'none' };
 
 /**
  * Who sent it. `@c.us` and a bare number are phones; `@lid` is a linked id and is never treated
- * as a phone number. A group (`@g.us`) is neither and is reported as none.
+ * as a phone number; `@g.us` is a group, which is a thread of its own and not a member.
  */
 export function readInboundSender(raw: unknown): InboundSender {
   const value = typeof raw === 'string' ? raw.trim() : '';
@@ -53,7 +54,7 @@ export function readInboundSender(raw: unknown): InboundSender {
   const digits = value.replace(/@[a-z.]+$/i, '').replace(/\D/g, '');
   if (!digits) return { kind: 'none' };
   if (/@lid$/i.test(value)) return { kind: 'lid', digits };
-  if (/@g\.us$/i.test(value)) return { kind: 'none' };
+  if (/@g\.us$/i.test(value)) return { kind: 'group', digits };
   return { kind: 'phone', digits };
 }
 
@@ -65,6 +66,8 @@ export function readInboundSender(raw: unknown): InboundSender {
 export function senderThreadKey(sender: InboundSender, hash: (canonical: string) => string): string | null {
   if (sender.kind === 'phone') return hash(sender.digits);
   if (sender.kind === 'lid') return hash(`lid:${sender.digits}`);
+  // A group is its own thread. The prefix keeps it from ever colliding with a phone or a LID.
+  if (sender.kind === 'group') return hash(`group:${sender.digits}`);
   return null;
 }
 
@@ -75,6 +78,7 @@ export function senderThreadKey(sender: InboundSender, hash: (canonical: string)
  */
 export function replyAddress(sender: InboundSender, normalizedPhone: string | null): string | null {
   if (sender.kind === 'lid') return `${sender.digits}@lid`;
+  if (sender.kind === 'group') return `${sender.digits}@g.us`;
   return normalizedPhone;
 }
 
@@ -82,5 +86,6 @@ export function replyAddress(sender: InboundSender, normalizedPhone: string | nu
 export function senderDisplay(sender: InboundSender): string {
   if (sender.kind === 'phone') return `+${sender.digits}`;
   if (sender.kind === 'lid') return `lid:${sender.digits}`;
+  if (sender.kind === 'group') return `group:${sender.digits}`;
   return '';
 }
