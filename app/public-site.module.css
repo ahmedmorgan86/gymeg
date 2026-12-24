@@ -1057,7 +1057,13 @@
   margin-inline: auto;
 }
 
-@media (max-width: 900px) {
+/* The stat cards sat on top of the member rows from 901px up: .crKpis is absolute at the panel's
+   start edge (186px wide) and .productVisual reserved 56px for it, so the cards covered 130px of
+   every row - measured 24 December on the live build at 1112, 1280 and 1440, five card/row
+   overlaps at each width (the review saw it at 1112). Below 900px the cards were already a
+   three-column row above the panel and never overlapped, so the rule that does that now starts
+   where the overlap does: 1199px, the last width the two-column hero exists. */
+@media (max-width: 1199px) {
   .productVisual {
     padding-inline-start: 0;
   }
@@ -1069,7 +1075,9 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 12px;
   }
+}
 
+@media (max-width: 900px) {
   .compatibility {
     grid-template-columns: 1fr;
   }
