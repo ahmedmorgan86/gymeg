@@ -15,7 +15,7 @@ import {publicOrigin} from '../../lib/public-origin';
  */
 const bodySchema = z.object({memberId: z.string().min(1).max(120), branch: z.string().min(1).max(120), action: z.enum(['revoke'])}).strict();
 
-function find(state: {members: {id: string; branch: string; demo?: boolean; archived?: boolean; consentNonce?: string}[]}, memberId: string, branch: string) {
+function find(state: {members: {id: string; branch: string; demo?: boolean; archived?: boolean; consentNonce?: string; consentAnsweredNonce?: string}[]}, memberId: string, branch: string) {
   return state.members.find((m) => m.id === memberId && m.branch === branch && !m.demo && !m.archived);
 }
 
