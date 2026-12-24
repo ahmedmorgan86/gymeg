@@ -32,25 +32,37 @@
 html[data-theme='dark'],
 html[data-color-mode='dark'],
 .theme-dark {
+  /* --- the six he named on 24 Dec. Each one is an alias of the kit token that already carries the
+     value, so a colour has one declaration and the light theme follows it by itself. --gx-line is
+     not restated here: it is defined further down as var(--kit-border), and --kit-border is the
+     white 8% he wrote. The hover reads --kit-purple-glow, which now carries his #8B5CF6: one violet
+     for the action, one for its glow, and no third. --- */
+  --gx-obsidian: var(--kit-bg);
+  --gx-surface: var(--kit-bg-2);
+  --gx-surface-2: var(--kit-bg-3);
+  --gx-action: var(--kit-purple);
+  --gx-action-hover: var(--kit-purple-glow);
+  --gx-gold: #d4af37;
+
   /* --- the kit's own names --- */
-  --kit-bg: #0b0816;
-  --kit-bg-2: #120d22;
-  --kit-bg-3: #1a1330;
-  --kit-glass: rgba(255, 255, 255, 0.04);
-  --kit-glass-hover: rgba(255, 255, 255, 0.07);
+  --kit-bg: #09090f;
+  --kit-bg-2: #12121a;
+  --kit-bg-3: #191921;
+  --kit-glass: #12121a;
+  --kit-glass-hover: #191921;
   /* Opaque counterpart of --kit-glass, for surfaces that float over the page (popovers,
      menus, the search results card): glass there shows the page through it. #14141E is the
      value Ahmed named in his 24 Dec review. */
-  --kit-surface-solid: #14141e;
+  --kit-surface-solid: #12121a;
   /* The plate a product photo sits on. It is the background colour the club's product photos
      already carry (measured on Morgan Club's: rgb(245,246,251)), so the photo's own edge does not
      show against it. Light in both appearances on purpose: a product shot on a white card reads
      the way a shop reads, and the design rule against pure white keeps it off a pure white. */
-  --photo-plate: #f5f6fb;
-  --kit-border: rgba(255, 255, 255, 0.1);
-  --kit-border-strong: rgba(139, 92, 246, 0.55);
+  --photo-plate: var(--kit-bg-3);
+  --kit-border: rgba(255, 255, 255, 0.08);
+  --kit-border-strong: rgba(255, 255, 255, 0.16);
   --kit-purple: #7c3aed;
-  --kit-purple-glow: #9333ea;
+  --kit-purple-glow: #8b5cf6;
   --kit-teal: #14b8a6;
   --kit-ok: #10b981;
   --kit-warn: #f59e0b;
@@ -62,7 +74,7 @@ html[data-color-mode='dark'],
   --kit-radius-md: 16px;
   --kit-radius-lg: 22px;
   --kit-blur: blur(14px);
-  --kit-shadow-card: 0 18px 40px rgba(4, 2, 14, 0.45);
+  --kit-shadow-card: none;
   --kit-glow-primary: 0 6px 20px rgba(124, 58, 237, 0.35);
 
   /* --- the names the app already reads --- */
@@ -84,9 +96,9 @@ html[data-color-mode='dark'],
   --muted: var(--kit-text-3);
   --line: var(--kit-border);
   --purple: var(--kit-purple);
-  --purple-soft: rgba(124, 58, 237, 0.14);
+  --purple-soft: var(--kit-bg-3);
   --accent: var(--kit-purple);
-  --ink: #0b0816;
+  --ink: var(--kit-bg);
   --paper: #f8fafc;
   --on-accent: #fbfaff;
   --gx-cyan: var(--kit-teal);
@@ -98,6 +110,9 @@ html[data-color-mode='dark'],
   --gx-radius-ctl: var(--kit-radius-sm);
   --btn-r: var(--kit-radius-sm);
   --btn-bg: var(--kit-purple);
+  /* White on the action colour has to clear 4.5. Ahmed's #8B5CF6 reads 4.23, so the hover is
+     #8B45F5 (4.92) in both themes. Pressing still goes darker than the action: #6D28D9 in the dark
+     theme, #5B21B6 in the light one. */
   --btn-bg-hover: #8b45f5;
   --btn-bg-active: #6d28d9;
   --btn-fg: var(--on-accent);
@@ -108,23 +123,23 @@ html[data-color-mode='dark'],
 
 html[data-theme='light'],
 html[data-color-mode='light'] {
-  --kit-bg: #f8fafc;
-  --kit-bg-2: #fcfcfe;
-  --kit-bg-3: #f1f5f9;
-  --kit-glass: rgba(255, 255, 255, 0.92);
-  --kit-glass-hover: #f1f5f9;
+  --kit-bg: #f4f4f8;
+  --kit-bg-2: #fbfbfd;
+  --kit-bg-3: #ededf2;
+  --kit-glass: #fbfbfd;
+  --kit-glass-hover: #ededf2;
   /* The light counterpart of the dark #14141E: the tinted paper token, never pure white. */
   --kit-surface-solid: var(--kit-bg-2);
-  --photo-plate: #f5f6fb;
-  --kit-border: #e2e8f0;
-  --kit-border-strong: #7c3aed;
+  --photo-plate: var(--kit-bg-3);
+  --kit-border: rgba(9, 9, 15, 0.1);
+  --kit-border-strong: rgba(9, 9, 15, 0.16);
   --kit-purple: #7c3aed;
-  --kit-purple-glow: #9333ea;
+  --kit-purple-glow: #8b5cf6;
   --kit-teal: #0f9e8e;
   --kit-text: #0f172a;
   --kit-text-2: #334155;
   --kit-text-3: #64748b;
-  --kit-shadow-card: 0 18px 40px rgba(15, 23, 42, 0.08);
+  --kit-shadow-card: none;
   --kit-glow-primary: 0 6px 18px rgba(124, 58, 237, 0.22);
 
   --pt-primary: var(--kit-purple);
@@ -143,16 +158,16 @@ html[data-color-mode='light'] {
   --muted: var(--kit-text-3);
   --line: var(--kit-border);
   --purple: var(--kit-purple);
-  --purple-soft: rgba(124, 58, 237, 0.08);
+  --purple-soft: var(--kit-bg-3);
   --accent: var(--kit-purple);
-  --ink: #0f172a;
+  --ink: var(--kit-bg);
   --paper: #fcfcfe;
   --on-accent: #fbfaff;
   --gx-cyan: var(--kit-teal);
   --gx-ink: var(--kit-text);
   --gx-sub: var(--kit-text-3);
   --gx-line: var(--kit-border);
-  --btn-bg-hover: #6d28d9;
+  --btn-bg-hover: #8b45f5;
   --btn-bg-active: #5b21b6;
   --btn-focus: #7c3aed;
   color-scheme: light;
