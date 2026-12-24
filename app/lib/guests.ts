@@ -1,4 +1,4 @@
-import {RuleError,addDays,type GymState} from './domain.ts';
+import {RuleError,addDays,assertMoneyOpen,type GymState} from './domain.ts';
 import {isRealDay} from './real-day.ts';
 import type {Invoice} from './extensions.ts';
 
@@ -63,6 +63,7 @@ export function guestsOperation(s:GymState,op:{type:string;branch:string;[k:stri
    // Repeating the same request must never bill twice: one member, one company, one due date.
    if(company.minor>0&&(s.invoices??[]).some(i=>i.branch===op.branch&&i.member===member.id&&i.company===company.id&&!i.voided&&i.due===due))fail('duplicate');
    if(company.minor>0&&paid>0&&!['cash','card','transfer'].includes(String(op.method)))fail();
+   if(company.minor>0&&paid>0)assertMoneyOpen(s,op.branch,now,op.method);
    if(company.minor>0&&(s.invoices?.length??0)>=10000)fail('limit');
    if(!company.members.includes(member.id))company.members.push(member.id);
    if(company.minor>0){
