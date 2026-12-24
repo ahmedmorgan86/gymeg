@@ -406,3 +406,11 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
 .member-mobile-app .member-term-card .gx-ring-centre,.member-mobile-app .member-term-card .gx-ring-label{color:var(--text)}
 .member-mobile-app .member-term-card .gx-ring-detail{color:var(--muted)}
 .member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-centre,.member-mobile-app[data-color-mode="dark"] .member-term-card .gx-ring-label{color:var(--gx-ink,#F5F3FF)}
+
+/* 24 Dec review (#7): the entry pass opens over the page instead of pushing it down, and the
+   hero belongs to the home tab only - it was repeating on every tab. */
+.member-pass-backdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(8,6,20,.66);overflow:auto}
+.member-pass-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.member-pass-head h2{font-size:var(--text-21);font-weight:700;margin:0}
+.member-pass-backdrop .member-pass-panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);padding:18px;width:min(520px,100%);max-height:min(88vh,860px);overflow:auto;margin:0}
+@media(max-width:520px){.member-pass-backdrop{padding:14px}.member-pass-backdrop .member-pass-panel{max-height:86vh;border-radius:18px}}
