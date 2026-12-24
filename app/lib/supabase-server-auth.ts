@@ -345,6 +345,30 @@ export function supabaseServerAuth(store: CookieStore) {
         return { error: null };
       },
 
+      // Resend the signup confirmation. 24 December 2026: a confirmation link can come back
+      // `otp_expired` seconds after it arrives (one of three attempts), and until now the person
+      // had no way back in: the screen said the link was wrong and stopped there. This is the
+      // safety net, not a fix for the cause.
+      async resendConfirmation(email: string, redirectTo?: string) {
+        const config = supabaseConfig();
+        if (!config) return { error: UNAVAILABLE };
+        const result = await gotrue(config, '/resend', {
+          body: { type: 'signup', email, email_redirect_to: redirectTo },
+        });
+        if (!result.ok) {
+          if (result.status === 429) {
+            logAuthDiagnostic('confirmation-resend', result.status, result.code);
+            return { error: { message: 'Too many attempts', status: 429 } };
+          }
+          if (result.status >= 500 || result.status === 0) {
+            logAuthDiagnostic('confirmation-resend', result.status, result.code);
+            return { error: UNAVAILABLE };
+          }
+          return { error: { message: 'Could not resend', status: 400 } };
+        }
+        return { error: null };
+      },
+
       async resetPasswordForEmail(email: string, redirectTo?: string) {
         const config = supabaseConfig();
         if (!config) return { error: UNAVAILABLE };

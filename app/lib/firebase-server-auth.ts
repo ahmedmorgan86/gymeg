@@ -229,6 +229,12 @@ export function firebaseServerAuth(store: CookieStore) {
         return { error: null };
       },
 
+      // Firebase's confirmation mail is re-sent from the client SDK; this backend answers the
+      // same call with a clear refusal instead of pretending it sent something.
+      async resendConfirmation(_email: string, _redirectTo?: string) {
+        return { error: { message: 'Resending a confirmation needs the Supabase backend', status: 400 } };
+      },
+
       async resetPasswordForEmail(email: string, _redirectTo?: string) {
         const apiKey = process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
         if (!apiKey || !isFirebaseConfigured()) return { error: { message: 'Auth unavailable', status: 503 } };
