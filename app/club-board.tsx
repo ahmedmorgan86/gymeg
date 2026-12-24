@@ -35,6 +35,7 @@ export default function ClubBoard({
   branch,
   today,
   ar,
+  visitsOmitted = false,
   onTask,
   monthlySummary,
   canSeeMoney = true,
@@ -46,6 +47,8 @@ export default function ClubBoard({
   branch: string;
   today: string;
   ar: boolean;
+  /** The packet left `visits` out: the count is unknown, never zero. */
+  visitsOmitted?: boolean;
   onTask?: (task: 'collect' | 'checkin' | 'classes' | 'members') => void;
   // The control room's month figures, kept inside the cash card rather than beside the cards.
   // The month's three gauges are NOT in here: a card titled cash that also holds a mini dashboard
@@ -137,7 +140,7 @@ export default function ClubBoard({
   })();
 
   const bookings = remaining.reduce((n, c) => n + c.members.length, 0);
-  const share = activeCount > 0 ? Math.min(100, Math.round((inside.length / activeCount) * 100)) : 0;
+  const share = !visitsOmitted && activeCount > 0 ? Math.min(100, Math.round((inside.length / activeCount) * 100)) : 0;
   const name = (m: Member | undefined) => m?.name ?? t('عضو', 'Member');
 
   return (
@@ -161,7 +164,7 @@ export default function ClubBoard({
             {/* "0 / 12" reads as "12 من 0" in Arabic: the two numbers swap places for the reader
                 because the slash carries no direction. Words carry it, so the card says
                 «0 من 12» and needs no bidi trick. */}
-            <b>{inside.length}</b>
+            <b>{visitsOmitted ? '—' : inside.length}</b>
             {activeCount > 0 && <span> {t(`من ${activeCount}`, `of ${activeCount}`)}</span>}
           </p>
           <p className={styles.note}>
@@ -172,7 +175,7 @@ export default function ClubBoard({
           {activeCount > 0 && (
             <div className={styles.bar}><i style={{width: `${share}%`}}/></div>
           )}
-          {inside.length > 0 && (
+          {!visitsOmitted && inside.length > 0 && (
             <button type="button" className={styles.link} onClick={() => onTask?.('checkin')}>
               {t('آخر دخول', 'Last in')}: {displayTime(inside[inside.length - 1].at, ar, state.settings.timezone)}
               <ChevronLeft size={14}/>
@@ -226,7 +229,9 @@ export default function ClubBoard({
 
         <article className={styles.card}>
           <h3><Users size={16}/>{t('الحاضرون الآن', 'Inside right now')}</h3>
-          {inside.length === 0 ? (
+          {visitsOmitted ? (
+            <p className={styles.note}>{t('حضور الفرع مش محمّل — افتح تبويب الحضور','Branch attendance is not loaded - open the Attendance tab')}</p>
+          ) : inside.length === 0 ? (
             <p className={styles.note}>{t('لا أحد داخل النادي الآن', 'Nobody is inside right now')}</p>
           ) : (
             <ul className={styles.people}>

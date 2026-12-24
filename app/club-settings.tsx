@@ -1,4 +1,5 @@
 "use client";
+import {UNKNOWN_COUNT} from './lib/packet-omit';
 import Image from 'next/image';
 import {branchMembers as scopedBranchMembers,clubMembers,scopeLabel} from './lib/member-scope';
 import {useEffect,useState} from 'react';
@@ -18,9 +19,9 @@ type Mutate=(operation:Omit<Operation,'branch'>&{type:string})=>Promise<boolean>
 // how to invite staff, and the two tables that answer "how many people and where".
 // Everything here reads from the packet and the team endpoint, so a row only appears
 // when the club actually stores that fact.
-export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,branch,onBranch,onModal,onUsers,onLanguage,mutate}:{
+export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,branch,onBranch,onModal,onUsers,onLanguage,mutate,visitsOmitted}:{
   state:GymState;tenant:string;license:Licence|null;owner:boolean;admin:boolean;ar:boolean;busy:boolean;branch:string;
-  onBranch:(id:string)=>void;onModal:(modal:{type:'branch'})=>void;onUsers:()=>void;onLanguage:()=>void;mutate:Mutate;
+  onBranch:(id:string)=>void;onModal:(modal:{type:'branch'})=>void;onUsers:()=>void;onLanguage:()=>void;mutate:Mutate;/** The packet left `visits` out: the today column is unknown, never zero. */visitsOmitted?:boolean;
 }){
   const t=(a:string,b:string)=>ar?a:b;
   const [nowMs]=useState(()=>Date.now());
@@ -203,11 +204,11 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
               <tbody>
                 {state.branches.map(item=>{
                   const branchMembers=scopedBranchMembers(state,item.id,{demo:true}).length;
-                  const branchToday=state.visits.filter(visit=>visit.branch===item.id&&visit.day===today).length;
+                  const branchToday=visitsOmitted?null:state.visits.filter(visit=>visit.branch===item.id&&visit.day===today).length;
                   return <tr key={item.id}>
                     <td data-label={t('الفرع','Branch')}><b>{item.name}</b>{branch===item.id&&<span className="badge active">{t('المفتوح','Open')}</span>}</td>
                     <td data-label={t('الأعضاء','Members')}>{num(branchMembers)}</td>
-                    <td data-label={t('حضور اليوم','Today')}>{num(branchToday)}</td>
+                    <td data-label={t('حضور اليوم','Today')}>{branchToday===null?UNKNOWN_COUNT:num(branchToday)}</td>
                     <td data-label={t('إجراءات','Actions')}><button type="button" className="text-button" onClick={()=>onBranch(item.id)} disabled={branch===item.id}>{t('عرض','Open')}</button></td>
                   </tr>;
                 })}
