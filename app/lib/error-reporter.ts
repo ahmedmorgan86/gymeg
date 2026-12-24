@@ -41,6 +41,14 @@ export function installErrorReporter(options:{clientBuild?:string} = {}): () => 
     if (!body) return;
     const key = kind + '\u0000' + body;
     if (sent.has(key)) return; // the same failure in a loop is one failure
+    // The head beacon may have sent this one before this bundle existed; it is the same failure
+    // and the board should count it once.
+    try {
+      const boot = (window as unknown as { __gymegBoot?: { sent?: string[] } }).__gymegBoot;
+      if (boot?.sent?.includes(key)) return;
+    } catch {
+      /* no beacon on this document */
+    }
     sent.add(key);
     count += 1;
     const context = `${clientBuild ? `clientBuild=${clientBuild}` : 'clientBuild=unknown'} path=${text(window.location.pathname, 120)}`;

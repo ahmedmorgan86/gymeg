@@ -27,9 +27,32 @@ test('the client boot has a ceiling and a way out of the splash', () => {
   assert.match(workspace, /const BOOT_BUDGET_MS=10000;/, 'ten seconds from the load, at most');
   assert.match(workspace, /const since=typeof performance!=='undefined'\?performance\.now\(\):0;/, 'measured from navigation start');
   assert.match(workspace, /const remaining=Math\.max\(0,BOOT_BUDGET_MS-since\);/, 'what is left of the budget, not a fresh twelve seconds');
-  assert.match(workspace, /setTimeout\(\(\)=>setError\(t\("الخدمة مش متاحة — جاري إعادة المحاولة\.\.\.","Service unavailable — retrying\.\.\."\)\),remaining\)/, 'a splash watchdog shows the line and the retry button');
+  // 24 December 2026, third pass: the watchdog set an error string that is not a key in `errors`,
+  // so the splash rendered the failure copy - "your data was not replaced" - for a request that
+  // had not failed. A slow boot is its own state now, with the same two actions.
+  assert.match(workspace, /setTimeout\(\(\)=>\{setSlow\(true\);/, 'a splash watchdog shows the line and the retry button');
+  assert.match(workspace, /const \[slow,setSlow\]=useState\(false\);/, 'a slow boot is its own state, not a failure');
+  assert.match(workspace, /\{slow\?<><p>\{t\("التحميل بياخد وقت أطول/, 'and the splash says the load is slow, not that the data was lost');
+  // The test has to fall if the screen goes back to telling the reader something about their data
+  // on a slow load. Shape assertions alone would pass a rename; these fail on the behaviour.
+  assert.doesNotMatch(workspace, /setTimeout\(\(\)=>setError\(/, 'no watchdog path sets a failure');
+  const slowBranch = workspace.slice(workspace.indexOf('{slow?'), workspace.indexOf('{slow?') + 900);
+  assert.ok(slowBranch.length > 200, 'the slow branch is where the test says it is');
+  assert.doesNotMatch(slowBranch, /errors\.unavailable|errors\[/, 'the slow line never renders the failure copy');
   // And the line has to stay: an automatic retry with no packet put the animation back 4 seconds later.
   assert.match(workspace, /const serviceRetry=\(\)=>\{if\(!packetRef\.current\)return;/, 'no automatic retry while the splash is up');
   // The splash renders the retry button from `error`; a watchdog that never sets it would be silent.
   assert.match(workspace, /error\?<><p>\{errors\[error\]\?\?errors\.unavailable\}<\/p>/, 'the error state is what replaces the animation');
+});
+
+test('a retry that fails twice offers the reload, so the way out is not the same broken action', () => {
+  const workspace = read('app/workspace.tsx');
+  assert.match(workspace, /const \[bootTries,setBootTries\]=useState\(0\);/, 'the splash counts its own retries');
+  assert.match(workspace, /onClick=\{\(\)=>\{setBootTries\(n=>n\+1\);void load\(\);\}\}/, 'the retry button counts before it retries');
+  assert.match(workspace, /bootTries>=2&&<button[^>]*onClick=\{\(\)=>location\.reload\(\)\}/, 'after two failures the page reload is offered');
+});
+
+test('a successful packet marks the boot as finished, so a slow-boot report is not sent for a boot that landed', () => {
+  const workspace = read('app/workspace.tsx');
+  assert.match(workspace, /__gymegBoot\?:\{ready\?:boolean\}\}\)\.__gymegBoot;if\(b\)b\.ready=true;/, 'applyPacket marks the boot ready');
 });
