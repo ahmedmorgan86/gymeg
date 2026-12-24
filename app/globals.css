@@ -1,4 +1,11 @@
-@font-face{font-family:Cairo;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/cairo-var-ar-latin.woff2) format('woff2')}@font-face{font-family:'Cairo Fallback';src:local('Arial'),local('Roboto'),local('Helvetica Neue'),local('Helvetica'),local('Liberation Sans'),local('Noto Sans'),local('DejaVu Sans');ascent-override:130.3%;descent-override:57.1%;line-gap-override:0%;size-adjust:95.4%}/* Cairo, one variable file for every weight the design uses (400-800) instead of the five static
+/* 24 December 2026: the file's coverage is stated here, not left to the browser. The woff2 carries
+   669 codepoints, U+0020 to U+FEFC; these fifteen blocks are a superset of them, so no character that
+   has a glyph in the file loses it, and nothing outside them is offered this font at all. Measured in
+   headless Chrome against this exact file: twenty-four probes - \u0686 \u067E \u06A4 \u06AF \u0698 \u0671 \u0660-\u0669 0-9 \u0627 \u064A \u0621 \u0629 \u0649 A z \u03C0 \u20AC \u2122 \u2212 and the
+   four harakat - all return document.fonts.check true, and all but the marks (a lone mark has zero
+   advance width) render at Cairo's width rather than the fallback's. The single file Chrome loads is
+   cairo-var-ar-latin.woff2, 53,484 bytes. */
+@font-face{font-family:Cairo;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/cairo-var-ar-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0100-017F, U+0180-024F, U+0370-03FF, U+0600-06FF, U+0750-077F, U+08A0-08FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2200-22FF, U+2500-25FF, U+FB50-FDFF, U+FE70-FEFF}@font-face{font-family:'Cairo Fallback';src:local('Arial'),local('Roboto'),local('Helvetica Neue'),local('Helvetica'),local('Liberation Sans'),local('Noto Sans'),local('DejaVu Sans');ascent-override:130.3%;descent-override:57.1%;line-gap-override:0%;size-adjust:95.4%}/* Cairo, one variable file for every weight the design uses (400-800) instead of the five static
    files it replaced: the same character coverage as before (669 codepoints, checked against the
    file that was live), the same outlines at 400/500/600/700/800 (max 0.5 font units, i.e. sub-pixel,
    advance widths identical), and 53 KB instead of 92-123 KB per page. Inline rather than an
