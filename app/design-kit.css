@@ -110,6 +110,9 @@ html[data-color-mode='dark'],
   --gx-radius-ctl: var(--kit-radius-sm);
   --btn-r: var(--kit-radius-sm);
   --btn-bg: var(--kit-purple);
+  /* White on the action colour has to clear 4.5. Ahmed's #8B5CF6 reads 4.23, so the hover is
+     #8B45F5 (4.92) in both themes. Pressing still goes darker than the action: #6D28D9 in the dark
+     theme, #5B21B6 in the light one. */
   --btn-bg-hover: #8b45f5;
   --btn-bg-active: #6d28d9;
   --btn-fg: var(--on-accent);
@@ -164,7 +167,7 @@ html[data-color-mode='light'] {
   --gx-ink: var(--kit-text);
   --gx-sub: var(--kit-text-3);
   --gx-line: var(--kit-border);
-  --btn-bg-hover: #6d28d9;
+  --btn-bg-hover: #8b45f5;
   --btn-bg-active: #5b21b6;
   --btn-focus: #7c3aed;
   color-scheme: light;
