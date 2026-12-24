@@ -89,8 +89,12 @@ window.fetch = async (input: any, init?: any) => {
     return new Response(JSON.stringify({status: 'ok', stored, invoices: [], payments: []}), {status: 200, headers: {'content-type': 'application/json'}});
   }
   if (url.startsWith('/api/workspace')) {
-    // ?splash=1 holds the packet back so the loading screen can be inspected.
-    if (params.get('splash') === '1') await new Promise((resolve) => setTimeout(resolve, 120000));
+    // ?splash=1 holds the packet back so the loading screen can be inspected; ?splashMs=4000
+    // holds it for that many milliseconds instead, so a capture can watch the splash hand over.
+    if (params.get('splash') === '1') {
+      const hold = params.get('splashMs');
+      await new Promise((resolve) => setTimeout(resolve, hold === null ? 120000 : Math.max(0, Number(hold) || 0)));
+    }
     return new Response(JSON.stringify(packet), {status: 200, headers: {'content-type': 'application/json'}});
   }
   // ?assistant=1 answers the assistant with a fixed reply that names a screen, so the
