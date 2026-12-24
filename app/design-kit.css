@@ -32,14 +32,14 @@
 html[data-theme='dark'],
 html[data-color-mode='dark'],
 .theme-dark {
-  /* --- the six he named on 24 Dec, and the one derived step they need ---
-     The page is neutral black, the cards are a flat surface with a white hairline, and purple is
-     an action colour: the primary button and the active rail item. Nothing else. */
-  --gx-obsidian: #09090f;
-  --gx-surface: #12121a;
-  --gx-surface-2: #191921;
-  --gx-line: rgba(255, 255, 255, 0.08);
-  --gx-action: #7c3aed;
+  /* --- the six he named on 24 Dec. Each one is an alias of the kit token that already carries the
+     value, so a colour has one declaration and the light theme follows it by itself. --gx-line is
+     not restated here: it is defined further down as var(--kit-border), and --kit-border is the
+     white 8% he wrote. --gx-action-hover is the only value with no kit token of its own. --- */
+  --gx-obsidian: var(--kit-bg);
+  --gx-surface: var(--kit-bg-2);
+  --gx-surface-2: var(--kit-bg-3);
+  --gx-action: var(--kit-purple);
   --gx-action-hover: #8b5cf6;
   --gx-gold: #d4af37;
 
@@ -119,13 +119,6 @@ html[data-color-mode='dark'],
 
 html[data-theme='light'],
 html[data-color-mode='light'] {
-  --gx-obsidian: #f4f4f8;
-  --gx-surface: #fbfbfd;
-  --gx-surface-2: #ededf2;
-  --gx-line: rgba(9, 9, 15, 0.1);
-  --gx-action: #7c3aed;
-  --gx-action-hover: #8b5cf6;
-  --gx-gold: #d4af37;
   --kit-bg: #f4f4f8;
   --kit-bg-2: #fbfbfd;
   --kit-bg-3: #ededf2;
