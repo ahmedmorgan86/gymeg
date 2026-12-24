@@ -50,7 +50,8 @@ test('the surfaces that read the collection directly show a dash, not a zero', (
   assert.match(settings, /branchToday===null\?UNKNOWN_COUNT:num\(branchToday\)/, 'renders the dash');
   const consoleSource = read('app/member-console.tsx');
   assert.match(consoleSource, /p\.visitsOmitted\?undefined:/, 'the visit-day fallback never becomes an empty list');
-  assert.match(consoleSource, /\{!p\.visitsOmitted&&<ConsistencyStrip/, 'and the strip is absent rather than empty');
+  assert.match(consoleSource, /p\.visitsOmitted\?<p className="form-note" role="status">/, 'the member file keeps the line and says the figure is unknown');
+  assert.match(consoleSource, /زيارات آخر 4 أسابيع: — \(المعلومة مش متاحة دلوقتي، مش صفر\)/, 'a dash, and the words that separate it from zero');
   const ops = read('app/operations.tsx');
   assert.match(ops, /todayStrict\|\|visitsOmitted\?/, 'the latest-visits list waits for its reader when the packet omitted visits');
   const profile = read('app/member-profile.tsx');
