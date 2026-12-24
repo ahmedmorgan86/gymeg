@@ -1,17 +1,30 @@
-const CACHE='gymos-shell-v16';
+// The cache name comes from the build the server is serving, never a number someone has to remember
+// to bump. A literal name keeps one shell forever: on 24 December a stale shell in a fixed cache
+// served an old bundle, section navigation did nothing and "try again" re-rendered the same dead
+// state, until the cache was cleared by hand. Until the build id is known the name is per-install,
+// so two tabs of different builds never share a shell.
+const CACHE_PREFIX='gymos-shell-';
+let cacheNameOnce=null;
+function cacheName(){
+  if(!cacheNameOnce)cacheNameOnce=(async()=>{
+    try{const r=await fetch('/api/version',{cache:'no-store'});const b=await r.json();const id=typeof b?.build==='string'?b.build.replace(/[^A-Za-z0-9_-]/g,'').slice(0,40):'';if(id)return CACHE_PREFIX+id;}catch{}
+    return CACHE_PREFIX+'install-'+Date.now().toString(36);
+  })();
+  return cacheNameOnce;
+}
 const local=['localhost','127.0.0.1'].includes(self.location.hostname);
 // Download QR images can change independently of the offline workspace shell.
 const downloadQr=url=>url.pathname.startsWith('/downloads/')&&url.pathname.endsWith('-qr.png');
 const asset=url=>!downloadQr(url)&&(url.pathname.startsWith('/voices/nabra/')||/\.(?:js|mjs|css|woff2|woff|ttf|svg|png)$/.test(url.pathname)||(local&&(/\.(?:ts|tsx)$/.test(url.pathname)||url.pathname.startsWith('/@'))));
 self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil((async()=>{await self.clients.claim();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{const keep=await cacheName();for(const name of await caches.keys())if(name.startsWith(CACHE_PREFIX)&&name!==keep)await caches.delete(name);await self.clients.claim();})()));
 async function shell(response){return response.ok&&response.headers.get('content-type')?.includes('text/html')&&(await response.clone().text()).includes('name="gymos-offline-shell"');}
-self.addEventListener('message',event=>{if(event.data?.type!=='PREPARE')return;event.waitUntil((async()=>{try{const cache=await caches.open(CACHE),root=await fetch('/?workspace=1',{credentials:'same-origin',cache:'no-store'});if(!await shell(root))throw Error('shell');const html=await root.clone().text();const queue=[...(event.data.urls??[]),...Array.from(html.matchAll(/(?:src|href)=["']([^"']+)["']/g),m=>new URL(m[1],self.location.origin).href)],seen=new Set();let failures=0;
+self.addEventListener('message',event=>{if(event.data?.type!=='PREPARE')return;event.waitUntil((async()=>{try{const cache=await caches.open(await cacheName()),root=await fetch('/?workspace=1',{credentials:'same-origin',cache:'no-store'});if(!await shell(root))throw Error('shell');const html=await root.clone().text();const queue=[...(event.data.urls??[]),...Array.from(html.matchAll(/(?:src|href)=["']([^"']+)["']/g),m=>new URL(m[1],self.location.origin).href)],seen=new Set();let failures=0;
  while(queue.length&&seen.size<500){const value=queue.shift();try{const url=new URL(value,self.location.origin);if(url.origin!==self.location.origin||!asset(url)||seen.has(url.href))continue;seen.add(url.href);const response=await fetch(url.href,{cache:'no-store'});if(!response.ok){failures++;continue;}if(/\.(?:js|mjs|ts|tsx)$/.test(url.pathname)){const text=await response.clone().text();for(const match of text.matchAll(/\b(?:from\s*|import\s*\(?)["']([^"']+)["']/g))if(match[1].startsWith('.')||match[1].startsWith('/'))queue.push(new URL(match[1],url).href);}if(/\.css$/.test(url.pathname)){const text=await response.clone().text();for(const m of text.matchAll(/url\([\"']?([^\)\"']+)[\"']?\)/g))if(!m[1].startsWith('data:'))queue.push(new URL(m[1],url).href);}await cache.put(url.href,response);}catch{failures++;}}
- const ok=failures===0&&queue.length===0;if(ok){await cache.put('/?workspace=1',root);for(const name of await caches.keys())if(name.startsWith('gymos-shell-')&&name!==CACHE)await caches.delete(name);}event.ports[0]?.postMessage({ok,count:seen.size});}catch{event.ports[0]?.postMessage({ok:false});}})());});
+ const ok=failures===0&&queue.length===0;if(ok){await cache.put('/?workspace=1',root);for(const name of await caches.keys())if(name.startsWith(CACHE_PREFIX)&&name!==await cacheName())await caches.delete(name);}event.ports[0]?.postMessage({ok,count:seen.size});}catch{event.ports[0]?.postMessage({ok:false});}})());});
 self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname.includes('chatgpt')||url.pathname==='/callback')return;
  if(event.request.mode==='navigate'&&url.pathname==='/'&&url.searchParams.getAll('workspace').length===1&&url.searchParams.get('workspace')==='1'){event.respondWith((async()=>{try{return await fetch(event.request);}catch{return await caches.match('/?workspace=1')??new Response('Open GymEG once while online to prepare offline attendance.',{status:503});}})());return;}
- if(asset(url)){event.respondWith((async()=>{const cache=await caches.open(CACHE),cached=await cache.match(event.request)??await caches.match(event.request);if(cached&&!local)return cached;try{const response=await fetch(event.request);if(response.ok)await cache.put(event.request,response.clone());return response;}catch{if(cached)return cached;throw Error('Offline asset unavailable');}})());}
+ if(asset(url)){event.respondWith((async()=>{const cache=await caches.open(await cacheName()),cached=await cache.match(event.request)??await caches.match(event.request);if(cached&&!local)return cached;try{const response=await fetch(event.request);if(response.ok)await cache.put(event.request,response.clone());return response;}catch{if(cached)return cached;throw Error('Offline asset unavailable');}})());}
 });
 
 // Push notifications must display a user-visible alert; payloads never include chat text.
