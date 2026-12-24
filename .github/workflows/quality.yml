@@ -95,11 +95,17 @@ jobs:
     # harness run to wait for: waiting would hold this job 25 minutes and then fail it.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
-      actions: read
+      # write, so this job can re-run a harness that ended before it ran the suite. It never
+      # skips the harness: it asks for a second attempt on the same sha and judges that one.
+      actions: write
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Wait for the Test harness run on this commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -111,34 +117,61 @@ jobs:
         run: |
           set -eu
           echo "Waiting for the Test harness result for $SHA"
-          deadline=$(( $(date +%s) + 1500 ))
+          deadline=$(( $(date +%s) + 2100 ))
           while :; do
             # A transient API error must never become a permanent red on this commit. The deploy
             # gate reads this check, and a stored failure makes the mirror refuse that commit on
             # every pull for ever: on 18 December a single non-zero exit here held 6f2506b6 out of
             # production for two hours, while the harness itself had passed. So a failed call is a
             # reason to wait, not a reason to fail, and it is logged so the cause is not silent.
-            if ! latest=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20" \
-              --jq '[.workflow_runs[]] | sort_by(.created_at) | last | "\(.status) \(.conclusion)"' 2>/tmp/harness-gate.err); then
-              echo "gh api call failed, waiting and retrying: $(head -c 200 /tmp/harness-gate.err 2>/dev/null)"
-              latest=""
+            if ! runs=$(gh api "repos/$REPO/actions/workflows/test-harness.yml/runs?head_sha=$SHA&per_page=20"); then
+              echo "gh api call failed, waiting and retrying"
+              sleep 30
+              continue
             fi
-            status=${latest%% *}
-            conclusion=${latest##* }
-            echo "status=${status:-unknown} conclusion=${conclusion:-unknown}"
-            if [ "$status" = "completed" ]; then
-              if [ "$conclusion" = "success" ]; then
-                echo "The browser suite passed on $SHA."
-                exit 0
+            run_id=$(echo "$runs" | jq -r '[.workflow_runs[]] | sort_by(.created_at) | last | .id // empty')
+            if [ -z "$run_id" ]; then
+              echo "No Test harness run for $SHA yet"
+              if [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "No Test harness run for $SHA within 35 minutes." >&2
+                exit 1
               fi
-              echo "The browser suite concluded '$conclusion' on $SHA." >&2
-              exit 1
+              sleep 30
+              continue
             fi
+            if ! jobs=$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100"); then
+              echo "gh api call for the run's jobs failed, waiting and retrying"
+              sleep 30
+              continue
+            fi
+            input=$(jq -n \
+              --argjson run "$(echo "$runs" | jq --argjson id "$run_id" '[.workflow_runs[] | select(.id == $id)][0]')" \
+              --argjson jobs "$(echo "$jobs" | jq '[.jobs[] | {name, status, conclusion, steps: [(.steps // [])[] | {name, conclusion}]}]')" \
+              '{run: $run, jobs: $jobs, maxAttempts: 2}')
+            # The decision lives in a tested script, not in this shell: a cancelled install must
+            # never read as a failed commit, and a harness that ran the suite and failed must.
+            decision=$(node scripts/harness-gate-decision.mjs "$input")
+            verdict=$(echo "$decision" | jq -r .decision)
+            reason=$(echo "$decision" | jq -r .reason)
+            echo "harness-gate: ${verdict} - ${reason}"
+            case "$verdict" in
+              pass)
+                echo "The browser suite passed on $SHA."
+                exit 0 ;;
+              fail)
+                echo "$reason" >&2
+                exit 1 ;;
+              rerun)
+                echo "re-running Test harness run $run_id on $SHA"
+                gh api -X POST "repos/$REPO/actions/runs/$run_id/rerun" >/dev/null || echo "re-run request failed; waiting for the next attempt"
+                sleep 30 ;;
+              *)
+                sleep 30 ;;
+            esac
             if [ "$(date +%s)" -ge "$deadline" ]; then
-              echo "No completed Test harness run for $SHA within 25 minutes." >&2
+              echo "No usable Test harness result for $SHA within 35 minutes." >&2
               exit 1
             fi
-            sleep 30
           done
   windows-devices:
     runs-on: windows-latest

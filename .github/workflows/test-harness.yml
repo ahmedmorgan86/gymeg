@@ -73,7 +73,19 @@ jobs:
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
+      # The browser is restored instead of downloaded on every run. The install is the only step in
+      # this job that has ever hung: on 2026-12-22 it spent the whole 20 minute job timeout in an
+      # apt download, the job was cancelled, and the commit was read as failed by harness-gate.
+      - name: Restore the Playwright browser cache on main
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/harness/package-lock.json') }}
+      # Its own five minutes, so a stuck mirror fails this step quickly and visibly instead of
+      # eating the job and reporting the commit as cancelled.
       - name: Give the harness its own Chromium
+        timeout-minutes: 5
         uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
@@ -124,7 +136,19 @@ jobs:
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ github.job }}-${{ hashFiles('package-lock.json', 'tests/harness/package-lock.json') }}
+      # The browser is restored instead of downloaded on every run. The install is the only step in
+      # this job that has ever hung: on 2026-12-22 it spent the whole 20 minute job timeout in an
+      # apt download, the job was cancelled, and the commit was read as failed by harness-gate.
+      - name: Restore the Playwright browser cache on main
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/harness/package-lock.json') }}
+      # Its own five minutes, so a stuck mirror fails this step quickly and visibly instead of
+      # eating the job and reporting the commit as cancelled.
       - name: Give the harness its own Chromium
+        timeout-minutes: 5
         uses: ./.github/actions/playwright-browser
         with:
           working-directory: tests/harness
