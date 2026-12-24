@@ -192,7 +192,12 @@ export default function Workspace(){
   const onSyncSnapshot=useEffectEvent(()=>{void load(true);});
   useEffect(()=>{if(!packet?.owner)return;const sm=new WorkspaceSyncManager({tenantId:packet.owner,owner:packet.owner,initialRevision:packetRef.current?.revision??0,getCurrentPacket:()=>packetRef.current,onPacketUpdate:onSyncPacket,onSnapshotRequired:onSyncSnapshot});syncManagerRef.current=sm;try{void sm.start(getBrowserSupabase());}catch{}return()=>{sm.destroy();if(syncManagerRef.current===sm)syncManagerRef.current=null;};},[packet?.owner]);
   useEffect(()=>{if(packet?.revision&&syncManagerRef.current)syncManagerRef.current.updateLocalRevision(packet.revision);},[packet?.revision]);
- async function load(force=false){if(loadPromiseRef.current){await loadPromiseRef.current;if(!force)return;}const task=(async()=>{setError("");try{const cur=packetRef.current;const headers:Record<string,string>={...(cur?.owner?{'X-GymOS-Tenant':cur.owner}:{}),...lazyHeaders(OMIT_CAPABLE),...await egressHeaders(force?'user':'timer')};const since=force?undefined:cur?.revision;const response=await fetch("/api/workspace"+(typeof since==="number"?"?since="+since:""),{cache:"no-store",headers,signal:AbortSignal.timeout(45000)});const data=await response.json() as Packet&{error?:string};
+ // The splash has to have a way out. The boot fetch is bounded at 12 seconds now, but a browser
+ // that never gets a rejection (a stalled connection, a proxy holding the response) would still sit
+ // on "finding your club's rhythm" forever. After 12 seconds with no packet and no error, the splash
+ // shows the outage line and the retry button instead of an endless animation.
+ useEffect(()=>{if(packet||error)return;const id=setTimeout(()=>setError(t("الخدمة مش متاحة — جاري إعادة المحاولة...","Service unavailable — retrying...")),12000);return()=>clearTimeout(id);},[packet,error]);
+ async function load(force=false){if(loadPromiseRef.current){await loadPromiseRef.current;if(!force)return;}const task=(async()=>{setError("");try{const cur=packetRef.current;const headers:Record<string,string>={...(cur?.owner?{'X-GymOS-Tenant':cur.owner}:{}),...lazyHeaders(OMIT_CAPABLE),...await egressHeaders(force?'user':'timer')};const since=force?undefined:cur?.revision;const response=await fetch("/api/workspace"+(typeof since==="number"?"?since="+since:""),{cache:"no-store",headers,signal:AbortSignal.timeout(12000)});const data=await response.json() as Packet&{error?:string};
    // The server said the subscription is closed. That is an answer, not an outage: drop the
    // cached copy, stop polling and show the lock screen. Falling through to the outage path
    // is what used to let a stale tab keep working on its saved copy.
