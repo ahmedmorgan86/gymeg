@@ -70,6 +70,12 @@ export async function POST(request:Request){
     const {error}=await auth.auth.resetPasswordForEmail(body.email.trim(),new URL('/auth/callback/recovery',publicOrigin(request)).href);
     if(error?.status===429){const r=reply({error:'rate'},429);r.headers.set('Retry-After','60');return r;}
     if(error&&error.status&&error.status>=500)return reply({error:'unavailable'},503);
+    // 24 December 2026: the provider answered 200 and sent nothing, and this branch returned
+    // {ok:true} for it, so the screen said "if this email is registered, instructions will
+    // arrive" over a mail that never left. A reset that did not go out is a failure, not a
+    // success: it answers with a code the screen can show. It still says nothing about whether
+    // the address has an account - the provider returns no error for an unknown one.
+    if(error)return reply({error:'mail_failed'},502);
     return reply({ok:true});
    }
    if(body.action==='update'){

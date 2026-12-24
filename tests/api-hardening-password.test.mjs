@@ -54,6 +54,14 @@ function passwordRequest(body, ip = '1.2.3.4') {
   });
 }
 
+test('a reset mail the provider did not send is not reported as sent', async () => {
+  globalThis.__hardeningAuth.auth.resetPasswordForEmail = async () => ({error: {status: 400, message: 'mailer refused'}});
+  const response = await POST(passwordRequest({action: 'request', email: 'owner@example.test'}));
+  assert.notEqual(response.status, 200, 'the screen must not promise a mail that never left');
+  const body = await response.json();
+  assert.equal(body.error, 'mail_failed', 'and it carries a code the screen can show');
+});
+
 test('A14: repeated password-reset requests hit 429 with Retry-After and stop emailing', async () => {
   for (let attempt = 0; attempt < 5; attempt++) {
     const response = await POST(passwordRequest({action: 'request', email: 'owner@example.test'}));
