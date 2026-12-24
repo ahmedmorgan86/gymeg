@@ -182,7 +182,10 @@ export default function Workspace(){
  const lastOkAtRef=useRef<number|null>(null);
  // 3.5s, 10s, 30s, 60s, then stop: the strip's one action is the way back. A loop every 3.5s for the
  // length of an outage is what turned one failure into a retry storm.
- const serviceRetry=()=>{const steps=[3500,10000,30000,60000];const index=serviceRetryRef.current;serviceRetryRef.current=index+1;if(index>=steps.length)return;setTimeout(()=>void load(),steps[index]);};
+ // A retry may only run while a screen is already on show. On the splash there is no screen to keep
+ // current, and an automatic retry there replaced the outage line with the animation 4 seconds after
+ // it appeared: the person saw a button that vanished before they could press it (24 December 2026).
+ const serviceRetry=()=>{if(!packetRef.current)return;const steps=[3500,10000,30000,60000];const index=serviceRetryRef.current;serviceRetryRef.current=index+1;if(index>=steps.length)return;setTimeout(()=>void load(),steps[index]);};
  const serviceOk=()=>{serviceRetryRef.current=0;lastOkAtRef.current=Date.now();setServiceDown(false);};
   const packetRef=useRef(packet);
   useEffect(()=>{packetRef.current=packet;},[packet]);
@@ -196,7 +199,11 @@ export default function Workspace(){
  // that never gets a rejection (a stalled connection, a proxy holding the response) would still sit
  // on "finding your club's rhythm" forever. After 12 seconds with no packet and no error, the splash
  // shows the outage line and the retry button instead of an endless animation.
- useEffect(()=>{if(packet||error)return;const id=setTimeout(()=>setError(t("الخدمة مش متاحة — جاري إعادة المحاولة...","Service unavailable — retrying...")),12000);return()=>clearTimeout(id);},[packet,error]);
+ // The clock starts at navigation start, not when this effect happens to run: the shell can take
+ // seconds to arrive and hydrate, and a 12-second timer that begins after that put the error line on
+ // screen 13-15 seconds after the load (measured 24 December 2026). Ten seconds from the load, at most.
+ const BOOT_BUDGET_MS=10000;
+ useEffect(()=>{if(packet||error)return;const since=typeof performance!=='undefined'?performance.now():0;const remaining=Math.max(0,BOOT_BUDGET_MS-since);const id=setTimeout(()=>setError(t("الخدمة مش متاحة — جاري إعادة المحاولة...","Service unavailable — retrying...")),remaining);return()=>clearTimeout(id);},[packet,error]);
  async function load(force=false){if(loadPromiseRef.current){await loadPromiseRef.current;if(!force)return;}const task=(async()=>{setError("");try{const cur=packetRef.current;const headers:Record<string,string>={...(cur?.owner?{'X-GymOS-Tenant':cur.owner}:{}),...lazyHeaders(OMIT_CAPABLE),...await egressHeaders(force?'user':'timer')};const since=force?undefined:cur?.revision;const response=await fetch("/api/workspace"+(typeof since==="number"?"?since="+since:""),{cache:"no-store",headers,signal:AbortSignal.timeout(12000)});const data=await response.json() as Packet&{error?:string};
    // The server said the subscription is closed. That is an answer, not an outage: drop the
    // cached copy, stop polling and show the lock screen. Falling through to the outage path
