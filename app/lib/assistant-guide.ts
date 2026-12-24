@@ -43,6 +43,12 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'فوق في «النوارة في النادي» زرارين: «تسجيل حضور سريع» و«إضافة عضو جديد» — بيوصلوك للشغل من غير ما تدور في القائمة.',
       'تحتهم ستة كروت: «داخل النادي الآن»، «الخزنة والإيرادات اليومية»، «مستحقات معلقة» وجنبها «تحصيل»، «الحاضرون الآن»، «جدول الحصص المتبقية اليوم»، و«تنبيهات تحتاج متابعة» (وفيها «تجديد لم يُفعّل» و«ينتهي خلال 48 ساعة» و«غائب 3 أسابيع»).',
       'الكارت اللي دورك مش مسموح بيه بيكتب «مش متاح لدورك» بدل الرقم — يعني الاستقبال من غير صلاحية فلوس والمدرب مش بيشوفوا الأرقام المالية.',
+      // 24 December 2026: read off the live screen at 390 with a reception account. The owner board
+      // above is not what a reception account sees, and a guide that sends it to buttons it does not
+      // have is worse than no guide.
+      'لو انت موظف استقبال: نفس الشاشة بشكل تاني — مفيش «تسجيل حضور سريع» ولا «إضافة عضو جديد»، وفوق بانر «عرض فقط — التعديل للأدمن وصاحب النادي»، وتحته «مساحة الموظف» و«موظف استقبال — عرض فقط».',
+      'وكروت الفلوس عند الاستقبال من غير صلاحية بتكتب «مش متاح لدورك» بدل الرقم — ده مش خطأ ومش صفر. ولو المالك إداك الصلاحية بتعرض أرقامها ويظهر «تحصيل».',
+      'وتحت التنبيهات عند الاستقبال «ماذا تريد أن تفعل؟» فيها «البحث عن عضو» و«جدول الحصص»، وبعدها «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت») و«تجديدات تحتاج متابعة» و«ملخص اليوم».',
       'تحت الكروت تلات حلقات: «حلقة التحصيل» و«حلقة الحضور» و«حلقة التجديدات»، وكل واحدة بتقارن بالشهر اللي فات وبتقول نسبة «من الهدف» — وعندما لا توجد بيانات قديمة بتكتب «لا تحصيل الشهر الماضي للمقارنة».',
     ],
     stepsEn: [
@@ -50,6 +56,9 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'At the top, «النوارة في النادي» (The club at a glance) carries two buttons: «تسجيل حضور سريع» (Quick check-in) and «إضافة عضو جديد» (Add a member), so the work is one press away.',
       'Below them are six cards: «داخل النادي الآن» (In the club now), «الخزنة والإيرادات اليومية» (The cash desk today), «مستحقات معلقة» (Outstanding dues) with «تحصيل» (Collect) beside it, «الحاضرون الآن» (Inside right now), «جدول الحصص المتبقية اليوم» (Classes left today), and «تنبيهات تحتاج متابعة» (Needs attention: «تجديد لم يُفعّل» a renewal not activated, «ينتهي خلال 48 ساعة» ending within 48 hours, «غائب 3 أسابيع» absent 3 weeks).',
       'A card your role may not see says «مش متاح لدورك» (not available for your role) instead of the number: reception without the money grant and coaches see no money figures.',
+      'A reception account sees the same screen differently: no «تسجيل حضور سريع» and no «إضافة عضو جديد», a banner reading «عرض فقط — التعديل للأدمن وصاحب النادي», and «مساحة الموظف» with «موظف استقبال — عرض فقط».',
+      'Its money cards read «مش متاح لدورك» instead of a number when the account has no grant: not an error, not a zero. With the grant they show their numbers and a «تحصيل» button appears.',
+      'Below the alerts, reception gets «ماذا تريد أن تفعل؟» with «البحث عن عضو» and «جدول الحصص», then «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت»), «تجديدات تحتاج متابعة» and «ملخص اليوم».',
       'Under the cards sit three rings: «حلقة التحصيل» (collections), «حلقة الحضور» (attendance) and «حلقة التجديدات» (renewals), each compared with last month and showing how far «من الهدف» (from the target) it is; with no earlier data it says «لا تحصيل الشهر الماضي للمقارنة» (no last month to compare).',
     ],
   },
