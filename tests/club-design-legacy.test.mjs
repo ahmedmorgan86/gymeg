@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {clubDesignStyle, defaultClubDesign} from '../app/lib/club-design.ts';
+import {clubDesignStyle, defaultClubDesign, presetAccentStyle, presetThemeStyle} from '../app/lib/club-design.ts';
 
 /* The palette keys a club design used to write straight onto <html>. Inline custom properties beat the
    stylesheet, so a design saved before the design kit kept the page grey while every token in
@@ -35,4 +35,24 @@ test('the editor stamps the version, so the migration cannot come back', () => {
 test('the editor preview asks for the palette the save will store', () => {
   const editor = readFileSync(new URL('../app/club-design-editor.tsx', import.meta.url), 'utf8');
   assert.match(editor, /clubDesignStyle\(\{\.\.\.\(valid\?d:defaultClubDesign\(theme\)\),v:2\}\)/, 'the preview must request the v2 palette');
+});
+
+test('the theme preset writes no palette onto <html>', () => {
+  /* #1309 gated the club design and the page stayed grey: the palette was also coming from the theme
+     preset, which workspace.tsx merged into the same inline style on <html>. Inline beats the
+     stylesheet, so app/design-kit.css measured correct while the screen kept #1B1729. */
+  const accent = presetAccentStyle();
+  for (const key of PALETTE) assert.equal(key in accent, false, `${key} must not be written onto <html> by the preset`);
+  assert.ok(accent['--purple'], 'the accent still applies');
+  assert.ok(accent.colorScheme, 'the colour scheme still applies');
+
+  const full = presetThemeStyle();
+  assert.ok(full['--bg'], 'presetThemeStyle keeps its palette for the surfaces that scope it');
+});
+
+test('the workspace mirrors the accent, not the palette, onto <html>', () => {
+  const source = readFileSync(new URL('../app/workspace.tsx', import.meta.url), 'utf8');
+  const effect = source.slice(source.indexOf('document.documentElement'), source.indexOf('document.documentElement') + 600);
+  assert.match(effect, /presetAccentStyle\(/, 'the <html> effect must use the accent-only preset');
+  assert.doesNotMatch(effect, /presetThemeStyle\(/, 'the <html> effect must not merge the full preset');
 });

@@ -65,7 +65,7 @@ import {useLastVisits,LAST_VISITS_ON} from "./use-last-visits";
 import {useQuotaIssues,QUOTA_ISSUES_ON} from "./use-quota-issues";
 import {composeIssue} from "./lib/quota-compose";
 import ClubDesignEditor from './club-design-editor';
-import {clubDesignStyle,defaultClubDesign,presetThemeStyle} from './lib/club-design';
+import {clubDesignStyle,defaultClubDesign,presetAccentStyle,presetThemeStyle} from './lib/club-design';
 import {themes} from './lib/themes';
 import NotificationCenter,{type OperationNotice,type MemberMessageNotice} from './notification-center';
 import {parseRead} from './lib/notification-read-state';
@@ -224,7 +224,7 @@ export default function Workspace(){
  useEffect(()=>{if(!packet?.license||packet.support)return;const host=(window as Window&{chrome?:{webview?:{postMessage:(v:unknown)=>void}}}).chrome?.webview;host?.postMessage({type:'gymos-desktop',action:'trial',mode:packet.license.mode,owner:packet.owner,start:packet.license.starts_at,end:packet.license.ends_at,serverNow:packet.serverNow});},[packet]);
  useEffect(()=>{document.documentElement.dataset.textSize=localStorage.getItem("gymos.text-size")??"normal";const initialFrame=requestAnimationFrame(()=>initialLoad());return()=>cancelAnimationFrame(initialFrame);},[]); // one account-scoped server read; no business records in browser storage
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=ar?"rtl":"ltr";},[lang,ar]);
- useEffect(()=>{const root=document.documentElement;const vars={...presetThemeStyle(effectiveTheme.id),...clubDesignStyle(s?.settings.design,effectiveTheme.id)};for(const [key,value] of Object.entries(vars))root.style.setProperty(key,String(value));root.style.colorScheme=selectedTheme.dark?"dark":"light";return()=>{for(const key of Object.keys(vars))root.style.removeProperty(key);root.style.removeProperty('color-scheme');};},[selectedTheme,s?.settings.design]);
+ useEffect(()=>{const root=document.documentElement;const vars={...presetAccentStyle(effectiveTheme.id),...clubDesignStyle(s?.settings.design,effectiveTheme.id)};for(const [key,value] of Object.entries(vars))root.style.setProperty(key,String(value));root.style.colorScheme=selectedTheme.dark?"dark":"light";return()=>{for(const key of Object.keys(vars))root.style.removeProperty(key);root.style.removeProperty('color-scheme');};},[selectedTheme,s?.settings.design]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),6000);return()=>clearTimeout(timer);},[toast]);
   useEffect(() => {
     if (!memberActionAnchor) return;
