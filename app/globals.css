@@ -1438,3 +1438,16 @@ html{scroll-padding-bottom:96px}
   .workspace-permissions>.sync-status{margin-block:6px;min-height:34px;padding-block:5px}
   .workspace-permissions>.demo-banner{margin-block:6px;min-height:32px;padding-block:4px}
 }
+
+/* Review 24 Dec (#6): the members table's actions column was sticky with an opaque background,
+   so wherever the table was wider than its wrapper it painted over «المتبقي» and the badges in
+   it. Measured on gymeg.com at 1112px: the table was 1123px inside a 968px wrapper and the
+   actions column covered x 27..190 while «المتبقي» sat at 37..131. The column now scrolls with
+   the table, so no column can be covered at any width; the table scrolls sideways instead of
+   hiding a column.
+   The sticky table header also took its offset from --admin-topbar-h, which was 82px while the
+   bar itself is 60px from 641px up (review #5), so the header sat 22px off its bar. */
+:root{--admin-topbar-h:60px}
+@media(max-width:640px){:root{--admin-topbar-h:48px}}
+#console-members-table .table-scroll th:last-child,
+#console-members-table .table-scroll td:last-child{position:static;box-shadow:none}
