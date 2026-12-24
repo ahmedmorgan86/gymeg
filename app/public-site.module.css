@@ -984,7 +984,7 @@
 
 /* The render, corrected against his board (23 December 2026):
    1. the three stat cards were clipped by the dashboard's overflow and piled on top of each other;
-      they are complete cards now, stacked down its start side and fully readable;
+      they are a row inside the panel now;
    2. the filled trial button comes first, the outlined one second;
    3. the block under the hero is three separate cards with gaps, no shared bar and no fourth cell. */
 .controlRoom {
@@ -993,20 +993,18 @@
 
 .productVisual {
   overflow: visible;
-  padding-inline-start: 56px;
 }
 
+/* One layout at every width (24 December 2026). The cards used to be absolute on the panel's start
+   edge, 186px wide over 56px of reserved padding, which laid them on top of the member rows: five
+   card/row overlaps measured on the live build at 1112, 1280 and 1440, in Arabic and in English.
+   Below 1200px they were already this three-column row, so the row is now the only layout and
+   nothing can overlap. */
 .crKpis {
-  position: absolute;
-  z-index: 3;
-  inset-inline-start: 0;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  width: 186px;
-  margin: 0;
+  margin: 0 0 14px;
 }
 
 .crKpi {
@@ -1055,26 +1053,6 @@
   gap: 14px;
   max-width: 1100px;
   margin-inline: auto;
-}
-
-/* The stat cards sat on top of the member rows from 901px up: .crKpis is absolute at the panel's
-   start edge (186px wide) and .productVisual reserved 56px for it, so the cards covered 130px of
-   every row - measured 24 December on the live build at 1112, 1280 and 1440, five card/row
-   overlaps at each width (the review saw it at 1112). Below 900px the cards were already a
-   three-column row above the panel and never overlapped, so the rule that does that now starts
-   where the overlap does: 1199px, the last width the two-column hero exists. */
-@media (max-width: 1199px) {
-  .productVisual {
-    padding-inline-start: 0;
-  }
-
-  .crKpis {
-    position: static;
-    transform: none;
-    width: auto;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 12px;
-  }
 }
 
 @media (max-width: 900px) {

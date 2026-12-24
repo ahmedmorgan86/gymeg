@@ -16,13 +16,15 @@ export const CONTACT_PATH = '/contact';
 export const WHATSAPP_ENABLED = false;
 export const WHATSAPP_NUMBER = '';
 
-export default function ContactBand({ar, en, question}: {ar: string; en: string; question?: string}) {
+// `english` is the page's language, not a second label: the band used to print the Arabic label
+// `ar` on every page, so an English page showed «صفحة التواصل» (the review caught it on /en/pricing).
+export default function ContactBand({ar, en, question, english = false}: {ar: string; en: string; question?: string; english?: boolean}) {
   return (
     <p className="form-note" data-contact-band>
       {question ? <>{question} </> : null}
       <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
       <span aria-hidden="true"> · </span>
-      <Link href={CONTACT_PATH}>{ar}</Link>
+      <Link href={CONTACT_PATH}>{english ? en : ar}</Link>
       {WHATSAPP_ENABLED && WHATSAPP_NUMBER ? (
         <>
           <span aria-hidden="true"> · </span>

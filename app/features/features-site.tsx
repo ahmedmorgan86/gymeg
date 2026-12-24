@@ -173,7 +173,7 @@ export default function FeaturesSite({en}:{en:boolean}){
     : <p className={own.tryLine} data-trial-line="link"><Link prefetch={false} className={own.tryLineLink} href={trialHref}>{t('جرّب القسم ده على ناديك','Try this part on your own club')}<ArrowUpRight size={16}/></Link></p>}
   </section>)}
 
-  <ContactBand ar="صفحة التواصل" en="Contact page" question={t('مش متأكد إنه يناسب ناديك؟','Not sure it fits your club?')} />
+  <ContactBand ar="صفحة التواصل" en="Contact page" english={en} question={t('مش متأكد إنه يناسب ناديك؟','Not sure it fits your club?')} />
 
   <section className={own.shots}>
    <div className={own.groupHead}>

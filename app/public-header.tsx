@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import {Menu, MessageCircle, Moon, Sun} from 'lucide-react';
 import {usePublicTheme} from './use-public-theme';
 import {TRIAL_DAYS} from './lib/licensing';
@@ -65,13 +64,13 @@ export default function PublicHeader({
     <header className={variant === 'marketing' ? styles.bar : styles.barDocument}>
       <div className={variant === 'marketing' ? styles.header : styles.headerDocument}>
         <Link prefetch={false} href={en ? '/en/about' : '/'} className={styles.brand}>
+          {/* A plain <img> on a static path, not next/image. The mark is one SVG drawn at 36px, so
+              there is nothing for the optimizer to resize, and the /_next/image round-trip was the
+              only thing that could leave this 36x36 box blank on the document pages (the review read
+              that box as an empty <img src="">). A static path always resolves. alt is empty because
+              the wordmark beside it already says GymEG and the tile is decoration. */}
           <span className={styles.brandTile} aria-hidden="true">
-            <Image
-              src="/icons/brand-main.svg?v=20261029-gymeg-r2"
-              width={variant === 'marketing' ? 24 : 20}
-              height={variant === 'marketing' ? 24 : 20}
-              alt=""
-            />
+            <img src="/icons/brand-main.svg" alt="" width={36} height={36} decoding="async"/>
           </span>
           <span className={styles.brandText}>
             <b>GymEG</b>
