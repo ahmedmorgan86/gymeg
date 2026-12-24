@@ -126,7 +126,11 @@ function edgeHarness() {
     state.originCalls.push(url.pathname + url.search);
     const plan = state.plan ? state.plan(url) : {};
     const headers = new Headers(plan.headers || {'content-type': 'text/html; charset=utf-8'});
-    return new Response(plan.body ?? `<html>${url.pathname}</html>`, {status: plan.status ?? 200, headers});
+    // A real page is never a one-liner: the Worker refuses to store an HTML answer under 2 KB after
+    // an empty 200 was cached as a page on 24 December 2026. The fixture pads to page size so the
+    // tests measure the caching rules, not the fixture's length.
+    const body = plan.body ?? `<html><head><title>${url.pathname}</title></head><body><!-- ${'x'.repeat(2400)} --><h1>${url.pathname}</h1></body></html>`;
+    return new Response(body, {status: plan.status ?? 200, headers});
   };
   const worker = loadWorker();
   const env = {MIRROR_KEY: 'test-key'};
@@ -300,5 +304,25 @@ test('HEAD caches like GET, and www still redirects to the apex', async () => {
     const www = await h.worker.fetch(new Request('https://www.gymeg.com/pricing'), h.env, h.ctx);
     assert.equal(www.status, 308, 'www redirects with 308');
     assert.equal(www.headers.get('location'), 'https://gymeg.com/pricing', 'www redirects to the canonical host');
+  } finally { h.done(); }
+});
+
+test('an empty 200 is not a page: nothing is stored, and a stored stub is never served', async () => {
+  loadedWorker = (await import('../worker/gymeg-failover.js')).default;
+  const h = edgeHarness();
+  try {
+    // The origin answers 200 with no body, which is what a restarting container did on
+    // 24 December 2026. It must not become a page in the Worker's cache.
+    h.plan(() => ({status: 200, headers: {'content-type': 'text/html; charset=utf-8'}, body: ''}));
+    let r = await h.call('/en/pricing');
+    assert.equal(r.status, 200, 'the visitor still gets the origin answer');
+    assert.equal(h.state.store.size, 0, 'nothing was stored for an empty body');
+    assert.doesNotMatch(r.cc, /s-maxage=60/, 'and it is not advertised as cacheable');
+
+    // A short HTML answer is the same case: a redirect body or an error page is not the page.
+    h.plan(() => ({status: 200, headers: {'content-type': 'text/html; charset=utf-8'}, body: '<html></html>'}));
+    r = await h.call('/en/pricing');
+    assert.equal(h.state.store.size, 0, 'a stub under 2 KB is not stored either');
+
   } finally { h.done(); }
 });
