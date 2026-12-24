@@ -1506,8 +1506,19 @@ html{scroll-padding-bottom:96px}
    at 0, and the card and its tab strip stay in flow so nothing overlaps the header. The box keeps
    its horizontal scroll, so the wide table still reaches the last columns instead of clipping. */
 @media(min-width:721px){
-  section.card:has(> #console-members-table){position:static!important}
-  section.card:has(> #console-members-table)>[class*="tabs"]{position:static!important}
-  #console-members-table .table-scroll{overflow:auto!important;max-height:calc(100vh - 220px)!important}
+  /* 24 Dec, measured at 1112 after #1281: the box scrolled and the header stuck to it, so once the
+     page scrolled the box slid under the 60px top bar and carried the header with it - rows on
+     screen with no column titles. Pinning the card instead failed on measurement twice: with the
+     settings panels inside its container the card covered exactly their height at the end of the
+     scroll (192px; elementFromPoint returned TD for all three), and with them outside the card
+     stopped pinning when its container ended and the header left the screen while rows were still
+     visible (pageY 800 through 1298). The screen is a fixed-height column now, so the page does not
+     scroll here at all and the header cannot reach the bar. The card and the table box below it are
+     the only things that stretch; the box is the only thing that scrolls, vertically and
+     horizontally. The settings panels stay in the column below the card, so a panel that opens
+     shortens the table - the behaviour a column implies. */
+  #console-members-table{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+  #console-members-table>*{flex:0 0 auto}
+  #console-members-table .table-scroll{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important}
   #console-members-table .table-scroll thead th{position:sticky;top:0;z-index:7}
 }

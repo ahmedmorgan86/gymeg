@@ -174,3 +174,12 @@
 .skeletonBar{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,color-mix(in srgb,var(--line) 55%,transparent) 37%,var(--line) 63%);background-size:400% 100%;animation:skeletonShimmer 1.4s ease-in-out infinite}
 @keyframes skeletonShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
 @media(prefers-reduced-motion:reduce){.skeletonBar{animation:none}}
+
+/* 24 Dec: the members screen is a fixed-height column so the page never scrolls on it and the table
+   header cannot slide under the 60px top bar. The card and the table box stretch; the box scrolls. */
+@media(min-width:721px){
+  .console{display:flex;flex-direction:column;height:calc(100dvh - var(--admin-topbar-h) - 14px);overflow:hidden;gap:10px}
+  .console>*{flex:0 0 auto}
+  .tableCard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .tableCard>*{flex:0 0 auto}
+}
