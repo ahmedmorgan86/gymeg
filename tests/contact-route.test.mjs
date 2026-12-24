@@ -24,6 +24,8 @@ test('the public pages that ask a question offer the company route', () => {
     ['app/aeo-page.tsx', 'the FAQ and guide pages'],
     ['app/pricing/pricing-site.tsx', 'under the price table'],
     ['app/features/features-site.tsx', 'not sure it fits your club'],
+    ['app/downloads/page.tsx', 'not ready to create an account, on the downloads page'],
+    ['app/pricing/pricing-site.tsx', 'which plan fits your club, under the cards'],
   ]) {
     const src = read(file);
     assert.match(src, /ContactBand/, `${why} (${file}) renders the band`);

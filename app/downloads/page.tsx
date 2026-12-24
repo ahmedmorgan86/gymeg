@@ -8,6 +8,7 @@ import {PublicFooter} from '../public-chrome';
 import styles from '../public-site.module.css';
 import {authState} from '../chatgpt-auth';
 import {commercialTransaction} from '../lib/commercial';
+import ContactBand from '../contact-band';
 
 // The Arabic downloads page. The three app cards already existed as the home page's
 // #downloads block, and /en/downloads had its own page; an Arabic visitor following a
@@ -55,6 +56,7 @@ export default async function Downloads() {
             </div>
           </div>
         </section>
+        <ContactBand ar="صفحة التواصل" en="Contact page" question="مش جاهز تعمل حساب؟" />
       </main>
      <PublicFooter en={false}/>
     </div>
