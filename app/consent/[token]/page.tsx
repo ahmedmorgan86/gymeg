@@ -20,11 +20,13 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
   const {state} = await readSpace(payload.owner);
   const member = state.members.find((m) => m.id === payload.member && m.branch === payload.branch && !m.demo && !m.archived);
   if (!member) return <Dead />;
-  // A token whose nonce has moved on has been used. If the member answered, the page shows the
-  // confirmation rather than the dead-link page - the person reading it is the person who used it -
-  // and with no answer behind it, a stale token is as dead as any other.
+  // A token whose nonce has moved on is either the link the member just answered with, or one the
+  // club has since revoked or replaced. Only the first shows the confirmation - that reader is the
+  // person who tapped a moment ago and expects to see their answer. Everything else is dead: an old
+  // link sitting in a WhatsApp thread must not show a member's name and answer to whoever finds it.
   const spent = member.consentNonce !== payload.nonce;
-  if (spent && !member.whatsapp?.at) return <Dead />;
+  const answeredHere = spent && member.consentAnsweredNonce === payload.nonce;
+  if (spent && !answeredHere) return <Dead />;
 
   const club = state.settings?.name?.trim() || 'GymEG';
   const firstName = member.name.trim().split(/\s+/)[0];
@@ -44,7 +46,7 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
       current={current}
       answeredAt={member.whatsapp?.at ?? ''}
       byMember={member.whatsapp?.actor === 'member'}
-      spent={spent}
+      spent={answeredHere}
     />
   );
 }

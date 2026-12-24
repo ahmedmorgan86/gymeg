@@ -65,9 +65,13 @@ export async function POST(request: Request) {
     // version: a boolean cannot show which promise was accepted, and the wording will change.
     const agreed = consentText(member.waLang === 'en' ? 'en' : 'ar', member.name.trim().split(/\s+/)[0], current.state.settings?.name?.trim() || 'GymEG');
     m.whatsapp = {enabled: body.enabled, at: now, actor: 'member', method: 'page', phone: member.phone, text: agreed, textVersion: CONSENT_TEXT_VERSION, textHash: consentTextHash(agreed)};
-    // One tap, one answer: the page promises the link stops working once it is used, so the nonce
-    // that signed it is replaced here. A second visit lands on the dead-link page, and the club
-    // issues a fresh link when a member wants to change the answer.
+    // One tap, one answer: the nonce that signed this link is replaced, so the link cannot take a
+    // second answer and the club issues a fresh one when the member wants to change it. The link
+    // that answered is remembered, though: the person who just tapped «أيوه» refreshes and must see
+    // their answer, not «اللينك ده مش صالح» (23 December audit). Any other nonce - one the club
+    // revoked or superseded - is dead, so an old link lying in a WhatsApp thread shows nothing about
+    // the member (24 December).
+    m.consentAnsweredNonce = payload.nonce;
     m.consentNonce = newConsentNonce();
     next.events.push({id: crypto.randomUUID(), branch: m.branch, at: now, kind: 'member.whatsapp.consent', subject: m.id, actor: m.id, detail: m.name});
     // The actor is the member's own id, which the feed never prints as a raw id, so the line
