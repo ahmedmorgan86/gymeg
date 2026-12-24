@@ -7,6 +7,17 @@ export function permitted(role:Role,_type:string){if(role==='coach')return coach
  *  in front of the members is the one that takes the money, and receptionPermitted() already granted
  *  it invoice.pay (24 December 2026). Everyone else keeps the owner/manager rule. */
 export function duesTabVisible(role:Role,grants:string[]=[]){return role==='owner'||role==='manager'||(role==='reception'&&grants.includes('invoice.pay'));}
+/** What the Operations page is for, in grants: the tabs it carries are the reception desk's own
+ *  work. `canOpenPage` and the tabs themselves must ask the same question the API asks, or the
+ *  screen shows a collect button that lands on a page it will not open (24 December 2026).
+ *  payment.add is here because the API accepts it: a reception granted it can record a payment,
+ *  so the page that records it must open. */
+export const OPERATIONS_GRANTS=['member.freeze','member.unfreeze','invoice.pay','payment.add','visit.add','visit.scan','visit.exit','visit.discard','period.cancel','class.book','class.cancel'] as const;
+export function operationsPageVisible(role:Role,grants:string[]=[]){
+  if(role==='owner'||role==='manager')return true;
+  if(role!=='reception')return false;
+  return grants.some(g=>(OPERATIONS_GRANTS as readonly string[]).includes(g));
+}
 export function fullAdministration(role:Role,scope:string[]|null,branches:string[]){return role==='owner'||(role==='manager'&&Array.isArray(scope)&&branches.every(id=>scope.includes(id)));}
 
 export function receptionPermitted(role:Role,type:string,grants:string[]=[]){return permitted(role,type)||role==='manager'&&['card.restore','backup.restore'].includes(type)&&grants.includes(type)||role==='reception'&&['member.register','member.details','visit.add','visit.scan','visit.exit','visit.discard','payment.add','invoice.pay','card.replace','card.serial','member.freeze','member.unfreeze','class.book','class.cancel','device.check','period.cancel'].includes(type)&&grants.includes(type)
