@@ -271,8 +271,8 @@ test('rail groups: one icon per group, all on screen, each opening its own page 
   await open(page, {name: 'rail-groups', rail: true});
   const groups = page.locator('.rail-group-btn');
   const count = await groups.count();
-  // the five section groups, not the 25 pages that used to be listed here
-  expect(count).toBe(5);
+  // the eight section groups, not the 25 pages that used to be listed here
+  expect(count).toBe(8);
   const viewport = page.viewportSize()!;
   for (let i = 0; i < count; i++) {
     const box = (await groups.nth(i).boundingBox())!;
@@ -295,7 +295,7 @@ test('rail groups: one icon per group, all on screen, each opening its own page 
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
     // one committed baseline for the panel itself: a flyout that loses its icons or its
     // active highlight looks the same to every geometry assertion
-    if (i === 1) await expect(menu).toHaveScreenshot('rail-flyout-members.png');
+    if (i === 1) await expect(menu).toHaveScreenshot('rail-flyout-members-desktop-1280.png');
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(groups.nth(i)).toHaveAttribute('aria-expanded', 'false');
