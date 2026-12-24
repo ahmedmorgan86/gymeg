@@ -81,8 +81,6 @@ export async function proxy(request:NextRequest){
   requestHeaders.set('x-nonce',nonce);
   requestHeaders.set('Content-Security-Policy',csp);
   requestHeaders.set('x-gymeg-public-surface',publicSurface(request.nextUrl.pathname,request.nextUrl.search)?'1':'0');
-  // The public layout preloads the route's own client chunks (see scripts/record-page-chunks.mjs).
-  requestHeaders.set('x-gymeg-path',request.nextUrl.pathname);
   requestHeaders.set('x-gymeg-lang',publicLanguage(request.nextUrl.pathname,request.nextUrl.search,request.cookies.get(LANG_COOKIE)?.value));
   const response=NextResponse.next({request:{headers:requestHeaders}});
   response.headers.set('Content-Security-Policy',csp);

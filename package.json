@@ -7,7 +7,6 @@
   },
   "scripts": {
     "prebuild": "node scripts/windows-release-record.mjs",
-    "postbuild": "node scripts/record-page-chunks.mjs",
     "dev": "next dev -p 3000 -H 0.0.0.0 --webpack",
     "build": "next build --webpack",
     "start": "node scripts/start-standalone.mjs",
