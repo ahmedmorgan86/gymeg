@@ -56,10 +56,12 @@ test('a used link shows the confirmation alone, and never calls itself invalid',
   assert.ok(confirmation.includes('شكرًا، سجّلنا موافقتك'), 'the yes confirmation is there');
   assert.ok(confirmation.includes('شكرًا، سجّلنا إنك مش عايز'), 'and the no confirmation');
   assert.ok(!confirmation.includes('أيوه، موافق') && !confirmation.includes('لأ، مش موافق'), 'no buttons in the answered state');
-  // The page only treats a used token as dead when there is no answer behind it.
+  // The link that answered shows the confirmation; every other superseded or revoked link is dead,
+  // so an old link lying in a WhatsApp thread cannot show a member's name and answer (24 December).
   assert.match(page, /const spent = member\.consentNonce !== payload\.nonce;/);
-  assert.match(page, /if \(spent && !member\.whatsapp\?\.at\) return <Dead \/>;/, 'a stale token with no answer is still dead');
-  assert.match(page, /spent=\{spent\}/, 'the card is told, so it can show the answer alone');
+  assert.match(page, /const answeredHere = spent && member\.consentAnsweredNonce === payload\.nonce;/);
+  assert.match(page, /if \(spent && !answeredHere\) return <Dead \/>;/, 'a revoked or replaced link is dead');
+  assert.match(page, /spent=\{answeredHere\}/, 'only the link that answered shows the confirmation alone');
   // And a press that arrives anyway is answered with the member's own recorded answer, not a refusal.
   const route = read('../app/api/consent-link/route.ts');
   assert.match(route, /if \(member\.whatsapp\?\.at\) return reply\(\{ok: true, already: true, enabled: member\.whatsapp\.enabled === true, at: member\.whatsapp\.at\}\)/);

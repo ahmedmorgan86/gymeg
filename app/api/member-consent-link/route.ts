@@ -69,6 +69,7 @@ export async function POST(request: Request) {
     const next = structuredClone(current.state);
     const m = find(next, body.memberId, body.branch)!;
     delete m.consentNonce;
+    delete m.consentAnsweredNonce;
     if (!(await persistSpace(ctx.owner, current, next))) return reply({error: 'conflict'}, 409);
     return reply({ok: true});
   } catch (error) {
