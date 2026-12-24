@@ -130,6 +130,7 @@ export default function ClubBoard({
       .map(([id, v]) => ({m: byId.get(id), minor: v.minor, late: Math.max(0, daysBetween(v.due, today))}));
   })();
 
+  const bookings = remaining.reduce((n, c) => n + c.members.length, 0);
   const share = activeCount > 0 ? Math.min(100, Math.round((inside.length / activeCount) * 100)) : 0;
   const name = (m: Member | undefined) => m?.name ?? t('عضو', 'Member');
 
@@ -243,15 +244,30 @@ export default function ClubBoard({
           {remaining.length === 0 ? (
             <p className={styles.note}>{t('لا حصص متبقية اليوم', 'No classes left today')}</p>
           ) : (
-            <ul className={styles.classes}>
-              {remaining.slice(0, 3).map((c) => (
-                <li key={c.id}>
-                  <b>{displayTime(c.at, ar, state.settings.timezone)}</b>
-                  <span>{c.title}</span>
-                  <small>{t(`${c.members.length} من ${c.capacity}`, `${c.members.length} of ${c.capacity}`)}</small>
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* His phone card carries the day's shape above the rows: how many classes are left
+                  and how many bookings they hold. */}
+              <p className={styles.note}>
+                {t(`${remaining.length} حصص · ${bookings} حجز`, `${remaining.length} classes · ${bookings} booked`)}
+              </p>
+              <ul className={styles.classes}>
+                {remaining.slice(0, 3).map((c) => (
+                  <li key={c.id}>
+                    {/* The bar is the class's state, not decoration: full is red, anything else
+                        keeps the club's purple. The board's third colour has no rule I can read,
+                        so I did not invent one. */}
+                    <i className={styles.classBar} data-full={c.members.length >= c.capacity} aria-hidden="true"/>
+                    <b>{displayTime(c.at, ar, state.settings.timezone)}</b>
+                    <span>{c.title}</span>
+                    <small>{t(`${c.members.length} من ${c.capacity}`, `${c.members.length} of ${c.capacity}`)}</small>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className={styles.link} onClick={() => onTask?.('classes')}>
+                {t('عرض الجدول الكامل', 'See the full schedule')}
+                <ChevronLeft size={14}/>
+              </button>
+            </>
           )}
         </article>
 
