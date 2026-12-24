@@ -1511,3 +1511,26 @@ html{scroll-padding-bottom:96px}
   #console-members-table .table-scroll{overflow:auto!important;max-height:calc(100vh - 220px)!important}
   #console-members-table .table-scroll thead th{position:sticky;top:0;z-index:7}
 }
+
+/* 24 December 2026 (13): one thin 28px status strip carries the connection state and the demo
+   notice together. It replaces the sync line (34px) plus the demo banner (32px), which cost 80px
+   of the first screen between them, and it does not touch the 60px top bar: at 1112 that bar has
+   no slack left (882/882 without chips), so anything added there overflows. The root keeps the
+   existing .sync-status class, so the base rules above still paint it. */
+.workspace-permissions>.sync-status{min-height:28px;height:28px;margin-block:0 10px;padding-block:0;padding-inline:10px;gap:8px;border-radius:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;font-size:var(--text-13)}
+.workspace-permissions>.sync-status::-webkit-scrollbar{display:none}
+.sync-status .strip-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.sync-status .strip-dot.is-online{background:#2ea36b}
+.sync-status .strip-dot.is-offline{background:#ad3346}
+.sync-status .strip-label{flex:0 0 auto;font-weight:700;color:var(--text)}
+.sync-status .strip-note{flex:0 0 auto;color:var(--muted)}
+.sync-status .strip-sep{flex:0 0 auto;color:var(--muted);opacity:.55}
+.sync-status .strip-spacer{flex:1 1 auto;min-width:0}
+.sync-status .strip-action{flex:0 0 auto;min-height:0;padding:2px 6px;border-radius:6px;font-weight:700;color:var(--purple-text,var(--purple));text-decoration:none;background:none}
+.sync-status .strip-action:hover{background:var(--purple-soft)}
+.sync-status .strip-action:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:900px){.sync-status .strip-note{display:none}}
+/* On a 390 phone the strip's own content is 443px wide against 354px of box, so the offline
+   control ran off the end. It is not lost: the same control is the first thing in the offline
+   modal this button opens. Under 520 the strip carries the state and the demo notice only. */
+@media(max-width:520px){.sync-status .strip-offline{display:none}}
