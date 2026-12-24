@@ -1424,3 +1424,17 @@ html{scroll-padding-bottom:96px}
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
+
+
+/* Review 24 Dec (#5): one 60px top bar, a fixed 220px RTL sidebar, and the page chrome under
+   them cut back. The "back to main tasks" row that sat above every page is gone: the top bar's
+   breadcrumb carries the same section name, and its first item is now the way back. Measured on
+   gymeg.com at 1112px: the chrome above the page content was ~295px, it is ~110px after this. */
+@media (min-width:641px){
+  .topbar{height:60px;min-height:60px;max-height:60px}
+  .main-content{padding-top:14px}
+  .breadcrumb-back{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid var(--line);border-radius:8px;background:var(--surface-soft);color:var(--muted);cursor:pointer}
+  .breadcrumb-back:hover{color:var(--purple)}
+  .workspace-permissions>.sync-status{margin-block:6px;min-height:34px;padding-block:5px}
+  .workspace-permissions>.demo-banner{margin-block:6px;min-height:32px;padding-block:4px}
+}
