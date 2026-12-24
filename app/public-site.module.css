@@ -794,11 +794,13 @@
   background-attachment: fixed;
 }
 
-/* The download cards, the feature cards and every panel the landing draws, on the kit's glass. */
+/* The download cards, the feature cards and every panel the landing draws, on the kit's glass.
+   The radius is not restated here: this block comes after .dlCard at the top of the file, so a
+   radius written here silently wins over the one the downloads card is drawn with (16px over the
+   card's 12px, 10px over the icon's 12px on the live page). The card and icon keep their own. */
 .dlCard {
   background: var(--kit-glass);
   border: 1px solid var(--kit-border);
-  border-radius: var(--kit-radius-md);
   -webkit-backdrop-filter: var(--kit-blur);
   backdrop-filter: var(--kit-blur);
   box-shadow: var(--kit-shadow-card);
@@ -807,7 +809,6 @@
 .dlIcon {
   background: var(--kit-glass);
   border: 1px solid var(--kit-border);
-  border-radius: var(--kit-radius-sm);
   color: var(--kit-purple);
 }
 
