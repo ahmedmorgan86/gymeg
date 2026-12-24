@@ -21,6 +21,7 @@ export default function ConfirmButton({
   type = "button",
   style,
   pressed,
+  describedBy,
   children,
 }: {
   question: string;
@@ -36,6 +37,9 @@ export default function ConfirmButton({
   // presentation, so they pass through untouched.
   style?: CSSProperties;
   pressed?: boolean;
+  // A control that can be disabled says why, in the words already on the screen: point at the
+  // status line rather than repeat it (24 Dec QA — a greyed check-in gave no reason at all).
+  describedBy?: string;
   children: ReactNode;
 }) {
   const {confirm, dialog} = useConfirmDialog();
@@ -62,7 +66,7 @@ export default function ConfirmButton({
 
   return (
     <>
-      <button type={type} className={className} style={style} aria-pressed={pressed} disabled={disabled || busy} onClick={ask}>
+      <button type={type} className={className} style={style} aria-pressed={pressed} aria-describedby={describedBy} disabled={disabled || busy} onClick={ask}>
         {children}
       </button>
       {dialog}
