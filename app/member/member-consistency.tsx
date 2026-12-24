@@ -48,7 +48,7 @@ export default function MemberConsistency({
       <dl className="member-consistency-numbers">
         <div>
           <dt>{t('زيارات هذا الشهر','Visits this month')}</dt>
-          <dd>{ar ? arabicCount(grid.visitsThisMonth, { one: 'زيارة', two: 'زيارتان', few: 'زيارات', many: 'زيارة' }) : grid.visitsThisMonth}</dd>
+          <dd>{ar ? arabicCount(grid.visitsThisMonth, { one: '1 زيارة', two: 'زيارتان', few: 'زيارات', many: 'زيارة' }) : grid.visitsThisMonth}</dd>
         </div>
         <div>
           <dt>{t('السلسلة الحالية','Current streak')}</dt>
@@ -56,7 +56,7 @@ export default function MemberConsistency({
             {streak === 0
               ? t('ابدأ هذا الأسبوع','Start this week')
               : ar
-                ? arabicCount(streak, { one: 'أسبوع', two: 'أسبوعان', few: 'أسابيع', many: 'أسبوعًا' })
+                ? arabicCount(streak, { one: '1 أسبوع', two: 'أسبوعان', few: 'أسابيع', many: 'أسبوعًا' })
                 : `${streak} ${streak === 1 ? 'week' : 'weeks'}`}
           </dd>
         </div>
