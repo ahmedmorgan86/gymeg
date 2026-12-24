@@ -27,3 +27,12 @@ test('the editor stamps the version, so the migration cannot come back', () => {
   const editor = readFileSync(new URL('../app/club-design-editor.tsx', import.meta.url), 'utf8');
   assert.match(editor, /save\(\{\.\.\.d,\s*v:\s*2\}\)/, 'a save must record v:2');
 });
+
+/* The preview is the only place the owner sees the colours before saving, and it sits inside the same
+   `<html>` that a legacy design no longer paints. Asking it for `d` (no version) left the four colour
+   pickers painting nothing until the save, and the save stamps v:2 - so the preview promised one page
+   and delivered another, which is the same lie this file exists to end. */
+test('the editor preview asks for the palette the save will store', () => {
+  const editor = readFileSync(new URL('../app/club-design-editor.tsx', import.meta.url), 'utf8');
+  assert.match(editor, /clubDesignStyle\(\{\.\.\.\(valid\?d:defaultClubDesign\(theme\)\),v:2\}\)/, 'the preview must request the v2 palette');
+});
