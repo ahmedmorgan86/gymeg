@@ -1535,7 +1535,16 @@ html{scroll-padding-bottom:96px}
    of the first screen between them, and it does not touch the 60px top bar: at 1112 that bar has
    no slack left (882/882 without chips), so anything added there overflows. The root keeps the
    existing .sync-status class, so the base rules above still paint it. */
-.workspace-permissions>.sync-status{min-height:28px;height:28px;margin-block:0 10px;padding-block:0;padding-inline:10px;gap:8px;border-radius:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;font-size:var(--text-13)}
+/* 24 December 2026: a fixed 28px box and the reading scale fought each other. At the large text
+   setting the line box was 27.37px inside 26px of content box, and overflow-y:hidden cut it in
+   silence - measured on the live build bb66357: normal scrollHeight 27 vs clientHeight 26, large
+   29 vs 26. The box is content-sized with a 28px floor now, and it takes the room the larger
+   line needs instead of clipping it. Measured with this rule injected on the same page: normal
+   28 / 26 / 26, large 32 / 30 / 30 - no overflow at either setting. */
+.workspace-permissions>.sync-status{min-height:28px;height:auto;margin-block:0 10px;padding-block:0;padding-inline:10px;gap:8px;border-radius:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;font-size:var(--text-13)}
+/* The strip's own line box follows the type size, so the box above has to as well. */
+.workspace-permissions>.sync-status>*{line-height:1.15}
+html[data-text-size=large] .workspace-permissions>.sync-status{min-height:32px}
 .workspace-permissions>.sync-status::-webkit-scrollbar{display:none}
 .sync-status .strip-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
 .sync-status .strip-dot.is-online{background:#2ea36b}
