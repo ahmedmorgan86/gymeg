@@ -1,7 +1,7 @@
 ## تطبيق الدعم الفني (Android {{SUPPORT}})|GymEG Support Mobile App (Android {{SUPPORT}})
 تطبيق مخصص لحسابات إدارة المنصة والدعم الفني المعتمدة فقط (com.gymos.support)، ويعمل على Android 8.0 فأعلى.|Dedicated to authorized platform-administration and support staff accounts (com.gymos.support), supporting Android 8.0 and higher.
 ## التثبيت والتحديث وتسجيل الدخول|Installation, upgrade, and sign-in
-حمّل {{SUPPORT_APK}} من https://gymeg.com/support-install (بعد تسجيل الدخول بحساب منصة معتمد). التحديث يحافظ على التوقيع الأصلي ويمكن تثبيته مباشرة فوق الإصدار 1.0.12.|Download {{SUPPORT_APK}} from https://gymeg.com/support-install (after signing in with an authorized platform account). Signed with the original publisher key for direct upgrade over 1.0.12.
+حمّل {{SUPPORT_APK}} من https://gymeg.com/support-install (بعد تسجيل الدخول بحساب منصة معتمد). التحديث يحافظ على التوقيع الأصلي ويمكن تثبيته مباشرة فوق الإصدار المثبت.|Download {{SUPPORT_APK}} from https://gymeg.com/support-install (after signing in with an authorized platform account). Signed with the original publisher key for direct upgrade over the installed build.
 ## جلسات الدعم وطلبات الدعم والإشعارات|Support sessions, support requests, and alerts
 تفتح جلسة الدعم المؤقتة (15 دقيقة) من لوحة المنصة للقراءة فقط وبموافقة صريحة مع تسجيل الدخول والخروج في سجل المراجعة.|Temporary 15-minute read-only support sessions are opened from the platform dashboard with explicit logging of session start and end.
 تتيح صفحة /support-requests إنشاء طلبات الدعم الخاصة ومتابعتها وتوليها والرد عليها وإغلاقها.|The /support-requests screen supports creating, claiming, replying to, and resolving private support requests.

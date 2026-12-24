@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {checkReleaseVersionLabels,checkSourceHashes,parseApksignerCertificate,selectApkVerifier,sha256} from './release-integrity.mjs';
+import {appVersions,appVersionLine,fillVersionTokens} from '../app/lib/app-versions.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const releases = [
@@ -103,8 +104,10 @@ const guideMetadata = {
 };
 const installerTemplate = /windowsInstallerName\s*=\s*\(version:string\)\s*=>\s*`([^`]+)`/.exec(windowsRelease)?.[1];
 assert.ok(installerTemplate, 'The Windows installer name template is missing from app/lib/windows-release.ts');
-const installerName = installerTemplate.replace('${version}', sourceVersion);
-const currentVersions = [sourceVersion, guideMetadata.management.version, guideMetadata.members.version, guideMetadata.support.version].sort();
+// The guides quote the builds the site serves, which for Windows is the published record, not the
+// version this repository is preparing. app/lib/app-versions.ts is the one place both are read.
+const installerName = installerTemplate.replace('${version}', appVersions.windows);
+const currentVersions = [appVersions.windows, appVersions.manager, appVersions.members, appVersions.support].sort();
 const publishedFiles = new Set([installerName, ...Object.values(guideMetadata).map(m => path.basename(m.url))]);
 const guides = JSON.parse(await readFile(path.join(root, 'app/lib/guides-data.json'), 'utf8'));
 const guideText = [];
@@ -115,8 +118,12 @@ for (const guide of guides) {
     for (const pair of pairs ?? []) guideText.push(String(pair[0] ?? ''), String(pair[1] ?? ''));
   }
 }
-const allGuideText = guideText.join('\n');
-assert.ok(!/\{\{[A-Z_]+\}\}/.test(allGuideText), 'A guide still shows an unfilled release token; run scripts/build-manuals.py');
+// The guide text is stored with {{MANAGER}} / {{WINDOWS}} tokens and filled at render from the
+// release records, so the file itself must carry no number at all; this is the same rule
+// tests/version-single-source.test.mjs enforces, checked here against the built manuals too.
+assert.deepEqual(guideText.join('\n').match(/(?<![\d.])[0-9]+(?:\.[0-9]+){2}(?![\d.])/g) ?? [], [], 'A guide was written with a version number instead of a token');
+const allGuideText = fillVersionTokens(guideText.join('\n'));
+assert.ok(!/\{\{[A-Z_]+\}\}/.test(allGuideText), 'A guide still shows an unfilled release token: the token map in app/lib/app-versions.ts is missing one');
 assert.ok(!/GymEG-Windows-x64-/.test(allGuideText), 'A guide still names the retired bare Windows exe; the release publishes the installer');
 for (const named of allGuideText.match(/GymEG-[A-Za-z0-9._-]+\.(?:exe|apk)/g) ?? []) {
   assert.ok(publishedFiles.has(named), `A guide names ${named}, which is not the file the release publishes`);
@@ -133,7 +140,7 @@ for (const name of readdirSync(path.join(root, 'docs/manuals-sources')).filter(n
   assert.ok(!/GymEG-Windows-x64-|Current versions:\s*Windows \d|الإصدارات الحالية:\s*Windows \d|الحزمة الحالية تتضمن Windows \d/.test(text), `${name}: versions must come from the release tokens, not from the prose`);
 }
 const manualManifest = JSON.parse(await readFile(path.join(root, 'public/manuals/manuals-manifest.json'), 'utf8'));
-const expectedLine = `Android Management ${guideMetadata.management.version} | Members ${guideMetadata.members.version} | Support ${guideMetadata.support.version} | Windows ${sourceVersion}`;
+const expectedLine = appVersionLine();
 assert.equal(manualManifest.versionLine, expectedLine, 'The manuals are stale: run scripts/build-manuals.py after a release bump');
 // The manifest line is generated, so a release bump that rewrites only the manifest leaves the PDFs
 // on the previous version: 1.1.37 shipped manuals that still said 1.1.36 and named the 1.1.36
