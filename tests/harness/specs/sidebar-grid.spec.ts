@@ -68,6 +68,17 @@ async function open(page: Page, cell: Cell) {
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.goto(`${server}?role=${cell.role ?? 'owner'}${cell.design ? '&design=1' : ''}`);
   await page.waitForSelector('.sidebar nav button', {timeout: 30_000});
+  // A screenshot compared against a baseline is only meaningful if the same font drew both. The
+  // runner has failed to install Chromium and to save its cache on the same job that produced nine
+  // "sidebar" differences in which every glyph moved and no element did - a fallback font, not a
+  // layout change. So the font is loaded and then asserted, and a fallback render fails here, by
+  // name, instead of pretending to be a regression in the sidebar.
+  await page.evaluate(async () => {
+    await document.fonts.load('600 16px Cairo');
+    await document.fonts.ready;
+  });
+  const cairo = await page.evaluate(() => document.fonts.check('600 16px Cairo'));
+  expect(cairo, 'the Cairo webfont must be loaded before a screenshot is compared').toBe(true);
   await page.evaluate(async (pinDrawer) => {
     await document.fonts.ready;
     const style = document.createElement('style');
