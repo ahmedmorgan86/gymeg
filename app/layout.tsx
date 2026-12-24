@@ -5,7 +5,6 @@ import "./buttons.css";
 import "./gymeg-design.css";
 import "./design-kit.css";
 import UpdatePrompt from "./update-prompt";
-import AppStyles from "./app-styles";
 import ErrorReporter from "./error-reporter";
 import {servedBuild} from "./lib/served-build";
 import {PUBLIC_THEME_BOOTSTRAP,PUBLIC_THEME_COOKIE,validPublicTheme} from "./lib/public-theme-bootstrap";
@@ -24,4 +23,4 @@ const publicSurface=requestHeaders.get("x-gymeg-public-surface")==="1";
 const storedTheme=publicSurface?(await cookies()).get(PUBLIC_THEME_COOKIE)?.value:undefined;
 const theme=validPublicTheme(storedTheme)?storedTheme:null;
 const nonce=requestHeaders.get("x-nonce")??undefined;
-return <html lang={en?"en":"ar"} dir={en?"ltr":"rtl"} data-theme={theme??undefined} style={theme?{colorScheme:theme}:undefined}>{publicSurface?<head><script nonce={nonce} dangerouslySetInnerHTML={{__html:PUBLIC_THEME_BOOTSTRAP}}/></head>:null}<body>{publicSurface?null:<AppStyles/>}{children}<UpdatePrompt servedBuild={build}/><ErrorReporter servedBuild={build}/></body></html>;}
+return <html lang={en?"en":"ar"} dir={en?"ltr":"rtl"} data-theme={theme??undefined} style={theme?{colorScheme:theme}:undefined}>{publicSurface?<head><script nonce={nonce} dangerouslySetInnerHTML={{__html:PUBLIC_THEME_BOOTSTRAP}}/></head>:null}<body>{children}<UpdatePrompt servedBuild={build}/><ErrorReporter servedBuild={build}/></body></html>;}
