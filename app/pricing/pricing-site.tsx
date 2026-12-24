@@ -51,7 +51,7 @@ export default function PricingSite({en,plans}:{en:boolean;plans:PublicPlan[]}){
   <PublicHeader en={en}/>
 
   <section className={styles.hero}>
-   <h1>{t('السعر والحدود مكتوبين قبل ما تدفع','The price and the limits are written before you pay')}</h1>
+   <h1>{t('السعر والحدود مكتوبين قبل ما تدفع','You see the price and the limits before you pay')}</h1>
    <p className={styles.lead}>{t('٣ باقات تناسب حجم ناديك، تشمل الفروع والأعضاء والموظفين. اختر خطتك الشهرية أو السنوية.','Three plans for the size of your club, covering branches, members and staff. Choose monthly or yearly.')}</p>
    
    {/* Two choices only: the discount is a note beside the control, not a third option. */}
