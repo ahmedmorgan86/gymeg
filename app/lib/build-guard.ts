@@ -69,7 +69,7 @@ export type BuildCheck='reloaded'|'same'|'unknown'|'already';
  */
 export async function reloadIfBuildChanged(
   served:string|null|undefined,
-  options:{live?:string|null;readLive?:()=>Promise<string|null>;store?:TabStore|null;reload?:()=>void}={},
+  options:{live?:string|null;readLive?:()=>Promise<string|null>;store?:TabStore|null;reload?:()=>void;beforeReload?:()=>Promise<void>}={},
 ):Promise<{status:BuildCheck;live:string|null}>{
   const store=options.store??tabStore();
   if(!store)return {status:'unknown',live:null};
@@ -83,6 +83,10 @@ export async function reloadIfBuildChanged(
   if(!live)return {status:'unknown',live:null};
   if(!normalise(served))return {status:'unknown',live};
   if(!shouldReloadForBuild({served,live,lastReloaded}))return {status:normalise(served)===normalise(live)?'same':'already',live};
+  // The worker is asked for its new version first, so the reload lands on the build that was just
+  // published instead of the shell this tab is still holding (24 December). Bounded inside the
+  // callback: a worker that never answers must not hold the reload.
+  if(options.beforeReload){try{await options.beforeReload();}catch{/* reload anyway */}}
   // The stamp is written before the reload: a build that stays broken must not reload forever.
   try{
     store.setItem(BUILD_RELOAD_KEY,live);
