@@ -11,7 +11,9 @@ export const root = path.resolve(here, '../..');
 const cache = new Map();
 
 export async function bundle(entry, {define = {}, lang = 'ar', globalCss = false} = {}) {
-  const key = entry + '|' + JSON.stringify(define) + '|' + globalCss;
+  // The language is part of the identity: the two sign-in servers are the same code with a
+  // different language, and without it the second call would get the first one's answer.
+  const key = entry + '|' + JSON.stringify(define) + '|' + globalCss + '|' + lang;
   if (cache.has(key)) return cache.get(key);
 
   const result = await build({

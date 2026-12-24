@@ -32,7 +32,7 @@ export async function serveBundle({js, css, lang = 'ar', dir = 'rtl'}) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${FONT_FACES}</style>
 <style>${css}</style>
-<script>window.process={env:{}};</script>
+<script>window.process={env:{}};window.__HARNESS_LANG__=${JSON.stringify(lang)};</script>
 <body><div id="r"></div><script src="/app.js"></script></body></html>`;
 
   const server = http.createServer((req, res) => {
