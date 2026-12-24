@@ -91,6 +91,12 @@
 
 /* The kit's footer: one glass panel, then the quiet bar. */
 .footer {
+  /* One number for the footer's targets. Measured on the live build 81d4349 at 390x844: the column
+     links render 148x36 and the listing badge 130x25, under the 44px floor every other target on
+     the page keeps. The floor #1267 added went into public-site.module.css, which styles the home
+     page's own footer; this is the shared footer that /pricing, /features, /terms, /privacy, /faq,
+     /downloads, /about, /demo, /clubs, /support-install and the compact sign-in bar render. */
+  --footer-target: 44px;
   width: 100%;
   padding: 0 24px 24px;
   margin-top: 48px;
@@ -162,6 +168,9 @@
 }
 
 .footer :global(.site-badge) {
+  min-height: var(--footer-target);
+  display: inline-flex;
+  align-items: center;
   margin: 2px 0 0;
   font-size: var(--text-13);
   color: var(--pc-sub);
@@ -194,7 +203,7 @@
 }
 
 .footerCols a {
-  min-height: 36px;
+  min-height: var(--footer-target);
   font-size: var(--text-14);
   color: var(--pc-sub);
   text-decoration: none;
