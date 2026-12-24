@@ -22,6 +22,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const SURFACES = [
   'app/downloads-section.tsx',
   'app/downloads',
+  'app/workspace.tsx',
   'app/management-install',
   'app/member-install',
   'app/support-install',
