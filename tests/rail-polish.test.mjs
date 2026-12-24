@@ -25,16 +25,13 @@ test('a collapsed rail keeps a visible name for every icon', () => {
 });
 
 test('the rail class never shrinks the phone drawer', () => {
-  // The rail is a wide-viewport arrangement: a tablet has room for it (641 to 1000), a phone does
-  // not, so the class is gated on not being a phone (2026-12-17: a tablet was falling back to the
-  // hamburger at 834 while there was room for the rail).
-  // 24 December: the automatic rail between 641 and 1250 went away (the shell patch: a fixed 220px
-  // sidebar from 641 up), so there is no tabletRail flag to name any more. The intent is unchanged
-  // and is what this asserts: the class still hangs on !narrow, so a phone never gets the rail.
-  assert.match(workspace, /ASSISTANT_ON&&rail&&!narrow\?" rail":""/, 'rail class is gated on a wide viewport');
-  assert.doesNotMatch(workspace, /tabletRail/, 'the automatic tablet rail is gone, not left half-wired');
+  // The rail is the reader's own arrangement, not a width. Until 24 Dec it also switched itself on
+  // from 641 to 1250px, which at 1112px left every section behind a hover flyout the page clipped;
+  // Ahmed's review that day asked for the fixed 220px sidebar instead, so the class now follows the
+  // toggle alone and the phone keeps the drawer.
+  assert.match(workspace, /ASSISTANT_ON&&rail&&!narrow\?" rail":""/, 'rail class follows the toggle, not the width');
   assert.match(workspace, /matchMedia\("\(max-width:640px\)"\)/, 'the phone breakpoint is the drawer breakpoint');
-  assert.doesNotMatch(workspace, /\(min-width:641px\) and \(max-width:1250px\)/, 'the 641-1250 range is no longer watched: nothing collapses there any more');
+  assert.doesNotMatch(workspace, /min-width:641px\) and \(max-width:1250px/, 'the width no longer collapses the sidebar by itself');
 });
 
 test('the phone drawer closes with Escape and with its own button', () => {

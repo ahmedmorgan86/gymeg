@@ -109,7 +109,7 @@ html[data-color-mode='light'] {
   --kit-glass: rgba(255, 255, 255, 0.92);
   --kit-glass-hover: #f1f5f9;
   /* The light counterpart of the dark #14141E: the tinted paper token, never pure white. */
-  --kit-surface-solid: var(--paper);
+  --kit-surface-solid: var(--kit-bg-2);
   --kit-border: #e2e8f0;
   --kit-border-strong: #7c3aed;
   --kit-purple: #7c3aed;
