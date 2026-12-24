@@ -13,6 +13,22 @@ import { evaluateAutoReplyWithTrace, renderWhatsAppText, verifyWorkerRequest, wa
 import { whatsappPhone } from '../../../lib/whatsapp';
 import { workerBridge } from '../../../lib/whatsapp-bridge';
 import { clubDay } from '../../../lib/club-day';
+import { composeProviderMessageId } from '../../../lib/wpp-provider-key';
+
+/** One row per dropped message, so a silent drop cannot happen again. */
+async function auditDrop(
+  client: { query: (text: string, values: unknown[]) => Promise<unknown> },
+  conn: { owner_id: string; branch: string },
+  reason: string,
+  rawId: string | null,
+  key: string | null,
+  extra = ''
+) {
+  await client.query(
+    'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
+    [conn.owner_id, randomUUID(), conn.branch, 'wpp-webhook', 'inbound.dropped', `reason=${reason} raw=${rawId ?? '-'} key=${key ?? '-'}${extra ? ' ' + extra : ''}`]
+  );
+}
 
 /**
  * Authenticated WPPConnect inbound webhook forwarded by the Always-On Worker:
@@ -127,7 +143,8 @@ export async function POST(request: Request) {
         const displayPhone = senderDisplay(sender);
         // A linked id is answered at its chat id, not as a phone number: WPP refuses the latter.
         const replyTo = replyAddress(sender, normalized);
-        const msgId = typeof payload.id === 'string' ? payload.id.slice(0, 200) : null;
+        const rawMsgId = typeof payload.id === 'string' ? payload.id.slice(0, 200) : null;
+        const msgId = composeProviderMessageId(payload, rawMsgId);
         // The text is not always in `body`: read the other keys the provider uses and record which
         // one carried it, so a lost body is visible instead of silently becoming an empty message.
         const inbound = readInboundText(payload);
@@ -137,6 +154,7 @@ export async function POST(request: Request) {
           : '';
 
         if (!phoneHash || !normalized) {
+          await auditDrop(client, conn, 'no_phone', rawMsgId, msgId, `sender=${sender.kind}`);
           await client.query('COMMIT');
           return reply({ ok: true, ignored: true });
         }
@@ -148,6 +166,11 @@ export async function POST(request: Request) {
             'INSERT INTO gymos.whatsapp_audit_logs(owner_id, id, branch, actor, action, detail) VALUES($1, $2, $3, $4, $5, $6)',
             [conn.owner_id, randomUUID(), conn.branch, 'wpp-webhook', 'inbound.source', `text=${inbound.source} sender=${sender.kind}`]
           );
+        }
+        // A message whose text did not arrive in a key we read is stored with an empty body.
+        // That is a loss the owner must be able to count, so it gets a row too.
+        if (!bodyText.trim()) {
+          await auditDrop(client, conn, 'no_text', rawMsgId, msgId, `source=${inbound.source}`);
         }
 
         // The sales desk owns its own branch of this event and nothing else on the route. It runs
@@ -167,6 +190,7 @@ export async function POST(request: Request) {
             [conn.owner_id, msgId]
           );
           if (dup.rowCount) {
+            await auditDrop(client, conn, 'dup', rawMsgId, msgId);
             await client.query('COMMIT');
             return reply({ ok: true, duplicate: true });
           }
