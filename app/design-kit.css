@@ -1,3 +1,16 @@
+/* LOAD ORDER — READ THIS BEFORE EDITING A TOKEN.
+   app/layout.tsx imports globals.css, then buttons.css, gymem-design.css and finally this file, so
+   every token this file declares wins over the same name in globals.css at equal specificity. The
+   colour tokens below are re-pointed on purpose: the kit draws the surfaces, so --bg, --ink, --line,
+   --muted, --paper, --surface, --surface-soft, --text, --purple, --purple-soft and the --pt-* family
+   resolve to var(--kit-*) here and that is the value a page shows. They are listed so nobody spends
+   an afternoon working out why the number in globals.css is not the number on screen.
+   The type scale is NOT the same thing and must not be silently rounded here: --text-13/15/18/21/24
+   mean 13/15/18/21/24 in globals.css, while this file currently maps them to 14/16/20/20/28. That
+   is a naming fault, not a design decision: the sizes the owner approved stay exactly as they render
+   today, and the fix is to rename this file's steps to --kit-text-* so each name states its value.
+   Measured on the live build 4baabf2b (24 December): --text-24 renders 28px.
+*/
 /* GymEG design kit v2 — the owner's own file, carried into the app.
    Ahmed drew this himself after rejecting our proposals, so the values here are his, not a
    direction to interpret: dark #0B0816 is the default palette, light is the variant, #7C3AED is

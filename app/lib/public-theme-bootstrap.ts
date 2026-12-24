@@ -43,3 +43,11 @@ export function resolvePublicTheme(): PublicTheme {
 }
 
 export const PUBLIC_THEME_BOOTSTRAP = `(function(){try{var k='${PUBLIC_THEME_COOKIE}',t=null;try{t=localStorage.getItem(k)}catch(e){}if(t!=='light'&&t!=='dark'){t=null;try{var p=document.cookie.split('; ');for(var i=0;i<p.length;i++){var kv=p[i].split('=');if(kv[0]===k){t=decodeURIComponent(kv[1]||'')}}}catch(e){}if(t!=='light'&&t!=='dark'){t=null}}if(t!=='light'&&t!=='dark'){t='dark'}var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t}catch(e){}})();`;
+
+// The reading size is a device preference the console already keeps in localStorage
+// ('gymos.text-size' -> html[data-text-size] -> --reading-scale). Public pages, sign-in and the
+// email-confirmation page never set that attribute, so a reader who raised the size in the console
+// saw the default 1.0 everywhere else (measured 24 December on /auth/confirm: attribute null, size
+// 28px before and after a reload with 'large' stored). This runs before the first paint so the
+// page never jumps, and it only reads; an absent or unknown value means normal.
+export const TEXT_SIZE_BOOTSTRAP = `(function(){try{var v=localStorage.getItem('gymos.text-size');var d=document.documentElement;d.setAttribute('data-text-size',(v==='large'||v==='extra')?v:'normal')}catch(e){}})();`;
