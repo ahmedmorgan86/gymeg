@@ -30,7 +30,7 @@ test('no line but a working SMS gateway is a real channel', () => {
 
 test('a club with neither says so, and the words it says are the plain ones', () => {
   assert.deepEqual(memberCodeDeliveryAnswer({ line: null, smsAvailable: false }), { channel: 'none' });
-  assert.match(NO_CHANNEL_MESSAGE.ar, /مفيش طريقة نبعتلك كود/);
+  assert.match(NO_CHANNEL_MESSAGE.ar, /فلا توجد طريقة لإرسال رمز إليك/);
   assert.match(NO_CHANNEL_MESSAGE.ar, /الرقم السري/);
   assert.match(NO_CHANNEL_MESSAGE.en, /no WhatsApp or SMS line/);
   assert.match(NO_CHANNEL_MESSAGE.en, /membership number and PIN/);

@@ -44,7 +44,7 @@ test('the outage screen says what is true, in both languages, with one action', 
   const source=read('app/service-down.tsx');
   assert.match(source,/الخدمة مش متاحة/);
   assert.match(source,/Service unavailable/);
-  assert.match(source,/مفيش حاجة اتغيرت/);
+  assert.match(source,/لم يتغيّر شيء/);
   assert.match(source,/Nothing was changed/);
   assert.equal((source.match(/<Link/g)??[]).length,1,'exactly one action');
   assert.doesNotMatch(source,/href=[^\n]{0,60}sign-in/,'an outage is not a sign-out: never link to sign-in');

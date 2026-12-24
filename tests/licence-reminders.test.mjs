@@ -88,13 +88,13 @@ test('the grace messages say the club is still working and name the real lock da
  const now=at('2026-12-31T08:15:00.000Z');
  const owner=graceOwnerMessage('نادي النور','Standard',licence.ends_at,licence.grace_until,now);
  assert.match(owner,/بدأت فترة السماح/);
- assert.match(owner,/لسه شغال/);
+ assert.match(owner,/ما زال يعمل/);
  assert.match(owner,/فاضل 3 أيام/);
  assert.match(owner,/بيتقفل في 3 يناير 2027/);
  assert.doesNotMatch(owner,/الحساب مقفول/);
  const club=graceClubMessage('نادي النور','Standard',licence.ends_at,licence.grace_until,now);
- assert.match(club,/حسابك لسه شغال/);
- assert.match(club,/فاضل 3 أيام من فترة السماح/);
+ assert.match(club,/حسابك ما زال يعمل/);
+ assert.match(club,/المتبقي 3 أيام من فترة السماح/);
  assert.doesNotMatch(club,/الحساب مقفول/);
  assert.ok(!club.includes('لوحة المنصة'),'the panel is his screen, not theirs');
 });

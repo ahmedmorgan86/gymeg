@@ -17,7 +17,7 @@ test('A4: the register code is still connection, and the sentence says no accoun
   assert.equal(loginCode({status:503}),'connection');
   assert.match(registerRoute,/error: 'connection'/);
   assert.match(loginMessage('connection',false),/no account was created/i);
-  assert.match(loginMessage('connection',true),/ولسه ماتعملش حساب/);
+  assert.match(loginMessage('connection',true),/ولم يُنشأ الحساب بعد/);
   assert.doesNotMatch(loginMessage('connection',false),/Check your connection/,'the old sentence told a calm user they had a connection problem');
   assert.doesNotMatch(loginMessage('connection',false),/\[connection\]/);
 });
@@ -25,7 +25,7 @@ test('A4: the register code is still connection, and the sentence says no accoun
 // ---- A5: a 503 is never rendered as a wrong PIN or a wrong password ---------------------------
 
 test('A5: a 503 at member PIN sign-in says sign-in is unavailable, not a wrong PIN', () => {
-  assert.match(memberApp,/r\.status===503\|\|d\.error==='unavailable'\?t\('الدخول مش متاح دلوقتي/);
+  assert.match(memberApp,/r\.status===503\|\|d\.error==='unavailable'\?t\('الدخول غير متاح الآن/);
   assert.match(memberApp,/Sign-in is unavailable right now\. Your PIN was not rejected or changed\./);
   const signIn=memberApp.slice(memberApp.indexOf('async function phoneSignIn'),memberApp.indexOf('async function signOut'));
   const unavailable=signIn.indexOf("r.status===503||d.error==='unavailable'");
@@ -50,7 +50,7 @@ test('A5: a dispatch that provably never left says nothing was sent; an unknown 
 test('A5: a failed CSV export says nothing was exported instead of failing silently', () => {
   assert.match(workspace,/async function exportCsv\(kind:"members"\|"payments"\)\{try\{/);
   assert.match(workspace,/Nothing was exported — no file was downloaded\. Try again in a moment\./);
-  assert.match(workspace,/التصدير ماحصلش — مفيش ملف اتحمّل/);
+  assert.match(workspace,/التصدير — لم يُنزّل أي ملف/);
 });
 
 test('A5: the Android shell sentence is a string resource, and it no longer blames the user', () => {
