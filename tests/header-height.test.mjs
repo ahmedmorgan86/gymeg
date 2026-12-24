@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 
 test('the header itself is 48px at every narrow width', () => {
   // The first attempt changed --admin-topbar-h, which only feeds the sticky offsets: the bar

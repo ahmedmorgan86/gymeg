@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../app/assistant-panel.tsx', import.meta.url), 'utf8');
 
 test('a toast is placed above the launcher by the clearance variable', () => {

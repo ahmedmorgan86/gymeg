@@ -19,6 +19,6 @@ test('the appearance gallery is not hidden behind a second row of tabs', () => {
 });
 
 test('the stacked sections are laid out, not run together', () => {
-  const css = ((readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8') + readFileSync(new URL('../app/app-globals.css', import.meta.url), 'utf8')).replace(/@media \(/g,'@media('));
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.settings-sections\{[^}]*display:grid/, 'the four sections are separated');
 });
