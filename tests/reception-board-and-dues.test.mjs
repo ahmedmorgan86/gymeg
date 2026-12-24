@@ -30,6 +30,11 @@ test('a reception account granted invoice.pay opens and collects dues', () => {
   assert.match(route, /duesTabVisible\(ctx\.role,grants\)/, 'and asks the same rule the tab does');
   assert.doesNotMatch(route, /duesTabVisible\(ctx\.role\)/, 'the role-only check is gone');
   const workspace = read('app/workspace.tsx');
-  assert.match(workspace, /g==='member\.freeze'\|\|g==='invoice\.pay'/, 'canOpenPage opens operations for either grant');
+  // #1310 replaced this hand-written pair with the shared predicate, because the page offered two
+  // grants while the API accepted eleven. The rule is unchanged - invoice.pay still opens the page -
+  // so the assertion follows the rule, not the pair. Pinning the pair would restore the duplicate
+  // list that reception-gate-parity exists to keep out.
+  assert.match(workspace, /operationsPageVisible\('reception',packet\.state\.settings\.receptionGrants\?\.\[packet\.user\.id\]\?\?\[\]\)/, 'canOpenPage asks the shared predicate');
+  assert.match(access, /OPERATIONS_GRANTS=\[[^\]]*'invoice\.pay'/, 'and invoice.pay is one of the grants that opens it');
   assert.match(workspace, /duesTabVisible\(packet\.role,packet\.state\.settings\.receptionGrants/, 'the collect button follows the same grants');
 });
