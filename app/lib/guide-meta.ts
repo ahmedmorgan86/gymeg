@@ -3,13 +3,14 @@
 // and one shared description told a search engine that all four are the same page, so each
 // one now carries its own pair in its own language. The wording stays factual and comes from
 // the guide's own contents.
-import { windowsInstallerName, windowsSourceVersion } from './windows-release';
+import { windowsInstallerName } from './windows-release';
+import { appVersions } from './app-versions';
 
 export type GuideMeta = {ar: {title: string; description: string}; en: {title: string; description: string}};
 
 /** The installer the Windows guide talks about, named from the same constant the download and the
  *  update manifest use, so a version bump cannot leave the guide naming an older file. */
-const windowsInstaller = windowsInstallerName(windowsSourceVersion);
+const windowsInstaller = windowsInstallerName(appVersions.windows);
 
 export const guideMeta: Record<string, GuideMeta> = {
   windows: {
