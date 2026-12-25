@@ -42,3 +42,9 @@
 .duesFacts dd{font-variant-numeric:tabular-nums}
 .duesActions{border-top:1px solid color-mix(in srgb,var(--gx-purple,#7C3AED) 30%,var(--line))}
 @media(prefers-reduced-motion:reduce){.duesFilter{transition:none}}
+
+/* The receipt preview inside the dues drawer was compressed to 72px: the drawer is a column flex
+   container and .pass-print-area had flex:0 1 auto, so it shrank and its own overflow:auto cut the
+   receipt to a 425x72 strip with the content 422 tall. It takes its content's height and the drawer
+   scrolls instead - no fixed height, so a longer statement is never clipped. */
+.duesPanel :global(.pass-print-area){flex:0 0 auto;min-height:0}
