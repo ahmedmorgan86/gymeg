@@ -13,9 +13,9 @@ test('the members table columns fit the 816px box at 1112 and the actions column
   assert.ok(m, 'the colgroup is where this guard can see it');
   const withMoney = m[1].split(',').map(Number);
   const withoutMoney = m[2].split(',').map(Number);
-  assert.ok(withMoney.reduce((a, b) => a + b, 0) <= 816, `the seven columns sum to ${withMoney.reduce((a, b) => a + b, 0)}, over the 816px box`);
+  assert.equal(withMoney.reduce((a, b) => a + b, 0), 816, `the seven columns sum to ${withMoney.reduce((a, b) => a + b, 0)}, and the box is exactly 816`);
   assert.ok(withoutMoney.reduce((a, b) => a + b, 0) <= 816, 'and so do the six');
-  assert.ok(withMoney[withMoney.length - 1] >= 150, 'actions is at least 150 wide: a 103px button plus a 40px menu');
+  assert.ok(withMoney[withMoney.length - 1] >= 154, 'actions holds a 103px button plus a 40px menu: 154, not 150 (measured 154 needed on the live build)');
 });
 
 test('a stacked row takes the height of its cells', () => {
