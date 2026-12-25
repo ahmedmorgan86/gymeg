@@ -8,6 +8,7 @@ import {suggestMembers} from './lib/member-search';
 import {branchTotals,branchTotalsSum} from './lib/branch-totals';
 import {branchMembers,renewalAttention,scopeLabel,REAL_SCOPE} from './lib/member-scope.ts';
 import {reminderImpact} from './lib/reminder-impact.ts';
+import {displayDate} from './lib/display-date';
 
 /** Every branch side by side, so an owner running more than one branch does not have to
  *  switch the branch selector to see the club. Read-only: it aggregates the state the
