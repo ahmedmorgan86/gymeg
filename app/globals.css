@@ -1561,9 +1561,14 @@ html{scroll-padding-bottom:96px}
    keeps the old static behaviour. */
 #console-members-table .table-scroll th:last-child:not(.remaining),
 #console-members-table .table-scroll td:last-child:not(.remaining){position:static;box-shadow:none}
+/* 25 December 2026, measured at 1280: the outstanding column was pinned to the inline end with z-index 5
+   and a surface background of its own, and the actions column sat after it. The two overlapped by 83px
+   (the «عرض التفاصيل» button was under the pinned cell), the pinned cell painted rgb(251,251,253) on a
+   row that is transparent, and its header cell carried z-index 6 where the rest of the header carries 7.
+   The column is ordinary now: it comes before the actions column, it scrolls with the table, and it takes
+   the row's own background. */
 #console-members-table .table-scroll td.remaining,
-#console-members-table .table-scroll th.remaining{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
-#console-members-table .table-scroll thead th.remaining{background:var(--surface-soft);z-index:6}
+#console-members-table .table-scroll th.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
