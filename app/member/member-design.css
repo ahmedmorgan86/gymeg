@@ -433,3 +433,13 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
    two client rects and was 53px tall at 14px/27.3px type (measured on the member portal at 390).
    The card has 160px for it, so it fits on one line once breaking is refused. */
 .digital-pass-number bdi{white-space:nowrap}
+
+/* 25 Dec review, measured on a signed-in member at 1112x800 in the light theme: the floating
+   «مساعد GymEG» pill sat at x90 y667 159x46 and the «بياناتي» section title at x140 y692 832x42 -
+   they overlapped 109x21, so the pill cut the first letters of the tab's own heading. A floating
+   button needs a lane the content never enters: on a wide screen the scroll area keeps a gutter on
+   the pill's side, and the card ends before it. */
+@media (min-width:761px){
+  .member-mobile-app .member-app-scroll{padding-inline-end:190px}
+  .member-mobile-app .member-assistant{inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px))}
+}
