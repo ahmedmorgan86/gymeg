@@ -877,11 +877,14 @@ html{scrollbar-gutter:stable}
 .demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
 
 
-/* Phone-width tables become stacked cards: each cell carries its own label, so a
-   column can never be invisible behind a sideways scroll on a phone. The order of
-   the values is the same as the wide table, so the screen does not have to be
-   relearned. */
-@media(max-width:700px){
+/* Tables become stacked cards below 900: each cell carries its own label, so a column can never sit
+   outside the box behind a sideways scroll. The order of the values is the same as the wide table, so
+   the screen does not have to be relearned. 25 December 2026: the breakpoint was 700, and at 768 four
+   whole columns of the attendance log sat outside the container and the collections header itself was
+   clipped - a narrow desktop is not a phone, but it is not wide enough for eight columns either. Ahmed's
+   rule is that every screen has its own phone layout rather than a shrunk desktop, and hiding a column
+   hides data, so the rows stack until there is room for the table. */
+@media(max-width:900px){
 .table-stack{overflow-x:visible}
 .table-stack table,.table-stack thead,.table-stack tbody,.table-stack tr,.table-stack td{display:block;width:auto}
 .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
