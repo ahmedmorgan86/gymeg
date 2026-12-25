@@ -52,7 +52,7 @@ const RECEPTION_LABELS_EN:Record<string,string>={'member.register':'register a m
  *  Ahmed approved the screen on 18 December; the reminder log it also needs (sent/read/reply per
  *  message, plus a booking timestamp) is not in the state the dashboard reads, so the card says that
  *  in one line instead of printing a number it cannot compute. */
-function ReminderImpactCard({state,branch,ar,today,onMember}:{state:GymState;branch:string;ar:boolean;today:string;onMember?:(member:Member)=>void}){
+export function ReminderImpactCard({state,branch,ar,today,onMember}:{state:GymState;branch:string;ar:boolean;today:string;onMember?:(member:Member)=>void}){
  const t=(a:string,e:string)=>ar?a:e;
  const r=reminderImpact(state,today,branch);
  const better=r.delta<0,flat=r.delta===0;
