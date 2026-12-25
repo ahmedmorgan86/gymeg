@@ -1093,3 +1093,21 @@
    launcher was measured at both widths too (56x56, bottom-right, hidden below 851px) and it
    overlapped no footer link, so no clearance is added here that the measurement does not ask for. */
 .footer>div a,.footer>div span{min-height:44px;display:inline-flex;align-items:center}
+
+/* The dashboard mock is a picture of the product, not a page surface: it is a dark panel in both
+   themes. In light mode the kit's ink tokens flip to dark while the panel stays dark, so every word
+   inside it went dark-on-dark - the panel title and the three member names measured 1.0:1, the row
+   subtitles 2.35, and the three KPI numbers 1.00 (white on the light card the same token flip gave
+   them). Re-pinning the kit tokens inside the panel keeps it dark with light ink in both themes, and
+   puts the KPI cards back to the translucent dark card they are in dark mode. Measured 25 December
+   2026 on the live build at 1600px, Arabic and English. */
+:global(html[data-theme='light']) .controlRoom {
+  --kit-text: #f8fafc;
+  --kit-text-2: #cbd5e1;
+  --kit-text-3: #94a3b8;
+  --kit-bg-2: rgba(255, 255, 255, 0.06);
+  --kit-border: rgba(255, 255, 255, 0.12);
+  --gx-ink: var(--kit-text);
+  --gx-sub: var(--kit-text-3);
+  color: var(--kit-text);
+}
