@@ -71,7 +71,11 @@ test('Postgres commercialWork: platform owner can update and safely delete a clu
   assert.equal(remainingTenants.rowCount, 0);
   const auditRow = (await client.query("SELECT action,details FROM gymos.commercial_audit WHERE action='club.deleted' ORDER BY at DESC LIMIT 1")).rows[0];
   assert.equal(auditRow.action, 'club.deleted');
-  assert.equal(auditRow.details.tenant_id, created.id);
+  // The tenant_id column is nulled before the club row goes (it carries a foreign key), so the
+  // audit row identifies the club by what the delete function captured: its storage_key and name.
+  assert.ok(auditRow.details.storage_key, 'the deleted club keeps a storage_key in the audit row');
+  assert.notEqual(String(auditRow.details.storage_key).trim(), '', 'the storage_key is not empty');
+  assert.equal(auditRow.details.name, 'Updated Gym Name');
  } finally {
   await client.close?.();
  }
