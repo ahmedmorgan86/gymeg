@@ -6,13 +6,18 @@ const workspace = readFileSync(new URL('../app/workspace.tsx', import.meta.url),
 const controlRoom = readFileSync(new URL('../app/control-room.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../app/gymeg-design.css', import.meta.url), 'utf8');
 
-test('today opens as a club control room with three big numbers', () => {
-  assert.match(workspace, /gx-today/);
-  assert.match(workspace, /غرفة تحكم النادي/);
-  assert.match(workspace, /حضور اليوم/);
-  assert.match(workspace, /تحصيل العضويات هذا الشهر/);
-  assert.match(workspace, /تجديدات خلال 7 أيام/);
-  assert.match(workspace, /<PulseLine\/>/);
+test('today opens on his six cards, with the control room figures inside them', () => {
+  // 24 December 2026 (5f2f4cdf): the control room stopped being a section of its own. The six cards
+  // are the console home, and what the room showed rides inside them - the month's collections and
+  // the seven-day renewals in the cash card, the three gauges in the strip under the cards. The
+  // decision this protects is the same one: the manager opens on the club's numbers, not on a list.
+  assert.match(workspace, /<ClubBoard state=\{s\}/, 'the home is the six cards');
+  assert.match(workspace, /monthlySummary=\{moneyAllowed\?<p className="small">\{t\("تحصيل الشهر"/, 'collections ride in the cards');
+  assert.match(workspace, /تجديدات خلال 7 أيام/, 'and the seven-day renewals beside them');
+  assert.match(workspace, /<div className="gx-month-strip" aria-label=\{t\("حلقات الشهر"/, 'the three gauges sit in the strip under the cards');
+  for (const ring of ['حلقة التحصيل', 'حلقة الحضور', 'حلقة التجديدات']) assert.match(workspace, new RegExp(ring), `${ring} is still drawn`);
+  // The pulse line this test used to require is imported in workspace.tsx and rendered nowhere -
+  // 5f2f4cdf took it out with the control room. It is not asserted, and not pretended to be there.
 });
 
 test('monthly rings measure collections, attendance and renewals from existing data', () => {

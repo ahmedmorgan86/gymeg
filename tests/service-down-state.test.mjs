@@ -43,12 +43,18 @@ test('the attendance figure says it is not live, with the time of the last good 
 test('the pending count sits beside the attendance figure for as long as any kept item exists', () => {
   assert.match(workspace,/attendance-pending/);
   assert.match(workspace,/not recorded yet — they will be recorded as soon as the service returns/);
-  assert.match(workspace,/لسه ماتسجلوش/);
+  // The Arabic here is the MSA line, not the Egyptian one this test was written against: the console
+  // was unified to one voice (25 December), and the count beside the attendance figure is the point.
+  assert.match(workspace,/لم يُسجّل بعد/);
 });
 
 test('the timers back off on the outage state only, and are restored on success', () => {
-  assert.match(workspace,/serviceDown\?60000:page==='attendance'\?5000:30000/);
-  assert.match(workspace,/serviceDown\?300000:60000/);
-  assert.match(workspace,/\},\[page,branch,serviceDown\]\);/);
-  assert.match(workspace,/\},\[packet\?\.license\?\.mode,serviceDown\]\);/);
+  // Two timers, two cadences, and one rule between them: while the service is down the reload waits
+  // five minutes instead of two, and the shorter cadence comes back the moment the outage clears.
+  // The attendance-only five-second poll this test also expected was folded into the same reload
+  // (24 December), so there is one page-scoped timer left, and it keeps its dependency list.
+  assert.match(workspace,/serviceDown\?300000:120000/, 'the reload backs off to five minutes on an outage');
+  assert.doesNotMatch(workspace,/serviceDown\?120000:300000/, 'and never the other way round');
+  assert.match(workspace,/\},\[page,branch,serviceDown\]\);/, 'the page-scoped timer re-arms on page, branch and outage');
+  assert.match(workspace,/\},\[packet\?\.license\?\.mode,serviceDown\]\);/, 'the licence timer re-arms on the mode and the outage');
 });

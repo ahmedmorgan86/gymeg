@@ -27,17 +27,23 @@ test('the cookie carries the choice the server already rendered', () => {
   assert.deepEqual(run({cookie: 'dark', light: true}), {theme: 'dark', colorScheme: 'dark'});
 });
 
-test('with nothing stored the system preference decides, like the client does', () => {
-  assert.equal(run({light: true}).theme, 'light');
+// 23 December 2026, the owner's design kit v2 (8bf1dd22): dark is the default for a reader who has
+// not chosen, and the operating system no longer decides. The three tests below used to assert the
+// opposite - system preference, then light - which is the behaviour the kit replaced. What they
+// guard now is the rule the kit set: an unset page is dark whatever the system says, and a stored
+// choice still wins.
+test('with nothing stored the kit default decides, not the system preference', () => {
+  assert.equal(run({light: true}).theme, 'dark', 'a light system does not lighten an unset page');
   assert.equal(run({light: false}).theme, 'dark');
+  assert.equal(run({stored: 'light', light: false}).theme, 'light', 'a chosen light still wins');
 });
 
-test('a browser without matchMedia falls back to light', () => {
-  assert.equal(run({noMedia: true}).theme, 'light');
+test('a browser without matchMedia still gets the kit default, and does not throw', () => {
+  assert.equal(run({noMedia: true}).theme, 'dark');
 });
 
 test('a junk stored value is ignored, not painted', () => {
-  assert.equal(run({stored: 'purple', light: true}).theme, 'light');
+  assert.equal(run({stored: 'purple', light: true}).theme, 'dark', 'the junk is dropped and the default stands');
   assert.equal(validPublicTheme('purple'), false);
 });
 

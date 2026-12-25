@@ -9,9 +9,15 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('the console index reports when its request is in flight', () => {
   const src = read('app/use-console-index.ts');
   assert.match(src, /loading:boolean/, 'the hook returns a loading flag');
-  assert.match(src, /setBusy\(true\)/, 'it is set when the request starts');
-  assert.match(src, /finally\{if\(!ac\.signal\.aborted\)setBusy\(false\);?\}/, 'and cleared when it settles');
-  assert.match(src, /return \{\.\.\.rows,loading:SUMMARIES_ON&&busy\}/, 'the flag only applies to the candidate path');
+  // 23 December 2026 (da431c6b): the flag stopped being set at the top of the effect - a
+  // synchronous setState in an effect body is a render loop the lint rule rejects - and is derived
+  // from the request the hook has heard back from. Same meaning, stated once: skeletons while
+  // nothing has arrived for this scope, never on a refresh that already has rows.
+  assert.doesNotMatch(src, /setBusy/, 'no effect sets the flag by hand any more');
+  assert.match(src, /const\[settledKey,setSettledKey\]=useState<string\|null>\(null\)/, 'the settled request key is the state');
+  assert.match(src, /finally\{if\(!ac\.signal\.aborted\)setSettledKey\(owner\+'\|'\+branch\+'\|'\+scope\);?\}/, 'it is written when the request settles, and not after an abort');
+  assert.match(src, /const requestKey=owner\+'\|'\+branch\+'\|'\+scope;/, 'the key names the same scope');
+  assert.match(src, /return \{\.\.\.rows,loading:SUMMARIES_ON&&settledKey!==requestKey\}/, 'the flag is derived, and only applies to the candidate path');
 });
 
 test('the table draws skeleton rows in the real row shape while it loads', () => {

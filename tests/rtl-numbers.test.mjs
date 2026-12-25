@@ -23,7 +23,12 @@ test('the members page range counts up from one, never backwards',()=>{
 test('both numbers are isolated for bidi and come from one helper',()=>{
   const page=read('app/workspace.tsx');
   const console_=read('app/member-console.tsx');
-  assert.match(page,/signedPercent\(/,'the trend uses the shared sign helper');
+  // fe962d97 (25 December) took the control room out of the home, and the trend percentage with it:
+  // workspace.tsx no longer draws one, and its signedPercent import is left behind unused. The
+  // property that still holds - and the one this guards - is that no screen derives these numbers
+  // itself: the helpers are the only way a percentage or a range is written.
+  assert.doesNotMatch(page,/signedPercent\(/,'no screen writes its own signed percentage in the workspace');
+  assert.match(read('app/lib/number-text.ts'),/export function signedPercent/,'the sign helper still exists for the screens that print a signed number');
   assert.doesNotMatch(page,/Math\.abs\(Math\.round\(\(weekVisits-prevWeek\)/,'no second derivation of the trend percentage');
   assert.match(console_,/pageRange\(/,'the members footer uses the shared range helper');
   assert.match(console_,/<bdi dir="ltr">\{pageRange\(currentPage,30,rows\.length\)\.from\}–\{pageRange\(currentPage,30,rows\.length\)\.to\}<\/bdi>/,'the range is isolated so Arabic cannot flip it');
