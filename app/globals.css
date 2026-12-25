@@ -1730,3 +1730,18 @@ html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{col
 .reminder-figures b{font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
 .reminder-figures span{color:var(--text);font-size:var(--text-14);line-height:1.5}
 .reminder-figures small{color:var(--text);font-size:var(--text-13)}
+
+/* 25 December 2026, measured at 390 and 768: the money cards clipped their own figure — «24,425.00 ج.م.»
+   is 159px inside a 139px card in «الخزنة والمصروفات», and «29,800.00 ج.م.» is 160px inside 135px in
+   «متجر المكملات». Shrinking the type would break the 14/16/20/28 scale and wrapping the number makes it
+   unreadable, so the card takes the width instead: one card per row below 480, two from 480 to 900, and
+   the grid as it was above that. The figure itself never wraps. */
+.finance-stats>.stat-card strong,
+.stats-grid>.stat-card strong,
+.shop-page .stats-grid>.stat-card strong{white-space:nowrap}
+@media(max-width:900px){
+  .finance-stats,.stats-grid,.shop-page .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+  .finance-stats,.stats-grid,.shop-page .stats-grid{grid-template-columns:minmax(0,1fr)}
+}
