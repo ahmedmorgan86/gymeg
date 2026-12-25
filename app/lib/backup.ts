@@ -2,6 +2,7 @@ import {isPhotoDataUrl} from './photo-data-url.ts';
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
 import {clubDesignSchema,validClubDesign} from './club-design.ts';
 import {communitySchema,validateCommunity} from './community.ts';
+import {pruneOrphanRecords} from './prune-orphans.ts';
 import {competitionsSchema,validateCompetitions} from './competitions.ts';
 import {hrSchema,validateHR} from './hr.ts';
 import {manualWhatsAppSchema} from './manual-whatsapp.ts';
@@ -28,7 +29,7 @@ const schema=z.object({community:communitySchema.optional(),competitions:competi
  * Structure stays mandatory here, and the section/page byte caps plus the decode gate still bound the work. */
 export function validateStoredBackup(value:unknown):GymState{return schema.parse(value) as GymState;}
 export function validateBackup(value:unknown):GymState{
- const s=schema.parse(value) as GymState;const branches=new Set(s.branches.map(b=>b.id));
+ const s=schema.parse(value) as GymState;pruneOrphanRecords(s);const branches=new Set(s.branches.map(b=>b.id));
  const groups=[s.shifts??[],s.coaches??[],s.coachOffers??[],s.coaching??[],s.coachPayouts??[],s.cashClosures??[],s.suppliers??[],s.announcements??[],s.products??[],s.stockLots??[],s.shopSales??[],s.branches,s.members,s.visits,s.payments,s.classes,s.pulse,s.events,s.plans??[],s.promotions??[],s.invoices??[],s.followUps??[],s.programs??[],s.trainingAssignments??[],s.trainingSessions??[]];for(const rows of groups)if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('duplicate IDs');
  if(new Set((s.manualWhatsApp??[]).map(t=>t.id)).size!==(s.manualWhatsApp?.length??0)||(s.manualWhatsApp??[]).some(t=>!branches.has(t.branch)))throw Error('manual WhatsApp template branch');const members=new Map(s.members.map(m=>[m.id,m]));for(const rows of [s.shifts??[],s.coaches??[],s.coachOffers??[],s.coaching??[],s.coachPayouts??[],s.cashClosures??[],s.suppliers??[],s.announcements??[],s.products??[],s.stockLots??[],s.shopSales??[],s.members,s.visits,s.payments,s.classes,s.pulse,s.plans??[],s.promotions??[],s.invoices??[],s.followUps??[],s.programs??[],s.trainingAssignments??[],s.trainingSessions??[]])for(const r of rows)if(!branches.has(r.branch))throw Error('branch');
  for(const rows of [s.visits,s.payments,s.pulse,s.invoices??[],s.followUps??[],s.trainingAssignments??[]])for(const r of rows)if(members.get(r.member)?.branch!==r.branch)throw Error('member reference');

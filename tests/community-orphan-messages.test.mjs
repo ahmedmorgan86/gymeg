@@ -37,11 +37,22 @@ test('pruning keeps live members messages and reports the number it dropped',()=
   assert.equal(pruneOrphanCommunityMessages(s),0);
 });
 
-test('a demo member cannot hold a message through a restore either',()=>{
+test('a demo member who still exists keeps their messages',()=>{
+  // 25 December 2026: a demo member is a member the club made, not a row that is missing. Morgan Club's
+  // members are all demo rows, so treating them as orphans deleted the whole community on the first write.
   const s=member(emptyState());
   const id=s.members.at(-1).id;
   s.community={posts:[],messages:[communityMessage.parse({id:'x1',branch:'main',member:id,side:'staff',actor:'operator',text:'hi',at:now})]};
   s.members[0].demo=true;
+  assert.equal(pruneOrphanCommunityMessages(s),0);
+  assert.equal(s.community.messages.length,1);
+});
+
+test('a message from a member who is gone is still dropped',()=>{
+  const s=member(emptyState());
+  const id=s.members.at(-1).id;
+  s.community={posts:[],messages:[communityMessage.parse({id:'x2',branch:'main',member:id,side:'staff',actor:'operator',text:'bye',at:now})]};
+  s.members=s.members.filter(x=>x.id!==id);
   assert.equal(pruneOrphanCommunityMessages(s),1);
   assert.equal(s.community.messages.length,0);
 });

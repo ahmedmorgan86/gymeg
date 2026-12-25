@@ -13,6 +13,7 @@ import {STATE_BYTE_LIMIT} from '../../lib/workspace-slice';
 import {tryHotOperation} from '../../lib/hot-route';
 import {sliceBackend} from '../../lib/workspace-reads';
 import {applyOperation,RuleError,type Operation,type GymState} from '../../lib/domain';
+import {pruneOrphanRecords} from '../../lib/prune-orphans';
 import {encryptGatewaySecret} from '../../lib/payment-gateway';
 import {receptionPermitted} from '../../lib/access';
 import {coachLink,coachScope} from '../../lib/coach-scope';
@@ -60,6 +61,10 @@ if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=bo
  if(ctx.license){const kind=limitedOperation(body.operation.type,!body.operation.id);if(kind){const verdict=limitVerdict(countFor(current.state,kind),Number(ctx.license.limits?.[kind]??0));if(verdict==='refused')return reply({error:limitErrorCode(kind)},409);}}
  let state=applyOperation(current.state,body.operation,new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());if(body.operation.type==='member.save'&&!body.operation.id){const added=state.members.at(-1)!;state=applyOperation(state,{type:'card.issue',branch:body.operation.branch,id:added.id},new Date().toISOString(),ctx.user.displayName,()=>crypto.randomUUID());}state.receipts.push({id:ctx.user.userId+':'+body.requestId,digest});if(state.receipts.length>1000)state.receipts.shift();if(envelopeStateBytes(state,!isFirestorePersistence())>STATE_BYTE_LIMIT)return reply({error:'limit'},413);
  if(webpClock){try{webpClock();}catch(e){if(e instanceof DecodeBusy)return reply({error:'busy'},503);throw e;}} // every await since admission (hash, receipt) is behind us: abort/expiry means no write
+ // Storage hygiene, once per full-state write: rows that name a member who is gone are dropped
+ // here rather than allowed to fail a later write (25 December: 117 x 500 in twenty minutes).
+ // The hot path never comes through here - it writes a slice, not the club.
+ pruneOrphanRecords(state);
  if(!await persistSpace(ctx.owner,current,state))return reply({error:'conflict'},409);scheduleSystemEmail(ctx.owner,current.state,state);const branchGrant=body.operation.type==='branch.add'&&!isFirestorePersistence()?await grantNewBranchToFullManagers(ctx.owner,ctx.user.userId,current.state.branches.map(b=>b.id),state.branches.at(-1)):null;if(body.operation.type==='community.reply'){const target=body.operation.member,message=state.community?.messages.at(-1);if(message&&message.member===target)try{after(async()=>{try{await sendCommunityPush(ctx.owner,message.branch,'member',target,'/member',message.id);}catch{}});}catch{}}
  // One alert per unresolved item: the operation is applied once because the request receipt makes a
  // retry the same request, so this cannot fire twice for one kept scan.
