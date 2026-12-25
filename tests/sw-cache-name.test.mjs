@@ -11,6 +11,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 
 const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
@@ -25,11 +26,44 @@ test('the cache name is read from the build the server serves', () => {
   assert.match(sw, /CACHE_PREFIX\+'install-'\+Date\.now\(\)\.toString\(36\)/, 'with a per-install fallback, never a shared literal');
 });
 
-test('activate drops every other shell, not only after a successful preparation', () => {
-  const activate = sw.slice(sw.indexOf("addEventListener('activate'"), sw.indexOf("async function shell"));
-  assert.match(activate, /caches\.keys\(\)/, 'it looks at every cache');
-  assert.match(activate, /name\.startsWith\(CACHE_PREFIX\)&&name!==keep/, 'and deletes the other shells');
-  assert.match(activate, /caches\.delete\(name\)/, 'actually deletes them');
+// The sweep is tested by running it, not by looking for `caches.keys()` inside a handler: a test
+// that pins the shape of the code fails on a correct refactor and passes on a broken one that
+// happens to keep the call in place. This one seeds the caches the browser would hold after two
+// deploys, runs prune, and looks at what is left.
+const worker = ({build = 'build-abc', caches: names = []} = {}) => {
+  const store = new Map(names.map((name) => [name, new Map()]));
+  const caches = {
+    keys: async () => [...store.keys()],
+    delete: async (name) => store.delete(name),
+    open: async (name) => {
+      if (!store.has(name)) store.set(name, new Map());
+      return {put: async () => {}, match: async () => undefined};
+    },
+    match: async () => undefined,
+  };
+  const self = {location: new URL('https://gym.test'), clients: {claim: async () => {}}, skipWaiting() {}, addEventListener: () => {}};
+  const fetch = async (value) => (String(value).includes('/api/version')
+    ? new Response(JSON.stringify({build}), {headers: {'content-type': 'application/json'}})
+    : new Response('missing', {status: 404}));
+  const context = vm.createContext({self, caches, fetch, URL, Response, Set, Date, JSON});
+  vm.runInContext(sw, context);
+  return {context, store};
+};
+
+test('prune drops every shell cache that is not the build being served', async () => {
+  const {context, store} = worker({build: 'build-abc', caches: ['gymos-shell-from-the-last-deploy', 'gymos-shell-build-abc', 'an-unrelated-cache']});
+  await context.prune();
+  assert.deepEqual([...store.keys()].sort(), ['an-unrelated-cache', 'gymos-shell-build-abc'], 'the previous deploy\'s shell is gone and nothing else is touched');
+});
+
+test('prune runs again on a later navigation, so a deploy does not need a new worker', async () => {
+  // sw.js is byte-identical between builds, so `activate` never runs a second time. A sweep that
+  // only exists in activate leaves the next deploy's predecessor behind forever.
+  const {context, store} = worker({build: 'build-abc', caches: ['gymos-shell-build-abc']});
+  await context.prune();
+  store.set('gymos-shell-build-def', new Map());
+  await context.prune();
+  assert.deepEqual([...store.keys()], ['gymos-shell-build-abc']);
 });
 
 test('every cache open uses the resolved name', () => {
