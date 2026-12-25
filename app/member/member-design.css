@@ -475,3 +475,18 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
  .member-mobile-app .member-login .member-pin-fallback{margin-top:14px;padding-top:12px}
  .member-login .member-legal-links{margin-top:4px!important}
 }
+
+/* Ink on the dark member surface. The purple text tokens are light-background
+   values (--purple-text #6d28d9, --pt-electric #7c3aed) and measure 2.6-3.3
+   against the dark cards, so accent text here reads a token of its own.
+   --pt-electric stays for backgrounds and borders. */
+.member-mobile-app{--member-ink-accent:#6d28d9}
+.member-mobile-app[data-color-mode="dark"]{--member-ink-accent:#c4b5fd}
+.member-mobile-app[data-color-mode="dark"] .text-button{color:var(--member-ink-accent)}
+.member-mobile-app[data-color-mode="dark"] .member-bottom-nav button.selected,
+.member-mobile-app[data-color-mode="dark"] .member-bottom-nav button.selected svg,
+.member-mobile-app[data-color-mode="dark"] .member-bottom-nav button[aria-current="page"],
+.member-mobile-app[data-color-mode="dark"] .member-bottom-nav button[aria-current="page"] svg{color:var(--member-ink-accent)}
+.member-mobile-app[data-color-mode="dark"] .member-balance strong{color:var(--member-ink-accent)}
+.member-mobile-app[data-color-mode="dark"] .member-sync-status{color:var(--muted)}
+.member-mobile-app[data-color-mode="dark"] .brand-image-fallback{color:var(--member-ink-accent)}
