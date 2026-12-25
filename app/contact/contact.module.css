@@ -15,7 +15,7 @@
 .title{font-size:clamp(var(--text-28), calc(4.4vw * var(--reading-scale,1)), var(--display-46));line-height:1.25;font-weight:800;letter-spacing:-.6px;color:var(--pt-text);margin:0}
 .lead{margin:14px 0 0;font-size:clamp(var(--text-14), calc(1.5vw * var(--reading-scale,1)), var(--text-16));line-height:1.75;color:var(--pt-muted);max-width:52ch}
 .actions{display:flex;align-items:center;gap:12px;margin-top:26px;flex-wrap:wrap}
-.primary{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,var(--pt-electric,#A855F7),var(--pt-primary));color:var(--on-accent);border:0;border-radius:14px;padding:15px 22px;font:inherit;font-weight:800;font-size:var(--text-16);text-decoration:none;box-shadow:0 18px 44px #7c3aed47}
+.primary{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,var(--pt-primary),color-mix(in srgb,var(--pt-primary) 82%,#120a24));color:var(--on-accent);border:0;border-radius:14px;padding:15px 22px;font:inherit;font-weight:800;font-size:var(--text-16);text-decoration:none;box-shadow:0 18px 44px #7c3aed47}
 .primary:hover{filter:brightness(1.06)}
 .primary svg{flex:none}
 .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
@@ -34,7 +34,7 @@
 .stripTitle{font-size:var(--text-20);font-weight:800;color:var(--pt-text);margin:0 0 14px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .step{display:flex;gap:12px;align-items:flex-start}
-.stepNum{flex:none;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--pt-primary);display:grid;place-items:center;font-weight:800;font-size:var(--text-13)}
+.stepNum{flex:none;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--purple-text,var(--pt-primary));display:grid;place-items:center;font-weight:800;font-size:var(--text-13)}
 .stepB{display:block;color:var(--pt-text);font-size:var(--text-14);font-weight:700}
 .stepP{font-size:var(--text-14);line-height:1.65;color:var(--pt-muted);margin:2px 0 0}
 @media (max-width:900px){
