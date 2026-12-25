@@ -148,7 +148,7 @@ export default function MemberCodeLogin({ ar, onSignedIn, phone: phoneProp, onPh
       onSubmit={(e) => { e.preventDefault(); if (stage === 'phone') void send(); else void verify(); }}
       style={{ display: 'grid', gap: '10px' }}
     >
-      <p style={{ margin: 0, fontSize: '0.9rem', opacity: 0.85 }}>{t(copy.intro)}</p>
+      <p style={{ margin: 0, fontSize: '0.9rem' }}>{t(copy.intro)}</p>
 
       <label>
         {t(copy.phone)}

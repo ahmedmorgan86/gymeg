@@ -6,7 +6,12 @@
    component now renders on (/terms, /privacy, /windows-install, axe 23 Dec: 40 elements).
    The colour has to follow the surface it sits on, so the light surface gets #6d28d9 (6.48:1
    on #f5f3ff, 6.93:1 on #fcfcfe) and the dark surface keeps #A98FF5. */
-.mobile-install-guide header a,.install-intro small:not(.install-release){color:#6d28d9}
+.mobile-install-guide header a,.mobile-install-guide .install-intro small:not(.install-release){color:#6d28d9}
+/* 25 December 2026, measured on /terms and /privacy in dark: the logo and the language link came out
+   at 2.79 (#6d28d9 on #09090f). The un-scoped .install-intro half of the rule reached the public
+   header, and the dark overrides below only knew prefers-color-scheme and .theme-dark, not the app's
+   html[data-theme=dark]. Both are fixed here. */
+html[data-theme="dark"] .mobile-install-guide header a,html[data-theme="dark"] .mobile-install-guide .install-intro small:not(.install-release){color:#A98FF5}
 @media (prefers-color-scheme:dark){.mobile-install-guide header a,.install-intro small:not(.install-release){color:#A98FF5}}
 .theme-dark .mobile-install-guide header a,.theme-dark .install-intro small:not(.install-release){color:#A98FF5}
 
