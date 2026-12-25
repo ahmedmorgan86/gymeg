@@ -13,9 +13,14 @@ test('the company route exists and carries no personal number', () => {
   assert.match(band, /export const WHATSAPP_ENABLED = false/, 'WhatsApp is a switch that is off');
   assert.doesNotMatch(band, /201097905455/, 'no personal number in the shared component');
   assert.ok(existsSync(new URL('../app/contact/page.tsx', import.meta.url)), 'the contact page exists');
+  // 25 December 2026: the view moved to app/contact/contact-view.tsx so that /en/contact could render
+  // the same copy instead of a second one. The behaviour is the same, so the assertions follow it.
   const page = read('app/contact/page.tsx');
-  assert.match(page, /mailto:' \+ SUPPORT_EMAIL/, 'the page offers the inbox');
-  assert.match(page, /lang=en/, 'and answers in both languages');
+  const view = read('app/contact/contact-view.tsx');
+  assert.match(page, /<ContactView en=\{requested === 'en'\}\/>/, 'the Arabic route renders the view with the query language');
+  assert.match(view, /mailto:' \+ SUPPORT_EMAIL/, 'the page offers the inbox');
+  assert.match(view, /const t = \(ar: string, enText: string\) => \(en \? enText : ar\)/, 'and answers in both languages');
+  assert.ok(existsSync(new URL('../app/en/contact/page.tsx', import.meta.url)), 'the English path exists too');
 });
 
 test('the public pages that ask a question offer the company route', () => {
