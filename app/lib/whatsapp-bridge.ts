@@ -22,9 +22,17 @@ export function activeBridge(value: string | null | undefined = process.env.WHAT
   return value === 'waha' ? 'waha' : 'wppconnect';
 }
 
-/** The bridge a worker says it is. A worker that does not say is the active one. */
-export function workerBridge(header: string | null | undefined, value: string | null | undefined = process.env.WHATSAPP_BRIDGE): WhatsAppBridge {
-  return WHATSAPP_BRIDGES.includes(header as WhatsAppBridge) ? (header as WhatsAppBridge) : activeBridge(value);
+/**
+ * The bridge a caller says it is.
+ *
+ * A caller that names a bridge is believed. A caller that names nothing is the wppconnect worker:
+ * it has never sent the header, and answering "the active bridge" would mean the day any club
+ * moves to WAHA that worker starts claiming WAHA rows and failing every one of them without a
+ * word - the rows would look sent to the app and never leave the server. The active bridge is a
+ * stamp for new work, never an identity for a caller.
+ */
+export function workerBridge(header: string | null | undefined): WhatsAppBridge {
+  return WHATSAPP_BRIDGES.includes(header as WhatsAppBridge) ? (header as WhatsAppBridge) : 'wppconnect';
 }
 
 /** Sending is paused, not the bridge: inbound messages must keep arriving. */

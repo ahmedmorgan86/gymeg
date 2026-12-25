@@ -1702,3 +1702,19 @@ html[data-text-size=large] .workspace-permissions>.sync-status{min-height:32px}
 .member-suggest .ms-state.warning{color:var(--pt-warning-text,#a14d08);background:#ed7f1120}
 .member-suggest .ms-state.expired{color:var(--pt-danger-text,#bd2828);background:#d33a3a0a}
 @media(max-width:640px){.member-suggest-row{flex-wrap:wrap;gap:6px}}
+
+/* Light-mode contrast sweep, 25 Dec: every value below was measured on the served build at 390 and
+   1112 and fell under 4.5:1 for text. Gradients are not touched here — those are judged in the frame.
+   The console marks light with html[data-theme], the member portal with html[data-color-mode], so the
+   console-only selectors carry the first and the shared ones carry both. */
+html[data-theme='light'] .sidebar .section-search input::placeholder,
+html[data-theme='light'] .sidebar .section-search input::-webkit-input-placeholder{color:#4a5468;opacity:1}
+html[data-theme='light'] .tabs.standalone button,
+html[data-theme='light'] .task-choices button{color:#44506b}
+html[data-theme='light'] .tabs.standalone button.selected,
+html[data-theme='light'] .tabs.standalone button[aria-selected='true']{color:#2b2340}
+html[data-theme='light'] .badge.active{color:#0f6b3f}
+html[data-theme='light'] .danger-button{color:#b4232b}
+html[data-theme='light'] .topbar .icon-button{color:#5b6478}
+html[data-color-mode='light'] .member-login input::placeholder,
+html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{color:#5b6478;opacity:1}
