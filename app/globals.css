@@ -895,6 +895,10 @@ html{scrollbar-gutter:stable}
 .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:var(--text-13);font-weight:600}
 .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .table-stack td:first-child::before{display:none}
+/* A stacked card is as tall as its values, so the scroll box that keeps the wide table inside the
+   viewport must let it grow: at 900x900 on 25 December the members card was 303px inside a 301px
+   box and lost its last two pixels. The max-height stays for the wide table, where it belongs. */
+#console-members-table .table-scroll.table-stack{max-height:none;overflow:visible}
 }
 /* The members table needs 891px of container before it fits without a sideways scroll (measured on
    the live build 2026-12-17: it does not fit with 874 and does with 904). With the rail at 78px up
