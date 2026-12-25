@@ -6,6 +6,7 @@ import {readSpace,reply,sameOrigin} from '../../lib/server-workspace';
 import {persistSpace} from '../../lib/entity-store';
 import {displayDate} from '../../lib/display-date';
 import {dayAt} from '../../lib/domain';
+import {firstNameOf} from '../../lib/member-name';
 import {displayExpiry} from '../../lib/membership-periods';
 import {withScope} from '../../lib/database';
 import {isFirestorePersistence} from '../../lib/firestore-db';
@@ -45,7 +46,7 @@ export async function POST(request:Request){
     const now=new Date().toISOString();
     // Same record as the reception page, marked with the door the answer came through, and the
     // sentence the member actually read.
-    const agreed=consentText(member.waLang==='en'?'en':'ar',member.name.trim().split(/\s+/)[0],current.state.settings?.name?.trim()||'GymEG');
+    const agreed=consentText(member.waLang==='en'?'en':'ar',firstNameOf(member.name),current.state.settings?.name?.trim()||'GymEG');
     m.whatsapp={enabled:body.enabled,at:now,actor:'member',method:'app',phone:member.phone,text:agreed,textVersion:CONSENT_TEXT_VERSION,textHash:consentTextHash(agreed)};
     if(body.lang)m.waLang=body.lang;
     next.events.push({id:crypto.randomUUID(),branch:m.branch,at:now,kind:'member.whatsapp.consent',subject:m.id,actor:m.id});

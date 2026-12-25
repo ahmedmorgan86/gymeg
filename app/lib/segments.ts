@@ -1,4 +1,5 @@
 import type {Member} from './domain.ts';
+import {firstNameOf} from './member-name.ts';
 
 /** Gender segmentation for the member list and for group messages.
  *  A member with no gender recorded is its own segment: the club must never be told
@@ -41,8 +42,9 @@ export function segmentPhones(members:Pick<Member,'phone'>[]):string[]{
 }
 
 /** One message for the whole segment. {name} is replaced with the member's first name
- *  so a bulk send still reads like a person wrote it. */
+ *  so a bulk send still reads like a person wrote it - the same first name the consent sentence
+ *  uses, so "عبد الرحمن محمد" is not greeted as "عبد" (25 December 2026). */
 export function segmentMessage(text:string,member:Pick<Member,'name'>):string{
- const first=(member.name??'').trim().split(/\s+/)[0]??'';
+ const first=firstNameOf(member.name);
  return text.replace(/\{name\}/g,first);
 }
