@@ -9,10 +9,10 @@
  * No node built-ins here: the club console imports this module in the browser, where the
  * domain file that records a staff answer also runs.
  */
-export const CONSENT_TEXT_VERSION = 'v1';
+export const CONSENT_TEXT_VERSION = 'v2';
 
 export function consentText(lang: 'ar' | 'en', firstName: string, club: string): string {
   return lang === 'en'
     ? `${firstName}, do you want to receive WhatsApp messages from ${club} about your membership, renewals and visits?`
-    : `${firstName}، تحب تستقبل رسائل واتساب من ${club} عن اشتراكك والتجديد والحضور؟`;
+    : `${firstName}، هل ترغب في استلام رسائل واتساب من ${club} عن اشتراكك والتجديد والحضور؟`;
 }

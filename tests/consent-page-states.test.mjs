@@ -13,8 +13,8 @@ const page = read('../app/consent/[token]/page.tsx');
 test('both choices are on the screen whenever the link can still take an answer', () => {
   assert.doesNotMatch(buttons, /useState<'idle' \| 'busy' \| 'done-yes' \| 'done-no' \| 'failed'>\(current/);
   assert.doesNotMatch(buttons, /current === 'yes' \? 'done-yes'/);
-  assert.match(buttons, /أيوه، موافق/);
-  assert.match(buttons, /لأ، مش موافق/);
+  assert.match(buttons, /نعم، أوافق/);
+  assert.match(buttons, /لا، لا أوافق/);
   // No answered state lives in the buttons any more. The card owns what an answered link shows, so a
   // press on this page and the reload of a used link cannot drift into two different screens
   // (23 December 2026).
@@ -27,7 +27,7 @@ test('a recorded answer says what it is, who recorded it and when', () => {
   assert.match(page, /byMember=\{memberOwnsAnswer\}/, 'who recorded it comes from one flag, the same one the confirmation reads');
   assert.match(page, /answeredAt=\{member\.whatsapp\?\.at \?\? ''\}/);
   assert.match(buttons, /إجابتك المسجّلة/);
-  assert.match(buttons, /النادي سجّل إجابة/);
+  assert.match(buttons, /سجّل النادي إجابة/);
   assert.match(buttons, /not your own/);
 });
 
@@ -54,8 +54,8 @@ test('a used link shows the confirmation alone, and never calls itself invalid',
   assert.match(card, /<ConsentConfirmation lang=\{lang\} yes=\{answer === 'yes'\} \/>/, 'and shows the confirmation');
   const confirmation = card.slice(card.indexOf('export function ConsentConfirmation'));
   assert.ok(confirmation.includes('شكرًا، سجّلنا موافقتك'), 'the yes confirmation is there');
-  assert.ok(confirmation.includes('شكرًا، سجّلنا إنك مش عايز'), 'and the no confirmation');
-  assert.ok(!confirmation.includes('أيوه، موافق') && !confirmation.includes('لأ، مش موافق'), 'no buttons in the answered state');
+  assert.ok(confirmation.includes('شكرًا، سجّلنا أنك لا ترغب'), 'and the no confirmation');
+  assert.ok(!confirmation.includes('نعم، أوافق') && !confirmation.includes('لا، لا أوافق'), 'no buttons in the answered state');
   // The link that answered shows the confirmation; every other superseded or revoked link is dead,
   // so an old link lying in a WhatsApp thread cannot show a member's name and answer (24 December).
   assert.match(page, /const spent = member\.consentNonce !== payload\.nonce;/);
@@ -80,7 +80,7 @@ test('the answered state is the club name and the confirmation, nothing else', (
   // 24 December: the link does not expire (main's decision - the reception scenario needs it to work
   // any time, and an answered member must see their answer). The line now says exactly that, and it
   // still renders only while the link can take an answer.
-  assert.ok(card.indexOf('اللينك ده مخصص للعضو اللي وصله بس، وبيفضل شغال') > gate, 'and so does the line about who the link is for and that it keeps working');
+  assert.ok(card.indexOf('هذا الرابط مخصّص للعضو الذي استلمه فقط') > gate, 'and so does the line about who the link is for and that it keeps working');
   assert.ok(card.indexOf('<ConsentConfirmation') > gate, 'the answered branch is the confirmation alone');
   // One flag for both ways in: the press and the reload of a used link.
   assert.match(card, /onAnswered=\{\(enabled\) => setAnswer\(enabled \? 'yes' : 'no'\)\}/);

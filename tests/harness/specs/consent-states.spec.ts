@@ -29,8 +29,8 @@ for (const lang of LANGS) {
     for (const state of STATES) {
       test(`${lang} ${theme} ${state}: both choices are on screen`, async ({page}) => {
         await open(page, state, lang, theme);
-        const yes = page.getByRole('button', {name: lang === 'en' ? 'Yes, message me' : 'أيوه، موافق'});
-        const no = page.getByRole('button', {name: lang === 'en' ? 'No, do not message me' : 'لأ، مش موافق'});
+        const yes = page.getByRole('button', {name: lang === 'en' ? 'Yes, message me' : 'نعم، أوافق'});
+        const no = page.getByRole('button', {name: lang === 'en' ? 'No, do not message me' : 'لا، لا أوافق'});
         await expect(yes).toBeVisible();
         await expect(no).toBeVisible();
         // A recorded answer says what it is; a member who never answered is told nothing extra.
