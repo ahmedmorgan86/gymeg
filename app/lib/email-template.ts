@@ -4,6 +4,10 @@
 // a message, that is the caller's job.
 import {latinDigits} from './invoice-pdf.ts';
 
+/** A payment method in the document's language. The emailed receipt printed the raw value -
+ *  "cash" inside an Arabic receipt (measured 25 December 2026). */
+const methodLabel=(m:string,lang:'ar'|'en')=>({cash:lang==='ar'?'نقدي':'Cash',card:lang==='ar'?'بطاقة':'Card',transfer:lang==='ar'?'تحويل':'Transfer'} as Record<string,string>)[m]??m;
+
 export type EmailDocument={subject:string;text:string;html:string};
 
 const escapeHtml=(value:unknown)=>String(value??'')
@@ -213,7 +217,7 @@ export function receiptEmail(input:ReceiptEmailInput):EmailDocument{
     ?[
       {label:'العضو',value:input.memberName},
       {label:'المبلغ المدفوع',value:input.amount},
-      {label:'طريقة الدفع',value:input.method},
+      {label:'طريقة الدفع',value:methodLabel(input.method,rtl?'ar':'en')},
       {label:'التاريخ',value:input.day},
       {label:'رقم العملية',value:input.reference},
       ...(input.invoiceTitle?[{label:'الفاتورة',value:input.invoiceTitle}]:[]),
@@ -222,7 +226,7 @@ export function receiptEmail(input:ReceiptEmailInput):EmailDocument{
     :[
       {label:'Member',value:input.memberName},
       {label:'Amount paid',value:input.amount},
-      {label:'Method',value:input.method},
+      {label:'Method',value:methodLabel(input.method,rtl?'ar':'en')},
       {label:'Date',value:input.day},
       {label:'Reference',value:input.reference},
       ...(input.invoiceTitle?[{label:'Invoice',value:input.invoiceTitle}]:[]),

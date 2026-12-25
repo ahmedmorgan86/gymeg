@@ -121,6 +121,12 @@ button,input,select,textarea{font-weight:600}.cards-page label{font-size:var(--t
 /* Contain scrolling in tables/calendars, while controls reflow on small screens. */
 .main-content>*{min-width:0}.card,.music-columns>*,.shop-layout>*,.settings-grid>*{min-width:0}
 fieldset{min-inline-size:0}.table-scroll,.class-calendar,.pass-print-area{min-width:0;max-width:100%}
+/* 25 December 2026, from a frame of the invoice modal: the receipt body rendered at 1.03:1 - the app's
+   dark-theme ink (rgb(244,244,248)) on the document's own white paper. A receipt is a document: it
+   declares its paper and its ink, and it does not inherit the theme. Anything inside that paints its
+   own background and colour (the club header band) still wins on specificity. */
+.pass-print-area{background:#fff;color:#141420}
+@media print{.pass-print-area,.pass-print-area *{color:#000!important;background:#fff!important}}
 .music-player audio{max-width:100%}.music-track{flex-wrap:wrap}.music-track>div{flex-basis:100px}
 @media(max-width:720px){.section-head{flex-wrap:wrap}.head-actions{flex-wrap:wrap;max-width:100%;flex-shrink:1}.section-head>.head-actions{width:100%}.card-head{flex-wrap:wrap}.topbar{gap:6px}.breadcrumb{min-width:0}.breadcrumb>b{overflow:hidden;text-overflow:ellipsis}.topbar-tools{min-width:0;flex-shrink:0}.music-hero{flex-wrap:wrap}.music-controls label{flex-wrap:wrap;max-width:100%}.music-room input[type=file]{max-width:100%}.cards-page .button,.operations-page .button{white-space:normal}.notification-panel{position:fixed;inset-inline:12px;inset-block-start:72px;width:auto;max-height:calc(100dvh - 90px);overflow:auto}.modal .form-row{grid-template-columns:minmax(0,1fr)}.sync-status>*{max-width:100%;overflow-wrap:anywhere}}
 
