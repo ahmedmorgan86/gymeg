@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
+import {useEffect} from 'react';
 import {PublicChrome} from './public-chrome';
 import styles from './not-found.module.css';
 
@@ -9,6 +10,14 @@ import styles from './not-found.module.css';
 
 export default function NotFoundView() {
   const pathname = usePathname() || '';
+  // 25 December 2026: an unmatched path under /en/ was answered by the root not-found, whose title is
+  // Arabic, above an English heading (measured on /en/zzz-nope: lang=en, dir=ltr, English h1, Arabic
+  // <title>). A segment-level not-found does not catch an address that matches no route at all, so the
+  // view sets the title from the path it is standing on.
+  useEffect(() => {
+    const en = pathname === '/en' || pathname.startsWith('/en/');
+    document.title = en ? 'Page not found — GymEG' : 'الصفحة غير موجودة — GymEG';
+  }, [pathname]);
   const en = pathname === '/en' || pathname.startsWith('/en/');
   const t = (ar: string, enText: string) => (en ? enText : ar);
   return (

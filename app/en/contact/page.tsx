@@ -6,7 +6,7 @@ import ContactView from '../../contact/contact-view';
 // the one English path the site did not have, while /en/faq, /en/about and /en/pricing all exist. It
 // renders the same view the Arabic route renders, so the two paths cannot drift.
 export const metadata: Metadata = {
-  title: 'Contact GymEG · تواصل معنا',
+  title: 'Contact GymEG',
   description: 'Email the support inbox or message us on WhatsApp — a person on the team answers, not a robot.',
   alternates: {
     canonical: siteOrigin() + '/en/contact',
