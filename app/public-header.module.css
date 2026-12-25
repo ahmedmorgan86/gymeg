@@ -452,3 +452,41 @@
     margin-inline-start: auto;
   }
 }
+
+/* A phone's first screen carried no primary action: the header hides the trial button under 900px
+   and the first one lived 1,800px down the page. The bar is the page's one primary action there.
+   It is fixed, so body padding and the floating buttons read --trial-bar-offset to clear it. */
+.mobileTrialBar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobileTrialBar {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 70;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--kit-glass, var(--paper));
+    border-block-start: 1px solid var(--kit-border, var(--line));
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .mobileTrialAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--kit-radius-sm, 10px);
+    background: var(--kit-purple, #7c3aed);
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(147, 51, 234, 0.55));
+    color: var(--on-accent);
+    font-size: var(--text-15, 15px);
+    font-weight: 700;
+    text-decoration: none;
+  }
+}

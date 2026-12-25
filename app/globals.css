@@ -1777,3 +1777,11 @@ html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{col
 @media(max-width:480px){
   .finance-stats,.stats-grid,.shop-page .stats-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* The public phone trial bar is fixed over the page; the page reserves its height so the footer is
+   never covered. The variable is set only while that bar is on the page (public-header.tsx). */
+@media (max-width: 900px) {
+  body {
+    padding-bottom: var(--trial-bar-offset, 0px);
+  }
+}

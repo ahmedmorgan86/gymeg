@@ -74,9 +74,18 @@ export default function PublicHeader({
   }, [en, pathname]);
   const signInHref = en ? '/sign-in?lang=en' : '/sign-in';
   const trialHref = en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1';
+  // The phone bar is fixed, so the page has to know its height: body padding and the floating
+  // buttons read this variable. Only marketing pages render this header, so app and sign-in
+  // routes never get the bar.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--trial-bar-offset', 'calc(65px + env(safe-area-inset-bottom, 0px))');
+    return () => { root.style.removeProperty('--trial-bar-offset'); };
+  }, []);
   const trialLabel = en ? `Start ${TRIAL_DAYS} days free` : `ابدأ تجربة ${TRIAL_DAYS} يومًا`;
 
   return (
+    <>
     <header className={variant === 'marketing' ? styles.bar : styles.barDocument}>
       <div className={variant === 'marketing' ? styles.header : styles.headerDocument}>
         <Link prefetch={false} href={en ? '/en/about' : '/'} className={styles.brand}>
@@ -174,5 +183,9 @@ export default function PublicHeader({
         )}
       </div>
     </header>
+    <div className={styles.mobileTrialBar}>
+      <Link prefetch={false} href={trialHref} className={styles.mobileTrialAction}>{trialLabel}</Link>
+    </div>
+    </>
   );
 }
