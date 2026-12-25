@@ -13,6 +13,7 @@
     "smoke": "node scripts/smoke-public.mjs",
     "e2e:public": "node scripts/e2e-public.mjs",
     "test": "GYMOS_DATA_BACKEND=postgres node --test tests/*.test.mjs",
+    "test:geometry": "node --test tests/e2e/table-geometry.test.mjs",
     "test:integration": "GYMOS_DATA_BACKEND=postgres node scripts/run-integration-tests.mjs",
     "test:all": "npm test && npm run test:integration",
     "release:check": "node scripts/check-release-consistency.mjs",
