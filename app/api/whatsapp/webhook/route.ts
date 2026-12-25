@@ -24,11 +24,14 @@ export async function POST(request:Request){
   if(!secret)return reply({error:'notConfigured'},503);
   const declared=Number(request.headers.get('content-length')??'0');
   if(Number.isFinite(declared)&&declared>MAX_BODY)return reply({error:'limit'},413);
-  const raw=Buffer.from(await request.arrayBuffer());
-  if(raw.length>MAX_BODY)return reply({error:'limit'},413);
+  // The signature is a header, so it is checked before the body is read: a caller that cannot
+  // sign never makes this route buffer a megabyte. The bytes are still verified below, because
+  // only the exact body the signature was computed over may be trusted.
   const signature=request.headers.get('x-hub-signature-256');
   if(!signature)return reply({error:'signatureMissing'},401);
   if(!/^sha256=[a-f0-9]{64}$/i.test(signature))return reply({error:'signatureInvalid'},400);
+  const raw=Buffer.from(await request.arrayBuffer());
+  if(raw.length>MAX_BODY)return reply({error:'limit'},413);
   if(!verifyWebhookSignature(raw,signature,secret))return reply({error:'signatureMismatch'},403);
   let payload:unknown;
   try{payload=JSON.parse(raw.toString('utf8'));}catch{return reply({error:'invalid'},400);}

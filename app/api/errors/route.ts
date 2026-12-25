@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getPool } from '../../lib/database';
 import { context, reply } from '../../lib/server-workspace';
 import { notifyOwnerTelegram } from '../../lib/owner-telegram';
+import { consumeAuthRateLimit } from '../../lib/auth-rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,17 @@ const fingerprintOf = (screen: string, message: string, kind: string) =>
   createHash('sha256').update([kind, screen, message].join('\u0000')).digest('hex').slice(0, 40);
 
 export async function POST(request: Request) {
+  // A reporter on the sign-in page has no session, so this route has to stay public. It gets a
+  // budget instead of a login: a client can file sixty failures a minute, and the shared limiter
+  // caps an address at thirty per fifteen minutes as well. Over budget answers 429 with the wait,
+  // and a limiter outage answers 503 rather than silently letting the writes through.
+  const budget = await consumeAuthRateLimit('app-errors', request, '', 60, 60_000);
+  if (!budget.allowed) {
+    // reply() carries the no-store and sniffing headers; the wait goes on top of them.
+    const response = reply({ error: budget.outage ? 'unavailable' : 'limit' }, budget.outage ? 503 : 429);
+    response.headers.set('Retry-After', String(Math.max(1, budget.retryAfter)));
+    return response;
+  }
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({ error: 'invalid' }, 415);
   const raw = await request.text();
   if (raw.length > MAX_BODY) return reply({ error: 'limit' }, 413);

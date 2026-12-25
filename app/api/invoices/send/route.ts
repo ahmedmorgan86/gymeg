@@ -17,10 +17,17 @@ export const runtime='nodejs';
 const idText=z.string().min(1).max(250);
 const bodySchema=z.object({branch:idText,invoice:idText,lang:z.enum(['ar','en']).optional()}).strict();
 
-async function access(request:Request,branch:string){
+type Editor=NonNullable<Awaited<ReturnType<typeof context>>>;
+/** Who is calling, before anything else. An anonymous request is refused with 403 before it can
+ *  learn from a 400 whether its parameters were well formed. */
+async function requireEditor(request:Request):Promise<Editor>{
  const ctx=await context();
  if(!ctx||!['owner','manager'].includes(ctx.role))throw Error('forbidden');
  assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
+ return ctx;
+}
+async function access(request:Request,branch:string,known?:Editor){
+ const ctx=known??await requireEditor(request);
  const {state}=await readSpaceCore(ctx.owner);
  if(!state.branches.some(b=>b.id===branch)||(ctx.branches&&!ctx.branches.includes(branch)))throw Error('forbidden');
  return {ctx,state};
@@ -30,9 +37,10 @@ const fail=(e:unknown)=>reply({error:e instanceof Error&&e.message==='forbidden'
 /** What was already sent for one invoice, newest first. Status only: no phone numbers, no provider errors. */
 export async function GET(request:Request){
  try{
+  const ctx=await requireEditor(request);
   const q=new URL(request.url).searchParams,branch=q.get('branch')??'',invoice=q.get('invoice')??'';
   if(!branch||!invoice||invoice.length>250)return reply({error:'invalid'},400);
-  const {ctx,state}=await access(request,branch);
+  const {state}=await access(request,branch,ctx);
   if(!invoiceView(state,branch,invoice))return reply({error:'notFound'},404);
   const sends=await withScope(ctx.owner,async c=>(await c.query("SELECT status,updated_at FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND branch=$2 AND rule_id=$3 ORDER BY updated_at DESC LIMIT 5",[ctx.owner,branch,'invoice:'+invoice])).rows as {status:string;updated_at:string}[]);
   return reply({sends});
@@ -44,9 +52,10 @@ export async function POST(request:Request){
  if(!sameOrigin(request))return reply({error:'origin'},403);
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  try{
+  const ctx=await requireEditor(request);
   const raw=await request.text();if(raw.length>2000)return reply({error:'limit'},413);
   const body=bodySchema.parse(JSON.parse(raw));
-  const {ctx,state}=await access(request,body.branch);
+  const {state}=await access(request,body.branch,ctx);
   const view=invoiceView(state,body.branch,body.invoice);
   if(!view)return reply({error:'notFound'},404);
   if(view.invoice.voided)return reply({error:'voided'},409);

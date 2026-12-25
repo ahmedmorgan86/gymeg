@@ -22,10 +22,17 @@ const bodySchema=z.object({
  confirmLarge:z.boolean().optional(),
 }).strict();
 
-async function access(request:Request,branch:string){
+type Editor=NonNullable<Awaited<ReturnType<typeof context>>>;
+/** Who is calling, before anything else. An anonymous request is refused with 403 before it can
+ *  learn from a 400 whether its parameters were well formed. */
+async function requireEditor(request:Request):Promise<Editor>{
  const ctx=await context();
  if(!ctx||!['owner','manager'].includes(ctx.role))throw Error('forbidden');
  assertRequestTenant(request,ctx.tenantId,Boolean(ctx.license));
+ return ctx;
+}
+async function access(request:Request,branch:string,known?:Editor){
+ const ctx=known??await requireEditor(request);
  const {state}=await readSpaceCore(ctx.owner);
  if(!state.branches.some(b=>b.id===branch)||(ctx.branches&&!ctx.branches.includes(branch)))throw Error('forbidden');
  return {ctx,state};
@@ -43,9 +50,10 @@ const fail=(e:unknown)=>{
  *  Status only. No phone numbers, no provider errors. */
 export async function GET(request:Request){
  try{
+  const ctx=await requireEditor(request);
   const q=new URL(request.url).searchParams,branch=q.get('branch')??'',batch=q.get('batch')??'';
   if(!branch||!batch||!/^[0-9a-f]{32}$/.test(batch))return reply({error:'invalid'},400);
-  const {ctx}=await access(request,branch);
+  await access(request,branch,ctx);
   const rows=await withScope(ctx.owner,async c=>(await c.query("SELECT status,count(*)::int AS n FROM gymos.whatsapp_outbox WHERE owner_id=$1 AND branch=$2 AND rule_id=$3 GROUP BY status",[ctx.owner,branch,'segment:'+batch])).rows as {status:string;n:number}[]);
   const counts:{pending:number;sending:number;sent:number;failed:number;cancelled:number;unknown:number;total:number}={pending:0,sending:0,sent:0,failed:0,cancelled:0,unknown:0,total:0};
   for(const row of rows){
@@ -64,11 +72,12 @@ export async function POST(request:Request){
  if(!sameOrigin(request))return reply({error:'origin'},403);
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return reply({error:'invalid'},415);
  try{
+  const ctx=await requireEditor(request);
   const raw=await request.text();if(raw.length>4000)return reply({error:'limit'},413);
   const body=bodySchema.parse(JSON.parse(raw));
   const text=segmentSendText(body.text);
   if(!text)return reply({error:'invalid'},400);
-  const {ctx,state}=await access(request,body.branch);
+  const {state}=await access(request,body.branch,ctx);
   if(!(await clubAllows(ctx.owner,'whatsappAutomation')))return reply({error:'plan'},403);
 
   const members=state.members.filter(m=>m.branch===body.branch);

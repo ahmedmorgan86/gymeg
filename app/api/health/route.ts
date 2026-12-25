@@ -14,6 +14,9 @@ import {
 import { recordHealth } from '../../lib/service-incidents.ts';
 import { rateLimitKeyMode } from '../../lib/request-origin.ts';
 import { deployHealthTick } from '../../lib/deploy-health.ts';
+import { cronAuthorized } from '../../lib/cron-auth.ts';
+import { servedBuild } from '../../lib/served-build.ts';
+import appPackage from '../../../package.json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,19 +68,34 @@ async function whatsappBlock() {
   return whatsappHealth(await readCronRun('whatsapp'), outbox, pull);
 }
 
-async function health() {
+// What the public answer says, and nothing else. The guard, the post-deploy check, the standby
+// gate and the uptime monitor all call this route every few minutes without a token, so it keeps
+// answering with the two things they read: `status`, and the build they are looking at. Sizes, disk,
+// mirror lag and the WhatsApp counters are operations data, and they are served only to a caller
+// holding the deployment secret (Authorization: Bearer $CRON_SECRET).
+const publicHealth = (ready: boolean) => ({ status: ready ? 'ready' : 'unavailable', ok: ready, version: appPackage.version, build: servedBuild() });
+
+async function health(request: Request) {
   // Fire and forget: the site that would be stale is the site that reports it. Throttled to one
   // check every ten minutes, and it never turns a healthy site red.
   void deployHealthTick();
+  const detailed = await cronAuthorized(request);
   try {
     if (isFirestorePersistence()) {
       const ready = await firestoreCheckHealth();
       if (!ready) throw Error('Firestore not ready');
       await recordHealth('ok');
+      if (!detailed) return Response.json(publicHealth(true), { headers: { 'Cache-Control': 'no-store' } });
       return Response.json({ status: 'ready', provider: 'firebase', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode() }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const r = await getPool().query("SELECT to_regclass('gymos.gym_states') IS NOT NULL AS ready");
     if (!r.rows[0]?.ready) throw Error();
+    // The first healthy answer closes whatever the uptime checks opened, so an incident's end is the
+    // moment the site came back. Recorded for every caller, token or not.
+    await recordHealth('ok');
+    // Everything below is operations detail - database size, disk, mirror lag, WhatsApp counters -
+    // and only a caller holding the deployment secret gets it.
+    if (!detailed) return Response.json(publicHealth(true), { headers: { 'Cache-Control': 'no-store' } });
     // Size is reported, never fatal: a full database is still a serving database,
     // and a health route that turns red for it would take the site down first.
     let size: ReturnType<typeof dbSize> | undefined;
@@ -156,13 +174,11 @@ async function health() {
     } catch (e) {
       console.error('whatsapp_health', e);
     }
-    // The first healthy answer closes whatever the uptime checks opened, so an
-    // incident's end is the moment the site came back.
-    await recordHealth('ok');
     return Response.json({ status: 'ready', provider: 'postgres', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode(), mirror_fast_push_enabled: mirrorPushEnabled, mirror_copy_age_minutes: mirrorCopyAge, ...(size ? { database: size } : {}), ...(disk ? { disk } : {}), ...(whatsapp ? { whatsapp } : {}), ...(mirrorPushAge === null ? {} : { mirror_push_age_minutes: mirrorPushAge }), ...(mirrorNewestAge === null ? {} : { mirror_newest_row_age_minutes: mirrorNewestAge }) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('database_health', e);
     await recordHealth('down', e instanceof Error ? e.message : 'unavailable');
+    if (!detailed) return Response.json(publicHealth(false), { status: 503, headers: { 'Cache-Control': 'no-store' } });
     return Response.json({ status: 'unavailable', dataBackend: declaredDataBackend(), ownerAlerts: ownerAlertsConfigured(), rate_limit_key: rateLimitKeyMode() }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

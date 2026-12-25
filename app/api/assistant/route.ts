@@ -70,6 +70,11 @@ export async function POST(request: Request) {
   if (process.env.GYMOS_ASSISTANT !== '1') {
     return NextResponse.json({ error: 'notEnabled' }, { status: 503 });
   }
+  // Who is calling comes before what they sent: an anonymous request must not be able to tell a
+  // malformed body (400) from a well-formed one.
+  const ctx = await context();
+  if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return NextResponse.json({ error: 'invalid' }, { status: 415 });
   }
@@ -85,9 +90,6 @@ export async function POST(request: Request) {
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'invalid' }, { status: 400 });
-
-  const ctx = await context();
-  if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'notConfigured' }, { status: 503 });
