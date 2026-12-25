@@ -300,6 +300,10 @@
 .cycleToggle{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--soft)}
 .cycleToggle button{border:0;background:none;font:inherit;font-size:var(--text-14);font-weight:700;padding:8px 18px;border-radius:999px;color:var(--landing-sub);cursor:pointer;transition:background-color var(--t-fast),color var(--t-fast)}
 .cycleToggle button[aria-pressed=true]{background:var(--landing-accent);color:var(--paper)}
+/* In the dark theme the selected period's fill is the light #c084fc and white measured 2.53:1 on
+   it. The fill stays (it is the selected state's identity); only the label darkens, 6.95:1. The
+   light theme is untouched: it already reads 6.93:1 on #6d28d9. */
+:global(html[data-theme=dark]) .cycleToggle button[aria-pressed=true]{color:#1a1024}
 .cycleNote{font-size:var(--text-14);font-weight:700;color:var(--landing-sub)}
 .planGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
 .planCard{position:relative;display:flex;flex-direction:column;gap:9px;padding:22px 18px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
