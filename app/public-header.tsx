@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {Menu, MessageCircle, Moon, Sun} from 'lucide-react';
 import {usePathname} from 'next/navigation';
+import {useEffect} from 'react';
 import {usePublicTheme} from './use-public-theme';
 import {languageCounterpart} from './lib/seo';
 import {TRIAL_DAYS} from './lib/licensing';
@@ -63,6 +64,14 @@ export default function PublicHeader({
   // (/windows-install?lang=en) still passes langHref, and that prop still wins.
   const pathname = usePathname();
   const langHref = langHrefProp ?? languageCounterpart(pathname || '/', en);
+  // The <html lang> and dir are written by the server render, and a client-side navigation leaves
+  // them alone: on 25 December, /en/pricing -> "عربي" produced the right path and the right RTL
+  // layout with <html lang="en" dir="ltr"> still on the page, so a screen reader and a crawler read
+  // Arabic as English. The route is the authority, so the attributes follow the render, not the load.
+  useEffect(() => {
+    document.documentElement.lang = en ? 'en' : 'ar';
+    document.documentElement.dir = en ? 'ltr' : 'rtl';
+  }, [en, pathname]);
   const signInHref = en ? '/sign-in?lang=en' : '/sign-in';
   const trialHref = en ? '/sign-in?register=1&lang=en' : '/sign-in?register=1';
   const trialLabel = en ? `Start ${TRIAL_DAYS} days free` : `ابدأ تجربة ${TRIAL_DAYS} يومًا`;

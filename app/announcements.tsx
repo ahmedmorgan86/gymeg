@@ -1785,7 +1785,7 @@ export default function Announcements({
         </div>
 
         {logs.length > 0 ? (
-          <div style={{ overflowX: 'auto', marginTop: '1rem' }}>
+          <div className="table-stack" style={{ overflowX: 'auto', marginTop: '1rem' }}>
             <table style={{ width: '100%', textAlign: ar ? 'right' : 'left', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
@@ -1800,13 +1800,13 @@ export default function Announcements({
               <tbody>
                 {logs.slice(0, 30).map(log => (
                   <tr key={log.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <td style={{ padding: '0.5rem', fontWeight: 'bold' }}>{log.name}</td>
-                    <td style={{ padding: '0.5rem' }}>{log.date}</td>
-                    <td style={{ padding: '0.5rem' }}>{log.scheduledTime}</td>
-                    <td style={{ padding: '0.5rem' }}>
+                    <td data-label={t('اسم النداء', 'Announcement')} style={{ padding: '0.5rem', fontWeight: 'bold' }}>{log.name}</td>
+                    <td data-label={t('التاريخ', 'Date')} style={{ padding: '0.5rem' }}>{log.date}</td>
+                    <td data-label={t('الموعد المجدول', 'Scheduled time')} style={{ padding: '0.5rem' }}>{log.scheduledTime}</td>
+                    <td data-label={t('وقت البدء الفعلي', 'Actual start')} style={{ padding: '0.5rem' }}>
                       {log.actualStartTime ? new Date(log.actualStartTime).toLocaleTimeString(ar ? 'ar-EG-u-nu-latn' : 'en-US',{hour:'numeric',minute:'2-digit',hour12:true}) : '-'}
                     </td>
-                    <td style={{ padding: '0.5rem' }}>
+                    <td data-label={t('الحالة', 'Status')} style={{ padding: '0.5rem' }}>
                       <span
                         className={`badge ${
                           log.status === 'مكتمل' ? 'primary' : log.status === 'فشل التشغيل' ? 'alert' : 'secondary'
@@ -1815,7 +1815,7 @@ export default function Announcements({
                         {ar ? log.status : (LOG_STATUS_EN[log.status] ?? log.status)}
                       </span>
                     </td>
-                    <td style={{ padding: '0.5rem', color: log.error ? '#f87171' : 'inherit' }}>
+                    <td data-label={t('ملاحظات', 'Notes')} style={{ padding: '0.5rem', color: log.error ? '#f87171' : 'inherit' }}>
                       {log.error ?? '-'}
                     </td>
                   </tr>

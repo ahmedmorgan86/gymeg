@@ -68,13 +68,13 @@ function ReminderImpactCard({state,branch,ar,today,onMember}:{state:GymState;bra
    <div data-trend={better?'better':flat?'flat':'worse'}><b data-figure="delta">{(r.delta>0?'+':'')+r.delta}</b><span>{flat?t('زي ما هو','Unchanged'):better?t('أحسن من الفترة اللي قبلها','Better than the window before'):t('أسوأ من الفترة اللي قبلها','Worse than the window before')}</span></div>
   </div>
   {r.members.length===0?<p className="small">{t('مفيش عضو نشط من غير زيارة في آخر ٣٠ يوم.','No active member has gone 30 days without a visit.')}</p>:
-  <div className="table-wrap"><table><thead><tr>
+  <div className="table-wrap table-stack"><table><thead><tr>
    <th>{t('العضو','Member')}</th><th>{t('آخر زيارة','Last visit')}</th><th>{t('الموبايل','Mobile')}</th>
   </tr></thead><tbody>
    {r.members.map(a=>{const m=a.member;return <tr key={a.id}>
-    <td>{onMember?<button className="text-button" onClick={()=>onMember(m)}>{m.name}</button>:m.name}</td>
-    <td>{a.lastVisit?<>{day(a.lastVisit)} <small>({a.daysSince} {t('يوم','days')})</small></>:t('ولا زيارة','Never')}</td>
-    <td dir="ltr">{m.phone}</td>
+    <td data-label={t('العضو','Member')}>{onMember?<button className="text-button" onClick={()=>onMember(m)}>{m.name}</button>:m.name}</td>
+    <td data-label={t('آخر زيارة','Last visit')}>{a.lastVisit?<>{day(a.lastVisit)} <small>({a.daysSince} {t('يوم','days')})</small></>:t('ولا زيارة','Never')}</td>
+    <td data-label={t('الموبايل','Mobile')} dir="ltr">{m.phone}</td>
    </tr>})}
   </tbody></table></div>}
  </section>;

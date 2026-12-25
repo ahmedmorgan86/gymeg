@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import supportRelease from '../../public/downloads/support-android.json' with { type: 'json' };
 import managementRelease from '../../public/downloads/gymeg-management-android.json' with { type: 'json' };
 import membersRelease from '../../public/downloads/gymeg-members-android.json' with { type: 'json' };
-import {appVersions} from './app-versions';
+import {appVersions} from './app-versions.ts';
 
 export type AndroidVariantId = 'support' | 'management' | 'members';
 

@@ -877,11 +877,14 @@ html{scrollbar-gutter:stable}
 .demo-banner{width:fit-content;max-width:100%;margin-inline-end:auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);gap:10px;flex-wrap:wrap}
 
 
-/* Phone-width tables become stacked cards: each cell carries its own label, so a
-   column can never be invisible behind a sideways scroll on a phone. The order of
-   the values is the same as the wide table, so the screen does not have to be
-   relearned. */
-@media(max-width:700px){
+/* Tables become stacked cards below 900: each cell carries its own label, so a column can never sit
+   outside the box behind a sideways scroll. The order of the values is the same as the wide table, so
+   the screen does not have to be relearned. 25 December 2026: the breakpoint was 700, and at 768 four
+   whole columns of the attendance log sat outside the container and the collections header itself was
+   clipped - a narrow desktop is not a phone, but it is not wide enough for eight columns either. Ahmed's
+   rule is that every screen has its own phone layout rather than a shrunk desktop, and hiding a column
+   hides data, so the rows stack until there is room for the table. */
+@media(max-width:900px){
 .table-stack{overflow-x:visible}
 .table-stack table,.table-stack thead,.table-stack tbody,.table-stack tr,.table-stack td{display:block;width:auto}
 .table-stack table{table-layout:fixed;width:100%;max-width:100%;min-width:0}
@@ -1561,9 +1564,14 @@ html{scroll-padding-bottom:96px}
    keeps the old static behaviour. */
 #console-members-table .table-scroll th:last-child:not(.remaining),
 #console-members-table .table-scroll td:last-child:not(.remaining){position:static;box-shadow:none}
+/* 25 December 2026, measured at 1280: the outstanding column was pinned to the inline end with z-index 5
+   and a surface background of its own, and the actions column sat after it. The two overlapped by 83px
+   (the «عرض التفاصيل» button was under the pinned cell), the pinned cell painted rgb(251,251,253) on a
+   row that is transparent, and its header cell carried z-index 6 where the rest of the header carries 7.
+   The column is ordinary now: it comes before the actions column, it scrolls with the table, and it takes
+   the row's own background. */
 #console-members-table .table-scroll td.remaining,
-#console-members-table .table-scroll th.remaining{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
-#console-members-table .table-scroll thead th.remaining{background:var(--surface-soft);z-index:6}
+#console-members-table .table-scroll th.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
@@ -1725,3 +1733,18 @@ html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{col
 .reminder-figures b{font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
 .reminder-figures span{color:var(--text);font-size:var(--text-14);line-height:1.5}
 .reminder-figures small{color:var(--text);font-size:var(--text-13)}
+
+/* 25 December 2026, measured at 390 and 768: the money cards clipped their own figure — «24,425.00 ج.م.»
+   is 159px inside a 139px card in «الخزنة والمصروفات», and «29,800.00 ج.م.» is 160px inside 135px in
+   «متجر المكملات». Shrinking the type would break the 14/16/20/28 scale and wrapping the number makes it
+   unreadable, so the card takes the width instead: one card per row below 480, two from 480 to 900, and
+   the grid as it was above that. The figure itself never wraps. */
+.finance-stats>.stat-card strong,
+.stats-grid>.stat-card strong,
+.shop-page .stats-grid>.stat-card strong{white-space:nowrap}
+@media(max-width:900px){
+  .finance-stats,.stats-grid,.shop-page .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+  .finance-stats,.stats-grid,.shop-page .stats-grid{grid-template-columns:minmax(0,1fr)}
+}

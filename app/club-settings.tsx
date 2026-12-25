@@ -200,7 +200,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
           </div>
           <div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول الفروع','Branches table')}>
             <table>
-              <thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('حضور اليوم','Today'),''].map((head,index)=><th key={head||index}>{head}</th>)}</tr></thead>
+              <thead><tr>{[t('الفرع','Branch'),t('الأعضاء','Members'),t('حضور اليوم','Today'),t('إجراءات','Actions')].map(head=><th key={head}>{head}</th>)}</tr></thead>
               <tbody>
                 {state.branches.map(item=>{
                   const branchMembers=scopedBranchMembers(state,item.id,{demo:true}).length;
