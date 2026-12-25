@@ -89,3 +89,18 @@ test('the rows show the name, the phone and the state, and nothing when there is
   assert.match(html,/type="button"/,'a row is a button, so a click opens the member');
   assert.equal(renderToStaticMarkup(createElement(MemberSearchSuggest,{rows:[],ar:false,onPick:()=>{}})),'','no rows, no list');
 });
+
+// The Arabic cases Ahmed named: «احمد» and «أحمد» are the same person, and the field is the one
+// the members console, the dashboard and the card printer all use.
+test('the same name typed with or without the hamza finds the same member', async () => {
+  const {searchKey, suggestMembers} = await import('../app/lib/member-search.ts');
+  assert.equal(searchKey('أحمد'), searchKey('احمد'), 'the two spellings fold to one key');
+  const member = (id, name, phone) => ({id, name, phone, branch: 'b1', joined: '2026-01-01', expires: '2027-01-01', consent: true});
+  const state = {settings: {timezone: 'Africa/Cairo', currency: 'EGP'}, members: [], visits: [], payments: [], invoices: [], plans: [], branches: [{id: 'b1', name: 'Main'}]};
+  const people = [member('m1', 'أحمد محمد', '01097905455'), member('m2', 'سارة علي', '01234567890')];
+  const withHamza = suggestMembers(state, people, 'أحمد', true, '2026-12-25');
+  const without = suggestMembers(state, people, 'احمد', true, '2026-12-25');
+  assert.deepEqual(withHamza.map((r) => r.member.id), ['m1']);
+  assert.deepEqual(without.map((r) => r.member.id), ['m1'], '«احمد» finds «أحمد محمد»');
+  assert.deepEqual(suggestMembers(state, people, 'اح', true, '2026-12-25'), [], 'two letters suggest nothing');
+});
