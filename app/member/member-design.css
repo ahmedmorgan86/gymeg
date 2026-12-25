@@ -160,7 +160,7 @@
 .pin-boxes{display:grid;gap:8px}
 .pin-boxes-label{font-weight:800;color:var(--text)}
 .pin-boxes-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:360px}
-.member-mobile-app .pin-boxes-row input.pin-box{min-height:52px;width:100%;min-width:0;padding:0;text-align:center;font:900 22px/1 Cairo,'Cairo Fallback',sans-serif;letter-spacing:0;background:var(--surface-soft,var(--surface));color:var(--text);border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
+.member-mobile-app .pin-boxes-row input.pin-box{min-height:52px;width:100%;min-width:0;padding:0;text-align:center;direction:ltr;unicode-bidi:isolate;font:900 22px/1 Cairo,'Cairo Fallback',sans-serif;letter-spacing:0;background:var(--surface-soft,var(--surface));color:var(--text);border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
 .member-mobile-app .pin-boxes-row input.pin-box[data-filled="true"]{border-color:var(--pt-primary,#7955f6)}
 .member-mobile-app .pin-boxes-row input.pin-box:focus-visible{outline:3px solid #8270cf;outline-offset:2px}
 .member-mobile-app .pin-boxes.is-error .pin-boxes-row input.pin-box{border-color:var(--pt-danger,#b3261e)}
