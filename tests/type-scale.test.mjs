@@ -29,6 +29,26 @@ function cssFiles(dir = 'app') {
   });
 }
 
+// 25 December 2026: the member app's bottom tab label is chrome, not reading text, and it is the
+// one place where the floor cannot hold. Six Arabic labels share a 302px row at 320, so a column is
+// 47px; at the 13px floor the widest label renders 60px wide and the labels paint over each other
+// (the 320 frame shows two of them overlapping). At 11px the word measures 46.4px in 47.7px, which
+// is why 11px was the measured value before it was replaced with `inherit`. The exemption is written
+// here, next to the rule it bends, so the size cannot come back as a bare number without a reason.
+const CHROME_SIZE_EXCEPTIONS = [
+  {file: 'member-design.css', selector: '.member-bottom-nav button span', size: '11px'},
+];
+function selectorOf(css, at) {
+  const open = css.lastIndexOf('{', at);
+  if (open < 0) return '';
+  let start = open - 1;
+  while (start > 0 && !'{};'.includes(css[start])) start--;
+  return css.slice(start + 1, open).trim();
+}
+function exempt(file, selector, size) {
+  return CHROME_SIZE_EXCEPTIONS.some(e => file.endsWith(e.file) && selector.includes(e.selector) && e.size === size);
+}
+
 test('every stylesheet uses the tokens, and none below the floor', () => {
   // Being on the scale is not enough. A literal 13px is a declared size and it still ignored the
   // reading setting: on the live site the floor held at 13 in normal, large and extra, because a
@@ -44,6 +64,7 @@ test('every stylesheet uses the tokens, and none below the floor', () => {
     }
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
       const size = `${match[1]}px`;
+      if (exempt(file, selectorOf(css, match.index), size)) continue;
       if (Number(match[1]) < MIN_TEXT_PX) strays.push(`${file} -> ${size} (below ${MIN_TEXT_PX}px)`);
       else if (!ALLOWED_FONT_SIZES.has(size)) strays.push(`${file} -> ${size} (not on the scale)`);
       else strays.push(`${file} -> ${size} (write var(--text-${match[1]}) so the reading setting can raise it)`);
