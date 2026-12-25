@@ -37,15 +37,15 @@ export function pruneOrphanRecords(s: GymState): Counts {
   if (!Array.isArray(s?.members)) return counts;
   const present = new Set(s.members.map((m) => m.id));
 
-  s.visits = prune(s.visits, 'member', present, counts, 'visits') as GymState['visits'];
-  s.payments = prune(s.payments, 'member', present, counts, 'payments') as GymState['payments'];
-  s.pulse = prune(s.pulse, 'member', present, counts, 'pulse') as GymState['pulse'];
-  s.invoices = prune(s.invoices, 'member', present, counts, 'invoices') as GymState['invoices'];
-  s.followUps = prune(s.followUps, 'member', present, counts, 'followUps') as GymState['followUps'];
-  s.guests = prune(s.guests, 'member', present, counts, 'guests') as GymState['guests'];
-  s.coaching = prune(s.coaching, 'member', present, counts, 'coaching') as GymState['coaching'];
-  s.trainingAssignments = prune(s.trainingAssignments, 'member', present, counts, 'trainingAssignments') as GymState['trainingAssignments'];
-  s.community = s.community ? {...s.community, messages: prune(s.community.messages, 'member', present, counts, 'community.messages') as NonNullable<GymState['community']>['messages']} : s.community;
+  if (s.visits) s.visits = prune(s.visits, 'member', present, counts, 'visits') as GymState['visits'];
+  if (s.payments) s.payments = prune(s.payments, 'member', present, counts, 'payments') as GymState['payments'];
+  if (s.pulse) s.pulse = prune(s.pulse, 'member', present, counts, 'pulse') as GymState['pulse'];
+  if (s.invoices) s.invoices = prune(s.invoices, 'member', present, counts, 'invoices') as GymState['invoices'];
+  if (s.followUps) s.followUps = prune(s.followUps, 'member', present, counts, 'followUps') as GymState['followUps'];
+  if (s.guests) s.guests = prune(s.guests, 'member', present, counts, 'guests') as GymState['guests'];
+  if (s.coaching) s.coaching = prune(s.coaching, 'member', present, counts, 'coaching') as GymState['coaching'];
+  if (s.trainingAssignments) s.trainingAssignments = prune(s.trainingAssignments, 'member', present, counts, 'trainingAssignments') as GymState['trainingAssignments'];
+  if (s.community) s.community = {...s.community, messages: prune(s.community.messages, 'member', present, counts, 'community.messages') as NonNullable<GymState['community']>['messages']};
 
   // Nested: a class charge and a competition result each name a member, and a class keeps its
   // roster and waitlist as plain ids.
