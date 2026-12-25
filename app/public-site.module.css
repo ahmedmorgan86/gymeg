@@ -282,7 +282,7 @@
 .laptopScreen img{display:block;width:100%;height:auto}
 .laptopBase{display:block;height:12px;margin-inline:-5%;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#3b3159,#1c1630)}
 .laptopBase:after{content:'';display:block;width:16%;height:5px;margin:0 auto;border-radius:0 0 8px 8px;background:#120e20}
-.heroPhone{position:absolute;inset-inline-start:-16px;bottom:-18px;width:clamp(118px,15%,168px);padding:6px;background:#171226;border:1px solid #4b3d6b;border-radius:26px;box-shadow:0 22px 44px #06031c99}
+.heroPhone{position:absolute;inset-inline-start:-34px;bottom:-34px;z-index:3;width:clamp(118px,15%,168px);padding:6px;background:#171226;border:1px solid #4b3d6b;border-radius:26px;box-shadow:0 22px 44px #06031c99}
 .heroPhone img{display:block;width:100%;height:auto;border-radius:20px}
 .heroBand .visualTag{background:color-mix(in srgb,#151029 78%,transparent);border-color:color-mix(in srgb,var(--paper) 16%,transparent);color:#efe9ff}
 .heroBand .visualTag>svg{color:#c4a6ff}
