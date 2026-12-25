@@ -33,7 +33,11 @@ export async function GET(request:Request){
     const owner=signedIn??ctx!.owner;
     const wanted=new URL(request.url).searchParams.get('v');
     const stored=await withScope(owner,async c=>((await c.query("SELECT payload::jsonb->'settings'->>'logo' AS logo FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0] as {logo:string|null}|undefined)?.logo??null);
-    if(!stored||!validBrandLogo(stored))return reply({error:'notFound'},404);
+    // A club with no logo is the normal case at signup, and the browser asks for this URL from the
+    // brand cookie before the packet can say otherwise. A 404 there put a red line in the console on
+    // every screen for a club that simply has no logo yet; an empty answer says the same thing
+    // quietly, and <BrandImage> draws the club's initial either way.
+    if(!stored||!validBrandLogo(stored))return new Response(null,{status:204,headers:{'Cache-Control':BINARY_CACHE_CONTROL}});
     const bytes=Buffer.from(stored.slice('data:image/png;base64,'.length),'base64');
     const etag=binaryEtag(bytes);
     const headers={'Content-Type':'image/png',ETag:etag,'Cache-Control':wanted?IMMUTABLE:BINARY_CACHE_CONTROL};

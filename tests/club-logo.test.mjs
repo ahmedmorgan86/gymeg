@@ -98,5 +98,6 @@ test('the logo route serves the bytes behind the session, cached by version', ()
   assert.doesNotMatch(route, /searchParams\.get\('owner'\)/, 'no parameter can ask for another club');
   assert.match(route, /max-age=31536000, immutable/, 'an unchanged logo is never downloaded twice');
   assert.match(route, /if\(ifNoneMatch\(request,etag\)\)return new Response\(null,\{status:304/, 'a repeat is a 304 with no body');
-  assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return reply\(\{error:'notFound'\},404\)/, 'no logo answers 404, not an error');
+  assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return new Response\(null,\{status:204/, 'no logo answers 204, not a 404 in the console on every screen');
+  assert.doesNotMatch(route, /return reply\(\{error:'notFound'\},404\)/, 'the missing-logo branch no longer answers 404');
 });
