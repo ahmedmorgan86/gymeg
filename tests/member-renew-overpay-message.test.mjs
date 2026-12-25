@@ -16,7 +16,11 @@ test('the paid field carries no native max, so the browser cannot answer in Engl
 
 test('the cap travels from the pricing panel and the form refuses in the page language', () => {
   assert.match(src, /type="hidden" name="payCap"/, 'the cap is published to the form');
-  assert.match(src, /paidMinor>payCap\)\{setError\(t\(`المبلغ المدفوع أكبر من سعر الباقة/, 'the refusal is an Arabic sentence naming the price');
+  // 25 December 2026: the guard reads `cap`, which falls back to the package price when advance
+  // credit covers the price (payCap comes out 0 there and the check used to be skipped entirely).
+  assert.match(src, /name="priceCap"/, 'the package price travels too, for the case credit covers it');
+  assert.match(src, /const cap=payCap>0\?payCap:priceCap;/, 'the cap falls back to the price');
+  assert.match(src, /paidMinor>cap\)\{setError\(t\(`المبلغ المدفوع أكبر من سعر الباقة/, 'the refusal is an Arabic sentence naming the price');
   assert.match(src, /قلّل المبلغ لحد السعر أو أقل/, 'and it says what to do');
 });
 
