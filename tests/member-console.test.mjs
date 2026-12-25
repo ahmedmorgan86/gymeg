@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';
 import {applyOperation,emptyState} from '../app/lib/domain.ts';
 import {fullName,memberPhone,discountTotal,cardHistory,closeExpiredVisits,memberSummary,durationClock,durationTone,consoleIndex,displayDate} from '../app/lib/member-console.ts';
@@ -31,3 +32,15 @@ test('Session-based package refuses same-day reentry after exhaustion while lega
 test('International fictional and real-format phones remain editable without changing phone sign-in normalization',()=>{assert.equal(memberPhone('+12025550100'),'+12025550100');assert.equal(memberPhone('+٢٠١٠٠٠٠٠٠٠٠١'),'+201000000001');});
 
 test('Two-part and three-part member names normalize correctly',()=>{assert.equal(fullName(' أحمد   مرجان '),'أحمد مرجان');assert.equal(fullName('أحمد محمد مرجان'),'أحمد محمد مرجان');});
+
+// 25 December 2026, from the live console: a member whose advance credit equalled the package price
+// got payCap=0, so the local guard skipped its check and the request went to the server, which
+// refused it as paidExceeds and printed a different Arabic sentence from a different path. One state,
+// two sentences. The guard now falls back to the package price when the credit covers it.
+test('The renewal guard refuses an amount above the price even when credit covers the price', () => {
+  const src = readFileSync(new URL('../app/member-console.tsx', import.meta.url), 'utf8');
+  assert.match(src, /name="priceCap"/, 'the form carries the package price');
+  assert.match(src, /const cap=payCap>0\?payCap:priceCap;/, 'the cap falls back to the price');
+  assert.match(src, /if\(cap>0&&paidMinor>cap\)/, 'the guard uses the cap, not payCap');
+  assert.ok(!/else setError\(t\('تعذر اعتماد التجديد/.test(src), 'no general fallback message competes with the reason');
+});
