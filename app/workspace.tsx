@@ -30,7 +30,7 @@ import CheckinPicker from './checkin-picker';
 import {checkinEligibility} from './lib/checkin-eligibility';
 import TaskPanels from './task-panels';
 import ClubSettings,{type Licence} from './club-settings';
-import DailyHome from './daily-home';
+import DailyHome, {ReminderImpactCard} from './daily-home';
 import {CountUp,MonthGauge,PulseLine} from './control-room';
 import DeviceCenter from './device-center';
 import {DeviceScopeProvider} from './device-scope';
@@ -372,6 +372,7 @@ useEffect(()=>{if(typeof window.matchMedia!=="function")return;const phone=windo
     <MonthGauge ar={ar} value={gxMonthVisits} target={gxPrevMonthVisits} label={t("حلقة الحضور","Attendance ring")} detail={gxPrevMonthVisits>0?t("الهدف: تعدّي حضور الشهر الماضي","Goal: beat last month's attendance"):t("لا حضور الشهر الماضي للمقارنة","No attendance last month to compare")}/>
     <MonthGauge ar={ar} value={gxSafeActive} target={Math.max(1,active.length)} label={t("حلقة التجديدات","Renewals ring")} detail={t("نشطون غير مهددين بالانتهاء خلال 7 أيام","Active members not expiring within 7 days")}/>
   </div>
+  <ReminderImpactCard state={s} branch={branch} ar={ar} today={today}/>
   </>}
  </>;}
 
