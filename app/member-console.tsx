@@ -1,5 +1,5 @@
 "use client";
-const methodLabel=(m:string,ar:boolean)=>({cash:ar?'نقدي':'Cash',card:ar?'بطاقة':'Card',transfer:ar?'تحويل':'Transfer'} as Record<string,string>)[m]??m;
+import {paymentMethodLabel as methodLabel} from './lib/payment-method';
 import {promotionValid} from './promotions-panel';
 import {scopeLabel} from './lib/member-scope';
 import MemberSearchSuggest from './member-search-suggest';

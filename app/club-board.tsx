@@ -6,6 +6,7 @@ import {branchTotals} from './lib/branch-totals';
 import {branchMembers, REAL_SCOPE} from './lib/member-scope.ts';
 import {membershipIssue, outstanding} from './lib/extensions';
 import {displayTime} from './lib/display-date';
+import {paymentMethodLabel} from './lib/payment-method';
 import styles from './club-board.module.css';
 
 // His dashboard, in his order (design kit v2, 23 December 2026).
@@ -190,7 +191,7 @@ export default function ClubBoard({
             <p className={styles.note}>{t(`${paidToday.length} عملية اليوم`, `${paidToday.length} payments today`)}</p>
             <ul className={styles.split}>
               {Object.entries(byMethod).map(([method, minor]) => (
-                <li key={method}><span>{method}</span><b>{money(minor)}</b></li>
+                <li key={method}><span>{paymentMethodLabel(method,ar)}</span><b>{money(minor)}</b></li>
               ))}
             </ul>
             {monthlySummary}

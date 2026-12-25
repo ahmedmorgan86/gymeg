@@ -1,6 +1,6 @@
 "use client";
 import {displayDate} from './lib/display-date';
-const methodLabel=(m:string,ar:boolean)=>({cash:ar?'نقدي':'Cash',card:ar?'بطاقة':'Card',transfer:ar?'تحويل':'Transfer'} as Record<string,string>)[m]??m;
+import {paymentMethodLabel as methodLabel} from './lib/payment-method';
 import MemberVisitPager,{memberHistoryClientEnabled} from './member-visit-pager';
 import MemberAccount from './member-account';
 import MemberPortalAccess from './member-portal-access';
