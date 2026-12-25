@@ -1718,3 +1718,10 @@ html[data-theme='light'] .danger-button{color:#b4232b}
 html[data-theme='light'] .topbar .icon-button{color:#5b6478}
 html[data-color-mode='light'] .member-login input::placeholder,
 html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{color:#5b6478;opacity:1}
+
+.reminder-figures{display:grid;gap:12px;grid-template-columns:1fr;margin:14px 0}
+@media(min-width:640px){.reminder-figures{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.reminder-figures>div{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2,var(--surface))}
+.reminder-figures b{font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
+.reminder-figures span{color:var(--text);font-size:.9rem;line-height:1.5}
+.reminder-figures small{color:var(--text);font-size:.78rem}
