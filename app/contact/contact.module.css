@@ -10,7 +10,7 @@
  */
 .page{padding:56px 0 24px}
 .grid{display:grid;grid-template-columns:1.35fr .85fr;gap:28px;align-items:start;max-width:1120px;margin:0 auto;padding:0 24px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-13);font-weight:700;color:var(--pt-primary);background:color-mix(in srgb,var(--pt-primary) 12%,transparent);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin-bottom:18px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-13);font-weight:700;color:var(--purple-text,var(--pt-primary));background:color-mix(in srgb,var(--pt-primary) 12%,transparent);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin-bottom:18px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--pt-primary)}
 .title{font-size:clamp(var(--text-28), calc(4.4vw * var(--reading-scale,1)), var(--display-46));line-height:1.25;font-weight:800;letter-spacing:-.6px;color:var(--pt-text);margin:0}
 .lead{margin:14px 0 0;font-size:clamp(var(--text-14), calc(1.5vw * var(--reading-scale,1)), var(--text-16));line-height:1.75;color:var(--pt-muted);max-width:52ch}
@@ -29,7 +29,7 @@
 .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--pt-primary)}
 .cardTitle{font-size:var(--text-18);font-weight:800;color:var(--pt-text);margin:0}
 .cardText{font-size:var(--text-14);line-height:1.7;color:var(--pt-muted);margin:0}
-.more{margin-top:auto;font-size:var(--text-14);font-weight:800;color:var(--pt-primary);text-decoration:none}
+.more{margin-top:auto;font-size:var(--text-14);font-weight:800;color:var(--purple-text,var(--pt-primary));text-decoration:none}
 .strip{max-width:1120px;margin:34px auto 0;padding:24px;background:var(--pt-panel-raised);border:1px solid var(--line);border-radius:20px;box-sizing:border-box}
 .stripTitle{font-size:var(--text-20);font-weight:800;color:var(--pt-text);margin:0 0 14px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
