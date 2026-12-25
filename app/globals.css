@@ -1581,8 +1581,11 @@ html{scroll-padding-bottom:96px}
    row that is transparent, and its header cell carried z-index 6 where the rest of the header carries 7.
    The column is ordinary now: it comes before the actions column, it scrolls with the table, and it takes
    the row's own background. */
-#console-members-table .table-scroll td.remaining,
-#console-members-table .table-scroll th.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
+#console-members-table .table-scroll td.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
+/* The header cell keeps the header's own background: `inherit` on a th resolves to the row, which is
+   transparent, so «المتبقي» showed as a white gap in a grey header strip (measured live 25 December
+   after the pin was removed). Only the body cell should match its row. */
+#console-members-table .table-scroll th.remaining{position:static;box-shadow:none;z-index:auto}
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
