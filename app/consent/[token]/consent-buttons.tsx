@@ -59,7 +59,7 @@ export default function ConsentButtons({
     current === 'yes'
       ? t('موافق', 'yes')
       : current === 'no'
-        ? t('مش موافق', 'no')
+        ? t('غير موافق', 'no')
         : '';
 
   return (
@@ -68,26 +68,26 @@ export default function ConsentButtons({
         <p role="status" className={styles.small}>
           {byMember
             ? t(
-                `إجابتك المسجّلة: ${recorded}${when ? ` يوم ${when}` : ''}. تقدر تغيّرها من تحت.`,
+                `إجابتك المسجّلة: ${recorded}${when ? ` يوم ${when}` : ''}. يمكنك تغييرها من الأسفل.`,
                 `Your recorded answer: ${recorded}${when ? ` on ${when}` : ''}. You can change it below.`,
               )
             : t(
-                `النادي سجّل إجابة: ${recorded}${when ? ` يوم ${when}` : ''}، مش إجابتك انت. إجابتك انت تحت.`,
+                `سجّل النادي إجابة: ${recorded}${when ? ` يوم ${when}` : ''}، وليست إجابتك. إجابتك أدناه.`,
                 `The club recorded an answer: ${recorded}${when ? ` on ${when}` : ''}, not your own. Your own answer is below.`,
               )}
         </p>
       ) : null}
       <div className={styles.actions}>
         <button className={styles.yes} disabled={state === 'busy'} onClick={() => void answer(true)}>
-          {t('أيوه، موافق', 'Yes, message me')}
+          {t('نعم، أوافق', 'Yes, message me')}
         </button>
         <button className={styles.no} disabled={state === 'busy'} onClick={() => void answer(false)}>
-          {t('لأ، مش موافق', 'No, do not message me')}
+          {t('لا، لا أوافق', 'No, do not message me')}
         </button>
       </div>
       {state === 'failed' && (
         <p role="alert" className={styles.failed}>
-          {t('ماحصلش حاجة. جرّب تاني أو اطلب لينك جديد من النادي.', 'That did not go through. Try again, or ask the club for a new link.')}
+          {t('لم يتم التسجيل. حاول مرة أخرى أو اطلب رابطًا جديدًا من النادي.', 'That did not go through. Try again, or ask the club for a new link.')}
         </p>
       )}
     </>

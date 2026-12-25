@@ -24,8 +24,8 @@ export function ConsentConfirmation({lang, yes}: {lang: 'ar' | 'en'; yes: boolea
   return (
     <p role="status" className={styles.done}>
       {yes
-        ? t('شكرًا، سجّلنا موافقتك وهتوصلك رسائل النادي.', 'Thank you, your yes is recorded and the club can message you.')
-        : t('شكرًا، سجّلنا إنك مش عايز رسائل، ومش هتوصلك.', 'Thank you, your no is recorded and you will not be messaged.')}
+        ? t('شكرًا، سجّلنا موافقتك وستصلك رسائل النادي.', 'Thank you, your yes is recorded and the club can message you.')
+        : t('شكرًا، سجّلنا أنك لا ترغب في الرسائل، ولن تصلك.', 'Thank you, your no is recorded and you will not be messaged.')}
     </p>
   );
 }
@@ -65,7 +65,7 @@ export default function ConsentCard({
             <p className={styles.small}>
               {lang === 'en'
                 ? 'This link is for the member it reached, and it keeps working: open it any time to see the answer you recorded.'
-                : 'اللينك ده مخصص للعضو اللي وصله بس، وبيفضل شغال: افتحه في أي وقت وهتشوف إجابتك اللي سجلتها.'}
+                : 'هذا الرابط مخصّص للعضو الذي استلمه فقط، ويبقى صالحًا: افتحه في أي وقت وسترى إجابتك المسجّلة.'}
             </p>
             <ConsentButtons
               token={token}

@@ -63,7 +63,7 @@ function Dead() {
     <main className={styles.page} dir="rtl" lang="ar">
       <section className={styles.card}>
         <h1>GymEG</h1>
-        <p className={styles.lead}>اللينك ده مش صالح. اطلب من النادي لينك جديد.</p>
+        <p className={styles.lead}>هذا الرابط غير صالح. اطلب من النادي رابطًا جديدًا.</p>
         <p className={styles.small} dir="ltr" lang="en">This link is not valid. Ask the club for a new one.</p>
       </section>
     </main>
