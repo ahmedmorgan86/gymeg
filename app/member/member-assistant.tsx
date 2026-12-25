@@ -29,7 +29,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
     {
       q: t('متى ينتهي اشتراكي؟', 'When does my membership end?'),
       a: () => t(
-        `اشتراكك ساري حتى ${displayDate(data.member.expires)}. لو محتاج تجديد، كلّم استقبال ${data.gym.name} أو اطلبه من صفحة مدفوعاتي.`,
+        `اشتراكك ساري حتى ${displayDate(data.member.expires)}. لو محتاج تجديد، كلّم استقبال ${data.gym.name} أو اطلبه من صفحة مدفوعات.`,
         `Your membership runs to ${displayDate(data.member.expires)}. To renew, ask reception at ${data.gym.name} or do it from the payments screen.`
       ),
     },
@@ -46,7 +46,7 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
       q: t('كم المتبقي عليّ؟', 'What do I owe?'),
       a: () => data.membership.outstanding > 0
         ? t(
-            `المتبقي في الفواتير ${money(data.membership.outstanding)}. التفاصيل في تبويب مدفوعاتي، والسداد من الاستقبال أو أونلاين لو متاح.`,
+            `المتبقي في الفواتير ${money(data.membership.outstanding)}. التفاصيل في تبويب مدفوعات، والسداد من الاستقبال أو أونلاين لو متاح.`,
             `You have ${money(data.membership.outstanding)} outstanding. Details are in the Payments tab; pay at reception or online when available.`
           )
         : t('لا يوجد مبلغ مستحق عليك الآن. رصيدك المقدم ' + money(data.membership.credit) + '.', 'Nothing is outstanding right now. Your advance credit is ' + money(data.membership.credit) + '.'),
