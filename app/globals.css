@@ -1440,17 +1440,17 @@ html{scroll-padding-bottom:96px}
 
 /* The quick check-in is the phone kit's floating action, but the button was rendered at every width
    while only the phone band styled it: above 640 it fell back to an unstyled in-flow button, 153x29 at
-   y60, sitting on the topbar's bottom edge over the divider. It floats in the same corner at every
-   width now, and the page keeps a band below its content so nothing ends up underneath it. */
+   y60, sitting on the topbar's bottom edge over the divider. It is the phone's button: below 641 it
+   floats in the bottom corner with the tab bar that owns it, and above 640 it is hidden, because the
+   rail already carries the same route (25 Dec review, batch 41-46). No desktop band is reserved for
+   it; the phone band keeps the page clear of it. */
 .quick-checkin{position:fixed;inset-inline-end:24px;bottom:24px;z-index:31;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 18px;min-height:44px;font-weight:800;background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 24px #8258ef4d}
-@media(min-width:641px){.app-shell:has(.quick-checkin) .main-content{padding-bottom:104px}.app-shell:has([class*="launcher"]) .quick-checkin{bottom:88px}}
 
 /* Phone navigation (design kit v2, dashboard-mobile board): five tabs along the bottom and the
    floating quick check-in above them. Above 640 the rail carries the same routes, so both hide. */
-/* The floating check-in is the phone's button, and it had no base rule at all: above 640 it
-   rendered as a browser-default <button> in the page flow. Measured in the light theme at 1112:
-   «تسجيل حضور سريع» painted rgb(169,160,183) on rgb(244,244,248) - 2.28:1, a button you cannot
-   see. Hidden where the tab bar that owns it is hidden. (25 Dec review) */
+/* Measured in the light theme at 1112 before that base rule existed: «تسجيل حضور سريع» painted
+   rgb(169,160,183) on rgb(244,244,248) - 2.28:1, a button you cannot see. It stays hidden above 640
+   now, where the tab bar that owns it is hidden too. (25 Dec review) */
 .quick-checkin{display:none}
 .mobile-tabs{display:none}
 @media (max-width:640px){
