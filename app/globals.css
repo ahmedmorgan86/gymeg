@@ -125,8 +125,8 @@ fieldset{min-inline-size:0}.table-scroll,.class-calendar,.pass-print-area{min-wi
    dark-theme ink (rgb(244,244,248)) on the document's own white paper. A receipt is a document: it
    declares its paper and its ink, and it does not inherit the theme. Anything inside that paints its
    own background and colour (the club header band) still wins on specificity. */
-.pass-print-area{background:#fff;color:#141420}
-@media print{.pass-print-area,.pass-print-area *{color:#000!important;background:#fff!important}}
+.pass-print-area{background:var(--paper,#fcfcfe);color:var(--ink,#242338)}
+@media print{.pass-print-area,.pass-print-area *{color:var(--ink,#242338)!important;background:var(--paper,#fcfcfe)!important}}
 .music-player audio{max-width:100%}.music-track{flex-wrap:wrap}.music-track>div{flex-basis:100px}
 @media(max-width:720px){.section-head{flex-wrap:wrap}.head-actions{flex-wrap:wrap;max-width:100%;flex-shrink:1}.section-head>.head-actions{width:100%}.card-head{flex-wrap:wrap}.topbar{gap:6px}.breadcrumb{min-width:0}.breadcrumb>b{overflow:hidden;text-overflow:ellipsis}.topbar-tools{min-width:0;flex-shrink:0}.music-hero{flex-wrap:wrap}.music-controls label{flex-wrap:wrap;max-width:100%}.music-room input[type=file]{max-width:100%}.cards-page .button,.operations-page .button{white-space:normal}.notification-panel{position:fixed;inset-inline:12px;inset-block-start:72px;width:auto;max-height:calc(100dvh - 90px);overflow:auto}.modal .form-row{grid-template-columns:minmax(0,1fr)}.sync-status>*{max-width:100%;overflow-wrap:anywhere}}
 
@@ -900,6 +900,12 @@ html{scrollbar-gutter:stable}
 .table-stack td{border:0;padding:4px 0;white-space:normal;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px;align-items:baseline;overflow-wrap:anywhere}
 .table-stack td::before{content:attr(data-label);color:var(--muted);font-size:var(--text-13);font-weight:600}
 .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.table-stack table,.table-stack tbody,.table-stack tr{height:auto!important;min-height:0;overflow:visible}
+/* 25 December 2026, measured at 768: in collections and reports the row box stayed 56px while its
+   stacked cells reached 271, because the row's overflow was visible - the cells ran past the box and
+   the table footer and the export note painted over them. The box has to take the height of what it
+   holds, or the card is not a card. */
+.table-stack .table-scroll,.table-scroll.table-stack{height:auto;max-height:none}
 .table-stack td:first-child::before{display:none}
 }
 /* 25 December 2026: the wide table carried its own width - 1072px of content in a 954px box at

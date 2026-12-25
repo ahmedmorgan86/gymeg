@@ -40,7 +40,10 @@ export function aboutMetadata(en=false):Metadata{
  const title=en?'About GymEG | The company behind the club system':'عن GymEG | الشركة اللي ورا نظام إدارة النادي';
  const description=en?'Who builds GymEG, where it runs, how support works and how the club data is kept, in Arabic and English for Egyptian clubs.':'مين بيبني GymEG، وفين بيشتغل، وإزاي الدعم شغال، وإزاي بيانات النادي محفوظة، بالعربي والإنجليزي لأندية مصر.';
  const shareTitle=en?'About GymEG':'عن GymEG';
- return{metadataBase:new URL(origin),title,description,robots:{index:indexingAllowed(),follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/about',en:origin+'/en/about','x-default':origin+'/about'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
+ // 25 December 2026: /about and /en/about render the home page byte for byte (compared with cmp on the
+ // served HTML: 11831 characters, identical). Until the company copy exists they are a duplicate of the
+ // home page indexed as an "about" page, so they ask not to be indexed. Remove this when the copy lands.
+ return{metadataBase:new URL(origin),title,description,robots:{index:false,follow:true},alternates:{canonical:origin+path,languages:{ar:origin+'/about',en:origin+'/en/about','x-default':origin+'/about'}},openGraph:{type:'website',siteName:'GymEG',title:shareTitle,description,url:origin+path,locale:en?'en_US':'ar_EG',alternateLocale:[en?'ar_EG':'en_US'],images:[{url:origin+shareImage,width:1200,height:630,alt:shareTitle}]},twitter:{card:'summary_large_image',title:shareTitle,description,images:[origin+shareImage]}};
 }
 
 export function publicMetadata(en=false,trial=false):Metadata{
