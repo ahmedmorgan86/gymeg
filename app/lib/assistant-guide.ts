@@ -49,7 +49,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       // 24 December 2026: walked on gymeg.com with a reception account. The first screen after
       // signing in is «إدارة الأعضاء والحضور», not this one, and its own section says so.
       'لو انت موظف استقبال: أول شاشة بعد الدخول مش «ابدأ يومك» — هي «إدارة الأعضاء والحضور». و«ابدأ يومك» بتوصلها من «اللوحات» في القائمة الجانبية.',
-      'وفي «ابدأ يومك» عند الاستقبال: مفيش «تسجيل حضور سريع» ولا «إضافة عضو جديد» (الاتنين للمالك والمدير)، وفوق بانر «عرض فقط — التعديل للأدمن وصاحب النادي.». الكروت الستة بتظهر، بس «الخزنة والإيرادات اليومية» و«مستحقات معلقة» بيكتبوا «مش متاح لدورك» لحد ما المالك يديك صلاحية، ومفيش تلات حلقات تحت الكروت.',
+      'وفي «ابدأ يومك» عند الاستقبال: «تسجيل حضور سريع» و«إضافة عضو جديد» بيظهروا حسب صلاحية الحساب — الحساب اللي معندوش الصلاحية مش بيشوف الزرار، وبيقرا تحته سطر بيقول إيه الناقص ومين يفعّله. وفوق بانر «عرض فقط — التعديل للأدمن وصاحب النادي.». الكروت الستة بتظهر، بس «الخزنة والإيرادات اليومية» و«مستحقات معلقة» بيكتبوا «مش متاح لدورك» لحد ما المالك يديك صلاحية، ومفيش تلات حلقات تحت الكروت.',
       'وتحت الكروت «مساحة الموظف» وجنبها «موظف استقبال — عرض فقط»، وتحتها «حسابك يعرض البيانات فقط. اطلب من المالك أو المدير تسجيل الحضور أو التحصيل.»، وبعدها «ماذا تريد أن تفعل؟» وفيها «البحث عن عضو» و«جدول الحصص» بس، ثم «ملف العضو في مكان واحد» («ابحث بالاسم أو الهاتف أو رقم الكارت») و«تجديدات تحتاج متابعة» و«ملخص اليوم».',
       'تحت الكروت تلات حلقات: «حلقة التحصيل» و«حلقة الحضور» و«حلقة التجديدات»، وكل واحدة بتقارن بالشهر اللي فات وبتقول نسبة «من الهدف» — وعندما لا توجد بيانات قديمة بتكتب «لا تحصيل الشهر الماضي للمقارنة».',
     ],
@@ -59,7 +59,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'Below them are six cards: «داخل النادي الآن» (In the club now), «الخزنة والإيرادات اليومية» (The cash desk today), «مستحقات معلقة» (Outstanding dues) with «تحصيل» (Collect) beside it, «الحاضرون الآن» (Inside right now), «جدول الحصص المتبقية اليوم» (Classes left today), and «تنبيهات تحتاج متابعة» (Needs attention: «تجديد لم يُفعّل» a renewal not activated, «ينتهي خلال 48 ساعة» ending within 48 hours, «غائب 3 أسابيع» absent 3 weeks).',
       'A card your role may not see says «مش متاح لدورك» (not available for your role) instead of the number: reception without the money grant and coaches see no money figures.',
       'For a reception account the first screen after signing in is not this one: it is «إدارة الأعضاء والحضور» (Member management). «ابدأ يومك» is reached from «اللوحات» (Dashboards) in the sidebar.',
-      'Reception gets no «تسجيل حضور سريع» and no «إضافة عضو جديد» here — both are owner and manager only — and a banner reads «عرض فقط — التعديل للأدمن وصاحب النادي.». The six cards show, but «الخزنة والإيرادات اليومية» and «مستحقات معلقة» read «مش متاح لدورك» until the owner grants it, and the three rings are absent.',
+      'On reception «تسجيل حضور سريع» and «إضافة عضو جديد» need the account permission; without it they are not drawn. A banner reads «عرض فقط — التعديل للأدمن وصاحب النادي.». The six cards show, but «الخزنة والإيرادات اليومية» and «مستحقات معلقة» read «مش متاح لدورك» until the owner grants it, and the three rings are absent.',
       'Under the cards sit «مساحة الموظف» with «موظف استقبال — عرض فقط», then «حسابك يعرض البيانات فقط. اطلب من المالك أو المدير تسجيل الحضور أو التحصيل.», then «ماذا تريد أن تفعل؟» with only «البحث عن عضو» and «جدول الحصص», then «ملف العضو في مكان واحد», «تجديدات تحتاج متابعة» and «ملخص اليوم».',
       'Under the cards sit three rings: «حلقة التحصيل», «حلقة الحضور» و«حلقة التجديدات», each compared with last month and showing how far «من الهدف» it is; with no earlier data it says «لا تحصيل الشهر الماضي للمقارنة».',
     ],
@@ -83,7 +83,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'وفي «البحث والإجراءات»: خانة «بحث شامل عن الأعضاء»، وزرار «إضافة عضو جديد» و«تحديث البيانات» و«تصدير» و«فلاتر متقدمة». والشرائح السريعة «الكل» و«الموجودون الآن» و«المنتهية» و«قرب الانتهاء»، والفلاتر المتقدمة فيها كمان «السارية» و«أكثر من 90 دقيقة» و«الأعضاء الجدد» و«المؤرشفون».',
       'الجدول أعمدته «العضو» و«الباركود» و«آخر زيارة» و«الاشتراك حتى» و«الحالة» و«إجراءات»، وفوقه تابين «جميع الأعضاء» و«الموجودون الآن». وزرار «عرض التفاصيل» في كل صف بيفتح «ملف العضو الكامل»: «ملخص العضوية» و«تطبيق الموبايل والـ PIN» و«تجديد الاشتراك» و«الكروت والباركود» و«سجل الحضور» و«تعديل البيانات» و«فترات الاشتراك»، وجنبه «تسجيل حضور» و«المزيد من الإجراءات».',
       'ولو انت المالك أو المدير: «إضافة عضو جديد» بيفتح فورم الاسم والهاتف والباقة، و«حفظ بيانات العضو والاشتراك» بيسجّل العضوية ويطلع رقم العضوية والباركود والرقم السري المؤقت.',
-      'لو حسابك استقبال للقراءة فقط: فوق الشاشة «عرض فقط — التعديل للأدمن وصاحب النادي.»، و«إضافة عضو جديد» بيرد «الإجراء ده مش مسموح لدورك في النادي». الحفظ والتجديد والتحصيل محتاجين صلاحية من المالك — اسأل صاحب النادي لو شغلك محتاجها.',
+      'لو حسابك استقبال: فوق الشاشة «عرض فقط — التعديل للأدمن وصاحب النادي.». الإجراء اللي معندكش صلاحيته مش بيظهر كزرار، ولو ناديته بطريقة تانية الشاشة بترد «الإجراء ده مش مسموح لدورك في النادي». الحفظ والتجديد والتحصيل محتاجين صلاحية من المالك — اسأل صاحب النادي لو شغلك محتاجها.',
     ],
     stepsEn: [
       '«إدارة الأعضاء والحضور» (Member management) is the first screen after signing in, headed «الإدارة الشاملة للأعضاء والحضور», with the branch name under it.',
@@ -92,7 +92,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       '«البحث والإجراءات» carries the «بحث شامل عن الأعضاء» box and the buttons «إضافة عضو جديد», «تحديث البيانات», «تصدير» و«فلاتر متقدمة». The quick chips are «الكل», «الموجودون الآن», «المنتهية» و«قرب الانتهاء»; the advanced filters add «السارية», «أكثر من 90 دقيقة», «الأعضاء الجدد» و«المؤرشفون».',
       'The table columns are «العضو», «الباركود», «آخر زيارة», «الاشتراك حتى», «الحالة» and «إجراءات», under two tabs: «جميع الأعضاء» and «الموجودون الآن». «عرض التفاصيل» opens «ملف العضو الكامل»: «ملخص العضوية», «تطبيق الموبايل والـ PIN», «تجديد الاشتراك», «الكروت والباركود», «سجل الحضور», «تعديل البيانات» و«فترات الاشتراك», with «تسجيل حضور» و«المزيد من الإجراءات» beside them.',
       'Owner or manager: «إضافة عضو جديد» (Add new member) opens the name, phone and package form, and «حفظ بيانات العضو والاشتراك» (Save member and subscription) records it and returns the membership number, barcode and temporary PIN.',
-      'On a read-only reception account the screen carries «عرض فقط — التعديل للأدمن وصاحب النادي.» and «إضافة عضو جديد» answers «الإجراء ده مش مسموح لدورك في النادي». Saving, renewing and collecting need a permission from the owner — ask the club owner when the work needs it.',
+      'On a reception account the screen carries «عرض فقط — التعديل للأدمن وصاحب النادي.». An action your account has no permission for is not drawn as a button, and if it is reached another way the screen answers «الإجراء ده مش مسموح لدورك في النادي». Saving, renewing and collecting need a permission from the owner — ask the club owner when the work needs it.',
     ],
   },
   {
