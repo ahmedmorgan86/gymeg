@@ -16,7 +16,13 @@ export default function NotFoundView() {
   // view sets the title from the path it is standing on.
   useEffect(() => {
     const en = pathname === '/en' || pathname.startsWith('/en/');
-    document.title = en ? 'Page not found — GymEG' : 'الصفحة غير موجودة — GymEG';
+    const title = en ? 'Page not found — GymEG' : 'الصفحة غير موجودة — GymEG';
+    document.title = title;
+    // The route's own metadata is applied during hydration and wins over an effect that ran before
+    // it (measured on /en/zzz-nope: the effect set the English title and it reverted to Arabic). The
+    // static title is gone from not-found.tsx, and this re-asserts once the hydration pass is done.
+    const later = window.setTimeout(() => { if (document.title !== title) document.title = title; }, 300);
+    return () => window.clearTimeout(later);
   }, [pathname]);
   const en = pathname === '/en' || pathname.startsWith('/en/');
   const t = (ar: string, enText: string) => (en ? enText : ar);
