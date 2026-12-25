@@ -297,7 +297,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      fills it, so a sticky container has no room to move inside its parent and stays where the page
      leaves it (2026-12-17: the container sat at y=75 with the tab strip painted over its header).
      The card holds the tab strip and the table together, below the app bar. */
-  section.card:has(> #console-members-table){position:sticky;top:var(--admin-topbar-h)}
+  /* 25 December 2026: the card was the sticky element, but its parent is exactly as tall as the card,
+     so it had no room to move and scrolled 1:1 with the page - measured card top 606.77 at scrollTop 0
+     and 458.77 at 148. The card stays in flow now: the header pins inside the table box, and the box is
+     the scrollport for the rows. */
+  section.card:has(> #console-members-table){position:relative}
   #console-members-table .table-scroll{overflow:auto;max-height:calc(100dvh - var(--admin-topbar-h) - var(--console-tabs-h) - 26px)}
   #console-members-table .table-scroll thead th{top:0}
   /* Below the header's own z-index:6 on purpose. A pinned cell that paints over the pinned
@@ -1689,7 +1693,7 @@ html{scroll-padding-bottom:96px}
      shortens the table - the behaviour a column implies. */
   #console-members-table{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
   #console-members-table>*{flex:0 0 auto}
-  #console-members-table .table-scroll{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important}
+  #console-members-table .table-scroll{flex:1 1 auto!important;min-height:0!important;max-height:min(60dvh,560px)!important;overflow-y:auto!important;overflow-x:auto!important}
   #console-members-table .table-scroll thead th{position:sticky;top:0;z-index:7}
 }
 

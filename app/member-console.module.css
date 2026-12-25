@@ -196,7 +196,7 @@
      of the table box: 18px at 1280x900 and 2px at 900x900 on the live build, no row on screen. The
      floor is a header plus four rows; when the chrome leaves less than that the column scrolls
      instead of squeezing the table to nothing. */
-  .tableCard{flex:1 1 auto;min-height:360px;display:flex;flex-direction:column;overflow:hidden}
+  .tableCard{flex:0 0 auto;min-height:360px;display:flex;flex-direction:column;overflow:hidden}
   .tableCard>*{flex:0 0 auto}
 }
 /* Below 1035 the same rows are stacked cards about 320px tall, so the table floor would still cut
