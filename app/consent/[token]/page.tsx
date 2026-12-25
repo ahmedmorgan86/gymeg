@@ -26,6 +26,13 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
   // link sitting in a WhatsApp thread must not show a member's name and answer to whoever finds it.
   const spent = member.consentNonce !== payload.nonce;
   const answeredHere = spent && member.consentAnsweredNonce === payload.nonce;
+  // The confirmation belongs to the member's own answer, not to the link. When the club recorded the
+  // answer, the member never gave it: the link they are holding goes back to the question, says who
+  // recorded what, and keeps both choices. Otherwise a member whose club recorded a no is shut out
+  // of the club's messages by a decision that was never theirs, holding a link that cannot undo it
+  // (25 December 2026).
+  const memberOwnsAnswer = member.whatsapp?.actor === 'member';
+  const confirmHere = answeredHere && memberOwnsAnswer;
   if (spent && !answeredHere) return <Dead />;
 
   const club = state.settings?.name?.trim() || 'GymEG';
@@ -45,8 +52,8 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
       lang={member.waLang === 'en' ? 'en' : 'ar'}
       current={current}
       answeredAt={member.whatsapp?.at ?? ''}
-      byMember={member.whatsapp?.actor === 'member'}
-      spent={answeredHere}
+      byMember={memberOwnsAnswer}
+      spent={confirmHere}
     />
   );
 }

@@ -42,6 +42,7 @@ test('the page reads: live, answered-here, or dead', () => {
   assert.match(page, /const spent = member\.consentNonce !== payload\.nonce;/);
   assert.match(page, /const answeredHere = spent && member\.consentAnsweredNonce === payload\.nonce;/);
   assert.match(page, /if \(spent && !answeredHere\) return <Dead \/>;/);
-  assert.match(page, /spent=\{answeredHere\}/);
+  assert.match(page, /spent=\{confirmHere\}/);
+  assert.match(page, /const memberOwnsAnswer = member\.whatsapp\?\.actor === 'member';/);
   assert.doesNotMatch(page, /spent && !member\.whatsapp\?\.at/, 'an answered token is no longer enough on its own');
 });

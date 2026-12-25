@@ -24,7 +24,7 @@ test('both choices are on the screen whenever the link can still take an answer'
 });
 
 test('a recorded answer says what it is, who recorded it and when', () => {
-  assert.match(page, /byMember=\{member\.whatsapp\?\.actor === 'member'\}/);
+  assert.match(page, /byMember=\{memberOwnsAnswer\}/, 'who recorded it comes from one flag, the same one the confirmation reads');
   assert.match(page, /answeredAt=\{member\.whatsapp\?\.at \?\? ''\}/);
   assert.match(buttons, /إجابتك المسجّلة/);
   assert.match(buttons, /النادي سجّل إجابة/);
@@ -61,7 +61,9 @@ test('a used link shows the confirmation alone, and never calls itself invalid',
   assert.match(page, /const spent = member\.consentNonce !== payload\.nonce;/);
   assert.match(page, /const answeredHere = spent && member\.consentAnsweredNonce === payload\.nonce;/);
   assert.match(page, /if \(spent && !answeredHere\) return <Dead \/>;/, 'a revoked or replaced link is dead');
-  assert.match(page, /spent=\{answeredHere\}/, 'only the link that answered shows the confirmation alone');
+  assert.match(page, /spent=\{confirmHere\}/, 'only the link that answered shows the confirmation alone');
+  assert.match(page, /const memberOwnsAnswer = member\.whatsapp\?\.actor === 'member';/);
+  assert.match(page, /const confirmHere = answeredHere && memberOwnsAnswer;/, 'and only when the answer on record is the member\'s own');
   // And a press that arrives anyway is answered with the member's own recorded answer, not a refusal.
   const route = read('../app/api/consent-link/route.ts');
   assert.match(route, /if \(member\.whatsapp\?\.at\) return reply\(\{ok: true, already: true, enabled: member\.whatsapp\.enabled === true, at: member\.whatsapp\.at\}\)/);
@@ -82,4 +84,22 @@ test('the answered state is the club name and the confirmation, nothing else', (
   assert.ok(card.indexOf('<ConsentConfirmation') > gate, 'the answered branch is the confirmation alone');
   // One flag for both ways in: the press and the reload of a used link.
   assert.match(card, /onAnswered=\{\(enabled\) => setAnswer\(enabled \? 'yes' : 'no'\)\}/);
+});
+
+test('a club-recorded answer goes back to the question, not the member\'s confirmation', () => {
+  // The audit on 25 December: a member whose club recorded a no was shown «سجّلنا إنك مش عايز رسائل»
+  // - their own words, which they never said - and no button, on the link in their hand. The
+  // confirmation belongs to the member's own answer only; a club-recorded answer puts the question
+  // and the two choices back, and the line above them already says who recorded what.
+  assert.match(page, /const memberOwnsAnswer = member\.whatsapp\?\.actor === 'member';/);
+  assert.match(page, /const confirmHere = answeredHere && memberOwnsAnswer;/);
+  assert.match(page, /spent=\{confirmHere\}/);
+  assert.match(page, /byMember=\{memberOwnsAnswer\}/);
+  // A club-recorded answer is still not a dead link: the answered nonce keeps the page alive.
+  assert.match(page, /if \(spent && !answeredHere\) return <Dead \/>;/);
+  // And the route takes that press, because the member's own answer was never given.
+  const route = read('../app/api/consent-link/route.ts');
+  assert.match(route, /const answeredHere = member\.consentAnsweredNonce === payload\.nonce;/);
+  assert.match(route, /if \(!answeredHere\) return reply\(\{error: 'unavailable'\}, 400\);/, 'a revoked link reveals nothing, not even the answer on record');
+  assert.match(route, /if \(member\.whatsapp\?\.actor === 'member' \|\| !member\.whatsapp\?\.at\) \{/, 'and the answered link answers `already` unless the club recorded it');
 });
