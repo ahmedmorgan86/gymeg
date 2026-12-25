@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PUBLIC_THEME_BOOTSTRAP,PUBLIC_THEME_COOKIE,validPublicTheme} from '../app/lib/public-theme-bootstrap.ts';
+import {PUBLIC_THEME_BOOTSTRAP,PUBLIC_THEME_COOKIE,validPublicTheme,resolvePublicTheme} from '../app/lib/public-theme-bootstrap.ts';
 import {publicSurface} from '../app/lib/public-language.ts';
 
 // The bootstrap runs in the browser before anything else, so it is exercised here against the
@@ -59,4 +59,53 @@ test('account surfaces never carry the public palette, public ones always do', (
   assert.equal(publicSurface('/clubs', ''), false);
   assert.equal(publicSurface('/member', ''), false);
   assert.equal(publicSurface('/platform', ''), false);
+});
+
+// The suite above runs the inline script, which is what the browser executes before the first
+// paint. `resolvePublicTheme()` is the same rule in TypeScript, and everything on the server and in
+// the app reads THAT - so the two can drift apart without a single test noticing. This was the gap
+// found on 25 December: changing the function's `return 'dark'` to `'light'` failed nothing.
+//
+// These tests call the function itself, and then make the two answer the same question side by side.
+function callResolve({stored = null, cookie = null, light = true, noMedia = false} = {}) {
+  const document = {cookie: cookie === null ? '' : `${PUBLIC_THEME_COOKIE}=${cookie}`};
+  const window = noMedia ? {} : {matchMedia: () => ({matches: light})};
+  const localStorage = {getItem: () => stored};
+  const previous = {document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage};
+  Object.assign(globalThis, {document, window, localStorage});
+  try {
+    return resolvePublicTheme();
+  } finally {
+    Object.assign(globalThis, previous);
+  }
+}
+
+test('resolvePublicTheme answers the same cases as the script', () => {
+  assert.equal(callResolve({stored: 'light', light: false}), 'light', 'a stored light wins over a dark system');
+  assert.equal(callResolve({stored: 'dark', light: true}), 'dark', 'a stored dark wins over a light system');
+  assert.equal(callResolve({cookie: 'light'}), 'light', 'the cookie the server rendered is read');
+  assert.equal(callResolve({}), 'dark', 'nothing stored is the kit default');
+  assert.equal(callResolve({noMedia: true}), 'dark', 'a browser without matchMedia is the kit default, not a crash');
+  assert.equal(callResolve({stored: 'purple', light: true}), 'dark', 'a junk value is ignored, not painted');
+});
+
+test('the function and the inline script agree on every input', () => {
+  const cases = [
+    {},
+    {light: false},
+    {stored: 'light'},
+    {stored: 'dark'},
+    {stored: 'purple'},
+    {cookie: 'light'},
+    {cookie: 'dark'},
+    {cookie: 'nonsense'},
+    {noMedia: true},
+    {stored: 'dark', cookie: 'light', light: false},
+    {stored: null, cookie: 'dark', light: true},
+  ];
+  for (const input of cases) {
+    const fromFunction = callResolve(input);
+    const fromScript = run(input).theme;
+    assert.equal(fromFunction, fromScript, `function and script disagree for ${JSON.stringify(input)}: ${fromFunction} vs ${fromScript}`);
+  }
 });
