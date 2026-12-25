@@ -1,5 +1,6 @@
 import {readSpace} from '../../lib/server-workspace';
 import {verifyConsentLink} from '../../lib/consent-link';
+import {firstNameOf} from '../../lib/member-name';
 import ConsentCard from './consent-card';
 import styles from './consent.module.css';
 
@@ -36,7 +37,7 @@ export default async function ConsentPage({params}: {params: Promise<{token: str
   if (spent && !answeredHere) return <Dead />;
 
   const club = state.settings?.name?.trim() || 'GymEG';
-  const firstName = member.name.trim().split(/\s+/)[0];
+  const firstName = firstNameOf(member.name);
   // What is on record, and who put it there. A link that can still take an answer shows both to the
   // member and offers the two choices, so a no - the member's own or one the club recorded - can
   // still become a yes from a fresh link. A link that has been answered shows the confirmation

@@ -4,6 +4,7 @@ import {persistSpace} from '../../lib/entity-store';
 import {newConsentNonce, verifyConsentLink} from '../../lib/consent-link';
 import {CONSENT_TEXT_VERSION, consentText} from '../../lib/whatsapp-consent-text';
 import {consentTextHash} from '../../lib/whatsapp-consent-hash';
+import {firstNameOf} from '../../lib/member-name';
 
 /**
  * The member's own answer, from the one-tap page at reception.
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     // What was agreed to, in the member's own language, with the club name and the sentence
     // version: a boolean cannot show which promise was accepted, and the wording will change.
-    const agreed = consentText(member.waLang === 'en' ? 'en' : 'ar', member.name.trim().split(/\s+/)[0], current.state.settings?.name?.trim() || 'GymEG');
+    const agreed = consentText(member.waLang === 'en' ? 'en' : 'ar', firstNameOf(member.name), current.state.settings?.name?.trim() || 'GymEG');
     m.whatsapp = {enabled: body.enabled, at: now, actor: 'member', method: 'page', phone: member.phone, text: agreed, textVersion: CONSENT_TEXT_VERSION, textHash: consentTextHash(agreed)};
     // One tap, one answer: the nonce that signed this link is replaced, so the link cannot take a
     // second answer and the club issues a fresh one when the member wants to change it. The link
