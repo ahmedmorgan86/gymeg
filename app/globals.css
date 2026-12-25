@@ -1693,8 +1693,17 @@ html{scroll-padding-bottom:96px}
      shortens the table - the behaviour a column implies. */
   #console-members-table{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
   #console-members-table>*{flex:0 0 auto}
-  #console-members-table .table-scroll{flex:1 1 auto!important;min-height:0!important;max-height:min(60dvh,560px)!important;overflow-y:auto!important;overflow-x:auto!important}
+  #console-members-table .table-scroll{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important}
   #console-members-table .table-scroll thead th{position:sticky;top:0;z-index:7}
+}
+/* 25 December 2026: the cap belongs to the layout that has a header, and that layout starts at 1035,
+   not at 721. Between 701 and 1034 the console draws the rows as stacked cards and hides thead
+   (measured at 901 and 1034: thead absolute, 1px, clipped), so a capped box there is a scroll box
+   with no column labels - 538px of 9848 with nothing naming the columns. Below 1035 the box stays
+   in flow and the page is the scrollport; from 1035 the table is a table and the cap is what pins
+   the header. */
+@media(min-width:1035px){
+  #console-members-table .table-scroll{max-height:min(60dvh,560px)!important;overflow-y:auto!important;overflow-x:auto!important}
 }
 
 /* 24 December 2026 (13): one thin 28px status strip carries the connection state and the demo
