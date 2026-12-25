@@ -62,6 +62,10 @@ export function reminderImpact(s: GymState, day: string, branch: string): Remind
   let previous = 0;
   for (const m of s.members ?? []) {
     if (m.branch !== branch) continue;
+    // A demo member is not a member the club can call: counting one here would put a sample name in
+    // the absence list and inflate the figure the owner reads, on the same screen that says the
+    // counts exclude demo records (25 December 2026).
+    if (m.demo) continue;
     if (!active(m, to)) continue;
     if (visitedIn(m.id, from, to)) continue;
     // The same member counted in the window before: active then, and no visit in it either.
