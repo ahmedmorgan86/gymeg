@@ -925,10 +925,19 @@
   color: var(--kit-text-3);
 }
 
-/* His image has no phone beside the dashboard and no caption under it. */
-.heroPhone,
+/* His image has no caption under it. */
 .visualTag {
   display: none;
+}
+
+/* 25 December 2026: the phone preview was hidden at every width, so the member-app screenshot never
+   loaded (naturalWidth 0) and Ahmed asked where the member-app pictures were. It floats over the
+   hero visual on desktop and steps out below 560px, where it would sit on the text. The image itself
+   is eager (public-site.tsx) so it is decoded on every width, including the one that hides it. */
+@media (max-width: 560px) {
+  .heroPhone {
+    display: none;
+  }
 }
 
 .compatibility {

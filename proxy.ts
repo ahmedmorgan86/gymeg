@@ -33,6 +33,10 @@ function buildCsp(nonce:string,frameAncestors:string){
     // browser refuses every default track with "Media load rejected by URL safety check".
     "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
+    // connect-src carries no `data:`, so fetch('data:...') is refused ("Failed to fetch") on every
+    // page - measured 25 December 2026 in a real browser. A data URL is fine as an <img> src or a
+    // font (img-src and font-src allow data:); it is not fine as a fetch/XHR target. If code needs to
+    // read bytes from a data URL, decode it (atob/Buffer) instead of fetching it.
     `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.supabase.co wss://*.supabase.co${dev?" ws: http://localhost:* http://127.0.0.1:*":""}`,
     `frame-ancestors ${frameAncestors}`,
     "base-uri 'self'",

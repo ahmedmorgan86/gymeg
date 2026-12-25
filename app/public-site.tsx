@@ -95,7 +95,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
     <li><span className={styles.crAvatar}>عم</span><b>{t('عمر فاروق','Omar Farouk')}</b><span>{t('حضور 6:42 م','Checked in 6:42 PM')}</span><em className={styles.crOk}>{t('داخل النادي','Inside now')}</em></li>
    </ul>
    <svg className={styles.crPulse} viewBox="0 0 560 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 L120 18 L140 6 L160 30 L180 18 L320 18 L340 4 L362 32 L382 18 L560 18"/></svg>
-  </div><div className={styles.heroPhone}><Image src="/images/member-app-home.webp" width={390} height={844} sizes="180px" alt={t('تطبيق العضو في وضع المعاينة: كارت العضوية والحضور','Member app in preview mode: membership pass and attendance')}/></div><span className={styles.visualTag}><Monitor size={17}/>{t('إدارة النادي','Club management')}<span/> <Smartphone size={17}/>{t('تطبيق الأعضاء','Member app')}</span></div>
+  </div><div className={styles.heroPhone}><Image src="/images/member-app-home.webp" width={390} height={844} sizes="180px" loading="eager" alt={t('تطبيق العضو في وضع المعاينة: كارت العضوية والحضور','Member app in preview mode: membership pass and attendance')}/></div><span className={styles.visualTag}><Monitor size={17}/>{t('إدارة النادي','Club management')}<span/> <Smartphone size={17}/>{t('تطبيق الأعضاء','Member app')}</span></div>
   </section>
     </div>
 
