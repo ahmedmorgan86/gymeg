@@ -1,0 +1,54 @@
+/* The contact page: one column of real sections instead of a centred paragraph.
+ *
+ * Until 25 December 2026 the page rendered inside main.auth-shell, the sign-in layout, which centres
+ * its content in a full-height box: measured on the live page, the gaps between blocks were 184, 259,
+ * 245, 231 and 257px on desktop, and on a 390 phone the heading started at y843 after a 623px void.
+ * The content itself was a heading, one paragraph, a mail button and a note.
+ *
+ * Tokens only (var(--pt-*), var(--line), var(--pt-primary)): the public pages follow the reader's
+ * light/dark choice through PublicThemeSync, so nothing here carries a fixed colour.
+ */
+.page{padding:56px 0 24px}
+.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:28px;align-items:start;max-width:1120px;margin:0 auto;padding:0 24px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-13);font-weight:700;color:var(--pt-primary);background:color-mix(in srgb,var(--pt-primary) 12%,transparent);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin-bottom:18px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pt-primary)}
+.title{font-size:clamp(var(--text-28), calc(4.4vw * var(--reading-scale,1)), var(--display-46));line-height:1.25;font-weight:800;letter-spacing:-.6px;color:var(--pt-text);margin:0}
+.lead{margin:14px 0 0;font-size:clamp(var(--text-14), calc(1.5vw * var(--reading-scale,1)), var(--text-16));line-height:1.75;color:var(--pt-muted);max-width:52ch}
+.actions{display:flex;align-items:center;gap:12px;margin-top:26px;flex-wrap:wrap}
+.primary{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,var(--pt-electric,#A855F7),var(--pt-primary));color:var(--on-accent);border:0;border-radius:14px;padding:15px 22px;font:inherit;font-weight:800;font-size:var(--text-16);text-decoration:none;box-shadow:0 18px 44px #7c3aed47}
+.primary:hover{filter:brightness(1.06)}
+.primary svg{flex:none}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.side{background:var(--pt-panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.sideTitle{font-size:var(--text-15);font-weight:800;color:var(--pt-text);margin:0 0 6px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--text-14);color:var(--pt-muted)}
+.kv:first-of-type{border-top:0;padding-top:4px}
+.kv b{font-weight:800;color:var(--pt-text);text-align:end}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1120px;margin:44px auto 0;padding:0 24px}
+.card{background:var(--pt-panel);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--pt-primary)}
+.cardTitle{font-size:var(--text-18);font-weight:800;color:var(--pt-text);margin:0}
+.cardText{font-size:var(--text-14);line-height:1.7;color:var(--pt-muted);margin:0}
+.more{margin-top:auto;font-size:var(--text-14);font-weight:800;color:var(--pt-primary);text-decoration:none}
+.strip{max-width:1120px;margin:34px auto 0;padding:24px;background:var(--pt-panel-raised);border:1px solid var(--line);border-radius:20px;box-sizing:border-box}
+.stripTitle{font-size:var(--text-20);font-weight:800;color:var(--pt-text);margin:0 0 14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.stepNum{flex:none;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--pt-primary) 14%,transparent);color:var(--pt-primary);display:grid;place-items:center;font-weight:800;font-size:var(--text-13)}
+.stepB{display:block;color:var(--pt-text);font-size:var(--text-14);font-weight:700}
+.stepP{font-size:var(--text-14);line-height:1.65;color:var(--pt-muted);margin:2px 0 0}
+@media (max-width:900px){
+ .cards{grid-template-columns:1fr;gap:12px;margin-top:22px}
+ .steps{grid-template-columns:1fr;gap:12px}
+}
+@media (max-width:760px){
+ .page{padding-top:24px}
+ .grid{grid-template-columns:1fr;gap:18px;padding:0 16px}
+ .title{font-size:var(--text-24)}
+ .lead{font-size:var(--text-15)}
+ .actions{gap:10px}
+ .primary{width:100%;justify-content:center;padding:14px 18px;font-size:var(--text-15)}
+ .cards,.strip{padding-left:16px;padding-right:16px}
+ .card{padding:16px;border-radius:16px}
+ .strip{margin-top:18px;padding:16px;border-radius:16px}
+}
