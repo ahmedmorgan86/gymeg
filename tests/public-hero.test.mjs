@@ -38,11 +38,16 @@ test('the hero buttons do not pretend to leave the site', () => {
   }
 });
 
-test('the billing switch offers two choices and the discount sits outside it', () => {
+test('the billing switch offers two choices and states the saving inside the yearly one', () => {
+  // 591ca89e, from his boards: the saving moved out of a separate green pill and into the yearly
+  // button's own label - «الدفع سنوي (توفير شهرين)». The rule this protects is unchanged: two
+  // choices, no third, and the saving named once rather than sold as a badge.
   const group = /role="group" aria-label=\{t\('طريقة الدفع'[\s\S]*?<\/div>/.exec(pricing)?.[0] ?? '';
   assert.equal((group.match(/<button/g) ?? []).length, 2, 'exactly two options');
-  assert.doesNotMatch(group, /هدية|free/, 'no badge inside the switch');
-  assert.match(pricing, /styles\.discountNote/, 'the discount is its own note');
+  assert.match(group, /الدفع شهري/, 'the monthly option names itself');
+  assert.match(group, /الدفع سنوي \(توفير شهرين\)/, 'the yearly option carries the saving');
+  assert.equal((pricing.match(/توفير شهرين/g) ?? []).length, 1, 'the saving is stated once, not repeated beside the switch');
+  assert.doesNotMatch(pricing, /styles\.discountNote/, 'there is no separate discount note any more');
 });
 
 test('/en opens the English home instead of redirecting to the about page', () => {
