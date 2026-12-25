@@ -54,8 +54,20 @@ export async function POST(request: Request) {
       // the one who used it. When the member has an answer on record, that answer is the reply - the
       // same confirmation the page showed a moment ago, instead of «اللينك ده مش صالح» (23 December 2026).
       // A token with no answer behind it is still refused the same anonymous way as any bad token.
-      if (member.whatsapp?.at) return reply({ok: true, already: true, enabled: member.whatsapp.enabled === true, at: member.whatsapp.at});
-      return reply({error: 'unavailable'}, 400);
+      // One exception, and it is the reason the page sends the question back to the member: when the
+      // answer on record was recorded by the club, the member's own answer was never given, so this
+      // press is their first one and it is accepted (25 December 2026). The member's own answer and
+      // every revoked link keep the one-tap-one-answer rule.
+      const answeredHere = member.consentAnsweredNonce === payload.nonce;
+      // A link the club revoked or replaced answers like any bad token: nothing about the member,
+      // not even the answer on their record. The page already refuses to show a revoked link
+      // anything; the route used to hand the same caller `{already, enabled, at}` and left the two
+      // doors saying different things (25 December 2026).
+      if (!answeredHere) return reply({error: 'unavailable'}, 400);
+      if (member.whatsapp?.actor === 'member' || !member.whatsapp?.at) {
+        if (member.whatsapp?.at) return reply({ok: true, already: true, enabled: member.whatsapp.enabled === true, at: member.whatsapp.at});
+        return reply({error: 'unavailable'}, 400);
+      }
     }
 
     const next = structuredClone(current.state);
