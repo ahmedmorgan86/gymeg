@@ -190,11 +190,7 @@
 /* 24 Dec: the members screen is a fixed-height column so the page never scrolls on it and the table
    header cannot slide under the 60px top bar. The card and the table box stretch; the box scrolls. */
 @media(min-width:721px){
-  /* One scroller per screen: the console had its own bounded height and overflow-y, inside a page
-   that scrolls too (inner 1012/826 inside document 1207/900), so two scrollbars sat side by side.
-   The console now takes its height from its content and the page scrolls. Sticky headers inside
-   still stick to the viewport, which is what they were pinned for. */
-.console{display:flex;flex-direction:column;height:auto;min-height:0;overflow-x:hidden;overflow-y:visible;gap:10px}
+  .console{display:flex;flex-direction:column;height:calc(100dvh - var(--admin-topbar-h) - 14px);overflow-x:hidden;overflow-y:auto;gap:10px}
   .console>*{flex:0 0 auto}
   /* The card is the column's only flexible item, so every pixel the chrome above it took came out
      of the table box: 18px at 1280x900 and 2px at 900x900 on the live build, no row on screen. The
