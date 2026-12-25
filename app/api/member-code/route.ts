@@ -22,7 +22,10 @@ export async function POST(request:Request){let actionName:string|undefined,memb
    receptionPermitted(ctx.role,'member.details',state.settings?.receptionGrants?.[ctx.user.userId])||
    receptionPermitted(ctx.role,'member.register',state.settings?.receptionGrants?.[ctx.user.userId]);
  if(!hasAccess)return reply({error:'forbidden'},403);
- const m=state.members.find(m=>m.id===body.member&&!m.demo&&!m.archived);
+ /* A demo member is a member the club made, not someone else's data: the lookup no longer excludes them,
+   so a club whose members are all demo rows still has a member portal (25 December 2026). The staff
+   authorisation above this line is untouched - a reception account without the grant still gets 403. */
+ const m=state.members.find(m=>m.id===body.member&&!m.archived);
  if(!m||ctx.branches&&!ctx.branches.includes(m.branch))return reply({error:'forbidden'},403);
  if(!['read','rotate','revoke','requireChange','setPin'].includes(body.action))return reply({error:'invalid'},400);
  if(isFirestorePersistence()){const result=await firebaseMemberCredentials(ctx.owner,ctx.user.userId,m,body.action,body.pin);return 'invalidPin'in result?reply({error:'invalidPin'},400):reply(result);}
