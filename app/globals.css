@@ -1728,7 +1728,11 @@ html[data-text-size=large] .workspace-permissions>.sync-status{min-height:32px}
 /* The member search's suggestion rows: the same people, the same phone and the same subscription
    pill the console table draws, under the field. Capped and scrollable so a long list never
    pushes the page past one screen (search-box pass, 25 Dec 2026). */
-.member-suggest{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;max-height:360px;overflow:auto}
+/* The list sits under the field and out of the page flow: the table below it must not move while
+   someone types. The field's own filtering is untouched. */
+.member-search-field{position:relative;display:block;min-width:0}
+.member-suggest{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:60;list-style:none;margin:0;padding:6px;display:grid;gap:4px;max-height:min(60vh,360px);overflow:auto;background:var(--pt-panel,var(--paper));border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(16,12,32,.18)}
+.member-suggest li[aria-selected="true"] .member-suggest-row{background:var(--surface-soft,var(--surface))}
 .member-suggest li{margin:0}
 .member-suggest-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .member-suggest-row:hover,.member-suggest-row:focus-visible{border-color:var(--purple);outline:2px solid var(--purple-soft);outline-offset:2px}
