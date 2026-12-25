@@ -431,11 +431,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 .attendance-card .pass-photo,.attendance-card .pass-avatar{width:15mm;height:15mm;flex:0 0 15mm;border-radius:3mm;border:1px solid var(--pass-accent);object-fit:cover}
 .attendance-card .pass-avatar{display:grid;place-items:center;background:var(--purple-soft,transparent);color:var(--pass-accent);font-size:var(--text-20);font-weight:900}
 .attendance-card .pass-identity{min-width:0;flex:1}
-.attendance-card .pass-identity>small{display:block;color:var(--pass-accent);font-size:var(--text-13);font-weight:900;letter-spacing:.25px}
-/* On the dark pass the accent purple is 3.07:1 against the card; the label reads the pass ink
-   there instead (measured on the member card: rgb(124,58,237) on rgb(27,23,41)). */
-html[data-theme=dark] .attendance-card .pass-identity>small,
-.theme-dark .attendance-card .pass-identity>small{color:var(--pass-ink,var(--on-accent))}
+/* The card's colours come from the club's own preset, inline on the article, so its surface is
+   dark or light by design and does not follow the page theme. The accent token therefore read
+   3.07:1 on the violet preset in the light theme while the same card's heading read 15.94:1 as
+   ink. The label takes the card's ink token: on a light preset it stays dark ink on white. */
+.attendance-card .pass-identity>small{display:block;color:var(--pass-ink,var(--on-accent));font-size:var(--text-13);font-weight:900;letter-spacing:.25px}
 .attendance-card .pass-identity h3{max-width:none;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pass-ink);font-size:var(--text-14);line-height:1.5;font-weight:900}
 .attendance-card .pass-identity p{display:flex;gap:1mm;align-items:baseline;flex-wrap:wrap;margin:1mm 0 0;color:var(--pass-muted);font-size:var(--text-13);line-height:1.4}
 .attendance-card .pass-identity p bdi{font-weight:900;color:var(--pass-ink)}
