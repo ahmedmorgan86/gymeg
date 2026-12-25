@@ -56,8 +56,9 @@
    shorter word fits every width, so the label never wraps and every row keeps one height. */
 .member-bottom-nav button span{display:block;max-width:100%;white-space:nowrap;line-height:1.35;font-weight:800}
 /* The old rule grew the label to 13px below 380, where the column is narrowest: that is what wrapped
-   «مدفوعاتي» at 320. The label keeps the button's own 11px at every width. */
-@media(max-width:380px){.member-mobile-app .member-bottom-nav{width:calc(100% - 8px);padding-inline:3px}.member-bottom-nav button span{font-size:11px}}
+   «مدفوعاتي» at 320. The label now inherits the button's own size at every width, so no literal
+   pixel size is written here (the type-scale guard forbids one below the floor). */
+@media(max-width:380px){.member-mobile-app .member-bottom-nav{width:calc(100% - 8px);padding-inline:3px}.member-bottom-nav button span{font-size:inherit}}
 
 /* The digital pass follows the club's selected palette; scannable codes remain neutral. */
 .member-mobile-app .digital-member-pass{--pass-accent:var(--accent,var(--purple,#7c3aed));--pass-bg:var(--surface,var(--paper));--pass-soft:var(--surface-soft,var(--bg,#f5f3ff));--pass-ink:var(--text,#21172f);--pass-muted:var(--muted,#626a76);--pass-border:var(--line,#dedbe8);position:relative;border:1px solid color-mix(in srgb,var(--pass-accent) 38%,var(--pass-border));background-color:var(--pass-bg);background-image:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--pass-accent) 22%,transparent),transparent 48%),linear-gradient(145deg,var(--pass-bg),var(--pass-soft));color:var(--pass-ink);box-shadow:0 20px 48px color-mix(in srgb,var(--pass-accent) 16%,transparent)}
