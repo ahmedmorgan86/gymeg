@@ -17,6 +17,21 @@ export function searchKey(value:string){return normalizeArabic(normalizeDigits(t
  *  the person did not type. */
 export function memberHaystack(m:Member){return searchKey([m.name,m.phone,m.extraPhone,m.membershipNumber,m.card,...(m.cards??[]).map(c=>c.code)].filter(Boolean).join(' '));}
 
+/** Records whose haystack contains the query, in the order given, at most `limit`. Every search
+ *  field in the app goes through this one rule: three letters before anything is suggested, the
+ *  same Arabic folding, and the same ceiling, so a list never covers the page it sits on. */
+export function matchingRecords<T>(records: readonly T[], query: string, haystack: (item: T) => string, limit = 8): T[] {
+  const key = searchKey(query);
+  if (key.length < MIN_QUERY) return [];
+  const rows: T[] = [];
+  for (const item of records) {
+    if (rows.length >= limit) break;
+    if (!haystack(item).includes(key)) continue;
+    rows.push(item);
+  }
+  return rows;
+}
+
 export type MemberTone='active'|'warning'|'expired';
 export type MemberSuggestion={member:Member;state:string;tone:MemberTone};
 
@@ -31,12 +46,8 @@ export function memberStateText(x:ReturnType<typeof memberSummary>,ar:boolean){
  *  contain the query, each with the state of their subscription. Below MIN_QUERY letters there is
  *  nothing to suggest — a list that appears on one letter is a list that covers the page. */
 export function suggestMembers(state:GymState,members:Member[],query:string,ar:boolean,now:string,limit=8):MemberSuggestion[]{
- const key=searchKey(query);
- if(key.length<MIN_QUERY)return [];
  const rows:MemberSuggestion[]=[];
- for(const m of members){
-  if(rows.length>=limit)break;
-  if(!memberHaystack(m).includes(key))continue;
+ for(const m of matchingRecords(members,query,memberHaystack,limit)){
   const x=memberSummary(state,m,now);
   const tone:MemberTone=x.remaining<0||x.status==='expired'?'expired':x.status==='warning'?'warning':'active';
   rows.push({member:m,state:memberStateText(x,ar),tone});

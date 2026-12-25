@@ -104,3 +104,20 @@ test('the same name typed with or without the hamza finds the same member', asyn
   assert.deepEqual(without.map((r) => r.member.id), ['m1'], '«احمد» finds «أحمد محمد»');
   assert.deepEqual(suggestMembers(state, people, 'اح', true, '2026-12-25'), [], 'two letters suggest nothing');
 });
+
+// One rule for every search field: the same three-letter floor, the same Arabic fold, the same
+// eight-row ceiling, whatever the records are.
+test('the shared matcher folds Arabic and caps the list, whatever the records are', async () => {
+  const {matchingRecords, searchKey} = await import('../app/lib/member-search.ts');
+  const products = [
+    {name: 'واي بروتين ٢ كيلو', code: 'SKU-9001'},
+    {name: 'واي بروتين ٥ كيلو', code: 'SKU-9002'},
+    {name: 'شيكر', code: 'SKU-7000'},
+  ];
+  const hay = (p) => searchKey(`${p.name} ${p.code}`);
+  assert.equal(matchingRecords(products, 'وا', hay).length, 0, 'two letters suggest nothing');
+  assert.deepEqual(matchingRecords(products, 'واي ب', hay).map((p) => p.code), ['SKU-9001', 'SKU-9002']);
+  assert.deepEqual(matchingRecords(products, 'sku-7000', hay).map((p) => p.code), ['SKU-7000'], 'the code is searched too');
+  const many = Array.from({length: 20}, (_, i) => ({name: `منتج ${i}`, code: `C${i}`}));
+  assert.equal(matchingRecords(many, 'منتج', hay).length, 8, 'never more than eight rows');
+});
