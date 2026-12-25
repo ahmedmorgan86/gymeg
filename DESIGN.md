@@ -234,6 +234,13 @@ Success `#22C55E`, danger `#EF4444`, warning `#F97316`. Badges and text use the 
 - **Volt `#C6F135` is marketing only.** It belongs on the public site, never in the product.
 - White on cyan measures 1.81:1 and fails, so cyan is either text on the navy surfaces or a fill with dark text on it (`#062A33`).
 
+### One action per screen
+
+- **One screen carries one primary action.** Everything else is secondary or quiet: a second filled purple button on the same screen means neither of them is the action.
+- **Order by size, then colour, then space.** The action is the largest and the only filled purple; position and whitespace do the rest. Do not reach for a new colour to make something more important.
+- **One strong colour per screen.** Purple is that colour. Cyan, volt and the semantic three are guests, and each one spends the budget the accent rule above sets.
+- **Status stays quiet: a dot and words, never a saturated fill.** A badge is the state colour at 8 to 9% alpha with dark text; a status line is a 6px dot beside a sentence. A whole card or row filled with `#22C55E`, `#EF4444` or `#F97316` is not a status, it is a warning light, and it competes with the action.
+
 ### Gradients
 
 Gradients are confined to: the control-room shell sidebar, the Today header, the section-head rule, the active nav item, the member hero, the brand mark and the loading screen. Never on a card, a table, a badge, or a page background. The control-room gradient is `linear-gradient(120deg, #7C3AED, #A855F7 55%, #22D3EE)` and its soft variant `linear-gradient(135deg, #2B1B4F, #171126 60%, #0D0918)`.
