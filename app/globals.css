@@ -211,9 +211,13 @@ body:has(main[class*="login_shell"][data-color-mode=dark]){background:#09090F;co
 /* 25 December 2026, at 1112: the section tabs end at y=410 and the task choices start at y=448 - a
    38px void between two rows of pill controls, which reads as two stacked tab bars. The two margins
    meet only when the strip is directly above the choices, so the pair keeps one 10px gap and the
-   rows read as one header block: sections on top, what you can do in them underneath. */
-.tabs.standalone:has(+ .task-choices){margin-bottom:10px}
-.tabs.standalone+.task-choices{margin-top:0}.task-choices button{flex:1;min-width:140px;min-height:48px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-weight:700}.task-choices button.selected{background:var(--purple);color:var(--on-accent)}.task-choices button:focus-visible{outline:3px solid var(--purple);outline-offset:3px}.task-panel[hidden]{display:none!important}.task-content{display:grid;gap:16px;min-width:0}.task-content>.settings-grid{grid-template-columns:1fr}.settings-grid>.task-panels{grid-column:1/-1}.section-return{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:20px;color:var(--muted)}.report-quick-periods{display:flex;flex-wrap:wrap;gap:10px;margin-block:16px}@media(max-width:600px){.task-choices{display:grid;grid-template-columns:1fr 1fr}.task-choices button{min-width:0;text-align:center}.task-content .form-row{grid-template-columns:1fr}}
+   rows read as one header block: sections on top, what you can do in them underneath.
+   The two are not siblings in the DOM - the strip's parent is .operations-page and its next sibling
+   is .settings-grid, while .task-choices sits inside .task-panels inside that grid - so the first
+   pair of rules, written for `+ .task-choices`, never matched: 22px + 16px stayed 38px. */
+
+.tabs.standalone:has(+ .settings-grid .task-choices){margin-bottom:10px}
+.settings-grid>.task-panels>.task-choices{margin-top:0}.task-choices button{flex:1;min-width:140px;min-height:48px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-weight:700}.task-choices button.selected{background:var(--purple);color:var(--on-accent)}.task-choices button:focus-visible{outline:3px solid var(--purple);outline-offset:3px}.task-panel[hidden]{display:none!important}.task-content{display:grid;gap:16px;min-width:0}.task-content>.settings-grid{grid-template-columns:1fr}.settings-grid>.task-panels{grid-column:1/-1}.section-return{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:20px;color:var(--muted)}.report-quick-periods{display:flex;flex-wrap:wrap;gap:10px;margin-block:16px}@media(max-width:600px){.task-choices{display:grid;grid-template-columns:1fr 1fr}.task-choices button{min-width:0;text-align:center}.task-content .form-row{grid-template-columns:1fr}}
 
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{border-color:var(--field-edge)}
 .section-search .search-inside{position:relative;display:block}
