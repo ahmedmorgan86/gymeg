@@ -896,6 +896,17 @@ html{scrollbar-gutter:stable}
 .table-stack td:first-child{grid-template-columns:1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
 .table-stack td:first-child::before{display:none}
 }
+/* 25 December 2026: the wide table carried its own width - 1072px of content in a 954px box at
+   1280 and an 806px box at 1112, so the actions column started at -135 and 28px of it was visible.
+   Above 900 the columns now come from a colgroup (the rows are cards below 900, where a colgroup
+   has no effect), the name is the only thing that ellipsises, and a barcode wraps instead of being
+   cut: a card number is an identifier, so it is never shortened with an ellipsis. */
+@media(min-width:901px){
+  #console-members-table .table-scroll table{table-layout:fixed}
+  #console-members-table .table-scroll th,#console-members-table .table-scroll td{padding-inline:5px}
+  #console-members-table .memberCell>span[title]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #console-members-table .table-scroll td.barcode{overflow-wrap:anywhere;white-space:normal}
+}
 /* The members table needs 891px of container before it fits without a sideways scroll (measured on
    the live build 2026-12-17: it does not fit with 874 and does with 904). With the rail at 78px up
    to 1250 that container arrives at about a 1035 viewport, so below 1035 the same rows are shown as
@@ -1570,8 +1581,11 @@ html{scroll-padding-bottom:96px}
    row that is transparent, and its header cell carried z-index 6 where the rest of the header carries 7.
    The column is ordinary now: it comes before the actions column, it scrolls with the table, and it takes
    the row's own background. */
-#console-members-table .table-scroll td.remaining,
-#console-members-table .table-scroll th.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
+#console-members-table .table-scroll td.remaining{position:static;background:inherit;box-shadow:none;z-index:auto}
+/* The header cell keeps the header's own background: `inherit` on a th resolves to the row, which is
+   transparent, so «المتبقي» showed as a white gap in a grey header strip (measured live 25 December
+   after the pin was removed). Only the body cell should match its row. */
+#console-members-table .table-scroll th.remaining{position:static;box-shadow:none;z-index:auto}
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
