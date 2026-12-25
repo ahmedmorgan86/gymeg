@@ -36,7 +36,7 @@ const signInForm = (page: Page) => page.locator('.member-login .pin-box');
 // has a door. The code form is what appears on a 401; the six PIN boxes are still
 // in the DOM and still work, one click away.
 const codeForm = (page: Page) => page.locator('.member-login form').first();
-const pinDisclosure = (page: Page) => page.locator('.member-login details.member-pin-fallback');
+const pinForm = (page: Page) => page.locator('.member-login form.member-pin-fallback');
 
 // ---------------------------------------------------------------- 1. the header
 
@@ -160,7 +160,7 @@ test('a signed-out member gets the sign-in form as soon as the request answers, 
   await expect(codeForm(page)).toBeVisible();
   // The PIN door is still there, one click away, and still six boxes.
   await expect(signInForm(page)).toHaveCount(6);
-  await pinDisclosure(page).locator('summary').click();
+  await expect(pinForm(page), 'the PIN door is open, not behind a disclosure').toBeVisible();
   await expect(signInForm(page).first()).toBeVisible();
   await expect(page.locator('.member-login input[name="pin"]'), 'the single field is gone').toHaveCount(0);
 });

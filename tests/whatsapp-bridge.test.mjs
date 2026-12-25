@@ -15,11 +15,15 @@ test('the active bridge defaults to wppconnect and only an explicit waha changes
   assert.equal(activeBridge('WAHA'), 'wppconnect', 'an unrecognised value falls back, never guesses');
 });
 
-test('a worker that names its bridge is believed, one that does not is the active bridge', () => {
-  assert.equal(workerBridge('waha', 'wppconnect'), 'waha');
-  assert.equal(workerBridge('wppconnect', 'waha'), 'wppconnect');
-  assert.equal(workerBridge(null, 'waha'), 'waha');
-  assert.equal(workerBridge('nonsense', 'waha'), 'waha');
+test('a worker that names its bridge is believed, one that names nothing is the wppconnect worker', () => {
+  assert.equal(workerBridge('waha'), 'waha');
+  assert.equal(workerBridge('wppconnect'), 'wppconnect');
+  // The only worker that calls without naming itself is the wppconnect one. Answering "the active
+  // bridge" here is what would make it claim WAHA rows the day a club moves: it would take them,
+  // fail every send, and the app would see them leave the queue.
+  assert.equal(workerBridge(null), 'wppconnect');
+  assert.equal(workerBridge(undefined), 'wppconnect');
+  assert.equal(workerBridge('nonsense'), 'wppconnect');
 });
 
 test('a job is claimable only by the bridge that owns it, in both directions', () => {

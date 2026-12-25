@@ -12,7 +12,14 @@ import {ArrowUpRight} from 'lucide-react';
  * line at all.
  */
 
-type Props = { ar: boolean; onSignedIn: () => void };
+type Props = {
+  ar: boolean;
+  onSignedIn: () => void;
+  /** The card owns the one mobile field: the PIN form below reads the same number, so a
+   *  member types it once. Passing it in keeps both doors on one value. */
+  phone?: string;
+  onPhoneChange?: (value: string) => void;
+};
 
 const copy = {
   heading: ['الدخول بكود على الموبايل', 'Sign in with a code'],
@@ -46,8 +53,10 @@ const messages = {
   invalidPhone: ['اكتب رقم موبايل صحيح.', 'Enter a valid mobile number.'],
 } as const;
 
-export default function MemberCodeLogin({ ar, onSignedIn }: Props) {
-  const [phone, setPhone] = useState('');
+export default function MemberCodeLogin({ ar, onSignedIn, phone: phoneProp, onPhoneChange }: Props) {
+  const [ownPhone, setOwnPhone] = useState('');
+  const phone = phoneProp === undefined ? ownPhone : phoneProp;
+  const setPhone = (value: string) => { setOwnPhone(value); onPhoneChange?.(value); };
   const [stage, setStage] = useState<'phone' | 'code'>('phone');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);

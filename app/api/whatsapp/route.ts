@@ -1,5 +1,6 @@
 import { licenseState, CommercialError } from '../../lib/licensing';
 import {activeBridge} from '../../lib/whatsapp-bridge';
+import {outboxProvider} from '../../lib/whatsapp-outbox-provider';
 import { createHash, randomUUID } from 'node:crypto';
 import { context, readSpaceCore, readSpaceMeta, reply, sameOrigin } from '../../lib/server-workspace';
 import { assertRequestTenant } from '../../lib/request-tenant';
@@ -285,13 +286,16 @@ export async function POST(request: Request) {
       const text = String(body.text ?? '').trim().slice(0, 1000);
       if (!phone || !text) return reply({ error: 'invalid' }, 400);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'test', branch, phone, randomUUID()])).digest('hex');
-      await withScope(ctx.owner, (c) =>
-        c.query(
+      await withScope(ctx.owner, async (c) => {
+        // The bridge belongs to the club, not to the deployment: a club moved to WAHA sends its
+        // test on WAHA while every other club stays on the sender it already has.
+        const bridge = await outboxProvider(c, ctx.owner, branch);
+        return c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, 'test', 'test', $4, 'pending', 'wppconnect', $5, 'test', $6)`,
-          [ctx.owner, id, branch, new Date().toISOString(), sessionId, JSON.stringify({ to: phone, text })]
-        )
-      );
+           VALUES($1, $2, $3, 'test', 'test', $4, 'pending', $5, $6, 'test', $7)`,
+          [ctx.owner, id, branch, new Date().toISOString(), bridge, sessionId, JSON.stringify({ to: phone, text })]
+        );
+      });
       return reply({ ok: true, id });
     }
 
@@ -306,16 +310,17 @@ export async function POST(request: Request) {
       if (!(await memberWhatsAppEnabled(ctx.owner, memberId))) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
-      const queued = await withScope(ctx.owner, (c) =>
-        c.query(
+      const queued = await withScope(ctx.owner, async (c) => {
+        const bridge = await outboxProvider(c, ctx.owner, branch);
+        return c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
+           VALUES($1, $2, $3, $4, $5, $6, 'pending', $7, $8, 'rule', $9)
            ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
              SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
              WHERE gymos.whatsapp_outbox.status = 'failed'`,
-          [ctx.owner, id, branch, memberId, templateId, clubDay(), sessionId, JSON.stringify({ to: phone, text })]
-        )
-      );
+          [ctx.owner, id, branch, memberId, templateId, clubDay(), bridge, sessionId, JSON.stringify({ to: phone, text })]
+        );
+      });
       if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
       wakeWppWorker('wpp.sendReminder');
       return reply({ ok: true, id });
@@ -347,15 +352,16 @@ export async function POST(request: Request) {
         if (!conv) return { error: 'notFound', status: 404 };
         const msgId = randomUUID();
         const outId = createHash('sha256').update(JSON.stringify([ctx.owner, 'reply', msgId])).digest('hex');
+        const bridge = await outboxProvider(c, ctx.owner, branch);
         await c.query(
           `INSERT INTO gymos.whatsapp_messages(owner_id, id, inbox_id, branch, direction, provider, body, status)
-           VALUES($1, $2, $3, $4, 'outbound', 'wppconnect', $5, 'pending')`,
-          [ctx.owner, msgId, inboxId, branch, text]
+           VALUES($1, $2, $3, $4, 'outbound', $5, $6, 'pending')`,
+          [ctx.owner, msgId, inboxId, branch, bridge, text]
         );
         await c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, $4, 'inbox_reply', $5, 'pending', 'wppconnect', $6, 'manual_reply', $7)`,
-          [ctx.owner, outId, branch, conv.member_id ?? inboxId, new Date().toISOString(), sessionId, JSON.stringify({ to: conv.display_phone, text })]
+           VALUES($1, $2, $3, $4, 'inbox_reply', $5, 'pending', $6, $7, 'manual_reply', $8)`,
+          [ctx.owner, outId, branch, conv.member_id ?? inboxId, new Date().toISOString(), bridge, sessionId, JSON.stringify({ to: conv.display_phone, text })]
         );
         await c.query('UPDATE gymos.whatsapp_inbox SET last_message_at = now() WHERE owner_id = $1 AND id = $2', [ctx.owner, inboxId]);
         return { ok: true, status: 200 };
@@ -401,16 +407,17 @@ export async function POST(request: Request) {
       if (!(await memberWhatsAppEnabled(ctx.owner, memberId))) return reply({ error: 'consent' }, 409);
       const id = createHash('sha256').update(JSON.stringify([ctx.owner, 'manual-send', branch, templateId, memberId, randomUUID()])).digest('hex');
       // A failed row for the same member, template and day is queued again; a sent or pending one stays as it is.
-      const queued = await withScope(ctx.owner, (c) =>
-        c.query(
+      const queued = await withScope(ctx.owner, async (c) => {
+        const bridge = await outboxProvider(c, ctx.owner, branch);
+        return c.query(
           `INSERT INTO gymos.whatsapp_outbox(owner_id, id, branch, member_id, rule_id, occurrence, status, provider, session_id, message_type, payload)
-           VALUES($1, $2, $3, $4, $5, $6, 'pending', 'wppconnect', $7, 'rule', $8)
+           VALUES($1, $2, $3, $4, $5, $6, 'pending', $7, $8, 'rule', $9)
            ON CONFLICT (owner_id, rule_id, member_id, occurrence) DO UPDATE
              SET status = 'pending', payload = EXCLUDED.payload, error = NULL, error_code = NULL, attempted_at = NULL, scheduled_at = now()
              WHERE gymos.whatsapp_outbox.status = 'failed'`,
-          [ctx.owner, id, branch, memberId, templateId, clubDay(), sessionId, JSON.stringify({ to: phone, text })]
-        )
-      );
+          [ctx.owner, id, branch, memberId, templateId, clubDay(), bridge, sessionId, JSON.stringify({ to: phone, text })]
+        );
+      });
       if (!queued.rowCount) return reply({ error: 'alreadyQueued' }, 409);
       return reply({ ok: true, id });
     }

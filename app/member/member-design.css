@@ -443,3 +443,25 @@ main[data-pass="open"] .member-pass-panel{padding-inline-end:64px}
   .member-mobile-app .member-app-scroll{padding-inline-end:190px}
   .member-mobile-app .member-assistant{inset-inline-end:max(14px,calc((100vw - 960px)/2 + 14px))}
 }
+
+/* The PIN door is part of the card now, not a disclosure: one number above feeds both the
+   code and the PIN, so a member types it once and both buttons are in reach (25 Dec review —
+   the member sign-in was a closed door: the field sat inside a closed <details> with a second
+   phone input, and on a laptop the submit button fell below a shell that does not scroll). */
+.member-mobile-app .member-login .member-pin-fallback{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);text-align:start}
+.member-pin-heading{margin:0 0 10px;font-size:var(--text-14);font-weight:800;color:var(--text);text-align:start}
+/* Wide, short windows: the card carries two doors now, so the furniture around them shrinks and
+   both buttons stay above the fold at 1112x800 without an inner scrollbar. */
+@media (min-width:761px){
+ .member-mobile-app .member-login{padding:22px 26px}
+ .member-login-icon{width:52px;height:52px;border-radius:18px;margin:0 auto 10px}
+ .member-mobile-app .member-login h2{font-size:var(--text-28);margin:4px 0 6px}
+ .member-login>p{margin:4px 0 8px;line-height:1.6}
+ .member-login form{margin-top:12px}
+ .member-login input,.member-login select{min-height:46px}
+ .member-login form .button{min-height:46px;margin-top:10px}
+ .member-login label{margin-bottom:10px}
+ .member-login-help{margin-top:10px!important;margin-bottom:4px!important}
+ .member-mobile-app .member-login .member-pin-fallback{margin-top:14px;padding-top:12px}
+ .member-login .member-legal-links{margin-top:4px!important}
+}
