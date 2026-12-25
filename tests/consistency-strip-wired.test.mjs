@@ -53,3 +53,16 @@ test('the strip has styles, so it renders as bars and not as a line of text', ()
   assert.match(css, /\.consistency-strip-bars i\{[^}]*background:color-mix/, 'an empty bar is drawn from the text colour');
   assert.match(css, /\.consistency-strip\[data-compact="1"\]/, 'the compact form is styled too');
 });
+
+test('the member consistency card does not draw an empty grid for a member with no visits', () => {
+  // Measured on the live member portal, 25 December 2026: a member with zero visits got the full
+  // twelve-week grid - about 84 empty squares, 301px tall at 390 - with "no attendance recorded
+  // yet" printed underneath it. A new member of a new club met the empty box before the sentence.
+  const src = read('app/member/member-consistency.tsx');
+  assert.match(src, /if \(!days\.length\)/, 'the component returns early when there is no day to draw');
+  const guard = src.slice(src.indexOf('if (!days.length)'), src.indexOf('const grid ='));
+  assert.match(guard, /return \(/, 'and it returns instead of drawing the grid');
+  assert.ok(!/member-consistency-grid/.test(guard), 'the empty state draws no grid');
+  assert.match(guard, /لسه مفيش حضور/, 'it says so in the words the member reads');
+  assert.match(src, /const grid = visitConsistency\(days, today, 12\)/, 'the grid is still drawn once there is a visit');
+});

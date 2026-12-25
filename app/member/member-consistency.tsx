@@ -28,6 +28,19 @@ export default function MemberConsistency({
   } catch {
     today = new Date(now).toISOString().slice(0, 10);
   }
+  // A member with no visits at all was getting the full twelve-week grid: about 84 empty squares
+  // 301px tall on a 390 screen, with "no attendance recorded yet" underneath it. A brand-new member
+  // - the first screen a club's customer ever sees - read a large empty box before the sentence that
+  // explained it. InBodyProgress already returns nothing in this state; this is the same rule.
+  if (!days.length) {
+    return (
+      <section className="member-consistency" aria-label={t('خريطة الالتزام','Consistency')}>
+        <p className="member-consistency-empty">
+          {t('لسه مفيش حضور مسجل — أول زيارة تبدأ السلسلة.','No attendance recorded yet — your first visit starts the streak.')}
+        </p>
+      </section>
+    );
+  }
   const grid = visitConsistency(days, today, 12);
   const streak = grid.streakWeeks;
   return (
