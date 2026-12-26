@@ -104,9 +104,10 @@ export async function persistSpaceTx(client:PoolClient,owner:string,current:{sta
     // rows with no entity.delete anywhere, which left no way to say who removed them. A failed
     // audit now fails the save. The one exception is a deployment that predates the table (42P01):
     // there is nothing to write to, so the old tolerant behaviour stands.
+    if(eventErr&&typeof eventErr==='object')(eventErr as {audit?:boolean}).audit=true; // the route answers auditUnavailable instead of a bare 500
     const code=(eventErr as {code?:string})?.code??'';
     if(code==='42P01'){console.warn('[Workspace Events Safe Rollback]:',eventErr);}
-    else throw Object.assign(new Error('workspace_events_audit_failed'),{audit:true,cause:eventErr});
+    else throw eventErr;
   }
   if(first||restore||JSON.stringify(current.state.members.map(m=>[m.id,m.branch,m.demo,m.archived,m.phone]))!==JSON.stringify(next.members.map(m=>[m.id,m.branch,m.demo,m.archived,m.phone]))){
     try{
