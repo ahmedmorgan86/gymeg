@@ -92,12 +92,21 @@ test('every screen that gated on a data URL now accepts the served one', () => {
   assert.match(header, /logoSrc\(settings\.logo\)\?\?'\/icons\/icon-192\.png/, 'reports keep the club logo and fall back when there is none');
 });
 
-test('the logo route serves the bytes behind the session, cached by version', () => {
+test('a version becomes one URL, with the club named only when it has to be', () => {
+  assert.equal(clubLogoUrl('abc123'), '/api/club-logo?v=abc123', 'a session names no club');
+  assert.equal(clubLogoUrl('abc123','club-1'), '/api/club-logo?v=abc123&owner=club-1', 'a visitor names the club');
+  assert.equal(logoSrc('/api/club-logo?v=abc123&owner=club-1'), '/api/club-logo?v=abc123&owner=club-1');
+});
+
+test('the logo route is public, cached by version, and never a broken image', () => {
   assert.match(route, /const codeIdentity=codeToken\?await codeMemberIdentity\(request\):null;/, 'a member session is honoured');
-  assert.match(route, /const ctx=signedIn\?null:await context\(\);/, 'and a manager session');
-  assert.doesNotMatch(route, /searchParams\.get\('owner'\)/, 'no parameter can ask for another club');
+  assert.match(route, /try\{const ctx=await context\(\);owner=ctx\?\.owner\?\?null;\}catch\{owner=null;\}/, 'a manager session is honoured, and a closed licence still gets its logo');
+  assert.doesNotMatch(route, /reply\(\{error:'auth'\},401\)/, 'a visitor with no session is not refused the club logo');
+  assert.match(route, /if\(named&&validBrandLogo\(named\)&&wanted&&clubLogoVersion\(named\)===wanted\)owner=asked;/, 'no session names a club only with the version it already held');
+  assert.match(route, /if\(!owner\)return serveMark\(request,'public, max-age=300'\)/, 'no club named, so the app mark');
+  assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return serveMark/, 'a club with no logo gets the app mark, not a broken image');
+  assert.doesNotMatch(route, /return reply\(\{error:'notFound'\},404\)/, 'and not a 404 in the console on every screen');
   assert.match(route, /max-age=31536000, immutable/, 'an unchanged logo is never downloaded twice');
   assert.match(route, /if\(ifNoneMatch\(request,etag\)\)return new Response\(null,\{status:304/, 'a repeat is a 304 with no body');
-  assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return new Response\(null,\{status:204/, 'no logo answers 204, not a 404 in the console on every screen');
-  assert.doesNotMatch(route, /return reply\(\{error:'notFound'\},404\)/, 'the missing-logo branch no longer answers 404');
+  assert.match(route, /const cache=wanted&&wanted===clubLogoVersion\(stored\)\?IMMUTABLE:'private, no-store';/, 'a stale version is corrected rather than cached');
 });

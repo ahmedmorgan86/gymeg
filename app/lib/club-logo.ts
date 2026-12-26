@@ -10,14 +10,21 @@ import {validBrandLogo} from './branding.ts';
  */
 export const CLUB_LOGO_PATH='/api/club-logo';
 
-/** The URL for a logo version, or null when the club has no logo. */
-export function clubLogoUrl(version:string|null|undefined):string|null{
-  return version?CLUB_LOGO_PATH+'?v='+encodeURIComponent(version):null;
+/**
+ * The URL for a logo version, or null when the club has no logo.
+ *
+ * `owner` names the club for a caller with no session: the sign-in screen draws the logo before
+ * anyone is signed in, and the route serves it only when the version matches the club's own, so
+ * naming the club is safe and it is the club that must be named rather than guessed.
+ */
+export function clubLogoUrl(version:string|null|undefined,owner?:string|null):string|null{
+  if(!version)return null;
+  return CLUB_LOGO_PATH+'?v='+encodeURIComponent(version)+(owner?'&owner='+encodeURIComponent(owner):'');
 }
 
 /** Something an <img> can render, or null when there is nothing to show. */
 export function logoSrc(value:unknown):string|null{
   if(typeof value!=='string'||!value)return null;
-  if(value.startsWith(CLUB_LOGO_PATH+'?v='))return value;
+  if(value.startsWith(CLUB_LOGO_PATH+'?'))return value;
   return validBrandLogo(value)?value:null;
 }

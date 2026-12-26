@@ -1822,3 +1822,10 @@ html[data-color-mode='light'] .member-login input::-webkit-input-placeholder{col
     padding-bottom: var(--trial-bar-offset, 0px);
   }
 }
+
+/* Every confirm dialog closes four ways: the X, the back button, Esc, and a click outside.
+   The X is 44x44 at every width so a thumb can hit it, and the header keeps clear of it. */
+.dialog-close{position:absolute;inset-block-start:12px;inset-inline-end:12px;width:44px!important;height:44px!important;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0!important;border:0!important;border-radius:10px;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;z-index:2}
+.dialog-close:hover{background:var(--purple-soft)!important;color:var(--purple)!important}
+[data-slot="alert-dialog-header"]{padding-inline-end:56px}
+.modal .icon-button{width:44px;height:44px}

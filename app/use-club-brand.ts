@@ -10,5 +10,5 @@ export default function useClubBrand(packet:Packet|null,initial:BrandCookie|null
  try{document.cookie=BRAND_COOKIE+'='+encodeURIComponent(brandCookieValue({owner,name,logoVersion:(packet?.state.settings as {logoVersion?:string|null}).logoVersion??null}))+brandCookieAttributes();}catch{}document.title=name+' · GymEG';(window as Window&{chrome?:{webview?:{postMessage:(v:unknown)=>void}}}).chrome?.webview?.postMessage({type:'gymos-desktop',action:'branding',...current});},[owner,name,logo,setCached,packet?.support]);// Before the packet, the server's cookie is what the splash draws: the club's own logo from the
 // first byte, instead of the app mark swapping to it a moment later. The cached copy is the
 // fallback for a browser that has none (a new visitor, or a club with no logo).
-const early:ClubBrand|null=initial?{owner:initial.owner,name:initial.name,logo:clubLogoUrl(initial.logoVersion)}:saved;
+const early:ClubBrand|null=initial?{owner:initial.owner,name:initial.name,logo:clubLogoUrl(initial.logoVersion,initial.owner)}:saved;
 return packet?{owner:packet.owner,name:packet.state.settings.name,logo:logoSrc(packet.state.settings.logo)}:early;}

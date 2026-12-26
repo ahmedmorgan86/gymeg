@@ -1,50 +1,88 @@
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {BINARY_CACHE_CONTROL,binaryEtag,ifNoneMatch} from '../../lib/cached-binary';
 import {withScope} from '../../lib/database';
 import {codeMemberIdentity} from '../../lib/member-code-session';
 import {memberSessionToken} from '../../lib/member-code';
 import {context,reply} from '../../lib/server-workspace';
 import {validBrandLogo} from '../../lib/branding';
-import {CommercialError} from '../../lib/licensing';
+import {clubLogoVersion} from '../../lib/club-logo-server';
 export const dynamic='force-dynamic';
 
 /**
- * The club logo, once, cached by its version.
+ * The club logo, once, cached by its version. Public.
  *
  * The logo used to travel inside settings on every read: 118 KB of base64 on a member poll and
  * on every manager packet. Reads now carry only `settings.logoVersion` and this route serves the
  * bytes. The version is in the URL, so an unchanged logo is never downloaded twice and a changed
  * one is a new URL, which shows up at once.
  *
- * The club comes from the session, never from the request: a member session and a manager
- * session each get their own club's logo, and no parameter can ask for another club's.
+ * It used to answer 401 without a session, which meant the one screen a visitor always sees - the
+ * member sign-in - drew no logo at all (26 December 2026). The club is now the session's when
+ * there is one, and otherwise the club the request names *together with the version it already
+ * held*: the version is the logo's own hash, so a request that does not already hold the club's
+ * logo cannot use this to walk the clubs it does not see. A club with no logo, and a visitor that
+ * names no club, both get the app mark, so nothing on the page is ever a broken image.
  */
-const IMMUTABLE='private, max-age=31536000, immutable';
+const IMMUTABLE='public, max-age=31536000, immutable';
+const MARK=join(process.cwd(),'public/icons/icon-192.png');
+let mark:Uint8Array|null=null;
+
+async function appMark():Promise<Uint8Array|null>{
+  if(mark)return mark;
+  try{mark=new Uint8Array(await readFile(MARK));return mark;}catch{return null;}
+}
+
+async function storedLogo(owner:string):Promise<string|null>{
+  const row=await withScope(owner,async c=>((await c.query("SELECT payload::jsonb->'settings'->>'logo' AS logo FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0] as {logo:string|null}|undefined));
+  return row?.logo??null;
+}
+
+function binary(request:Request,bytes:Uint8Array,cache:string):Response{
+  const etag=binaryEtag(bytes);
+  const headers:Record<string,string>={'Content-Type':'image/png',ETag:etag,'Cache-Control':cache,'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'};
+  if(ifNoneMatch(request,etag))return new Response(null,{status:304,headers});
+  return new Response(new Uint8Array(bytes),{status:200,headers});
+}
+
+async function serveMark(request:Request,cache:string):Promise<Response>{
+  const bytes=await appMark();
+  if(!bytes)return new Response(null,{status:204,headers:{'Cache-Control':BINARY_CACHE_CONTROL}});
+  return binary(request,bytes,cache);
+}
+
 export async function GET(request:Request){
   try{
+    const url=new URL(request.url);
+    const wanted=url.searchParams.get('v');
+    const asked=url.searchParams.get('owner');
     const codeToken=memberSessionToken(request);
     const codeIdentity=codeToken?await codeMemberIdentity(request):null;
     // A member cookie that is present but no longer valid must NOT lock out the owner session.
     // It used to answer 401 here, before context() was ever consulted, so a stale `gymos_member`
-    // cookie broke the club logo for a signed-in owner on every screen (15 December). The rule is
-    // now the plain one: 401 only when there is no valid session of either kind.
-    const signedIn=codeIdentity?codeIdentity.owner_id:null;
-    const ctx=signedIn?null:await context();
-    if(!signedIn&&!ctx)return reply({error:'auth'},401);
-    const owner=signedIn??ctx!.owner;
-    const wanted=new URL(request.url).searchParams.get('v');
-    const stored=await withScope(owner,async c=>((await c.query("SELECT payload::jsonb->'settings'->>'logo' AS logo FROM gymos.gym_states WHERE user_id=$1",[owner])).rows[0] as {logo:string|null}|undefined)?.logo??null);
+    // cookie broke the club logo for a signed-in owner on every screen (15 December).
+    let owner:string|null=codeIdentity?codeIdentity.owner_id:null;
+    if(!owner){
+      // A closed licence must not cost the club its logo on the sign-in screen either.
+      try{const ctx=await context();owner=ctx?.owner??null;}catch{owner=null;}
+    }
+    if(!owner&&asked){
+      const named=await storedLogo(asked);
+      if(named&&validBrandLogo(named)&&wanted&&clubLogoVersion(named)===wanted)owner=asked;
+    }
+    if(!owner)return serveMark(request,'public, max-age=300');
+    const stored=await storedLogo(owner);
     // A club with no logo is the normal case at signup, and the browser asks for this URL from the
-    // brand cookie before the packet can say otherwise. A 404 there put a red line in the console on
-    // every screen for a club that simply has no logo yet; an empty answer says the same thing
-    // quietly, and <BrandImage> draws the club's initial either way.
-    if(!stored||!validBrandLogo(stored))return new Response(null,{status:204,headers:{'Cache-Control':BINARY_CACHE_CONTROL}});
+    // brand cookie before the packet can say otherwise. The app mark answers quietly and a logo
+    // uploaded a minute later shows on the next request.
+    if(!stored||!validBrandLogo(stored))return serveMark(request,'public, max-age=60');
     const bytes=Buffer.from(stored.slice('data:image/png;base64,'.length),'base64');
-    const etag=binaryEtag(bytes);
-    const headers={'Content-Type':'image/png',ETag:etag,'Cache-Control':wanted?IMMUTABLE:BINARY_CACHE_CONTROL};
-    if(ifNoneMatch(request,etag))return new Response(null,{status:304,headers});
-    return new Response(new Uint8Array(bytes),{status:200,headers});
+    // The bytes are keyed by the version in the URL, so a request that carries the current version
+    // may be cached for good; one that carries none, or a version that has moved on, is corrected
+    // instead of being kept.
+    const cache=wanted&&wanted===clubLogoVersion(stored)?IMMUTABLE:'private, no-store';
+    return binary(request,bytes,cache);
   }catch(e){
-    if(e instanceof CommercialError)return reply({error:e.code},e.status);
     return reply({error:'unavailable'},503);
   }
 }

@@ -47,13 +47,20 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  onOverlayPointerDown,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
+  // Radix's AlertDialog writes its own onInteractOutside/onPointerDownOutside that only call
+  // preventDefault (react-alert-dialog dist: `onInteractOutside: (event) =>
+  // event.preventDefault()`), and its .d.ts omits both from AlertDialogContentProps. So a
+  // caller's handler there is dropped at runtime and rejected by tsc; the outside click has
+  // to be read on the overlay itself (26 Dec 2026).
+  onOverlayPointerDown?: React.PointerEventHandler<HTMLDivElement>
 }) {
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay onPointerDown={onOverlayPointerDown} />
       <AlertDialogPrimitive.Content
         // Radix already announces this as an alert dialog; the role and aria-modal are written out
         // because a probe looking for role="dialog" read a working dialog as "no dialog" (23 Dec

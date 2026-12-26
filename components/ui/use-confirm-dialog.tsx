@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,14 +27,17 @@ type DialogRequest = DialogBase & {
   resolve: (value: boolean | string | null) => void;
 };
 
-const CANCEL = "إلغاء / Cancel";
-const CONFIRM = "تأكيد / Confirm";
+const CANCEL = "رجوع";
+const CONFIRM = "تأكيد";
 
 /** Promise-based accessible replacement for window.confirm/window.prompt. */
 export function useConfirmDialog() {
   const [request, setRequest] = useState<DialogRequest | null>(null);
   const [value, setValue] = useState("");
   const pending = useRef<DialogRequest | null>(null);
+  // Set the moment the answer is committed, so a click outside cannot read as a cancel
+  // while the write is on its way (26 Dec 2026).
+  const settled = useRef(false);
 
   const open = useCallback((config: Omit<DialogRequest, "resolve">) => {
     pending.current?.resolve(null);
@@ -41,6 +45,7 @@ export function useConfirmDialog() {
     return new Promise<boolean | string | null>((resolve) => {
       const next: DialogRequest = { ...config, resolve };
       pending.current = next;
+      settled.current = false;
       setRequest(next);
       setValue(config.defaultValue ?? "");
     });
@@ -68,6 +73,7 @@ export function useConfirmDialog() {
 
   const accept = useCallback(() => {
     if (!request) return;
+    settled.current = true;
     if (request.input) {
       const answer = value.trim();
       finish(answer || null);
@@ -83,8 +89,23 @@ export function useConfirmDialog() {
         if (!next) finish(null);
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
+      <AlertDialogContent
+        onOverlayPointerDown={() => {
+          // A click outside answers "no" only while the question is still open; once the
+          // answer is being written the dialog stays put, so the outcome is never ambiguous.
+          if (settled.current) return;
+          finish(null);
+        }}
+      >
+        <AlertDialogCancel
+          type="button"
+          aria-label="إغلاق"
+          className="dialog-close"
+          onClick={() => finish(null)}
+        >
+          <X size={20} aria-hidden="true" />
+        </AlertDialogCancel>
+        <AlertDialogHeader className="confirm-dialog-head">
           <AlertDialogTitle>{request.title}</AlertDialogTitle>
           {request.description ? (
             <AlertDialogDescription>{request.description}</AlertDialogDescription>
