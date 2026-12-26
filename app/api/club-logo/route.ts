@@ -61,12 +61,24 @@ export async function GET(request:Request){
     // A member cookie that is present but no longer valid must NOT lock out the owner session.
     // It used to answer 401 here, before context() was ever consulted, so a stale `gymos_member`
     // cookie broke the club logo for a signed-in owner on every screen (15 December).
-    let owner:string|null=codeIdentity?codeIdentity.owner_id:null;
+    let owner:string|null=null;
+    // A request that names a club and already holds that club's logo version is answered with that
+    // club, session or not (26 December 2026): a signed-in manager looking at another club, and a
+    // member whose own club has no logo, both got the app mark over the logo the page had already
+    // drawn. The version is the logo's own hash, so naming a club whose version you do not hold
+    // still gets nothing but the mark.
+    if(asked&&wanted){
+      for(const candidate of asked.startsWith('tenant:')?[asked]:[asked,'tenant:'+asked]){
+        const named=await storedLogo(candidate);
+        if(named&&validBrandLogo(named)&&clubLogoVersion(named)===wanted){owner=candidate;break;}
+      }
+    }
+    if(!owner)owner=codeIdentity?codeIdentity.owner_id:null;
     if(!owner){
       // A closed licence must not cost the club its logo on the sign-in screen either.
       try{const ctx=await context();owner=ctx?.owner??null;}catch{owner=null;}
     }
-    if(!owner&&asked){
+    if(!owner&&asked&&!wanted){
       // The brand cookie and the workspace packet name the tenant id, while gym_states is keyed by
       // the storage key, which carries a `tenant:` prefix (26 December 2026: the splash asked for
       // ?owner=<uuid> and got the app mark because the row is `tenant:<uuid>`). Both forms are

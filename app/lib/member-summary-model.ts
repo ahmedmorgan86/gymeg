@@ -121,6 +121,10 @@ export function deriveSummary(stored:StoredSummary,m:Member,settings:GymState['s
     status:issue?'expired' as const:remaining<=policy.warningDays?'warning' as const:'active' as const,
     used,visitsRemaining:period?.visits==null?null:Math.max(0,period.visits-used),
     paid:stored.paid,last:stored.last,
+    // The list is drawn from this projection, not from memberSummary(), so the last booked end has to
+    // travel with it: without it the console row showed one date and the two-date rule never fired
+    // (26 December 2026). `booked` is the same value memberSummary() calls renewsUntil.
+    renewsUntil:booked,
   };
 }
 export type {Row};

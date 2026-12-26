@@ -114,3 +114,21 @@ test('the logo route is public, cached by version, and never a broken image', ()
   assert.match(route, /if\(ifNoneMatch\(request,etag\)\)return new Response\(null,\{status:304/, 'a repeat is a 304 with no body');
   assert.match(route, /const cache=wanted&&wanted===clubLogoVersion\(stored\)\?IMMUTABLE:'private, no-store';/, 'a stale version is corrected rather than cached');
 });
+
+test('a request that holds the club\'s own version is answered with that club, session or not', () => {
+  const routeText=route;
+  const askedBranch=routeText.indexOf("if(asked&&wanted){");
+  const sessionBranch=routeText.indexOf("if(!owner)owner=codeIdentity?codeIdentity.owner_id:null;");
+  assert.ok(askedBranch>0,'the ?owner+?v branch exists');
+  assert.ok(sessionBranch>0,'the session branch exists');
+  assert.ok(askedBranch<sessionBranch,'the named club is tried before the session owner, or a signed-in manager sees the app mark over another club\'s logo');
+  assert.match(routeText,/clubLogoVersion\(named\)===wanted/,'the version still has to match the stored logo, so the branch cannot walk the clubs');
+});
+
+test('the sidebar keeps every row in the flow: no inner scroll box of its own', () => {
+  const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+  assert.match(css,/\.sidebar nav\{flex:0 0 auto\}/,'the nav keeps its natural height');
+  assert.doesNotMatch(css,/\.sidebar nav\{[^}]*overflow-y:auto/,'the nav does not clip its own rows');
+  assert.match(css,/\.sidebar-bottom\{flex:0 0 auto\}/,'the bottom block follows in the flow');
+  assert.match(css,/\.sidebar\{[^}]*overflow-y:auto/,'the sidebar itself scrolls, so nothing can sit over a row');
+});
