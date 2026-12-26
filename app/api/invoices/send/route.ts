@@ -63,8 +63,7 @@ export async function POST(request:Request){
   if(member.archived||member.demo)return reply({error:'memberNotEligible'},409);
   if(member.whatsapp?.enabled!==true)return reply({error:'consent'},409);
   if(!(await clubAllows(ctx.owner,'whatsappAutomation')))return reply({error:'plan'},403);
-  const raw1=member.phone.trim().replace(/[\s()-]/g,'');
-  const to=whatsappPhone(member.phone)??(/^01[0125][0-9]{8}$/.test(raw1)?'20'+raw1.slice(1):null);
+  const to=whatsappPhone(member.phone);
   if(!to)return reply({error:'noPhone'},409);
   const digest=whatsappPhoneDigest(to);
   if(digest&&await whatsappOptedOut(ctx.owner,digest))return reply({error:'optedOut'},409);

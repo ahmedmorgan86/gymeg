@@ -3,6 +3,7 @@
 // three letters find the same person on every screen (25 Dec 2026, Ahmed's search-box pass).
 import type {GymState,Member} from './domain.ts';
 import {memberSummary,normalizeArabic,normalizeDigits} from './member-console.ts';
+import {displayMemberPhone} from './member-phone-format.ts';
 
 /** Three letters is where a member search stops guessing and starts narrowing. */
 export const MIN_QUERY=3;
@@ -15,7 +16,7 @@ export function searchKey(value:string){return normalizeArabic(normalizeDigits(t
  *  the member has held. Kept to those fields on purpose: the console's own table filter is
  *  broader (plan, dates, debt), and a suggestion list that matched a plan name would offer a row
  *  the person did not type. */
-export function memberHaystack(m:Member){return searchKey([m.name,m.phone,m.extraPhone,m.membershipNumber,m.card,...(m.cards??[]).map(c=>c.code)].filter(Boolean).join(' '));}
+export function memberHaystack(m:Member){return searchKey([m.name,m.phone,displayMemberPhone(m.phone),m.extraPhone,displayMemberPhone(m.extraPhone),m.membershipNumber,m.card,...(m.cards??[]).map(c=>c.code)].filter(Boolean).join(' '));}
 
 /** Records whose haystack contains the query, in the order given, at most `limit`. Every search
  *  field in the app goes through this one rule: three letters before anything is suggested, the

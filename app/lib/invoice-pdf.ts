@@ -13,6 +13,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {PDFDocument, type PDFFont, type PDFPage, rgb, type RGB} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import {displayMemberPhone} from './member-phone-format.ts';
 
 const PAGE_WIDTH=595.28;
 const PAGE_HEIGHT=841.89;
@@ -317,7 +318,7 @@ export async function buildInvoicePdf(input:InvoicePdfInput):Promise<Uint8Array>
   // Member block.
   const memberRows:{label:string;value:string}[]=[
     {label:t.member,value:input.member.name},
-    {label:t.phone,value:input.member.phone},
+    {label:t.phone,value:displayMemberPhone(input.member.phone)},
     ...(input.member.membershipNumber?[{label:t.membership,value:input.member.membershipNumber}]:[]),
     ...(input.member.email?[{label:t.email,value:input.member.email}]:[]),
   ];

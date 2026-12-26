@@ -9,6 +9,7 @@ import { optInGroups, optInShown, optInStateOf, type OptInFilter } from './lib/w
 import { useConfirmDialog } from '../components/ui/use-confirm-dialog';
 import {displayDate,displayDateTime} from './lib/display-date'
 import {clearInboxUnread} from './lib/inbox-unread'
+import {displayMemberPhone} from './lib/member-phone-format';
 const statusLabel=(s:string,ar:boolean)=>(({pending:ar?'بانتظار الإرسال':'Pending',queued:ar?'في الانتظار':'Queued',sending:ar?'جارٍ الإرسال':'Sending',sent:ar?'تم الإرسال':'Sent',delivered:ar?'تم التسليم':'Delivered',received:ar?'مستلمة':'Received',failed:ar?'فشل الإرسال':'Failed',cancelled:ar?'ملغى':'Cancelled',unknown:ar?'غير معروف':'Unknown'} as Record<string,string>)[String(s).toLowerCase()]??s);
 const intentLabel=(i:string,ar:boolean)=>(({sales:ar?'بيع':'sales',support:ar?'دعم':'support',booking:ar?'حجز':'booking',other:ar?'غير محدد':'other'} as Record<string,string>)[String(i).toLowerCase()]??i);
 
@@ -469,7 +470,7 @@ export function AutomaticWhatsAppPanel({
                   {shown.map((m) => (
                     <div className="optin-entry" key={m.id}>
                     <label className="preference-row optin-row">
-                <span>{m.name} · <bdi>{m.phone}</bdi></span>
+                <span>{m.name} · <bdi>{displayMemberPhone(m.phone)}</bdi></span>
                 <select aria-label={t('لغة رسائل العضو', 'Member message language')} value={m.waLang ?? ''} disabled={busy} onChange={(e) => void mutate({ type: 'member.whatsapp.lang', id: m.id, lang: e.target.value || 'ar' })}>
                   <option value="">{t('حسب لغة الواجهة', 'Follow interface language')}</option>
                   <option value="ar">العربية</option>

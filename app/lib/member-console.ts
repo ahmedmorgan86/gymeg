@@ -3,6 +3,7 @@ import {branchMembers} from './member-scope.ts';
 import {membershipPeriod} from './membership-periods.ts';
 import {membershipIssue,outstanding} from './extensions.ts';
 import {visitStillPresent} from './presence-rule.ts';
+import {displayMemberPhone,keepsTypedPhone,normalizeMemberPhone} from './member-phone-format.ts';
 
 export type MembershipCard={code:string;status:'active'|'lost'|'replaced'|'cancelled';issuedAt:string|null;cancelledAt?:string;restoredAt?:string;reason:string;actor:string;history:{at:string;action:string;actor:string;reason:string}[]};
 export type ReceptionPolicy={autoExitMinutes:number;warningDays:number;blockDebt:boolean};
@@ -11,7 +12,11 @@ export function receptionPolicy(s:GymState):ReceptionPolicy{return {...defaultRe
 export function normalizeDigits(v:string){return v.replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.includes(c)?'٠١٢٣٤٥٦٧٨٩'.indexOf(c):'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));}
 export function normalizeArabic(v:string){return normalizeDigits(typeof v==='string'?v:'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F]/g,'');}
 export function fullName(v:unknown){const name=typeof v==='string'?v.replace(/\s+/gu,' ').trim():'';if(name.length>150||name.split(' ').filter(Boolean).length<2)throw new RuleError('fullName');return name;}
-export function memberPhone(v:unknown,optional=false){const p=normalizeDigits(typeof v==='string'?v:'').trim();if(optional&&!p)return '';if(!/^\d{11}$/.test(p)&&!/^\+[1-9]\d{7,14}$/.test(p))throw new RuleError('phone11');return p;}
+// Any shape a person types is accepted and stored as E.164. A landline or a foreign number
+// written by hand is a real number the club must be able to keep, so it is stored as typed and
+// shows up as unreachable for WhatsApp instead of blocking the member form; only text with no
+// phone in it at all is refused.
+export function memberPhone(v:unknown,optional=false){const raw=typeof v==='string'?v.trim():'';if(optional&&!raw)return '';const phone=normalizeMemberPhone(raw);if(phone)return phone;if(keepsTypedPhone(raw))return raw;throw new RuleError('phone11');}
 export function discountTotal(base:number,kind:unknown,value:unknown){if(!Number.isSafeInteger(base)||base<0||base>1e10||!['none','fixed','percent'].includes(String(kind))||typeof value!=='number'||!Number.isFinite(value)||value<0)throw new RuleError('discount');let discount=0;if(kind==='fixed'){if(!Number.isSafeInteger(value))throw new RuleError('discount');discount=value;}if(kind==='percent'){if(value>100||Math.abs(Math.round(value*100)-value*100)>1e-8)throw new RuleError('discount');discount=Math.round(base*value/100);}if(discount>base)throw new RuleError('discount');return {base,kind:kind as 'none'|'fixed'|'percent',value,discount,total:base-discount};}
 export function validCard(code:unknown){const c=normalizeDigits(typeof code==='string'?code:'').trim().toUpperCase();if(!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(c))throw new RuleError('invalid');return c;}
 export function cardHistory(m:Member):MembershipCard[]{return m.cards??(m.card?[{code:m.card,status:'active',issuedAt:null,reason:'كارت سابق قبل ترقية النظام',actor:'legacy',history:[]}]:[]);}
@@ -28,7 +33,7 @@ export function memberSummary(s:GymState,m:Member,now:string){const today=dayAt(
 export function durationClock(ms:number){const n=Math.max(0,Math.floor(ms/1000));return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':');}
 export {displayDate} from './display-date.ts';
 export function durationTone(minutes:number){return minutes>=120?'red':minutes>=90?'orange':minutes>=60?'yellow':'green';}
-export function consoleSearch(s:GymState,m:Member,now:string,x=memberSummary(s,m,now)){const raw=[m.id,m.membershipNumber,m.name,m.phone,m.extraPhone,m.email,m.card,m.address,m.notes,m.joined,m.expires,m.birthDate,m.gender,x.plan?.name,x.status,x.debt/100,x.current?.at,x.current?'حاضر موجود':'غائب',x.status==='active'?'ساري':x.status==='warning'?'قريب':'منتهي'].join(' ');return (normalizeDigits(raw)+' '+normalizeArabic(raw)).toLocaleLowerCase();}
+export function consoleSearch(s:GymState,m:Member,now:string,x=memberSummary(s,m,now)){const raw=[m.id,m.membershipNumber,m.name,m.phone,displayMemberPhone(m.phone),m.extraPhone,displayMemberPhone(m.extraPhone),m.email,m.card,m.address,m.notes,m.joined,m.expires,m.birthDate,m.gender,x.plan?.name,x.status,x.debt/100,x.current?.at,x.current?'حاضر موجود':'غائب',x.status==='active'?'ساري':x.status==='warning'?'قريب':'منتهي'].join(' ');return (normalizeDigits(raw)+' '+normalizeArabic(raw)).toLocaleLowerCase();}
 export const memberEmailPattern=/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 export function saveMemberDetails(m:Member,op:Operation,today:string){m.name=fullName(op.name);m.phone=memberPhone(op.phone);m.extraPhone=memberPhone(op.extraPhone,true);
  if(op.email!==undefined){const email=typeof op.email==='string'?op.email.trim().toLowerCase():'';if(email.length>200||(email&&!memberEmailPattern.test(email)))throw new RuleError('email');if(email)m.email=email;else delete m.email;}for(const key of ['address','notes','subscriptionNotes'] as const){if(typeof op[key]!=='string'||String(op[key]).length>1000)throw new RuleError('invalid');m[key]=String(op[key]).trim();}if(!['male','female','unspecified'].includes(String(op.gender)))throw new RuleError('invalid');m.gender=op.gender as Member['gender'];if(op.birthDate){if(typeof op.birthDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(op.birthDate)||!Number.isFinite(Date.parse(op.birthDate))||new Date(op.birthDate+'T12:00:00Z').toISOString().slice(0,10)!==op.birthDate||op.birthDate>today)throw new RuleError('dates');m.birthDate=op.birthDate;}else delete m.birthDate;}

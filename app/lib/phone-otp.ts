@@ -6,19 +6,18 @@
  * here may log the code or the full number.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { normalizeMemberPhone } from './member-phone-format.ts';
 
-/** Egypt-first normalisation to E.164. Returns null when the number is not usable. */
+/**
+ * Egypt-first normalisation to E.164. Returns null when the number is not usable.
+ *
+ * The same rule as every other phone entry point (member-phone-format), so a number that
+ * signs a member in also signs a staff member in: spaces, dashes, brackets, +20, 0020,
+ * a missing leading zero, and Arabic-Indic digits all reach the same string.
+ */
 export function normalizeOtpPhone(input: unknown): string | null {
   if (typeof input !== 'string') return null;
-  let value = input.trim().replace(/[\s\-().]/g, '');
-  if (!value) return null;
-  if (value.startsWith('00')) value = '+' + value.slice(2);
-  if (/^01\d{9}$/.test(value)) return '+20' + value.slice(1); // 01012345678
-  if (/^1\d{9}$/.test(value)) return '+20' + value; // 1012345678
-  if (/^20\d{10}$/.test(value)) return '+' + value; // 201012345678
-  if (/^\+20\d{10}$/.test(value)) return value;
-  if (/^\+[1-9]\d{7,14}$/.test(value)) return value;
-  return null;
+  return normalizeMemberPhone(input.trim());
 }
 
 /** 0101•••5678 style mask for logs and diagnostics. */

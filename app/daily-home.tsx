@@ -45,6 +45,7 @@ function BranchSummary({state:s,ar,today,onBranch}:{state:GymState;ar:boolean;to
  </section>;
 }
 import type {Role} from './lib/access';
+import {displayMemberPhone} from './lib/member-phone-format';
 type Task='add'|'renew'|'collect'|'checkin'|'freeze'|'members'|'reports'|'team'|'settings'|'classes'|'training';
 const RECEPTION_LABELS:Record<string,string>={'member.register':'تسجيل عضو','member.details':'تعديل بيانات','visit.add':'حضور يدوي','visit.scan':'حضور بالكارت','visit.exit':'تسجيل خروج','payment.add':'تسجيل دفعة','invoice.pay':'تحصيل فاتورة','card.replace':'كارت بديل','card.serial':'تعديل باركود','card.restore':'استعادة كارت','backup.restore':'استعادة نسخة','member.freeze':'تجميد وفك تجميد','member.unfreeze':'تجميد وفك تجميد','class.book':'حجز حصة','class.cancel':'إلغاء حصة','device.check':'فحص الأجهزة','period.cancel':'إلغاء فترة مستقبلية'};
 const RECEPTION_LABELS_EN:Record<string,string>={'member.register':'register a member','member.details':'edit details','visit.add':'manual check-in','visit.scan':'card check-in','visit.exit':'check-out','payment.add':'record a payment','invoice.pay':'collect an invoice','card.replace':'replacement card','card.serial':'edit a barcode','card.restore':'restore a card','backup.restore':'restore a backup','member.freeze':'freeze and unfreeze','member.unfreeze':'freeze and unfreeze','class.book':'book a class','class.cancel':'cancel a class','device.check':'run a device check','period.cancel':'cancel a booked future term'};
@@ -74,7 +75,7 @@ export function ReminderImpactCard({state,branch,ar,today,onMember}:{state:GymSt
    {r.members.map(a=>{const m=a.member;return <tr key={a.id}>
     <td data-label={t('العضو','Member')}>{onMember?<button className="text-button" onClick={()=>onMember(m)}>{m.name}</button>:m.name}</td>
     <td data-label={t('آخر زيارة','Last visit')}>{a.lastVisit?<>{day(a.lastVisit)} <small>({a.daysSince} {t('يوم','days')})</small></>:t('ولا زيارة','Never')}</td>
-    <td data-label={t('الموبايل','Mobile')} dir="ltr">{m.phone}</td>
+    <td data-label={t('الموبايل','Mobile')} dir="ltr">{displayMemberPhone(m.phone)}</td>
    </tr>})}
   </tbody></table></div>}
  </section>;

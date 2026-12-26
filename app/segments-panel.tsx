@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {arabicCount,arabicForms} from './lib/arabic-count';
 import type {GymState} from './lib/domain';
 import {SEGMENTS,segmentCounts,segmentLabels,segmentMembers,segmentMessage,segmentPhones,type Segment} from './lib/segments';
+import {displayMemberPhone,memberPhoneDigits} from './lib/member-phone-format';
 
 type Progress={sent:number;failed:number;pending:number;sending:number;total:number};
 
@@ -27,7 +28,8 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
  const members=s.members.filter(m=>m.branch===branch&&!m.archived&&!m.demo);
  const counts=segmentCounts(members);
  const chosen=segmentMembers(members,segment);
- const hasNumber=(m:{phone?:string})=>(m.phone??'').replace(/[^0-9]/g,'').length>=8;
+ // A member counts as reachable only when the number can be read the way the sender reads it.
+ const hasNumber=(m:{phone?:string})=>memberPhoneDigits(m?.phone??'')!=='';
  const reachable=chosen.filter(hasNumber);
  const position=Math.min(index,Math.max(reachable.length-1,0));
  const current=reachable[position];
@@ -35,7 +37,8 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
  function pick(next:Segment){setSegment(next);setIndex(0);setNotice('');setConfirming(false);setConfirmedLarge(false);setSendNotice('');setProgress(null);}
  function open(){
   if(!current||!text.trim())return;
-  const digits=(current.phone??'').replace(/[^0-9]/g,'');
+  const digits=memberPhoneDigits(current.phone??'');
+  if(!digits)return;
   const message=segmentMessage(text,current);
   window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer');
   setNotice(t(`تم فتح واتساب على رقم ${current.name}.`,`Opened WhatsApp for ${current.name}.`));
@@ -122,7 +125,7 @@ export default function SegmentsPanel({state:s,branch,ar,owner}:{state:GymState;
    : <p className="muted small">{t('لا يوجد أعضاء بأرقام في هذه الشريحة.','No members with numbers in this segment.')}</p>}
   <div className="table-scroll table-stack" tabIndex={0} role="region" aria-label={t('جدول قابل للتمرير','Scrollable table')}>
    <table><thead><tr><th>{t('العضو','Member')}</th><th>{t('الهاتف','Phone')}</th><th>{t('واتساب','WhatsApp')}</th></tr></thead>
-    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td data-label={t('العضو','Member')}>{m.name}</td><td dir="ltr" data-label={t('الهاتف','Phone')}>{m.phone||'—'}</td><td data-label={t('واتساب','WhatsApp')}>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>
+    <tbody>{chosen.slice(0,50).map(m=><tr key={m.id}><td data-label={t('العضو','Member')}>{m.name}</td><td dir="ltr" data-label={t('الهاتف','Phone')}>{displayMemberPhone(m.phone)||'—'}</td><td data-label={t('واتساب','WhatsApp')}>{hasNumber(m)?t('متاح','Available'):t('مش متاح','Not available')}</td></tr>)}</tbody>
    </table>
   </div>
  </section>;

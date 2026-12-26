@@ -8,9 +8,10 @@ import type {GymState,Operation,Member} from './lib/domain';
 import {dayAt} from './lib/domain';
 import {useLastVisits,LAZY_STRICT,LAST_VISITS_ON} from './use-last-visits';
 import {defaultWhatsApp,localizeWhatsAppTemplate,manualWhatsAppDue,whatsAppText,LEGACY_DUMMY_BODY,WHATSAPP_TEMPLATE_PRESETS,type ManualWhatsAppTemplate,type WhatsAppPresetCategory} from './lib/manual-whatsapp';
-import {BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone,  User, Zap, Globe, X, Pencil} from 'lucide-react';
+import {AlertTriangle, BookOpen, Bot, CheckCircle2, Eye, Gift, Lightbulb, MessageCircle, PartyPopper, Pin, RefreshCw, Settings, Smartphone,  User, Zap, Globe, X, Pencil} from 'lucide-react';
 import {ICON} from './lib/icon-size';
 import {clubDay} from './lib/club-day';
+import {displayMemberPhone,memberPhoneDigits,normalizeMemberPhone} from './lib/member-phone-format';
 
 const labels={
   welcome:['ترحيب بعضو جديد','Welcome new member'],
@@ -275,7 +276,14 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
 
   const t=(a:string,b:string)=>ar?a:b;
   const now=new Date().toISOString();
-  const members=branchMembers(state,branch,REAL_SCOPE);
+  // Memoised: the reminder lists below are computed from this array, and a fresh array on every
+  // render would recompute them on every keystroke in the search box.
+  const members=useMemo(()=>branchMembers(state,branch,REAL_SCOPE),[state,branch]);
+  // A member whose stored number cannot be read is a reminder that never leaves: the automation
+  // drops it at send time with no trace the club can see. This list is that trace, computed by the
+  // same rule the sender uses, so it is never out of date and never needs a report to be run.
+  const unreadable=useMemo(()=>members.filter(m=>m.phone.trim()!==''&&!normalizeMemberPhone(m.phone)),[members]);
+  const missingNumber=useMemo(()=>members.filter(m=>m.phone.trim()==='').length,[members]);
   const byId=useMemo(()=>new Map(members.map(m=>[m.id,m])),[members]);
   const rawTemplates=useMemo(()=>(state.manualWhatsApp??[]).filter(x=>x.branch===branch),[state.manualWhatsApp,branch]);
   const templates=useMemo(()=>{
@@ -307,7 +315,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
       if(filterKind!=='all'&&x.kind!==filterKind)return false;
       const m=byId.get(x.member);
       if(!m)return false;
-      return !term||(m.name+' '+m.phone).toLocaleLowerCase().includes(term);
+      return !term||(m.name+' '+m.phone+' '+displayMemberPhone(m.phone)).toLocaleLowerCase().includes(term);
     });
   },[due,filterKind,byId,search]);
 
@@ -467,7 +475,11 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
   }
 
   function launchWhatsApp(phone:string,text:string,mode:'app'|'web'){
-    const cleanPhone=phone.replace(/[^0-9]/g,'');
+    // wa.me needs the international digits. A number stored in any shape is read the same way
+    // here as it is on the send path, and a number that cannot be read says so instead of
+    // opening WhatsApp on a wrong or empty number.
+    const cleanPhone=memberPhoneDigits(phone);
+    if(!cleanPhone){setNotice(t('رقم العضو غير صالح لواتساب - صححه من ملف العضو.','This member number is not usable for WhatsApp - fix it in the member file.'));return;}
     const encoded=encodeURIComponent(text);
     if(mode==='app'){
       // Protocol handler opens installed WhatsApp app on Windows, macOS, Android, and iOS
@@ -510,11 +522,33 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         <small style={{display:'block',opacity:.7,fontWeight:600}}>{t('أعضاء الفرع النشطين','Active Members')}</small>
         <strong style={{fontSize:'1.8rem'}}>{members.length}</strong>
       </div>
+      <div className="card" style={{padding:'14px 18px',margin:0,border:unreadable.length?'1px solid rgba(220,38,38,0.35)':'1px solid var(--line)'}}>
+        <small style={{display:'block',opacity:.7,fontWeight:600}}>{t('أرقام مش هتوصل واتساب','Numbers WhatsApp cannot reach')}</small>
+        <strong style={{fontSize:'1.8rem',color:unreadable.length?'#dc2626':'inherit'}}>{unreadable.length}</strong>
+      </div>
       <div className="card" style={{padding:'14px 18px',margin:0}}>
         <small style={{display:'block',opacity:.7,fontWeight:600}}>{t('القوالب المفعلة','Active Templates')}</small>
         <strong style={{fontSize:'1.8rem'}}>{templates.filter(x=>x.enabled).length} / {templates.length||7}</strong>
       </div>
     </div>
+
+    {(unreadable.length>0||missingNumber>0)&&<div role="alert" className="card" style={{padding:'14px 18px',marginBottom:'20px',border:'1px solid rgba(220,38,38,0.35)',background:'rgba(220,38,38,0.04)'}}>
+      <b style={{display:'flex',alignItems:'center',gap:'8px',color:'#b91c1c'}}><AlertTriangle size={ICON.md}/> {unreadable.length>0
+        ? t(`رسائل ${unreadable.length} عضو مش هتوصل: رقمه متخزن بصيغة مش صالحة`,'Messages to '+unreadable.length+' members will not arrive: the stored number cannot be read')
+        : t(`${missingNumber} عضو من غير رقم موبايل`,'Members with no phone number: '+missingNumber)}</b>
+      {unreadable.length>0&&<>
+        <p style={{margin:'6px 0 8px',fontSize:'0.9rem',opacity:.85}}>
+          {t('التذكير والتجديد والغياب بيتسقطوا لهؤلاء الأعضاء بدل ما يتبعتوا. صحّح الرقم من ملف العضو (أي صيغة مقبولة: 01012345678 أو 0101 234 5678 أو +201012345678) وهيرجع يشتغل تلقائيًا.','Renewal, absence and other reminders are dropped for these members instead of being sent. Fix the number in the member file (any format works: 01012345678, 0101 234 5678 or +201012345678) and it starts working again.')}
+        </p>
+        <ul style={{margin:0,paddingInlineStart:'20px',fontSize:'0.88rem',lineHeight:'1.7'}}>
+          {unreadable.slice(0,20).map(m=><li key={m.id}>{m.name} · <bdi dir="ltr">{m.phone}</bdi></li>)}
+        </ul>
+        {unreadable.length>20&&<p style={{margin:'6px 0 0',fontSize:'0.8rem',opacity:.75}}>{t(`و${unreadable.length-20} غيرهم`,'and '+(unreadable.length-20)+' more')}</p>}
+      </>}
+      {missingNumber>0&&<p style={{margin:'8px 0 0',fontSize:'0.85rem',opacity:.8}}>{unreadable.length>0
+        ? t(`و${missingNumber} عضو تاني من غير رقم: مش هيتوصله أي تذكير لحد ما يتكتب رقمه من ملف العضو.`,'A further '+missingNumber+' members have no number: no reminder reaches them until one is added in the member file.')
+        : t('مش هيتوصله أي تذكير لحد ما يتكتب رقمه من ملف العضو.','No reminder reaches them until a number is added in the member file.')}</p>}
+    </div>}
 
     {/* Navigation Tabs */}
     <div style={{display:'flex',gap:'8px',borderBottom:'2px solid var(--line)',paddingBottom:'8px',marginBottom:'16px',flexWrap:'wrap'}}>
@@ -636,7 +670,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
                   <span style={{fontSize:'0.75rem',padding:'2px 8px',borderRadius:6,background:'var(--purple-soft,#ede9fe)',color:'var(--purple,#7c3aed)',fontWeight:700}}>
                     {labels[x.kind][ar?0:1]}
                   </span>
-                  <small style={{direction:'ltr',opacity:.75,fontWeight:600}}><bdi>{m.phone}</bdi></small>
+                  <small style={{direction:'ltr',opacity:.75,fontWeight:600}}><bdi>{displayMemberPhone(m.phone)}</bdi></small>
                 </div>
                 <div style={{fontSize:'0.84rem',opacity:.8,display:'flex',gap:'12px',flexWrap:'wrap'}}>
                   <span>{t('ينتهي: ','Expires: ')}<b dir="ltr">{displayDate(m.expires)}</b></span>
@@ -721,12 +755,12 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
         </div>
 
         <div style={{display:'grid',gap:'8px'}}>
-          {members.filter(m=>matchesSearch(m.name+' '+m.phone,search)).slice(0,50).map(m=>{
+          {members.filter(m=>matchesSearch(m.name+' '+m.phone+' '+displayMemberPhone(m.phone),search)).slice(0,50).map(m=>{
             const phone=m.phone;
             return <article className="preference-row" key={m.id} style={{padding:'10px 14px',borderRadius:8,border:'1px solid var(--line)',display:'flex',flexWrap:'wrap',gap:'12px',alignItems:'center',justifyContent:'space-between'}}>
               <div style={{flex:'1 1 220px',minWidth:0}}>
                 <b>{m.name}</b>
-                <small style={{display:'block',opacity:.75,direction:'ltr'}}><bdi>{phone}</bdi></small>
+                <small style={{display:'block',opacity:.75,direction:'ltr'}}><bdi>{displayMemberPhone(phone)}</bdi></small>
                 <small style={{fontSize:'0.75rem',color:'var(--muted)'}}>{t('تاريخ الانتهاء: ','Expires: ')}{displayDate(m.expires)}</small>
               </div>
               <button
@@ -834,7 +868,7 @@ export default function ManualWhatsApp({state,owner,branch,ar,mutate}:Props){
               {labels[modalState.kind][ar?0:1]}
             </span>
             <span style={{fontSize:'0.85rem',opacity:.8}}>
-              {t('الهاتف: ','Phone: ')}<b style={{direction:'ltr',display:'inline-block'}}>{modalState.member.phone}</b>
+              {t('الهاتف: ','Phone: ')}<b style={{direction:'ltr',display:'inline-block'}}>{displayMemberPhone(modalState.member.phone)}</b>
             </span>
           </div>
 

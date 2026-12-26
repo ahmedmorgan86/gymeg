@@ -1,5 +1,6 @@
 import type {Member} from './domain.ts';
 import {firstNameOf} from './member-name.ts';
+import {memberPhoneDigits} from './member-phone-format.ts';
 
 /** Gender segmentation for the member list and for group messages.
  *  A member with no gender recorded is its own segment: the club must never be told
@@ -33,8 +34,10 @@ export function segmentPhones(members:Pick<Member,'phone'>[]):string[]{
  const seen=new Set<string>();
  const out:string[]=[];
  for(const m of members){
-  const digits=(m.phone??'').replace(/[^0-9]/g,'');
-  if(digits.length<8||seen.has(digits))continue;
+  // The same rule the send path uses: a number that cannot be read is left out rather than
+  // copied as local digits, because a wa.me link without a country code reaches nobody.
+  const digits=memberPhoneDigits(m.phone);
+  if(!digits||seen.has(digits))continue;
   seen.add(digits);
   out.push(digits);
  }

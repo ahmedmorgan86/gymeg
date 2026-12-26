@@ -26,8 +26,7 @@ export function segmentRecipients(members:Member[],segment:Segment):{recipients:
   if(segment!=='all'&&memberSegment(m)!==segment){skipped.otherSegment+=1;continue;}
   if(m.archived||m.demo){skipped.notEligible+=1;continue;}
   if(m.whatsapp?.enabled!==true){skipped.noConsent+=1;continue;}
-  const raw=(m.phone??'').trim().replace(/[\s()-]/g,'');
-  const to=whatsappPhone(m.phone??'')??(/^01[0125][0-9]{8}$/.test(raw)?'20'+raw.slice(1):null);
+  const to=whatsappPhone(m.phone??'');
   if(!to){skipped.noNumber+=1;continue;}
   if(seen.has(to)){skipped.duplicateNumber+=1;continue;}
   seen.add(to);

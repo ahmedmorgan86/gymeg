@@ -8,18 +8,19 @@ const op=(s,type,data={})=>applyOperation(s,{type,branch:'main',...data},now,'QA
 const add=(s,phone,name='عضو')=>op(s,'member.save',{name,phone,joined:'2026-12-01',expires:'2027-12-01',branch:'main'});
 
 test('a phone is stored in one shape, and text that is not a number is left alone', () => {
-  assert.equal(canonicalMemberPhone('201210237652'), '01210237652');
-  assert.equal(canonicalMemberPhone('01210237652'), '01210237652');
-  assert.equal(canonicalMemberPhone('010 9790 5455'), '01097905455');
-  assert.equal(canonicalMemberPhone('٠١٠٩٧٩٠٥٤٥٥'), '01097905455');
-  assert.equal(canonicalMemberPhone('+20 109 790 5455'), '01097905455');
-  assert.equal(canonicalMemberPhone('landline 03-555'), 'landline 03-555');
+  assert.equal(canonicalMemberPhone('201210237652'), '+201210237652');
+  assert.equal(canonicalMemberPhone('01210237652'), '+201210237652');
+  assert.equal(canonicalMemberPhone('010 9790 5455'), '+201097905455');
+  assert.equal(canonicalMemberPhone('٠١٠٩٧٩٠٥٤٥٥'), '+201097905455');
+  assert.equal(canonicalMemberPhone('+20 109 790 5455'), '+201097905455');
+  assert.equal(canonicalMemberPhone('+201097905455'), '+201097905455', 'an E.164 number is left as it is');
+  assert.equal(canonicalMemberPhone('03 1234567'), '03 1234567', 'a landline is kept as typed');
 });
 
 test('a second live member cannot take a number another live member holds', () => {
   let s=add(emptyState(),'01097905455','أحمد');
   assert.equal(s.members.length,1);
-  assert.equal(s.members[0].phone,'01097905455');
+  assert.equal(s.members[0].phone,'+201097905455');
   assert.throws(()=>add(s,'201097905455','مكرر'), /phoneTaken/);
   assert.throws(()=>add(s,'+20 109 790 5455','مكرر'), /phoneTaken/);
   s=add(s,'01210237652','تاني');

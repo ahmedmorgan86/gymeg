@@ -8,6 +8,7 @@ import { createGatewayCheckout, decryptGatewaySecret, signPaymentIntent, type Ch
 import { readMemberSpace, reply, sameOrigin } from '../../lib/server-workspace';
 import { siteOrigin } from '../../lib/seo';
 import { singleFlight } from '../../lib/single-flight';
+import {displayMemberPhone} from '../../lib/member-phone-format';
 
 export async function POST(request: Request) {
   try {
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
         intent,
         token,
         buyerName: member.name,
-        buyerPhone: member.phone,
+        buyerPhone: displayMemberPhone(member.phone),
         itemName: plan.name,
         instapayAddress: gw.instapayAddress,
         notificationUrl: `${origin}/api/payments/webhook`,

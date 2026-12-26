@@ -18,7 +18,8 @@ test('a member with no recorded gender is its own segment, never counted as a ma
 
 test('phone lists skip members with no usable number and drop duplicates',()=>{
  const list=[{phone:'+201012345678'},{phone:'201012345678'},{phone:''},{phone:'123'},{phone:'01098765432'}];
- assert.deepEqual(segmentPhones(list),['201012345678','01098765432']);
+ // One international form, no local digits: a wa.me link built from 010... reaches nobody.
+ assert.deepEqual(segmentPhones(list),['201012345678','201098765432']);
 });
 
 test('one group message becomes a personal one by filling in the first name',()=>{

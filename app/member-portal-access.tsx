@@ -3,6 +3,7 @@ import {useState, useEffect, useEffectEvent} from 'react';
 import {AlertTriangle, Ban, CheckCircle2, Clock3, Copy, Eye, Info, Lock, MessageCircle, Pencil, RefreshCw, Save, ShieldCheck, Smartphone} from 'lucide-react';
 import {ICON} from './lib/icon-size';
 import {useConfirmDialog} from '../components/ui/use-confirm-dialog';
+import {displayMemberPhone} from './lib/member-phone-format';
 
 type AccessProps = {member: string; owner: string; ar: boolean; busy: boolean; autoLoad?: boolean};
 
@@ -111,7 +112,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
     if (!credentials?.phone || !credentials?.pin) return;
     const cleanPhone = credentials.phone.replace(/[^0-9]/g, '');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.com';
-    const text = `${t('أهلاً بك في نادينا! 🎉', 'Welcome to the club! 🎉')}\n\n${t('بيانات دخولك لتطبيق الأعضاء:', 'Your sign-in details:')}\n🔗 ${origin}/member\n📱 ${t('رقم الدخول (الموبايل):', 'Mobile:')} ${credentials.phone}\n🔑 ${t('كلمة المرور المؤقتة:', 'Temporary PIN:')} ${credentials.pin}\n\n🔒 ${t('ملاحظة: سيُطلب منك تغيير الرقم السري فور تسجيل الدخول لضمان خصوصيتك وأمان حسابك.', 'Note: You will be asked to change this temporary PIN upon first sign-in for your security.')}`;
+    const text = `${t('أهلاً بك في نادينا! 🎉', 'Welcome to the club! 🎉')}\n\n${t('بيانات دخولك لتطبيق الأعضاء:', 'Your sign-in details:')}\n🔗 ${origin}/member\n📱 ${t('رقم الدخول (الموبايل):', 'Mobile:')} ${displayMemberPhone(credentials.phone)}\n🔑 ${t('كلمة المرور المؤقتة:', 'Temporary PIN:')} ${credentials.pin}\n\n🔒 ${t('ملاحظة: سيُطلب منك تغيير الرقم السري فور تسجيل الدخول لضمان خصوصيتك وأمان حسابك.', 'Note: You will be asked to change this temporary PIN upon first sign-in for your security.')}`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -119,7 +120,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
     if (!credentials?.phone) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gymeg.com';
     const pinPart = credentials.pin ? `\n${t('الرقم السري المؤقت:', 'Temporary PIN:')} ${credentials.pin}` : '';
-    const fullText = `${t('تطبيق الأعضاء:', 'Member App:')} ${origin}/member\n${t('الموبايل:', 'Mobile:')} ${credentials.phone}${pinPart}`;
+    const fullText = `${t('تطبيق الأعضاء:', 'Member App:')} ${origin}/member\n${t('الموبايل:', 'Mobile:')} ${displayMemberPhone(credentials.phone)}${pinPart}`;
     try {
       await navigator.clipboard.writeText(fullText);
       setMessage(t('تم نسخ بيانات الدخول بنجاح.', 'Sign-in details copied successfully.'));
@@ -227,7 +228,7 @@ function MemberPhoneAccess({member, owner, ar, busy, autoLoad}: AccessProps) {
               <input
                 dir="ltr"
                 readOnly
-                value={credentials.phone || t('غير مسجل', 'Not recorded')}
+                value={displayMemberPhone(credentials.phone) || t('غير مسجل', 'Not recorded')}
                 style={{fontWeight: 700, fontSize: 16, background: 'var(--surface)', border: '1px solid var(--line)'}}
               />
             </label>

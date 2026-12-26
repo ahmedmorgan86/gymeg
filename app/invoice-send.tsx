@@ -6,7 +6,7 @@ type Send={status:string;updated_at:string};
 const reasons:Record<string,[string,string]>={
  consent:['العضو مش موافق على رسائل واتساب.','This member has WhatsApp messages turned off.'],
  optedOut:['العضو طلب إيقاف رسائل واتساب.','This member opted out of WhatsApp messages.'],
- noPhone:['لا يوجد رقم موبايل صالح للعضو.','The member has no valid phone number.'],
+ noPhone:['رقم موبايل العضو مش صالح للإرسال. صحّحه من ملف العضو (أي صيغة مقبولة) وجرّب تاني.','This member number cannot be used for sending. Fix it in the member file (any format works) and try again.'],
  noConnection:['واتساب النادي مش متصل. اربطه من رسائل النادي.','The club WhatsApp is not connected. Connect it under club messages.'],
  plan:['الباقة الحالية للنادي ما فيهاش واتساب التلقائي.','The current club plan does not include WhatsApp automation.'],
  license:['الاشتراك مش نشط، فالإرسال مقفول. افتح الأندية والتراخيص للتفعيل أو التجديد.','The subscription is not active, so sending is blocked. Open Clubs & licenses to activate or renew.'],

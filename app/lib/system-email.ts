@@ -16,6 +16,7 @@ import {invoiceEmail, receiptEmail, welcomeEmail} from './email-template.ts';
 import {sendMail, validAddress, type MailAttachment} from './smtp-client.ts';
 import {signInvoiceLink} from './invoice-link.ts';
 import {siteOrigin} from './seo.ts';
+import {displayMemberPhone} from './member-phone-format.ts';
 
 export type SystemEmailSettings={
   enabled:boolean;
@@ -223,7 +224,7 @@ export async function sendInvoiceEmail(owner:string,state:GymState,invoice:Invoi
       lang:ar?'ar':'en',
       currency:state.settings.currency,
       club:{name:state.settings.name,branch},
-      member:{name:member.name,phone:member.phone,membershipNumber:member.membershipNumber,email:to},
+      member:{name:member.name,phone:displayMemberPhone(member.phone),membershipNumber:member.membershipNumber,email:to},
       invoice:{id:invoice.id.slice(0,12).toUpperCase(),title:invoice.title,total:invoice.total,due:invoice.due,issuedAt:invoice.at,discount:invoice.pricing?.discount,promo:invoice.pricing?.promo?.code,voided:invoice.voided},
       payments:applied,
       outstanding,
@@ -265,7 +266,7 @@ export async function sendReceiptEmail(owner:string,state:GymState,payment:Payme
       lang:ar?'ar':'en',
       currency:state.settings.currency,
       club:{name:state.settings.name,branch:state.branches.find((item)=>item.id===payment.branch)?.name},
-      member:{name:member.name,phone:member.phone,membershipNumber:member.membershipNumber,email:to},
+      member:{name:member.name,phone:displayMemberPhone(member.phone),membershipNumber:member.membershipNumber,email:to},
       invoice:{id:(invoice?.id??payment.id).slice(0,12).toUpperCase(),title:invoice?.title??member.name,total:invoice?.total??payment.minor,due:payment.day,issuedAt:payment.day},
       payments:[],
       outstanding,

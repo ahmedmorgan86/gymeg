@@ -1,6 +1,6 @@
 import {MEMBER_PHOTO_MAX,MEMBER_PHOTO_SIZE} from './member-photo-input.ts';
 import {isRealDay} from './real-day.ts';
-import {latinDigits,normalizeMemberPhone} from './member-phone-format.ts';
+import {keepsTypedPhone,normalizeMemberPhone} from './member-phone-format.ts';
 import {isPhotoDataUrl} from './photo-data-url.ts';
 import {nextMembershipNumber} from './membership-number.ts';
 import {changeCard,closeExpiredVisits,saveMemberDetails,fullName,memberPhone,debt,receptionPolicy,type MembershipCard,type ReceptionPolicy} from './member-console.ts';
@@ -202,19 +202,25 @@ function cancelClassCharge(s:GymState,c:GymClass,member:string){for(const charge
 if(invoice)voidInvoiceWithRelease(s,invoice);}}
 
 /**
- * One stored shape for a member phone.
+ * One stored shape for a member phone: E.164.
  *
  * The same Egyptian number reached the database in two shapes (201210237652 and 01210237652) and
- * the member list showed them as two different people. A number that parses is stored in the local
- * form the club reads out loud (0 + 10 digits); anything that does not parse is kept exactly as
- * typed, because a landline or a foreign number written down by hand must not be mangled.
+ * the member list showed them as two different people. A number that parses is stored once, as
+ * +201012345678, whatever the club typed (01012345678, 0101 234 5678, 002010…, Arabic-Indic
+ * digits); the club still reads the local 0XXXXXXXXXX form through displayMemberPhone(). Anything
+ * that does not parse is kept exactly as typed, because a landline or a foreign number written
+ * down by hand must not be mangled - and it is listed for the club as unreachable instead of being
+ * dropped at send time.
  */
 export function canonicalMemberPhone(raw:string):string{
- const compact=latinDigits(raw).replace(/[\s().-]/g,'');
- const intl=normalizeMemberPhone(compact);
- if(!intl)return raw.trim();
- if(intl.startsWith('+20')&&intl.length===13)return '0'+intl.slice(3);
- return intl;
+ const typed=raw.trim();
+ if(!typed)return '';
+ const e164=normalizeMemberPhone(typed);
+ if(e164)return e164;
+ if(keepsTypedPhone(typed))return typed;
+ // The form refuses this number, so storage refuses it too: a caller that skips the form must
+ // not swallow it and save an empty phone in its place.
+ throw new RuleError('phone11');
 }
 
 /** True when another live member in the same branch already holds this number. */

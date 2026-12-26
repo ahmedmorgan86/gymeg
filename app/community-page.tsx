@@ -10,6 +10,7 @@ import {threadSeenKey,readThreadSeen,writeThreadSeen,seedThreadSeen,markThreadSe
 import {unreadThreadCount,threadUnreadCount} from './lib/community-unread';
 import {parseRead,mergeRead} from './lib/notification-read-state';
 import {usePreference,notifyPreferenceChange} from './use-preference';
+import {displayMemberPhone} from './lib/member-phone-format';
 
 type ConversationSection = 'unread' | 'unanswered' | 'today' | 'replied' | 'all' | 'new';
 
@@ -135,7 +136,7 @@ export default function CommunityPage({
     section==='replied'?repliedMembers:
     section==='new'?membersWithoutThread:
     allThreadMembers
-  ).filter(x=>(x.name+' '+x.phone).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  ).filter(x=>(x.name+' '+x.phone+' '+displayMemberPhone(x.phone)).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
   async function save(e:FormEvent<HTMLFormElement>,op:(f:FormData)=>Omit<Operation,'branch'>&{type:string}){
     e.preventDefault();
@@ -254,7 +255,7 @@ export default function CommunityPage({
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'3px',flexWrap:'wrap'}}>
                       <b>{m.name}</b>
-                      <small style={{opacity:.7}}>{m.phone}</small>
+                      <small style={{opacity:.7}}>{displayMemberPhone(m.phone)}</small>
                       {unreadFor(m.id)>0?(
                         <span style={{fontSize:'0.72rem',padding:'2px 7px',borderRadius:6,background:'#ef4444',color:'#fff',fontWeight:700}}>
                           {ar?unreadFor(m.id)+' جديد':unreadFor(m.id)+' new'}
@@ -288,7 +289,7 @@ export default function CommunityPage({
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--line)',paddingBottom:'10px',marginBottom:'14px'}}>
                 <div>
                   <h3 style={{margin:0}}>{selectedMember.name}</h3>
-                  <small style={{opacity:.75}}>{selectedMember.phone}</small>
+                  <small style={{opacity:.75}}>{displayMemberPhone(selectedMember.phone)}</small>
                 </div>
                 <button className="button secondary" type="button" onClick={()=>setSelected('')}>{t('إغلاق المحادثة','Close chat')}</button>
               </div>

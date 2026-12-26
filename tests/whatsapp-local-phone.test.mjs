@@ -38,7 +38,7 @@ test('a member stored with a local number is reachable',()=>{
 });
 
 test('an unusable number is counted as skipped, not dropped silently',()=>{
-  const {state}=club('010001');
+  const {state}=club('03 1234567');
   const plan=dueMessagesReport(state,renewalRule(),now);
   assert.equal(plan.jobs.length,0);
   assert.deepEqual(plan.skipped.map(s=>s.reason),['phone']);

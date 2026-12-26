@@ -6,6 +6,7 @@
 // results already were, so nothing above the field moves while the list grows.
 import {useEffect,useId,useRef,useState} from 'react';
 import type {MemberSuggestion} from './lib/member-search';
+import {displayMemberPhone} from './lib/member-phone-format';
 
 export default function MemberSearchSuggest({rows,ar,onPick}:{
  rows:MemberSuggestion[];ar:boolean;onPick:(id:string)=>void;
@@ -16,7 +17,7 @@ export default function MemberSearchSuggest({rows,ar,onPick}:{
   {rows.map(row=><li key={row.member.id}>
    <button type="button" className="member-suggest-row" onClick={()=>onPick(row.member.id)}>
     <strong className="ms-name">{row.member.name}</strong>
-    {row.member.phone?<span className="ms-phone" dir="ltr">{row.member.phone}</span>:null}
+    {row.member.phone?<span className="ms-phone" dir="ltr">{displayMemberPhone(row.member.phone)}</span>:null}
     <span className={'ms-state '+row.tone}>{row.state}</span>
    </button></li>)}
  </ul>;
@@ -62,7 +63,7 @@ export function MemberSearchField({query,onQuery,rows,ar,onPick,label,placeholde
    {rows.map((row,index)=><li key={row.member.id} role="option" id={`${id}-row-${index}`} aria-selected={index===active}
      onMouseEnter={()=>setActive(index)} onMouseDown={e=>{e.preventDefault();choose(row.member.id);}}>
     <strong className="ms-name">{row.member.name}</strong>
-    {row.member.phone?<span className="ms-phone" dir="ltr">{row.member.phone}</span>:null}
+    {row.member.phone?<span className="ms-phone" dir="ltr">{displayMemberPhone(row.member.phone)}</span>:null}
     <span className={'ms-state '+row.tone}>{row.state}</span>
    </li>)}
   </ul>:null}

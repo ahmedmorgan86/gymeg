@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {normalizeMemberPhone} from './member-phone-format.ts';
 import {displayDate} from './display-date.ts';
 import {displayExpiry} from './membership-periods.ts';
 import type {GymState,Member} from './domain.ts';
@@ -7,19 +8,21 @@ const iso=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>Number.isFinite(Date
 export const whatsappRule=z.object({id:z.string().uuid(),branch:z.string().min(1).max(250),name:z.string().trim().min(1).max(100),kind:z.enum(['welcome','policy','birthday','occasion','absence','renewal','expired']),enabled:z.boolean(),time:z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).default('09:00'),template:z.string().regex(/^[a-z0-9_]{1,512}$/),language:z.enum(['ar','en','en_US','en_GB']),offset:z.number().int().min(1).max(90),date:iso.optional(),parameters:z.array(z.string().max(500)).max(10),document:z.string().url().max(2000).optional(),messageText:z.string().max(2000).optional(),createdAt:z.string().datetime()}).strict().refine(r=>r.kind!=='occasion'||!!r.date).refine(r=>!r.document||r.document.startsWith('https://'));
 export type WhatsAppRule=z.infer<typeof whatsappRule>;
 // A member's number is stored however the club typed it: +2010…, 002010…, or the local
-// 010… form. All three normalise to the digits-only international form the provider
-// wants, using the club's country for the local case. Egypt (+20) is the default
-// because that is where the clubs are; a number that still cannot be normalised
-// returns null and the caller reports it rather than dropping the member silently.
-export function whatsappPhone(raw:string,country='20'){
- const cleaned=String(raw??'').replace(/[\s().-]/g,'');
- if(!cleaned)return null;
- let p=cleaned;
- if(p.startsWith('+'))p=p.slice(1);
- else if(p.startsWith('00'))p=p.slice(2);
- else if(p.startsWith('0'))p=country.replace(/^\+/,'')+p.slice(1);
- const digits=p.replace(/\D/g,'');
- return /^[1-9][0-9]{7,14}$/.test(digits)?digits:null;
+// 010… form. All three normalise to the digits-only international form the provider wants,
+// through the same normalizeMemberPhone every other path uses. A number that cannot be
+// normalised returns null, and the caller counts the member as skipped rather than sending
+// to a guess; the club sees that member on the WhatsApp page instead of losing the reminder.
+// Egypt-first: the local forms above are Egyptian, because that is where the clubs are. A club
+// in another country needs its own local-number rule here, and there is no country parameter
+// to fall back on any more - the one that existed was only ever called with its default.
+export function whatsappPhone(raw:string){
+ // One rule for storage, the send path and the club's own "this number will not arrive"
+ // warning: whatever shape a number was stored in, it is read by normalizeMemberPhone and
+ // nothing else. When that cannot read the number this returns null and the caller skips the
+ // member instead of sending to a number it guessed - a message to the wrong person is worse
+ // than a message that did not go out, and the club sees the skipped member either way.
+ const e164=normalizeMemberPhone(raw);
+ return e164?e164.slice(1):null;
 }
 export function renderParameter(text:string,m:Member,gym:string,extra?:{branch?:string;balance?:string;date?:string;occasion?:string;expires?:string}){return text.replaceAll('{name}',m.name).replaceAll('{gym}',gym).replaceAll('{expires}',displayDate(extra?.expires??m.expires)).replaceAll('{branch}',extra?.branch??m.branch).replaceAll('{balance}',extra?.balance??'0').replaceAll('{date}',extra?.date??'').replaceAll('{occasion}',extra?.occasion??'');}
 export type WhatsAppSkip={member:string;name:string;reason:'no-consent'|'phone'};
