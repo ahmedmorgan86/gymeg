@@ -43,7 +43,7 @@ test('the helper takes the field name, so a second omitted collection needs no n
 
 test('the surfaces that read the collection directly show a dash, not a zero', () => {
   const board = read('app/club-board.tsx');
-  assert.match(board, /\{visitsOmitted \? '—' : inside\.length\}/, 'the in-club count');
+  assert.match(board, /\{insideCount === null \? '—' : insideCount\}/, 'the in-club count');
   assert.match(board, /'حضور الفرع مش محمّل — افتح تبويب الحضور'/, 'and the list says not loaded instead of "nobody is inside"');
   const settings = read('app/club-settings.tsx');
   assert.match(settings, /branchToday=visitsOmitted\?null:/, 'the branch today column');

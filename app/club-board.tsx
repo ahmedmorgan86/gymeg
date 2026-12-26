@@ -8,6 +8,11 @@ import {membershipIssue, outstanding} from './lib/extensions';
 import {displayTime} from './lib/display-date';
 import {paymentMethodLabel} from './lib/payment-method';
 import styles from './club-board.module.css';
+import {useVisitCounts} from './use-visit-counts';
+import {useLastVisits} from './use-last-visits';
+import {dayAt} from './lib/domain';
+import {presentMemberIds} from './lib/presence-rule';
+import {receptionPolicy} from './lib/member-console';
 
 // His dashboard, in his order (design kit v2, 23 December 2026).
 //
@@ -37,6 +42,7 @@ export default function ClubBoard({
   today,
   ar,
   visitsOmitted = false,
+  owner,
   onTask,
   monthlySummary,
   canSeeMoney = true,
@@ -50,6 +56,8 @@ export default function ClubBoard({
   ar: boolean;
   /** The packet left `visits` out: the count is unknown, never zero. */
   visitsOmitted?: boolean;
+  /** The tenant whose counts to read when the packet left visits out. */
+  owner?: string;
   onTask?: (task: 'collect' | 'checkin' | 'classes' | 'members') => void;
   // The control room's month figures, kept inside the cash card rather than beside the cards.
   // The month's three gauges are NOT in here: a card titled cash that also holds a mini dashboard
@@ -83,12 +91,27 @@ export default function ClubBoard({
   const members = branchMembers(state, branch, {demo: true, archived: false});
   const activeCount = members.filter((m) => membershipIssue(state, m, today) === null).length;
 
+  // Who is inside is the same question the attendance screen answers, so it takes the same rule: a
+  // visit that was never closed still ends after the club's auto-exit window. Filtering on
+  // `!leftAt` alone kept a member counted hours after they left.
+  const nowIso = new Date().toISOString();
+  const present = presentMemberIds(state, branch, nowIso, receptionPolicy(state).autoExitMinutes);
+  const {data:visitCounts}=useVisitCounts(state,owner,branch,today);
+  const {last:memLast}=useLastVisits(state,owner,branch,today,Boolean(owner));
   const inside = state.visits
-    .filter((v) => v.branch === branch && v.day === today && !v.leftAt)
+    .filter((v) => v.branch === branch && v.day === today && present.has(v.member))
     .sort((a, b) => a.at.localeCompare(b.at));
 
-  const paidToday = state.payments.filter((p) => p.branch === branch && p.day === today && !p.voided);
-  const collected = paidToday.reduce((sum, p) => sum + p.minor, 0);
+  // The vault card shows the drawer, not "every payment recorded today": cash only, demo members out,
+  // and the day's cash shop sales in — the same arithmetic finance.close uses to compare the drawer.
+  // On Morgan Club the card read 1,500 against a 0 drawer because a 1,000 demo payment was counted.
+  const realMemberIds = new Set(state.members.filter((m) => !m.demo).map((m) => m.id));
+  const paidToday = state.payments.filter((p) => p.branch === branch && p.day === today && !p.voided && realMemberIds.has(p.member));
+  const collected =
+    paidToday.filter((p) => p.method === 'cash').reduce((sum, p) => sum + p.minor, 0) +
+    (state.shopSales ?? [])
+      .filter((sale) => sale.branch === branch && !sale.voided && sale.demo !== true && sale.method === 'cash' && dayAt(sale.at, state.settings.timezone) === today)
+      .reduce((sum, sale) => sum + sale.total, 0);
   const byMethod = paidToday.reduce<Record<string, number>>((acc, p) => {
     acc[p.method] = (acc[p.method] ?? 0) + p.minor;
     return acc;
@@ -116,19 +139,25 @@ export default function ClubBoard({
     return left >= 0 && left <= 2;
   });
   const absent = workList.filter((m) => {
-    const last = lastVisit.get(m.id) ?? m.joined;
+    // A member with no recorded visit is not a member who stopped coming. The old fallback used the
+    // join date, so every member more than three weeks past joining appeared in this list even if
+    // they trained yesterday.
+    const last = memLast ? memLast.get(m.id) : visitsOmitted ? undefined : lastVisit.get(m.id);
+    if (!last) return false;
     return last < today && daysBetween(last, today) >= 21;
   });
 
   // His phone dues card names who owes what, so reception can collect from the card itself.
   // The rows are mobile-only (CSS); the desktop card keeps the total it has always shown.
-  const duesRows = (() => {
+  const duesAll = (() => {
     const byId = new Map(state.members.map((m) => [m.id, m]));
     const totals = new Map<string, {minor: number; due: string}>();
     for (const i of state.invoices ?? []) {
       if (i.voided || i.branch !== branch) continue;
+      // Rows come from the same scope as the total above them: an archived member who still owes is
+      // still a debt (500 EGP vanished from this card when its member was archived).
       const m = byId.get(i.member);
-      if (m?.archived) continue;
+      if (m && m.demo) continue;
       const left = outstanding(state, i);
       if (left <= 0) continue;
       const seen = totals.get(i.member);
@@ -136,12 +165,19 @@ export default function ClubBoard({
     }
     return [...totals.entries()]
       .sort((a, b) => b[1].minor - a[1].minor)
-      .slice(0, 3)
       .map(([id, v]) => ({m: byId.get(id), minor: v.minor, late: Math.max(0, daysBetween(v.due, today))}));
   })();
+  // The card's figure is the sum of these rows, so the number and the list under it can never tell
+  // two different stories: an archived member's debt is a debt (archiving is not a write-off), and a
+  // demo member's is not real money. branchTotals keeps the strict real scope for the reports.
+  const duesTotal = duesAll.reduce((n, r) => n + r.minor, 0);
+  const duesRows = duesAll.slice(0, 3);
 
   const bookings = remaining.reduce((n, c) => n + c.members.length, 0);
-  const share = !visitsOmitted && activeCount > 0 ? Math.min(100, Math.round((inside.length / activeCount) * 100)) : 0;
+  // With visits left out of the packet the count comes from the server, and if that read fails the
+  // card says «—»: a zero here would claim the club is empty.
+  const insideCount = visitCounts ? visitCounts.presentCount : visitsOmitted ? null : inside.length;
+  const share = insideCount !== null && activeCount > 0 ? Math.min(100, Math.round((insideCount / activeCount) * 100)) : null;
   const name = (m: Member | undefined) => m?.name ?? t('عضو', 'Member');
 
   return (
@@ -165,16 +201,16 @@ export default function ClubBoard({
             {/* "0 / 12" reads as "12 من 0" in Arabic: the two numbers swap places for the reader
                 because the slash carries no direction. Words carry it, so the card says
                 «0 من 12» and needs no bidi trick. */}
-            <b>{visitsOmitted ? '—' : inside.length}</b>
+            <b>{insideCount === null ? '—' : insideCount}</b>
             {activeCount > 0 && <span> {t(`من ${activeCount}`, `of ${activeCount}`)}</span>}
           </p>
           <p className={styles.note}>
             {activeCount > 0
-              ? t(`${share}% من الأعضاء النشطين`, `${share}% of active members`)
+              ? share === null ? t('النسبة غير معروفة', 'Share unknown') : t(`${share}% من الأعضاء النشطين`, `${share}% of active members`)
               : t('لا يوجد أعضاء نشطون مسجلون في هذا الفرع', 'No active members in this branch')}
           </p>
           {activeCount > 0 && (
-            <div className={styles.bar}><i style={{width: `${share}%`}}/></div>
+            <div className={styles.bar}><i style={{width: `${share ?? 0}%`}}/></div>
           )}
           {!visitsOmitted && inside.length > 0 && (
             <button type="button" className={styles.link} onClick={() => onTask?.('checkin')}>
@@ -201,7 +237,7 @@ export default function ClubBoard({
         <article className={styles.card}>
           <h3><Clock size={16}/>{t('مستحقات معلقة', 'Outstanding dues')}</h3>
           {canSeeMoney ? <>
-            <p className={styles.figure}><b>{money(row?.dues ?? 0)}</b></p>
+            <p className={styles.figure}><b>{money(duesTotal)}</b></p>
             <p className={styles.note}>{t('على الأعضاء المتأخرين في هذا الفرع', 'owed by members in this branch')}</p>
             {duesRows.length > 0 && (
               <ul className={styles.duesRows}>
@@ -210,7 +246,7 @@ export default function ClubBoard({
                     <span className={styles.avatar}>{(r.m?.name ?? '?').slice(0, 1)}</span>
                     <span className={styles.who}>
                       <b>{name(r.m)}</b>
-                      <small>{r.late > 0 ? t(`متأخر ${r.late} يوم`, `${r.late} days late`) : t('مستحق الآن', 'Due now')}</small>
+                      <small>{r.m?.archived ? t('مؤرشف · عليه متبقي', 'Archived · still owes') : r.late > 0 ? t(`متأخر ${r.late} يوم`, `${r.late} days late`) : t('مستحق الآن', 'Due now')}</small>
                     </span>
                     <b className={styles.amount}>{money(r.minor)}</b>
                     {canCollect && (

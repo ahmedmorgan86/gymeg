@@ -14,6 +14,9 @@ export type MemberScope={demo?:boolean;archived?:boolean};
 
 /** The scope every "real club" figure uses unless a screen says otherwise. */
 export const REAL_SCOPE:MemberScope={demo:false,archived:false};
+// Archiving a member is not a waiver of their debt. Counts keep using REAL_SCOPE; a dues call site
+// passes {...REAL_SCOPE, archived:true}, the rule full-report.ts already uses. A 500 EGP debt
+// disappeared from the board on 25 December the moment its member was archived.
 
 function inScope(m:Member,scope:MemberScope){
  return (scope.demo||!m.demo)&&(scope.archived||!m.archived);

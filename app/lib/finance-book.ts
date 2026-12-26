@@ -76,7 +76,9 @@ const row=expense.parse({id:newId(),branch:op.branch,category:op.category,title:
 }
 function cashFacts(s:GymState){const realMembers=new Set(s.members.filter(m=>!m.demo).map(m=>m.id));const facts=new Map<string,{minor:number;branch:string}>();const put=(key:string,minor:number,branch:string)=>{facts.set(key,{minor,branch});};
  for(const p of s.payments)if(p.method==='cash'&&realMembers.has(p.member))put('receipt:'+p.id,p.voided?0:p.minor,p.branch);
- for(const x of s.shopSales??[])if(x.method==='cash')put('sale:'+x.id,x.voided?0:x.total-(x.returns??[]).reduce((n,r)=>n+r.quantity*x.lines[r.line].price,0),x.branch);
+ // A seeded demo sale is not cash in the drawer either; the same field that keeps it out of the
+ // collection figures keeps it out of the shift facts.
+ for(const x of s.shopSales??[])if(x.method==='cash'&&x.demo!==true)put('sale:'+x.id,x.voided?0:x.total-(x.returns??[]).reduce((n,r)=>n+r.quantity*x.lines[r.line].price,0),x.branch);
  for(const x of s.coachPayouts??[])if(x.method==='cash')put('coach:'+x.id,-x.minor,x.branch);
  for(const x of s.financeBook?.expenses??[])if(x.method==='cash')put('expense:'+x.id,x.voided?0:-x.minor,x.branch);
  for(const x of s.financeBook?.supplierPayments??[])if(x.method==='cash')put('supplier:'+x.id,-x.minor,x.branch);

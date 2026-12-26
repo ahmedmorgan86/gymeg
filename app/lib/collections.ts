@@ -28,7 +28,9 @@ export function collectionsIn(state:GymState,inside:(day:string)=>boolean,shopDa
   };
   for(const p of state.payments){if(p.voided||!inside(p.day))continue;if(scope.branch&&p.branch!==scope.branch)continue;if(!inScope(p.member))continue;const split=paymentBreakdown(state,p);membership+=split.membership;coaching+=split.coaching;advance+=split.credit;}
   for(const sale of state.shopSales??[]){
-    if(sale.voided)continue;if(scope.branch&&sale.branch!==scope.branch)continue;
+    // A seeded demo sale is not money: the four sample rows carried 31,600 EGP into every
+    // collection figure while the shop had no product behind them.
+    if(sale.voided||sale.demo===true)continue;if(scope.branch&&sale.branch!==scope.branch)continue;
     if(inside(shopDay(sale.at)))shop+=sale.total;
     for(const r of sale.returns??[])if(inside(shopDay(r.at)))shop-=r.quantity*sale.lines[r.line].price;
   }
