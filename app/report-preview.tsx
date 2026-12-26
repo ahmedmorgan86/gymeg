@@ -42,7 +42,7 @@ export default function ReportPreview({url,ar,onClose}:{url:string;ar:boolean;on
   setReady(true);
   setFailure('none');
  };
- return <div className="modal-backdrop">
+ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <section ref={dialog} tabIndex={-1} className="modal report-preview" role="dialog" aria-modal="true" aria-label={t('معاينة التقرير الشامل','Full report preview')}>
    <div className="card-head">
     <h2>{t('التقرير الشامل','Comprehensive report')}</h2>
