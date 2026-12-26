@@ -38,7 +38,6 @@ import { audioUnlocker, safePlayAudio } from './lib/audio-unlocker';
 import VoxStudioPanel from './vox-studio-panel';
 import { scheduledMinuteSamples, scheduledWallClockParts } from './lib/announcement-schedule';
 import { shouldRunBrowserAnnouncementScheduler } from './lib/announcement-runtime';
-import { DEFAULT_CHIME_BASE64 } from './lib/default-chime-data';
 
 export type Announcement = SequenceItem & {
   branch: string;
@@ -131,6 +130,9 @@ async function retrieveBlob(id: string): Promise<Blob | undefined> {
       // fallback to embedded base64
     }
     try {
+      // The 620 KB WAV is its own chunk now: it is requested only when the static file above
+      // cannot be reached, so a console load never carries it. Same fallback, same bytes.
+      const { DEFAULT_CHIME_BASE64 } = await import('./lib/default-chime-data');
       const res = await fetch(DEFAULT_CHIME_BASE64);
       return await res.blob();
     } catch {

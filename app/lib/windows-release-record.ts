@@ -6,6 +6,6 @@ export const windowsReleaseRecord = {
   "sha256": "bf8b9c57e5bc686e40116c6eb12eb2035c144e2e6c0bde94711731b5922399a1",
   "size": 56730936,
   "publishedAt": "2026-12-23T02:38:31Z",
-  "generatedAt": "2026-12-23T02:43:24.244Z",
+  "generatedAt": "2026-12-26T03:56:05.202Z",
   "source": "release windows-1.1.37 in ahmedmorgan86/gymeg"
 } as const;
