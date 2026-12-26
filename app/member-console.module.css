@@ -126,7 +126,11 @@
 /* Measured 25 December: the cell is 100px, the badge «قريب من الانتهاء» needs 137px, the cell is
    overflow:visible and the badge nowrap, so it ran 42px left over the remaining-amount column.
    Inside a table cell the badge now fits its cell and wraps instead of covering a number. */
-td .warning{max-width:100%;white-space:normal}
+/* Measured on the live build 637b0e62 at 1280 and 1112: the status pill kept one line and ran past
+   its 100px cell into the money column (badge 114 wide at (243,698), price at (192,682) - 19px of
+   horizontal overlap). The earlier rule covered only .warning, so .active/.expired/.neutral still
+   overflowed. All four now fit the cell and wrap instead of covering a number. */
+td .active,td .expired,td .neutral,td .warning{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .active::before,.expired::before,.neutral::before,.warning::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
 
 /* Row actions (2026-12-17): the primary action stays visible and everything else moves behind one ⋯
