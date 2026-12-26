@@ -11,7 +11,8 @@ import {registerHooks} from 'node:module';
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === 'server-only') return {url: 'data:text/javascript,export{}', shortCircuit: true};
-    if (specifier === 'next/server') return {url: new URL('../node_modules/next/server.js', import.meta.url).href, shortCircuit: true};
+    // See proxy-boundary.test.mjs: short-circuiting a CommonJS file makes its named exports undefined.
+    if (specifier === 'next/server') return next(new URL('../node_modules/next/server.js', import.meta.url).href, context);
     try { return next(specifier, context); }
     catch (error) {
       if (error.code === 'ERR_MODULE_NOT_FOUND' && specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) return next(specifier + '.ts', context);

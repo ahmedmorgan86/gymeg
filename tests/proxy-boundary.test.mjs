@@ -10,7 +10,11 @@ registerHooks({
     if (specifier === 'server-only') return { url: 'data:text/javascript,export{}', shortCircuit: true };
     // The real NextResponse, resolved to its CJS file because next's exports
     // map does not expose ./server to plain ESM imports outside a Next build.
-    if (specifier === 'next/server') return { url: new URL('../node_modules/next/server.js', import.meta.url).href, shortCircuit: true };
+    // The real NextResponse. Passing the file URL through next() lets the loader see that the file is
+    // CommonJS; short-circuiting it here handed a CJS file to the ESM loader, which listed the export
+    // names but gave every one of them the value undefined (measured 26 December 2026: ns.NextResponse
+    // was undefined while Object.keys(ns) contained it, and 9 security tests failed on main).
+    if (specifier === 'next/server') return next(new URL('../node_modules/next/server.js', import.meta.url).href, context);
     try { return next(specifier, context); }
     catch (error) {
       if (error.code === 'ERR_MODULE_NOT_FOUND' && specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) return next(specifier + '.ts', context);
