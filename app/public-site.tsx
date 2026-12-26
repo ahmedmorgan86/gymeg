@@ -126,11 +126,13 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
     <div className={styles.planGrid}>{plans.map(plan=>{const yearly=cycle==='yearly';return <article key={plan.id} className={styles.planCard} data-featured={plan.id==='standard'}>
      <h3>{en?plan.name:plan.nameAr}</h3>
      <p className={styles.planPrice}><strong>{money(yearly?plan.annualMinor:plan.monthlyMinor)}</strong><span>{yearly?t('ج.م / سنويًا','EGP / year'):t('ج.م / شهريًا','EGP / month')}</span></p>
+     <p className={styles.planPriceAlt}>{yearly?t(`أو ${money(plan.monthlyMinor)} ج.م شهريًا`,`or EGP ${money(plan.monthlyMinor)} a month`):t(`أو ${money(plan.annualMinor)} ج.م سنويًا — وفّر شهرين`,`or EGP ${money(plan.annualMinor)} a year — two months off`)}</p>
      <ul className={styles.planLimits}><li>{t(branchLabel(plan.limits.branches),'Branches: ')+limitCount(plan.limits.branches)}</li><li>{t('الأعضاء: ','Members: ')+limitCount(plan.limits.members)}</li><li>{t('الموظفون: ','Staff: ')+limitCount(plan.limits.staff)}</li></ul>
-     <ul className={styles.planFeatures}>{(['sms','pulse','whatsappAutomation','gates'] as PlanFeature[]).map(feature=><li key={feature} data-on={plan.features[feature]}>{plan.features[feature]?<Check size={15}/>:<X size={15}/>}{en?featureName[feature].en:featureName[feature].ar}</li>)}</ul>
+     {plan.extraBranchMinor>0&&<p className={styles.planExtra}>{t(`إضافة فرع: ${money(plan.extraBranchMinor)} ج.م شهريًا (حتى ${plan.limits.maxBranches} ${plan.limits.maxBranches>=3&&plan.limits.maxBranches<=10?'فروع':'فرعًا'})`,`Extra branch: EGP ${money(plan.extraBranchMinor)} a month (up to ${plan.limits.maxBranches} branches)`)}</p>}
+     <ul className={styles.planFeatures}>{(['sms','pulse','whatsappAutomation','gates','allBranchReports','activityExport','customPermissions'] as PlanFeature[]).map(feature=><li key={feature} data-on={plan.features[feature]}>{plan.features[feature]?<Check size={15}/>:<X size={15}/>}{en?featureName[feature].en:featureName[feature].ar}</li>)}</ul>
      <Link prefetch={false} className={styles.planCta} data-measure-plan={plan.id} href={en?'/sign-in?register=1&lang=en':'/sign-in?register=1'}>{t('ابدأ التجربة','Start the trial')}</Link>
     </article>;})}</div>
-    <p className={styles.plansFoot}>{t(`الفرع الإضافي ${P.extraBranchStandard} جنيه شهريًا في القياسية و${P.extraBranchPro} في الاحترافية. الأسعار قبل الضريبة ورسوم التحويل. `,`Extra branch: EGP ${P.extraBranchStandard} a month on Standard and ${P.extraBranchPro} on Pro. Prices are before tax and transfer fees. `)}<Link prefetch={false} href={en?'/en/pricing':'/pricing'}>{t('المقارنة الكاملة بين الباقات','Full comparison of the plans')}</Link></p>
+    <p className={styles.plansFoot}>{t('الأسعار قبل الضريبة ورسوم التحويل. ','Prices are before tax and transfer fees. ')}<Link prefetch={false} href={en?'/en/pricing':'/pricing'}>{t('المقارنة الكاملة بين الباقات','Full comparison of the plans')}</Link></p>
    </div>
    <aside className={styles.faqBeside} aria-labelledby="faq-beside-title">
     <h2 id="faq-beside-title">{t('إجابات قبل ما تقرر','Answers before you decide')}</h2>
