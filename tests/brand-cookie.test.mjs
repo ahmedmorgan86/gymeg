@@ -48,7 +48,11 @@ test('the page reads the cookie on the server and hands it to the workspace', ()
 
 test('the splash draws the served logo URL, not the app mark, when the cookie is there', () => {
   const hook = read('app/use-club-brand.ts');
-  assert.match(hook, /clubLogoUrl\(initial\.logoVersion,\s*initial\.owner\)/, 'the early brand points at /api/club-logo');
+  // The club is named as well as the version: /api/club-logo answers an anonymous request only
+  // for the club it was asked about, and this is the one path that draws the brand when there is
+  // no session to name it (an expired session on a tab that still holds the brand cookie).
+  // Without the owner the route can only answer with the app mark.
+  assert.match(hook, /clubLogoUrl\(initial\.logoVersion,initial\.owner\)/, 'the early brand points at /api/club-logo for its own club');
   assert.match(hook, /document\.cookie=BRAND_COOKIE/, 'and the same identity is written back for the next load');
   assert.match(hook, /brandCookieAttributes\(\)/, 'with the shared attributes');
 });
