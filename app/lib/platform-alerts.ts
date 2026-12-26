@@ -137,7 +137,7 @@ export async function requestNotificationPermission(branch?:string,audience?:'su
  const isMember=location.pathname==='/member'||location.pathname.startsWith('/member/');
  let registration:ServiceWorkerRegistration;
  try{
-  registration=await navigator.serviceWorker.register(isMember?'/member-sw.js':'/sw.js',{scope:isMember?'/member':'/'});
+  registration=await navigator.serviceWorker.register(isMember?'/member-sw.js':'/sw.js',{scope:isMember?'/member':'/',updateViaCache:'none'});
  }catch{return fail('sw-register');}
  let config:{configured?:boolean;publicKey?:string|null};
  try{

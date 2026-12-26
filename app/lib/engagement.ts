@@ -1,3 +1,4 @@
+import {reconcileReferences} from './reference-integrity.ts';
 import {z} from 'zod';
 import {dayAt,days,RuleError,type GymState,type Operation} from './domain.ts';
 import {membershipPeriods} from './membership-periods.ts';
@@ -20,7 +21,7 @@ export function preserveEngagementSecurity(current:GymState,next:GymState){
  e.devices=structuredClone(old.devices.filter(x=>branch(x.branch))).map(d=>({...d,mappings:d.mappings.filter(m=>member(m.member,d.branch))}));
  e.deviceEvents=structuredClone(old.deviceEvents.filter(x=>e.devices.some(d=>d.id===x.device&&d.branch===x.branch)));
 }
-export function validateEngagement(s:GymState){
+export function validateEngagement(s:GymState){reconcileReferences(s);
  const e=s.engagement;if(!e)return;
  engagementSchema.parse(e);
  const member=(m:string,b:string)=>s.members.some(x=>x.id===m&&x.branch===b);

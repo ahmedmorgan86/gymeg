@@ -1,3 +1,4 @@
+import {reconcileReferences} from './reference-integrity.ts';
 import {z} from 'zod';
 import {RuleError,days,type GymState,type Operation} from './domain.ts';
 import {assertCashOpen,assertPeriodOpen,bookDay,emptyFinanceBook} from './finance-book.ts';
@@ -9,7 +10,7 @@ const adjustment=z.object({id,branch:id,employee:id,month,kind:z.enum(['bonus','
 const payroll=z.object({id,branch:id,employee:id,month,base:money,allowance:money,bonus:money,deduction:money,total:money,status:z.enum(['draft','paid','cancelled','reversed']),expense:id.optional(),actor:id,at:stamp,note:z.string().max(500)}).strict();
 export const hrSchema=z.object({employees:z.array(employee).max(2000),attendance:z.array(attendance).max(100000),leaves:z.array(leave).max(10000),adjustments:z.array(adjustment).max(10000),payroll:z.array(payroll).max(20000)}).strict();
 export type HR=z.infer<typeof hrSchema>;export const emptyHR=():HR=>({employees:[],attendance:[],leaves:[],adjustments:[],payroll:[]});
-export function validateHR(s:GymState){const h=s.hr;if(!h)return;hrSchema.parse(h);for(const rows of [h.employees,h.attendance,h.leaves,h.adjustments,h.payroll]){if(new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('HR duplicate');for(const x of rows)if(!s.branches.some(b=>b.id===x.branch))throw Error('HR branch');}
+export function validateHR(s:GymState){reconcileReferences(s);const h=s.hr;if(!h)return;hrSchema.parse(h);for(const rows of [h.employees,h.attendance,h.leaves,h.adjustments,h.payroll]){if(new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('HR duplicate');for(const x of rows)if(!s.branches.some(b=>b.id===x.branch))throw Error('HR branch');}
  for(const e of h.employees)if(e.contractEnd&&e.contractEnd<e.contractStart)throw Error('contract dates');
  for(const rows of [h.attendance,h.leaves,h.adjustments,h.payroll])for(const x of rows)if(!h.employees.some(e=>e.id===x.employee&&e.branch===x.branch))throw Error('HR employee');
  for(const x of h.attendance)if(x.leftAt&&x.leftAt<x.at)throw Error('HR attendance');

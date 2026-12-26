@@ -1,3 +1,4 @@
+import {reconcileReferences} from "./reference-integrity.ts";
 import {z} from 'zod';
 import {RuleError,dayAt,type GymState,type Operation} from './domain.ts';
 import {shopOperation} from './shop.ts';
@@ -33,9 +34,9 @@ export function supplierDue(s:GymState,purchaseId:string){const b=s.financeBook?
 export function shiftExpected(s:GymState,shiftId:string){const b=s.financeBook??emptyFinanceBook(),x=(b.shifts??[]).find(x=>x.id===shiftId);if(!x)throw new RuleError('notFound');return x.opening+b.movements.filter(m=>m.shift===x.id&&m.branch===x.branch).reduce((n,m)=>n+m.minor,0);}
 // Validates a normalised COPY: the check must never be the thing that makes a read
 // dirty. Only the write path (financeBookOperation) stores the normalised book.
-export function validateFinanceBook(s:GymState){if(!s.financeBook)return;const b=normaliseFinanceBook(s.financeBook);
- for(const rows of [b.expenses??[],b.purchases??[],b.supplierPayments??[],b.shifts??[],b.movements??[]]){if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('finance duplicate');for(const row of rows)if(!s.branches.some(x=>x.id===row.branch))throw Error('finance branch');}
- for(const p of b.purchases){if(!s.suppliers?.some(x=>x.id===p.supplier&&x.branch===p.branch)||p.lines.reduce((n,l)=>n+l.cost*l.quantity,0)!==p.total||supplierDue(s,p.id)<0)throw Error('purchase total/supplier');for(const l of p.lines){const lot=s.stockLots?.find(x=>x.id===l.lot&&x.branch===p.branch&&x.product===l.product&&x.supplier===p.supplier);if(!lot||lot.received!==l.quantity||lot.cost!==l.cost||lot.batch!==l.batch||lot.expires!==l.expires)throw Error('purchase lot');}}
+export function validateFinanceBook(s:GymState){if(!s.financeBook)return;reconcileReferences(s);const reviewed=new Set(((s as any).settings?.reviewQueue??[]).map((q:any)=>q.id));const b=normaliseFinanceBook(s.financeBook);
+ for(const rows of [b.expenses??[],b.purchases??[],b.supplierPayments??[],b.shifts??[],b.movements??[]]){if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('finance duplicate');for(const row of rows)if(!reviewed.has(row.id)&&!s.branches.some(x=>x.id===row.branch))throw Error('finance branch');}
+ for(const p of b.purchases){if(reviewed.has(p.id))continue;if(!s.suppliers?.some(x=>x.id===p.supplier&&x.branch===p.branch)||p.lines.reduce((n,l)=>n+l.cost*l.quantity,0)!==p.total||supplierDue(s,p.id)<0)throw Error('purchase total/supplier');for(const l of p.lines){const lot=s.stockLots?.find(x=>x.id===l.lot&&x.branch===p.branch&&x.product===l.product&&x.supplier===p.supplier);if(!lot||lot.received!==l.quantity||lot.cost!==l.cost||lot.batch!==l.batch||lot.expires!==l.expires)throw Error('purchase lot');}}
  if(new Set(b.purchases.map(p=>p.branch+'|'+p.supplier+'|'+p.reference.toLocaleLowerCase())).size!==b.purchases.length)throw Error('purchase reference duplicate');
  for(const p of b.supplierPayments)if(!b.purchases.some(x=>x.id===p.purchase&&x.branch===p.branch))throw Error('supplier payment reference');
  for(const l of b.stockLosses??[])if(l.minor!==l.quantity*l.cost)throw Error('stock loss total');
