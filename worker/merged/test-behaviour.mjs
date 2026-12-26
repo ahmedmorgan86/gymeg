@@ -126,6 +126,15 @@ record('8. hashed asset (extra)', 'public, max-age=31536000, immutable',
   `cache-control=${r.headers.get('cache-control')} origin_cf=${JSON.stringify(calls[0] && calls[0].cf)}`,
   (r.headers.get('cache-control') || '').includes('immutable'), '');
 
+// The service worker is the one asset the mirror must not pin: a year-long copy keeps the
+// browser on an old build and a published fix never reaches the people running it.
+for (const swPath of ['/sw.js', '/member-sw.js']) {
+  r = await run(new Request('https://gymeg.com' + swPath, { method: 'GET' }));
+  record('10. service worker ' + swPath, 'no-cache, must-revalidate',
+    `cache-control=${r.headers.get('cache-control')}`,
+    (r.headers.get('cache-control') || '').includes('no-cache'), '');
+}
+
 r = await run(new Request('https://www.gymeg.com/pricing', { method: 'GET' }));
 record('9. www -> apex (extra)', '308 to https://gymeg.com/pricing',
   `status=${r.status} location=${r.headers.get('location')}`, r.status === 308 && r.headers.get('location') === 'https://gymeg.com/pricing', '');

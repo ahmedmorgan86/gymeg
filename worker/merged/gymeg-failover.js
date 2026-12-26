@@ -124,8 +124,16 @@ async function toPrimary(request, env, safe, applyCachePolicy = true) {
   if (cacheable) {
     // A hashed file never changes under the same name: let the edge and the
     // browser keep it, and keep a stronger origin answer if there is one.
-    const origin = out.headers.get('Cache-Control') ?? '';
-    if (!/immutable|max-age=\d{4,}/i.test(origin)) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    const workerPath = new URL(request.url).pathname;
+    if (workerPath === '/sw.js' || workerPath === '/member-sw.js') {
+      // A pinned worker is the one asset that cannot be corrected: the browser keeps the old copy
+      // and never asks again, so a published fix never reaches the people running it (26 Dec 2026).
+      // The app sends no-cache for these two; the mirror must not stamp a year over it.
+      out.headers.set('Cache-Control', 'no-cache, must-revalidate');
+    } else {
+      const origin = out.headers.get('Cache-Control') ?? '';
+      if (!/immutable|max-age=\d{4,}/i.test(origin)) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
   } else {
     // HTML, JSON, API answers: nothing at the edge, nothing in the browser.
     out.headers.set('Cache-Control', 'no-store, must-revalidate');
