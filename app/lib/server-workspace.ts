@@ -4,7 +4,7 @@ import {readOwnerVersion} from './member-summary-store';
 import {commercialEnabled,commercialContext} from './commercial';
 import {closedCode,CommercialError,type License} from './licensing';
 import {readEntitySpace,readEntitySpaceForWrite,readEntityCoreOrSpace} from './entity-store';
-import {writeEntityLayout} from './entity-state.ts';
+import {writeEntityLayout,assembleState} from './entity-state.ts';
 import {db,withScope} from './database';
 import {readMemberPortalSlice} from './member-portal-slice';
 import {isFirestorePersistence,firestoreReadSpace,firestoreCachedSpace} from './firestore-db.ts';
@@ -16,7 +16,8 @@ import {fullAdministration,legacyBranchScope,type Role} from './access';
 import {staffMembership} from './firestore-team';
 import {sliceBackend} from './workspace-reads';
 import {packetQueries,type PacketOmit} from './workspace-packet';
-import {readSlice,readMemberSlice,type Collection,type SliceQuery} from './workspace-slice';
+import {readSlice,readMemberSlice,type Collection,type SliceQuery,type SliceBackend} from './workspace-slice';
+import {readPacketSnapshot} from './packet-snapshot';
 export async function context(allowClosedTrial=false){const user=await getChatGPTUser();if(!user)return null;const gym=(await cookies()).get('gymos-space')?.value;if(commercialEnabled()){const club=await commercialContext(user,gym,(await cookies()).get('gymos-support')?.value);// Every authenticated route comes through here, so an expired or suspended subscription ends the
  // session on the next request - including one from a tab that was already open. A closed trial and
  // a closed paid subscription keep distinct codes because the screen says different things.
@@ -46,13 +47,23 @@ export async function readMemberSpace(owner:string,memberId:string,branch:string
  * instead of photo bytes. Same packet as the full read; falls back to it for
  * legacy layouts. Returns the photo versions to pass to packet().
  */
-export async function readSpaceForPacket(owner:string,ctx:Pick<Context,'role'|'branches'|'user'>,omit:PacketOmit=[]){
-  if(isFirestorePersistence()){const revision=await readRevision(owner);const hit=firestoreCachedSpace(owner,revision);if(hit)return{current:{state:hit,revision},photoVersions:undefined};}
-  const be=sliceBackend();
-  const sliced=await readSlice(be,owner,m=>packetQueries(ctx,(m.settings??{}) as GymState['settings'],omit),normalize,{stripLogo:true});
-  if(!sliced)return{current:await readSpace(owner),photoVersions:undefined}; // disabled or legacy: no photo scan
+export async function readSpaceForPacket(owner:string,ctx:Pick<Context,'role'|'branches'|'user'>,omit:PacketOmit=[],deps?:{backend?:SliceBackend;full?:()=>Promise<{state:GymState;revision:number}>}){
+  const be=deps?.backend??sliceBackend();
+  const full=deps?.full??(()=>readSpace(owner));
+  if(!deps?.backend&&isFirestorePersistence()){const revision=await readRevision(owner);const hit=firestoreCachedSpace(owner,revision);if(hit)return{current:{state:hit,revision},photoVersions:undefined};}
+  const queries=(metadata:Record<string,unknown>)=>packetQueries(ctx,(metadata.settings??{}) as GymState['settings'],omit);
+  // The packet used to be assembled from separate statements, and the only check was that the revision
+  // had not moved between them. That proves no write landed mid-read; it does not prove the rows came
+  // from one instant, and a revision read that is itself behind passes it. Measured on the live build:
+  // GET /api/workspace answered revision=453 holding 13 payments while the club was at 465 with 16.
+  // The backend now hands back one REPEATABLE READ snapshot with the token it was taken at, and the
+  // token is read again after the snapshot closes: a write in that window rebuilds the packet, and a
+  // second one falls back to the full read rather than shipping a packet built on an older instant.
+  if(be.packetSnapshot&&be.freshToken)return readPacketSnapshot(be,owner,queries,full,(m,rows)=>normalize(assembleState(m,rows,{})));
+  const sliced=await readSlice(be,owner,queries,normalize,{stripLogo:true});
+  if(!sliced)return{current:await full(),photoVersions:undefined}; // disabled or legacy: no photo scan
   const photoVersions=await be.photoVersions(owner);
-  if(await be.revision(owner)!==sliced.revision)return{current:await readSpace(owner),photoVersions:undefined}; // a commit landed between rows and photo versions
+  if(await be.revision(owner)!==sliced.revision)return{current:await full(),photoVersions:undefined}; // a commit landed between rows and photo versions
   return{current:{state:sliced.state,revision:sliced.revision},photoVersions};
 }
 export type {Collection,SliceQuery};

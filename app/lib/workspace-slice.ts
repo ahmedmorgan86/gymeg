@@ -26,6 +26,7 @@ export type SliceQuery={
   open?:boolean;
 };
 export type Meta={metadata:Record<string,unknown>;revision:number};
+export type PacketSnapshot={metadata:Record<string,unknown>;revision:number;rows:Entity[];photoVersions:Record<string,string>;ownerVersion:string|null};
 /** The callers' full-state rule: JSON.stringify(full state) over 20,000,000 UTF-8 bytes answers 413 (app/api/workspace, backup and member-messages routes). */
 export const STATE_BYTE_LIMIT=20_000_000;
 export interface SliceBackend{
@@ -39,6 +40,10 @@ export interface SliceBackend{
   /** member id -> first 16 hex chars of sha256(photo content), the cache-busting version the packet puts in photo URLs. */
   photoVersions(owner:string):Promise<Record<string,string>>;
   count(owner:string,collection:Collection,branches?:string[]|null):Promise<number>;
+  /** meta + every requested collection + photo versions + the owner version token, all from ONE REPEATABLE READ snapshot. null when the layout is legacy (no entity storage). Optional: a backend that cannot offer a snapshot leaves the caller on its per-read path. */
+  packetSnapshot?(owner:string,queries:(metadata:Record<string,unknown>)=>SliceQuery[],opts?:{stripLogo?:boolean}):Promise<PacketSnapshot|null>;
+  /** The two tokens a packet must match after its snapshot closed, in one indexed round trip. `ownerVersion` is null when the trigger table is absent. */
+  freshToken?(owner:string):Promise<{revision:number|null;ownerVersion:string|null}>;
   /** True when some member row has more than 1000 freezes (the full path rejects every operation on such a club). Postgres answers from a tiny partial index. */
   hasOversizedFreezes(owner:string):Promise<boolean>;
   /** One read of the trigger-maintained counters: exact row counts per collection (including 'photos') and a safe UPPER bound of the CORE state JSON in bytes (never an exact size). Photo bodies are excluded from the byte/row sums: they live in gymos.gym_photos and are bounded separately (PHOTO_TOTAL_BYTE_LIMIT in photo-budget.ts).
@@ -74,6 +79,29 @@ const complete=<T>(q:SliceQuery,rows:T[],per=1)=>{if(q.limit===undefined&&rows.l
 
 type Sql={query(sql:string,values?:unknown[]):Promise<{rows:unknown[]}>};
 /** Postgres backend over gymos.gym_states / gym_entities / gym_photos. `scope` must set app.gym_owner (withScope does). */
+/** The one entity query both the per-read path and the snapshot path run; null when the query selects nothing. */
+/** The trigger-maintained change token for this owner, read inside the caller's snapshot. null when
+ * the migration is absent (the packet then guards on the revision alone). */
+async function ownerVersionOn(c:{query(sql:string,values?:unknown[]):Promise<{rows:unknown[]}>},owner:string):Promise<string|null>{
+  if(!(await c.query("SELECT to_regclass('gymos.gym_owner_version') IS NOT NULL AS ok")).rows.some(r=>(r as {ok:boolean}).ok))return null;
+  const r=(await c.query('SELECT version FROM gymos.gym_owner_version WHERE owner_id=$1',[owner])).rows[0] as {version:string|number}|undefined;
+  return r?String(r.version):null;
+}
+
+function entitySql(owner:string,q:SliceQuery):{sql:string;values:unknown[]}|null{
+  if(!checkQuery(q))return null;
+  const values:unknown[]=[owner,q.collections];const where=['owner_id=$1','collection=ANY($2::text[])'];
+  if(q.branches){values.push(q.branches);where.push(`branch=ANY($${values.length}::text[])`);}
+  if(q.ids){values.push(q.ids);where.push(`entity_id=ANY($${values.length}::text[])`);}
+  if(q.match){values.push(q.match.values);where.push(`payload->>'${q.match.field}'=ANY($${values.length}::text[])`);if(q.match.field==='member')where.push(`md5(payload->>'member')=ANY(ARRAY(SELECT md5(x) FROM unnest($${values.length}::text[]) x))`);}
+  if(q.open)where.push("payload->>'leftAt' IS NULL");
+  if(q.after!==undefined){values.push(q.after);where.push(`position>$${values.length}`);}
+  if(q.before!==undefined){values.push(q.before);where.push(`position<$${values.length}`);}
+  values.push(clampLimit(q.limit));
+  const sql=`SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE ${where.join(' AND ')} ORDER BY collection,position ${q.desc?'DESC':'ASC'} LIMIT $${values.length}`;
+  return{sql,values};
+}
+
 export function postgresBackend(scope:<T>(owner:string,work:(client:Sql)=>Promise<T>)=>Promise<T>):SliceBackend{
   return{
     supportsOpen:true,
@@ -84,17 +112,8 @@ export function postgresBackend(scope:<T>(owner:string,work:(client:Sql)=>Promis
     // readSpaceForWrite read the row itself, so a save still carries the logo back intact.
     async meta(owner,opts){return scope(owner,async c=>{const strip=opts?.stripLogo===true;const r=(await c.query(strip?"SELECT (payload::jsonb #- '{settings,logo}')::text AS payload,revision,CASE WHEN jsonb_typeof(payload::jsonb->'settings'->'logo')='string' AND payload::jsonb->'settings'->>'logo'<>'' THEN left(encode(sha256(convert_to(payload::jsonb->'settings'->>'logo','UTF8')),'hex'),16) END AS logo_version FROM gymos.gym_states WHERE user_id=$1":'SELECT payload,revision,NULL::text AS logo_version FROM gymos.gym_states WHERE user_id=$1',[owner])).rows[0] as {payload:string;revision:number;logo_version:string|null}|undefined;if(!r)return null;const metadata=JSON.parse(r.payload) as Record<string,unknown>;const settings=metadata.settings as Record<string,unknown>|undefined;if(strip&&settings)settings.logoVersion=r.logo_version??null;return{metadata,revision:Number(r.revision)};});},
     async entities(owner,q){
-      if(!checkQuery(q))return [];
-      const values:unknown[]=[owner,q.collections];const where=['owner_id=$1','collection=ANY($2::text[])'];
-      if(q.branches){values.push(q.branches);where.push(`branch=ANY($${values.length}::text[])`);}
-      if(q.ids){values.push(q.ids);where.push(`entity_id=ANY($${values.length}::text[])`);}
-      if(q.match){values.push(q.match.values);where.push(`payload->>'${q.match.field}'=ANY($${values.length}::text[])`);if(q.match.field==='member')where.push(`md5(payload->>'member')=ANY(ARRAY(SELECT md5(x) FROM unnest($${values.length}::text[]) x))`);}
-      if(q.open)where.push("payload->>'leftAt' IS NULL");
-      if(q.after!==undefined){values.push(q.after);where.push(`position>$${values.length}`);}
-      if(q.before!==undefined){values.push(q.before);where.push(`position<$${values.length}`);}
-      values.push(clampLimit(q.limit));
-      const sql=`SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE ${where.join(' AND ')} ORDER BY collection,position ${q.desc?'DESC':'ASC'} LIMIT $${values.length}`;
-      return complete(q,await scope(owner,async c=>(await c.query(sql,values)).rows as Entity[]));
+      const built=entitySql(owner,q);if(!built)return [];
+      return complete(q,await scope(owner,async c=>(await c.query(built.sql,built.values)).rows as Entity[]));
     },
     async photo(owner,memberId){return scope(owner,async c=>{const r=(await c.query('SELECT content FROM gymos.gym_photos WHERE owner_id=$1 AND member_id=$2',[owner,memberId])).rows[0] as {content:string}|undefined;return r?.content??null;});},
     async photoVersions(owner){return scope(owner,async c=>Object.fromEntries(((await c.query("SELECT member_id,left(encode(sha256(convert_to(content,'UTF8')),'hex'),16) AS v FROM gymos.gym_photos WHERE owner_id=$1",[owner])).rows as {member_id:string;v:string}[]).map(r=>[r.member_id,r.v])));},
@@ -110,6 +129,35 @@ export function postgresBackend(scope:<T>(owner:string,work:(client:Sql)=>Promis
       values.push(Math.max(1,Math.min(MAX_SLICE,Math.floor(q.limit))));
       return (await c.query(`SELECT collection,entity_id,position,branch,payload FROM gymos.gym_entities WHERE owner_id=$1 AND collection='visits' AND md5(payload->>'member')=md5($2) AND payload->>'member'=$2 AND payload->>'at' ~ '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$' ${br} ${cur} ORDER BY (payload->>'at') COLLATE "C" DESC, position ASC LIMIT $${values.length}`,values)).rows as Entity[];
     });},
+    // One snapshot for the whole packet: metadata, every collection, the photo versions and the owner
+    // version token are read inside a single REPEATABLE READ transaction, so the rows, the revision they
+    // are stamped with and the token all describe the same instant. The caller re-reads the token after
+    // this closes; a write that landed in between moves it and the packet is rebuilt, never sent.
+    // Nothing here awaits anything but these queries: the pool is small and a snapshot holds a connection.
+    async packetSnapshot(owner,queries,opts){
+      const {withSnapshotScope}=await import('./member-summary-scope.ts');
+      return withSnapshotScope(owner,async c=>{
+        const strip=opts?.stripLogo===true;
+        const r=(await c.query(strip?"SELECT (payload::jsonb #- '{settings,logo}')::text AS payload,revision,CASE WHEN jsonb_typeof(payload::jsonb->'settings'->'logo')='string' AND payload::jsonb->'settings'->>'logo'<>'' THEN left(encode(sha256(convert_to(payload::jsonb->'settings'->>'logo','UTF8')),'hex'),16) END AS logo_version FROM gymos.gym_states WHERE user_id=$1":'SELECT payload,revision,NULL::text AS logo_version FROM gymos.gym_states WHERE user_id=$1',[owner])).rows[0] as {payload:string;revision:number;logo_version:string|null}|undefined;
+        if(!r)return null;
+        const metadata=JSON.parse(r.payload) as Record<string,unknown>;
+        if(metadata._entityStorage!==1)return null;
+        const settings=metadata.settings as Record<string,unknown>|undefined;
+        if(strip&&settings)settings.logoVersion=r.logo_version??null;
+        const rows:Entity[]=[];
+        for(const q of queries(metadata)){const built=entitySql(owner,q);if(!built)continue;rows.push(...complete(q,(await c.query(built.sql,built.values)).rows as Entity[]));}
+        const photoVersions=Object.fromEntries(((await c.query("SELECT member_id,left(encode(sha256(convert_to(content,'UTF8')),'hex'),16) AS v FROM gymos.gym_photos WHERE owner_id=$1",[owner])).rows as {member_id:string;v:string}[]).map(x=>[x.member_id,x.v]));
+        const ownerVersion=await ownerVersionOn(c,owner);
+        return{metadata,revision:Number(r.revision),rows,photoVersions,ownerVersion};
+      });
+    },
+    async freshToken(owner){
+      return scope(owner,async c=>{
+        const has=(await c.query("SELECT to_regclass('gymos.gym_owner_version') IS NOT NULL AS ok")).rows.some(x=>(x as {ok:boolean}).ok);
+        const r=(await c.query(has?'SELECT (SELECT revision FROM gymos.gym_states WHERE user_id=$1) AS revision,(SELECT version FROM gymos.gym_owner_version WHERE owner_id=$1) AS version':'SELECT (SELECT revision FROM gymos.gym_states WHERE user_id=$1) AS revision,NULL::text AS version',[owner])).rows[0] as {revision:number|null;version:string|number|null}|undefined;
+        return{revision:r&&r.revision!==null?Number(r.revision):null,ownerVersion:r&&r.version!==null&&r.version!==undefined?String(r.version):null};
+      });
+    },
     async hasOversizedFreezes(owner){return scope(owner,async c=>((await c.query("SELECT 1 FROM gymos.gym_entities WHERE owner_id=$1 AND collection='members' AND jsonb_typeof(payload->'freezes')='array' AND jsonb_array_length(payload->'freezes')>1000 LIMIT 1",[owner])).rows.length>0));},
     async count(owner,collection,branches){return scope(owner,async c=>{
       if(!branches){const fast=await readCounters(c,owner);if(fast)return fast.counts[collection]??0;}
