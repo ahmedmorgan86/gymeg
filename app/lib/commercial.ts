@@ -197,6 +197,19 @@ export async function commercialWork(client:PoolClient,platform:boolean,user:Cha
    await client.query('RELEASE SAVEPOINT sp_tenant');
    return{ok:true};
   }
+  // The owner's maintenance switch. Platform-owner only, and it writes the flag proxy.ts reads
+  // through app/lib/maintenance-mode.ts. Turning it on does not take effect instantly: the reader
+  // keeps its last answer for five seconds, so the console says so instead of pretending.
+  if(action==='maintenance'){
+   if(!platform)throw new CommercialError('forbidden',403);
+   const on=body.on===true;
+   const row=(await client.query('SELECT payload FROM gymos.platform_settings WHERE id=1')).rows[0] as {payload?:Record<string,unknown>}|undefined;
+   const previous=(row?.payload?.maintenance??{}) as {on?:boolean;since?:string|null};
+   const maintenance={on,since:on?(previous.since&&previous.on===true?previous.since:new Date().toISOString()):null,by:user.userId};
+   await client.query('UPDATE gymos.platform_settings SET payload=$1, revision=revision+1 WHERE id=1',[{...(row?.payload??{}),maintenance}]);
+   await audit(client,user,null,'maintenance',{on});
+   return{ok:true,maintenance};
+  }
   if(action==='settings'){const walletNumber=String(body.walletNumber??'').replace(/\s+/g,'');if(walletNumber&&!/^\+?\d{8,15}$/.test(walletNumber))throw new CommercialError('invalid');const payload={company:text(body.company),support:String(body.support??'').slice(0,300),instapayAddress:String(body.instapayAddress??'').trim().slice(0,120),walletNumber,paymentInstructions:String(body.paymentInstructions??'').slice(0,4000),terms:String(body.terms??'').slice(0,8000),privacy:String(body.privacy??'').slice(0,8000)};const changed=await client.query('UPDATE gymos.platform_settings SET payload=$1,revision=revision+1 WHERE id=1 AND revision=$2',[JSON.stringify(payload),body.revision]);if(!changed.rowCount)throw new CommercialError('conflict',409);await audit(client,user,null,'settings.updated');return{ok:true};}
   if(action==='plan'){const id=text(body.id,50);if(!/^[a-z0-9-]+$/.test(id)||id==='legacy')throw new CommercialError('invalid');const cap=limits(body.limits);if(cap.branches>100||cap.members>10000)throw new CommercialError('limits');const name=text(body.name,100),currency=text(body.currency,3).toUpperCase();if(!/^[A-Z]{3}$/.test(currency))throw new CommercialError('invalid');const prices=['monthly','annual','perpetual','maintenance'].map(mode=>priceMinor(body[mode],true));
    const before=(await client.query('SELECT features,limits,monthly_minor,annual_minor FROM gymos.commercial_plans WHERE id=$1',[id])).rows[0] as {features?:unknown;limits?:unknown;monthly_minor?:number|null;annual_minor?:number|null}|undefined;

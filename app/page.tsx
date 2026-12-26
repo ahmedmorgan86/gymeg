@@ -34,7 +34,7 @@ export default async function Home({searchParams}:HomeProps){
     try{
       await bounded(commercialContext(user,(await cookies()).get('gymos-space')?.value,(await cookies()).get('gymos-support')?.value));
     }catch(error){
-      if(error instanceof CommercialError&&['chooseClub','supportExpired','trialExpired','forbidden','notFound'].includes(error.code))redirect('/clubs');
+      if(error instanceof CommercialError&&error.code==='maintenance')redirect('/maintenance');if(error instanceof CommercialError&&['chooseClub','supportExpired','trialExpired','forbidden','notFound'].includes(error.code))redirect('/clubs');
       if(error instanceof Error&&error.message==='boot-timeout')return <ServiceDown/>;
       throw error;
     }

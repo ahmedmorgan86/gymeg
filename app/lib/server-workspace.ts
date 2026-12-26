@@ -18,11 +18,30 @@ import {sliceBackend} from './workspace-reads';
 import {packetQueries,type PacketOmit} from './workspace-packet';
 import {readSlice,readMemberSlice,type Collection,type SliceQuery,type SliceBackend} from './workspace-slice';
 import {readPacketSnapshot} from './packet-snapshot';
-export async function context(allowClosedTrial=false){const user=await getChatGPTUser();if(!user)return null;const gym=(await cookies()).get('gymos-space')?.value;if(commercialEnabled()){const club=await commercialContext(user,gym,(await cookies()).get('gymos-support')?.value);// Every authenticated route comes through here, so an expired or suspended subscription ends the
+import {maintenanceState,maintenanceBlocks} from './maintenance-mode.ts';
+async function resolveContext(allowClosedTrial=false){const user=await getChatGPTUser();if(!user)return null;const gym=(await cookies()).get('gymos-space')?.value;if(commercialEnabled()){const club=await commercialContext(user,gym,(await cookies()).get('gymos-support')?.value);// Every authenticated route comes through here, so an expired or suspended subscription ends the
  // session on the next request - including one from a tab that was already open. A closed trial and
  // a closed paid subscription keep distinct codes because the screen says different things.
  const closed=allowClosedTrial?null:closedCode(club.license);
  if(!club.support&&!club.platformOwnerAccess&&closed)throw new CommercialError(closed,403);return{user,owner:club.storage_key,tenantId:club.id,name:club.name,license:club.license,role:club.role,branches:club.branches,support:club.support,platformOwnerAccess:club.platformOwnerAccess};}if(!gym||gym===user.userId)return{user,owner:user.userId,tenantId:user.userId,license:null as License|null,role:'owner' as Role,branches:null as string[]|null,support:undefined};const membership=isFirestorePersistence()?await staffMembership(gym,user.userId):await db.prepare('SELECT role,branches FROM gym_access WHERE owner_id=? AND user_id=? AND revoked=0').bind(gym,user.userId).first<{role:Role;branches:string}>(gym);if(!membership)throw new Error('forbidden');return{user,owner:gym,tenantId:gym,license:null as License|null,role:membership.role as Role,branches:legacyBranchScope(membership.branches,membership.role as Role),support:undefined};}
+/**
+ * The maintenance switch, in the one place every authenticated route and page resolves its role.
+ *
+ * Owner only: the owner keeps the console so they can turn it off. Everyone else - a member, a
+ * receptionist, a coach, a support session - is refused before any data is read, so a half-migrated
+ * system is never rendered to a person who cannot tell it is half-migrated.
+ */
+export async function guardMaintenance(role:string){
+ const state=await maintenanceState();
+ if(!maintenanceBlocks(state,role))return;
+ throw new CommercialError('maintenance',503);
+}
+export async function context(allowClosedTrial=false){
+ const ctx=await resolveContext(allowClosedTrial);
+ if(ctx)await guardMaintenance(ctx.role);
+ return ctx;
+}
+
 export async function administrator(ctx:NonNullable<Awaited<ReturnType<typeof context>>>){const space=await readSpaceMeta(ctx.owner);return fullAdministration(ctx.role,ctx.branches,space.state.branches.map(b=>b.id));}
 /** Revision only (one row/document). Falls back to the full read for a club without entity storage. */
 export async function readRevision(owner:string){const r=await sliceBackend().revision(owner);if(r!==null)return r;return (await readSpace(owner)).revision;}
@@ -97,6 +116,10 @@ export async function readSpace(owner:string){if(isFirestorePersistence()){retur
 /** Same as readSpace for mutation flows whose response does not echo state photos: photo bodies are never fetched (placeholders mark them as unchanged), which removes the per-write egress of the club's whole photo set. */
 export async function readSpaceForWrite(owner:string){if(isFirestorePersistence()){return firestoreReadSpace(owner);}let row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);if(!row){const {seedNewClubDefaults}=await import('./club-defaults');const state=seedNewClubDefaults(emptyState());await db.prepare('INSERT OR IGNORE INTO gym_states(user_id,payload,revision,updated_at) VALUES(?,?,0,?)').bind(owner,JSON.stringify(state),new Date().toISOString()).run(owner);await seedEntityLayout(owner,state);row=await db.prepare('SELECT payload,revision FROM gym_states WHERE user_id=?').bind(owner).first<{payload:string;revision:number}>(owner);}if(!row)throw Error('unavailable');if(JSON.parse(row.payload)._entityStorage===1){const stored=await readEntitySpaceForWrite(owner);return{state:normalize(stored.state),revision:stored.revision};}return{state:normalize(JSON.parse(row.payload) as GymState),revision:row.revision};}
 export {packet} from './workspace-packet';
-export const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}});
+// The maintenance refusal travels through the same CommercialError the subscription checks use, and
+// about forty routes turn that into `reply({error:code}, status)`. Adding the header here instead of
+// in each of them keeps the rule in one place: a maintenance answer is always a 503 with a
+// Retry-After, whichever route produced it.
+export const reply=(data:unknown,status=200)=>{const headers:Record<string,string>={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};if(status===503&&(data as {error?:unknown}|null)?.error==='maintenance')headers['Retry-After']='120';return Response.json(data,{status,headers});};
 export {sameOrigin,requestClientIp} from './request-origin';
 export async function hash(text:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(b=>b.toString(16).padStart(2,'0')).join('');}
