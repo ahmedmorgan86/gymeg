@@ -73,6 +73,7 @@ export default function SystemTour({open,en,onClose}:{open:boolean;en:boolean;on
       <figure>
         <Image src={screen.src} width={1280} height={800} sizes="(max-width: 700px) 92vw, 900px" alt={en?screen.en:screen.ar}/>
         <figcaption>{en?screen.en:screen.ar}</figcaption>
+        <p style={{margin:'6px 0 0',fontSize:12,opacity:.75}}>{t('بيانات تجريبية للعرض.','Sample data for display.')}</p>
       </figure>
       <footer>
         <button type="button" onClick={()=>setIndex(i=>(i-1+SCREENS.length)%SCREENS.length)}>{t('السابق','Previous')}</button>
