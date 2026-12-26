@@ -132,9 +132,14 @@ async function retrieveBlob(id: string): Promise<Blob | undefined> {
     try {
       // The 620 KB WAV is its own chunk now: it is requested only when the static file above
       // cannot be reached, so a console load never carries it. Same fallback, same bytes.
+      // Decoded here rather than fetched: the CSP allows media-src data: but not connect-src data:,
+      // so fetch() on this embedded data URL was refused in production and the fallback never played.
       const { DEFAULT_CHIME_BASE64 } = await import('./lib/default-chime-data');
-      const res = await fetch(DEFAULT_CHIME_BASE64);
-      return await res.blob();
+      const comma = DEFAULT_CHIME_BASE64.indexOf(',');
+      const binary = atob(comma >= 0 ? DEFAULT_CHIME_BASE64.slice(comma + 1) : DEFAULT_CHIME_BASE64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: 'audio/wav' });
     } catch {
       // fallback to database
     }
