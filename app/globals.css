@@ -28,7 +28,10 @@ html{font-size:calc(100% * var(--reading-scale,1))}
 /* The rail is taller than the viewport (scrollHeight 1561 against 900), so a footer at the end of it
    sat at y=1496 and could not be reached. It now stays at the bottom of the rail while the middle
    scrolls: sticky inside the scroller, with the rail's own background behind it. */
-.sidebar-bottom{position:sticky;bottom:0;background:var(--sidebar-bg,var(--surface));z-index:1}.cloud-card{padding:18px 14px;background:linear-gradient(145deg,var(--purple-soft),var(--surface));border:1px solid #bca4ed25;border-radius:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}.cloud-icon{color:#966fec;display:block;margin-bottom:9px}.cloud-card>b{font-size:var(--text-13);font-weight:700;display:block}.cloud-card p{font-size:var(--text-13);line-height:1.8;color:var(--muted);margin-top:6px}.cloud-card button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 0 0;color:#8661d4;font-size:var(--text-13);font-weight:700}.signout{display:flex;align-items:center;min-height:44px;gap:10px;color:var(--muted);font-size:var(--text-13);margin:20px 12px;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-copyright{font-size:var(--text-13);letter-spacing:.8px;color:#b8b5c5;display:block;text-align:center;overflow-wrap:anywhere}
+/* In the flow, last in the list: as a sticky box it sat over the section links it is drawn
+   under, so at 800px and below the nav had no visible links at all. */
+.sidebar-bottom{position:static;bottom:auto;background:var(--sidebar-bg,var(--surface));z-index:auto}
+@media(max-height:820px){.sidebar-bottom .cloud-card{display:none}}.cloud-card{padding:18px 14px;background:linear-gradient(145deg,var(--purple-soft),var(--surface));border:1px solid #bca4ed25;border-radius:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}.cloud-icon{color:#966fec;display:block;margin-bottom:9px}.cloud-card>b{font-size:var(--text-13);font-weight:700;display:block}.cloud-card p{font-size:var(--text-13);line-height:1.8;color:var(--muted);margin-top:6px}.cloud-card button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 0 0;color:#8661d4;font-size:var(--text-13);font-weight:700}.signout{display:flex;align-items:center;min-height:44px;gap:10px;color:var(--muted);font-size:var(--text-13);margin:20px 12px;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-copyright{font-size:var(--text-13);letter-spacing:.8px;color:#b8b5c5;display:block;text-align:center;overflow-wrap:normal;text-wrap:balance}
 .sidebar-copyright .ownership-credit{white-space:normal;display:inline;overflow-wrap:anywhere}
 .workspace{margin-inline-start:var(--sidebar);min-width:0}.topbar{height:82px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;gap:12px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:25}.breadcrumb{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0;overflow:hidden;font-size:var(--text-13);flex:1 1 auto}.breadcrumb>span,.breadcrumb>svg{color:var(--muted);flex-shrink:0}.breadcrumb>b{font-weight:700;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.topbar-tools{display:flex;align-items:center;gap:10px;flex-shrink:1;min-width:0}.topbar .icon-button.mobile-search-toggle,.topbar .icon-button.mobile-search-close{display:none}.global-search{position:relative;display:flex;align-items:center;gap:8px;color:#b0acbf;border-inline-end:1px solid var(--line);padding-inline-end:14px}.global-search input{width:clamp(130px,14vw,210px);min-width:0;border:none;background:transparent;font-size:var(--text-13);padding:8px 0;box-shadow:none}.global-search input:focus{box-shadow:none}.global-search kbd{background:var(--surface-soft);border:1px solid var(--line);border-radius:4px;font-size:var(--text-13);padding:3px;color:var(--muted);white-space:nowrap}.branch-select{max-width:155px;border:1px solid var(--line)!important;border-radius:9px;font-size:var(--text-13)!important;background:var(--surface-soft)!important;color:var(--text);padding:7px 10px!important}.branch-select:focus-visible{outline:2px solid var(--pt-electric);outline-offset:2px}.language-button{font-size:var(--text-13);min-width:34px;padding:6px 8px;border-radius:8px;font-weight:800;color:#777187;flex-shrink:0;text-align:center}.icon-button{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:#9590a7;flex-shrink:0}.icon-button:hover{background:var(--purple-soft);color:var(--purple)}.notification{position:relative}.notification i{position:absolute;top:4px;inset-inline-end:6px;width:5px;height:5px;border-radius:50%;background:#a277f7;box-shadow:0 0 0 2px var(--surface)}.user-avatar{width:33px;height:33px;background:var(--surface);color:var(--purple-text);border-radius:50%;font-weight:800;font-size:var(--text-15);margin-inline-start:3px}.mobile-menu,.mobile-overlay{display:none}.main-content{max-width:1600px;margin:auto;padding:26px 36px 18px}.demo-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px;font-size:var(--text-13);color:#a58c60}.demo-banner>span{display:flex;align-items:center;gap:8px}.demo-banner b{font-size:var(--text-13);letter-spacing:.7px;font-weight:600}.demo-banner i{width:5px;height:5px;background:#d9b175;border-radius:50%;display:block}.demo-banner>button{display:flex;gap:8px;align-items:center;font-size:var(--text-13);color:#9d824c}.section-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:25px}.eyebrow{font-size:var(--text-13);letter-spacing:1.8px;color:#a5a0b6;font-weight:600;display:block;margin-bottom:8px}.section-head h1{font-size:var(--text-28);letter-spacing:-.7px;font-weight:700;line-height:1.5}.section-head p{font-size:var(--text-13);color:var(--muted);margin-top:5px}.head-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px;min-height:38px;font-size:var(--text-13);font-weight:700;border-radius:8px;border:1px solid transparent;line-height:1.5;white-space:nowrap}.primary{background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-shadow)}.primary:hover{background:var(--btn-bg-hover);transform:translateY(-1px)}.secondary{background:var(--surface);border-color:var(--line);color:var(--text)}.secondary:hover{border-color:var(--line);background:var(--purple-soft)}.date-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;border-radius:8px;font-size:var(--text-13);color:#918a9e}
 @media(max-width:1200px){.global-search input{width:110px}.global-search kbd{display:none}.branch-select{max-width:130px}}
@@ -314,7 +317,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
      header puts a row's button on top of the header and of the row underneath it (2026-12-17:
      elementFromPoint at a row cell returned a BUTTON). */
   #console-members-table .table-scroll th:last-child,#console-members-table .table-scroll td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:5;box-shadow:-10px 0 12px -10px color-mix(in srgb, var(--ink) 18%, transparent)}
-  #console-members-table .table-scroll thead th:last-child{background:var(--surface-soft);z-index:6}
+  
   /* The pinned cell has to be as wide as both controls it holds. At its natural column width the
      menu button was sliced off by the container edge, which is the same defect as a clipped
      column with a smaller number (2026-12-17). Shrink-to-fit plus no wrapping sizes the column to
@@ -1615,9 +1618,15 @@ html{scroll-padding-bottom:96px}
    that pinning off. The outstanding figure is the last column now and it is pinned on purpose: on
    the live build at 1112 it sat at left -100 with the box starting at 27, so the owner had to
    scroll 127px before seeing who owes what. The money column stays; anything else that ends a row
-   keeps the old static behaviour. */
-#console-members-table .table-scroll th:last-child:not(.remaining),
-#console-members-table .table-scroll td:last-child:not(.remaining){position:static;box-shadow:none}
+   keeps the old static behaviour.
+   26 December 2026: this rule also carried the header half (`th:last-child:not(.remaining)`), so the
+   two cells it matched lost their sticky top and the body cells under them showed through the header
+   strip - measured live at 1112: elementFromPoint(100,758) returned the row's BUTTON and
+   (220,758) returned TD.remaining while the header stood at 736..780. Only the body cell is released
+   now; the header keeps the sticky top every other th has, at the same z-index 7. */
+#console-members-table .table-scroll td:last-child:not(.remaining){position:static;background:inherit;box-shadow:none}
+#console-members-table .table-scroll thead th:last-child:not(.remaining),
+#console-members-table .table-scroll thead th.remaining{position:sticky;top:0;z-index:7}
 /* 25 December 2026, measured at 1280: the outstanding column was pinned to the inline end with z-index 5
    and a surface background of its own, and the actions column sat after it. The two overlapped by 83px
    (the «عرض التفاصيل» button was under the pinned cell), the pinned cell painted rgb(251,251,253) on a
@@ -1628,7 +1637,7 @@ html{scroll-padding-bottom:96px}
 /* The header cell keeps the header's own background: `inherit` on a th resolves to the row, which is
    transparent, so «المتبقي» showed as a white gap in a grey header strip (measured live 25 December
    after the pin was removed). Only the body cell should match its row. */
-#console-members-table .table-scroll th.remaining{position:static;box-shadow:none;z-index:auto}
+
 
 /* Review 24 Dec (#6): the supplements shop drew each product photo on --paper, which is a near
    white that does not match the background the photos themselves carry, so every tile showed a
@@ -1754,7 +1763,7 @@ html[data-text-size=large] .workspace-permissions>.sync-status{min-height:32px}
    in the markup is the decision, not an accident. The tagline is deliberately NOT held on one line:
    at the large reading setting 13px becomes 16.9px, GYM MANAGEMENT would run past the 137px it has,
    and it has to wrap again rather than be clipped. */
-.brand .brand-word small{font-size:calc(13px * var(--reading-scale,1));line-height:1.7;letter-spacing:.3px}
+.brand .brand-word small{font-size:calc(11px * var(--reading-scale,1));line-height:1.7;letter-spacing:.3px;white-space:nowrap}
 /* Below 1000px the sidebar becomes a drawer and the close button appears at inset 12px, 44px wide:
    the brand pays for it so the wordmark never runs under the button. */
 @media(max-width:1000px){.brand{padding-inline-end:56px}}

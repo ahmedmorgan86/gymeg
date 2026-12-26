@@ -63,7 +63,7 @@
  .responsiveTable .rowActions{padding-top:8px}
  .responsiveTable .rowActions button{flex:1;min-height:44px;font-size:var(--text-13)!important;white-space:normal}
  .tabs{flex-wrap:wrap;padding:8px;gap:4px}.tabs button{flex:1;min-width:0;font-size:var(--text-13);white-space:normal}
- .pager{gap:8px}.pager>div{gap:8px;flex-wrap:wrap}.pager button{min-height:44px}
+ .pager{gap:8px;margin-top:8px}.pager>div{gap:8px;flex-wrap:wrap}.pager button{min-height:44px}
 }
 @media(max-width:650px){
  .backdrop{padding:0!important;align-items:stretch;justify-content:stretch;overflow:hidden}
@@ -137,12 +137,13 @@ td .active,td .expired,td .neutral,td .warning{max-width:100%;white-space:normal
    menu, so a row no longer reads as three competing buttons. The menu closes on choice, and both the
    summary and the visible button reach 48px on a touch screen. */
 .rowMenu{position:relative;display:inline-block}
-.rowMenu>summary{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer;list-style:none;font-size:var(--text-18);line-height:1}
-.rowMenu>summary::-webkit-details-marker{display:none}
-.rowMenu[open]>summary{background:var(--surface-soft)}
-.rowMenuList{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);min-width:180px}
+.rowMenu>button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer;font-size:var(--text-18);line-height:1}
+.rowMenu>button[aria-expanded=true]{background:var(--surface-soft)}
+/* Placed by RowMenu on document.body: a list inside .table-scroll is cut at the scroll box's
+   edge, which is why the ⋯ menu on the last rows opened entirely outside the visible area. */
+.rowMenuList{position:fixed;z-index:120;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);min-width:180px}
 .rowMenuList button{min-height:44px;width:100%;text-align:start}
-@media(max-width:900px){.rowActions button,.rowMenu>summary{min-height:48px!important}.rowMenu>summary{min-width:48px}}
+@media(max-width:900px){.rowActions button,.rowMenu>button{min-height:48px!important}.rowMenu>button{min-width:48px}}
 .moreActions>div{box-shadow:0 8px 24px rgba(15,23,42,.12)}
 
 /* Stacked cards undo the wide-table name cap: on a phone, and in this console from 701px to 1034px,
