@@ -3,6 +3,8 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
+import { X } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -48,9 +50,18 @@ function AlertDialogContent({
   className,
   size = "default",
   onOverlayPointerDown,
+  showClose = true,
+  closeLabel = "إغلاق",
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
+  // 26 December 2026: every dialog gets the X by default. Thirteen dialogs in member-console,
+  // backup-panel and team-page draw AlertDialogContent by hand and had no close button at all, so
+  // the only way out was one of the two labelled buttons - and a wrong press there is a write. The
+  // shared confirm dialog draws its own X, so it passes showClose={false} instead of showing two.
+  showClose?: boolean
+  closeLabel?: string
   // Radix's AlertDialog writes its own onInteractOutside/onPointerDownOutside that only call
   // preventDefault (react-alert-dialog dist: `onInteractOutside: (event) =>
   // event.preventDefault()`), and its .d.ts omits both from AlertDialogContentProps. So a
@@ -74,7 +85,18 @@ function AlertDialogContent({
           className
         )}
         {...props}
-      />
+      >
+        {showClose ? (
+          <AlertDialogCancel
+            type="button"
+            aria-label={closeLabel}
+            className="dialog-close"
+          >
+            <X size={20} aria-hidden="true" />
+          </AlertDialogCancel>
+        ) : null}
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }

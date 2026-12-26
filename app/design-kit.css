@@ -312,7 +312,9 @@ html[data-color-mode='light'] .kit-badge {
 .app-shell .sidebar nav button.active {
   background: var(--kit-purple);
   color: var(--on-accent);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+  /* 26 December 2026: the 18px/0.35 halo read as a glow around the active row on the dark rail and
+     on the light one; a tight 6px shadow keeps the row lifted without the bloom. */
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.18);
 }
 
 .sidebar nav button.active:before,

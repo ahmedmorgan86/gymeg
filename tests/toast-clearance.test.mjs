@@ -7,8 +7,13 @@ import {readFileSync} from 'node:fs';
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../app/assistant-panel.tsx', import.meta.url), 'utf8');
 
-test('a toast is placed above the launcher by the clearance variable', () => {
-  assert.match(css, /\.toast\{[^}]*bottom:calc\(25px \+ var\(--assistant-clearance,84px\)\)/);
+test('a toast hangs under the header, clear of the member rows', () => {
+  // 26 December 2026, deliberate change: the toast was pinned to the bottom right and landed on the
+  // member rows in the owner's review of the club console. It now sits under the header at every
+  // width. The clearance variable is untouched - the shell and the member app still reserve it at
+  // the bottom, and the open-sheet case below still lifts the toast above the panel. This test pins
+  // the new place on purpose, not the old one.
+  assert.match(css, /\.toast\{[^}]*top:calc\(var\(--header-h,82px\) \+ 14px\);bottom:auto/);
 });
 
 test('the shell and the member app reserve more than the fallback, and the page reserves it too', () => {
@@ -21,7 +26,9 @@ test('the open assistant sheet marks itself, so a toast can move above it', () =
   assert.match(panel, /data-assistant="open"/);
   // The rule applies at every width: the panel covers the bottom corner on a desktop too, and the toast
   // landed on top of its suggestion chips there (2026-12-17). 30px is the panel's 18px offset plus a gap.
-  assert.match(css, /body:has\(\[data-assistant="open"\]\) \.toast\{bottom:calc\(var\(--assistant-sheet,60dvh\) \+ 30px\)\}/);
+  // 26 December 2026: with the sheet open the toast goes back to the bottom, above the panel, so
+  // the header position has to be released first; top:auto is part of the rule now.
+  assert.match(css, /body:has\(\[data-assistant="open"\]\) \.toast\{top:auto;bottom:calc\(var\(--assistant-sheet,60dvh\) \+ 30px\)\}/);
   assert.doesNotMatch(css, /@media\(max-width:640px\)\{[^}]*data-assistant/, 'the toast rule is not phone-only');
   assert.match(panel, /setProperty\(.--assistant-sheet./, 'the panel must report its real height');
   assert.match(panel, /new ResizeObserver\(measure\)/, 'and keep reporting it as the panel grows');

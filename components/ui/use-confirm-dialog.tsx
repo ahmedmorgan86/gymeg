@@ -90,6 +90,7 @@ export function useConfirmDialog() {
       }}
     >
       <AlertDialogContent
+        showClose={false}
         onOverlayPointerDown={() => {
           // A click outside answers "no" only while the question is still open; once the
           // answer is being written the dialog stays put, so the outcome is never ambiguous.

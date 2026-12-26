@@ -312,7 +312,7 @@ test('the start-here and activity steps name controls that exist in their own fi
     activity: readFileSync(new URL('../app/activity-log.tsx', import.meta.url), 'utf8'),
   };
   const expected = {
-    overview: ['النوارة في النادي', 'تسجيل حضور سريع', 'إضافة عضو جديد', 'داخل النادي الآن', 'الخزنة والإيرادات اليومية', 'مستحقات معلقة', 'الحاضرون الآن', 'جدول الحصص المتبقية اليوم', 'تنبيهات تحتاج متابعة', 'مش متاح لدورك'],
+    overview: ['نظرة عامة على النادي', 'تسجيل حضور سريع', 'إضافة عضو جديد', 'داخل النادي الآن', 'الخزنة والإيرادات اليومية', 'مستحقات معلقة', 'الحاضرون الآن', 'جدول الحصص المتبقية اليوم', 'تنبيهات تحتاج متابعة', 'مش متاح لدورك'],
     activity: ['عرض أحداث أقدم', 'سجل تشغيلي محفوظ'],
   };
   for (const [id, labels] of Object.entries(expected)) {

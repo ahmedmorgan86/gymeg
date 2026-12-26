@@ -183,7 +183,7 @@ export default function ClubBoard({
   return (
     <section className={styles.board} aria-label={t('نظرة عامة على النادي', 'Club overview')}>
       <header className={styles.head}>
-        <h2>{t('النوارة في النادي', 'The club at a glance')}</h2>
+        <h2>{t('نظرة عامة على النادي', 'The club at a glance')}</h2>
         <div className={styles.headActions}>
           {canCheckin && <button type="button" className={styles.primary} onClick={() => onTask?.('checkin')}>
             <UserCheck size={16}/>{t('تسجيل حضور سريع', 'Quick check-in')}

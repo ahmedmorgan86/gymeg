@@ -40,7 +40,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     // Labels read out of app/club-board.tsx and the «تشغيل النادي اليوم» heading in app/workspace.tsx.
     stepsAr: [
       '«ابدأ يومك» هي أول شاشة بعد الدخول، والعنوان فيها «تشغيل النادي اليوم»: الفرع اللي انت واقف عليه في نظرة واحدة.',
-      'فوق في «النوارة في النادي» زرارين: «تسجيل حضور سريع» و«إضافة عضو جديد» — بيوصلوك للشغل من غير ما تدور في القائمة.',
+      'فوق في «نظرة عامة على النادي» زرارين: «تسجيل حضور سريع» و«إضافة عضو جديد» — بيوصلوك للشغل من غير ما تدور في القائمة.',
       'تحتهم ستة كروت: «داخل النادي الآن»، «الخزنة والإيرادات اليومية»، «مستحقات معلقة» وجنبها «تحصيل»، «الحاضرون الآن»، «جدول الحصص المتبقية اليوم»، و«تنبيهات تحتاج متابعة» (وفيها «تجديد لم يُفعّل» و«ينتهي خلال 48 ساعة» و«غائب 3 أسابيع»).',
       'الكارت اللي دورك مش مسموح بيه بيكتب «مش متاح لدورك» بدل الرقم — يعني الاستقبال من غير صلاحية فلوس والمدرب مش بيشوفوا الأرقام المالية.',
       // 24 December 2026: read off the live screen at 390 with a reception account. The owner board
@@ -55,7 +55,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     ],
     stepsEn: [
       '«ابدأ يومك» (Start here) is the first screen after signing in, headed «تشغيل النادي اليوم» (Your club today): the branch you are standing on, at a glance.',
-      'At the top, «النوارة في النادي» (The club at a glance) carries two buttons: «تسجيل حضور سريع» (Quick check-in) and «إضافة عضو جديد» (Add a member), so the work is one press away.',
+      'At the top, «نظرة عامة على النادي» (overview) carries two buttons: «تسجيل حضور سريع» (Quick check-in) and «إضافة عضو جديد» (Add a member), so the work is one press away.',
       'Below them are six cards: «داخل النادي الآن» (In the club now), «الخزنة والإيرادات اليومية» (The cash desk today), «مستحقات معلقة» (Outstanding dues) with «تحصيل» (Collect) beside it, «الحاضرون الآن» (Inside right now), «جدول الحصص المتبقية اليوم» (Classes left today), and «تنبيهات تحتاج متابعة» (Needs attention: «تجديد لم يُفعّل» a renewal not activated, «ينتهي خلال 48 ساعة» ending within 48 hours, «غائب 3 أسابيع» absent 3 weeks).',
       'A card your role may not see says «مش متاح لدورك» (not available for your role) instead of the number: reception without the money grant and coaches see no money figures.',
       'For a reception account the first screen after signing in is not this one: it is «إدارة الأعضاء والحضور» (Member management). «ابدأ يومك» is reached from «اللوحات» (Dashboards) in the sidebar.',
