@@ -252,8 +252,8 @@ Gradients are confined to: the control-room shell sidebar, the Today header, the
 | Family | Carries | Source |
 | --- | --- | --- |
 | **Cairo** | Arabic UI and headings, and the base UI font before any Latin override | `app/globals.css` (`@font-face` 400/500/600/700/800, `/fonts/cairo-N-ar.woff2`) |
-| **Inter** | Latin body and UI text | `app/gymeg-design.css` (`/fonts/inter-latin.woff2`) |
-| **Montserrat** | Latin display: `h1`, `h2` in LTR, the `.brand-word` | `app/gymeg-design.css` (`/fonts/montserrat-latin.woff2`) |
+| **Inter** | Latin body and UI text | `app/gymeg-design.css` (`/fonts/inter-latin-v2.woff2`, variable opsz 14-32 / wght 100-900, 138 codepoints, 49,132 B) |
+| **Montserrat** | Latin display: `h1`, `h2` in LTR, the `.brand-word` | `app/gymeg-design.css` (`/fonts/montserrat-latin-v2.woff2`, variable wght 100-900, 132 codepoints, 25,968 B) |
 
 - Base stack: `body { font-family: Cairo }`. Latin switches to `Inter, Cairo, sans-serif`, and Arabic switches back through `html[lang=ar] body`, `[lang=ar]`, `[dir=rtl]` to `Cairo, Inter, sans-serif` (`app/gymeg-design.css`).
 - Latin display is selected by direction: `[dir=ltr] h1, [dir=ltr] h2, .brand-word { font-family: Montserrat, Cairo, sans-serif }`. Arabic headings stay Cairo.
@@ -499,7 +499,7 @@ Arabic RTL is the first case, not an afterthought.
 | `app/member/member-design.css` | Member app surface: `100dvh`, 48px top bar, club mark, mobile typography |
 | `app/assistant-panel.tsx` | Keyboard handling through `visualViewport` and `--assistant-keyboard` |
 | `app/public-site.module.css` | The public site: control-room tokens in marketing use, the marquee, the header band |
-| `public/fonts/cairo-var-ar-latin.woff2` | The one Cairo face: 400-800 variable, 669 codepoints, `unicode-range` declared in `app/globals.css` |
+| `public/fonts/cairo-var-ar-latin-v2.woff2` | The one Cairo face: 400-800 variable, 225 codepoints (Arabic block, Latin and every character the site renders), 36,916 B, `unicode-range` declared in `app/globals.css` |
 | `tests/harness/design-spec.mjs` | The scale, radii, control height and font families as data |
 | `tests/type-scale.test.mjs` | Fails the build for any size outside the scale or below 13, in CSS and in inline styles |
 | `tests/harness/design-gate.mjs` | Measures a live page against the spec and fails on anything outside it |
