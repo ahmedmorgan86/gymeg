@@ -7,7 +7,7 @@ import {persistSpace} from '../../lib/entity-store';
 import {displayDate} from '../../lib/display-date';
 import {dayAt} from '../../lib/domain';
 import {firstNameOf} from '../../lib/member-name';
-import {displayExpiry} from '../../lib/membership-periods';
+import {bookedExpiry} from '../../lib/membership-periods';
 import {withScope} from '../../lib/database';
 import {isFirestorePersistence} from '../../lib/firestore-db';
 
@@ -24,7 +24,7 @@ export async function GET(request:Request){
     const member=state.members.find(m=>m.id===identity.member_id&&m.branch===identity.branch&&!m.demo&&!m.archived);
     if(!member)return reply({error:'notLinked'},404);
     const lang=member.waLang==='en'?'en':'ar';
-    return reply({enabled:member.whatsapp?.enabled===true,at:member.whatsapp?.at??null,actor:member.whatsapp?.actor??null,lang:member.waLang??'',optedOut:await optedOut(identity.owner_id,member.phone),sample:await sample(identity.owner_id,state.settings.name,lang,displayExpiry(member,dayAt(new Date().toISOString(),state.settings.timezone)),state.settings.timezone)});
+    return reply({enabled:member.whatsapp?.enabled===true,at:member.whatsapp?.at??null,actor:member.whatsapp?.actor??null,lang:member.waLang??'',optedOut:await optedOut(identity.owner_id,member.phone),sample:await sample(identity.owner_id,state.settings.name,lang,bookedExpiry(member),state.settings.timezone)});
   }catch{return reply({error:'unavailable'},503);}
 }
 

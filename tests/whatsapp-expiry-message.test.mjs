@@ -49,17 +49,19 @@ test('a cancelled period is not the displayed end', () => {
   assert.equal(displayExpiry(cancelled, '2026-12-22'), '2027-05-01');
 });
 
-// Both places that write the end into a message read it through displayExpiry: the
-// example on the member's own WhatsApp card, and the parameter the sender fills in.
-test('both message paths read the end through displayExpiry', () => {
+// {expires} is the end of the last term the member has booked - the date the renewal reminder is
+// scheduled on (whatsapp.ts keys on m.expires), so the text and the send agree. {currentEnd} carries
+// the end of the term they are in today, for a template that needs to say so. Both come from a
+// helper, never from a raw field (26 December 2026, the parent's decision).
+test('both message paths take {expires} from bookedExpiry and {currentEnd} from displayExpiry', () => {
   const route = readFileSync(new URL('../app/api/member-whatsapp/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /displayExpiry\(member,dayAt\(new Date\(\)\.toISOString\(\),state\.settings\.timezone\)\)/);
-  assert.doesNotMatch(route, /lang,member\.expires,/);
+  assert.match(route, /bookedExpiry\(member\)/, 'the sample on the member card shows the same date the sender fills in');
+  assert.doesNotMatch(route, /lang,member\.expires,/, 'never the raw field');
   const sender = readFileSync(new URL('../app/lib/whatsapp.ts', import.meta.url), 'utf8');
-  assert.match(sender, /renderParameter\(p,m,state\.settings\.name,\{expires:displayExpiry\(m,today\)\}\)/);
+  assert.match(sender, /renderParameter\(p,m,state\.settings\.name,\{expires:bookedExpiry\(m\),currentEnd:displayExpiry\(m,today\)\}\)/);
   assert.match(sender, /extra\?\.expires\?\?m\.expires/);
-  // The message staff compose and send by hand fills {expires} from the same helper.
   const manual = readFileSync(new URL('../app/lib/manual-whatsapp.ts', import.meta.url), 'utf8');
-  assert.match(manual, /expires:displayExpiry\(m,dayAt\(now,s\.settings\.timezone\)\)/);
+  assert.match(manual, /expires:bookedExpiry\(m\),currentEnd:displayExpiry\(m,dayAt\(now,s\.settings\.timezone\)\)/);
   assert.doesNotMatch(manual, /expires:m\.expires/);
 });
+

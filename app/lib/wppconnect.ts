@@ -151,6 +151,8 @@ export type TemplateVars = {
   gym?: string;
   branch?: string;
   expires?: string;
+  /** The end of the term the member is in today; `expires` is the last term they have booked. */
+  currentEnd?: string;
   balance?: string;
   date?: string;
   occasion?: string;

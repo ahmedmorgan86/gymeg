@@ -102,7 +102,11 @@ test('the logo route is public, cached by version, and never a broken image', ()
   assert.match(route, /const codeIdentity=codeToken\?await codeMemberIdentity\(request\):null;/, 'a member session is honoured');
   assert.match(route, /try\{const ctx=await context\(\);owner=ctx\?\.owner\?\?null;\}catch\{owner=null;\}/, 'a manager session is honoured, and a closed licence still gets its logo');
   assert.doesNotMatch(route, /reply\(\{error:'auth'\},401\)/, 'a visitor with no session is not refused the club logo');
-  assert.match(route, /if\(named&&validBrandLogo\(named\)&&wanted&&clubLogoVersion\(named\)===wanted\)owner=asked;/, 'no session names a club only with the version it already held');
+  assert.match(route, /if\(named&&validBrandLogo\(named\)&&wanted&&clubLogoVersion\(named\)===wanted\)\{owner=candidate;/, 'no session names a club only with the version it already held');
+  assert.match(route, /asked\.startsWith\('tenant:'\)\?\[asked\]:\[asked,'tenant:'\+asked\]/, 'gym_states is keyed by the storage key, so the tenant: form is accepted too');
+  const signedIn=route.split("if(!owner)return serveMark(request,'public, max-age=300');")[1]||'';
+  assert.match(signedIn, /const keys=owner\.startsWith\('tenant:'\)\?\[owner\]:\[owner,'tenant:'\+owner\];/, 'a signed-in session that names the bare tenant id still finds the row under the storage key');
+  assert.match(signedIn, /for\(const key of keys\)/, 'and the logo is resolved through both keys on the session path, not only through the ?owner parameter');
   assert.match(route, /if\(!owner\)return serveMark\(request,'public, max-age=300'\)/, 'no club named, so the app mark');
   assert.match(route, /if\(!stored\|\|!validBrandLogo\(stored\)\)return serveMark/, 'a club with no logo gets the app mark, not a broken image');
   assert.doesNotMatch(route, /return reply\(\{error:'notFound'\},404\)/, 'and not a 404 in the console on every screen');

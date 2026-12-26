@@ -5,7 +5,7 @@
 // the clock, the policy and the timezone at read time. No schema is applied and
 // nothing reads this in production yet.
 import {dayAt,days,type GymState,type Member} from './domain.ts';
-import {membershipPeriod,membershipPeriods} from './membership-periods.ts';
+import {bookedExpiry,membershipPeriod,membershipPeriods} from './membership-periods.ts';
 import {visitStillPresent} from './presence-rule.ts';
 import {debt,receptionPolicy} from './member-console.ts';
 import {invoiceOutstanding} from './member-ledger.ts';
@@ -111,9 +111,13 @@ export function deriveSummary(stored:StoredSummary,m:Member,settings:GymState['s
   else if(m.archived||m.joined>today||m.expires<today)issue='inactive';
   else if(m.freezes?.some(f=>!f.cancelled&&f.from<=today&&f.to>=today))issue='frozen';
   else if(period?.visits!=null&&(sessions?totals!.su:totals!.sn)+stored.tail.filter(t=>t[3]===1&&inPeriod(t)&&t[0]<=today).reduce((n,t)=>n+units(t),0)>=period.visits)issue='quota';
-  const remaining=days(today,period?.end??m.expires);
+  // A member who has already booked the next term is not running out: the warning and the remaining
+  // days follow the last booked end, and the term they are in today is a separate number.
+  const booked=bookedExpiry(m);
+  const remaining=days(today,booked);
+  const daysToCurrentEnd=days(today,period?.end??booked);
   return{
-    period,current,issue,remaining,debt:stored.debt,
+    period,current,issue,remaining,daysToCurrentEnd,debt:stored.debt,
     status:issue?'expired' as const:remaining<=policy.warningDays?'warning' as const:'active' as const,
     used,visitsRemaining:period?.visits==null?null:Math.max(0,period.visits-used),
     paid:stored.paid,last:stored.last,

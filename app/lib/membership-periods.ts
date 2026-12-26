@@ -5,6 +5,10 @@ export function membershipPeriods(member:Member):MembershipPeriod[]{return membe
 // now, else the stored end. `member.expires` alone is the last *booked* period, so a
 // member who renewed early reads as ending later than they actually do.
 export function displayExpiry(member:Member,on:string){return membershipPeriod(member,on)?.end??member.expires;}
+// The end of the last period the member has booked, cancelled ones left out. `member.expires` is
+// meant to hold exactly this (syncMembership writes it), but a reader that needs the rule rather
+// than the field takes it from here, so a period written without a sync cannot make the two disagree.
+export function bookedExpiry(member:Member):string{const periods=membershipPeriods(member).filter(p=>!p.cancelled);return periods.reduce((end,p)=>p.end>end?p.end:end,periods[0]?.end??member.expires);}
 export function membershipPeriod(member:Member,on:string){return membershipPeriods(member).find(p=>!p.cancelled&&p.start<=on&&p.end>=on)??null;}
 export function syncMembership(member:Member,on:string){const periods=member.membershipPeriods;if(!periods?.length)return;const valid=periods.filter(p=>!p.cancelled);if(!valid.length)throw Error('membership has no valid term');member.expires=valid.reduce((end,p)=>p.end>end?p.end:end,valid[0].end);const current=membershipPeriod(member,on);if(current?.plan)member.contract={id:current.id,plan:current.plan,start:current.start,visits:current.visits};else delete member.contract;}
 export function shiftMembership(member:Member,on:string,delta:number,add:(day:string,n:number)=>string){if(!member.membershipPeriods&&!member.contract){member.expires=add(member.expires,delta);return;}member.membershipPeriods=membershipPeriods(member).map(p=>({...p}));const active=membershipPeriod(member,on);if(!active)throw Error('membership period missing');for(const period of member.membershipPeriods){if(period.cancelled)continue;if(period.id===active.id)period.end=add(period.end,delta);else if(period.start>active.start){period.start=add(period.start,delta);period.end=add(period.end,delta);}}syncMembership(member,on);}

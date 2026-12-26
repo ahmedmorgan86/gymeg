@@ -13,7 +13,10 @@ test('a toast hangs under the header, clear of the member rows', () => {
   // width. The clearance variable is untouched - the shell and the member app still reserve it at
   // the bottom, and the open-sheet case below still lifts the toast above the panel. This test pins
   // the new place on purpose, not the old one.
-  assert.match(css, /\.toast\{[^}]*top:calc\(var\(--header-h,82px\) \+ 14px\);bottom:auto/);
+  // 26 December 2026 (second change, measured): --header-h is published by useHeaderHeight, but a
+  // session where the hook has not measured yet must still land the toast under the bar, and the bar
+  // is 60px from 641 up and 48px below - the same numbers as --admin-topbar-h - not a guessed 82.
+  assert.match(css, /\.toast\{[^}]*top:calc\(var\(--header-h,60px\) \+ 14px\);bottom:auto/);
 });
 
 test('the shell and the member app reserve more than the fallback, and the page reserves it too', () => {

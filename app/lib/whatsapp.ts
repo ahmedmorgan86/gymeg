@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {normalizeMemberPhone} from './member-phone-format.ts';
 import {displayDate} from './display-date.ts';
-import {displayExpiry} from './membership-periods.ts';
+import {bookedExpiry,displayExpiry} from './membership-periods.ts';
 import type {GymState,Member} from './domain.ts';
 import {dayAt,days,addDays} from './domain.ts';
 const iso=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x=>Number.isFinite(Date.parse(x))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x);
@@ -24,7 +24,7 @@ export function whatsappPhone(raw:string){
  const e164=normalizeMemberPhone(raw);
  return e164?e164.slice(1):null;
 }
-export function renderParameter(text:string,m:Member,gym:string,extra?:{branch?:string;balance?:string;date?:string;occasion?:string;expires?:string}){return text.replaceAll('{name}',m.name).replaceAll('{gym}',gym).replaceAll('{expires}',displayDate(extra?.expires??m.expires)).replaceAll('{branch}',extra?.branch??m.branch).replaceAll('{balance}',extra?.balance??'0').replaceAll('{date}',extra?.date??'').replaceAll('{occasion}',extra?.occasion??'');}
+export function renderParameter(text:string,m:Member,gym:string,extra?:{branch?:string;balance?:string;date?:string;occasion?:string;expires?:string;currentEnd?:string}){return text.replaceAll('{name}',m.name).replaceAll('{gym}',gym).replaceAll('{expires}',displayDate(extra?.expires??m.expires)).replaceAll('{currentEnd}',extra?.currentEnd?displayDate(extra.currentEnd):'').replaceAll('{branch}',extra?.branch??m.branch).replaceAll('{balance}',extra?.balance??'0').replaceAll('{date}',extra?.date??'').replaceAll('{occasion}',extra?.occasion??'');}
 export type WhatsAppSkip={member:string;name:string;reason:'no-consent'|'phone'};
 export type WhatsAppPlan={jobs:{member:string;occurrence:string;to:string;parameters:string[]}[];skipped:WhatsAppSkip[]};
 export function dueMessagesReport(state:GymState,rule:WhatsAppRule,now:string,lastVisits?:ReadonlyMap<string,string>):WhatsAppPlan{
@@ -49,7 +49,7 @@ export function dueMessagesReport(state:GymState,rule:WhatsAppRule,now:string,la
   if(!m.whatsapp?.enabled){skipped.push({member:m.id,name:m.name,reason:'no-consent'});continue;}
   const to=whatsappPhone(m.phone);
   if(!to){skipped.push({member:m.id,name:m.name,reason:'phone'});continue;}
-  jobs.push({member:m.id,occurrence,to,parameters:rule.parameters.map(p=>renderParameter(p,m,state.settings.name,{expires:displayExpiry(m,today)}))});
+  jobs.push({member:m.id,occurrence,to,parameters:rule.parameters.map(p=>renderParameter(p,m,state.settings.name,{expires:bookedExpiry(m),currentEnd:displayExpiry(m,today)}))});
  }
  return{jobs,skipped};
 }

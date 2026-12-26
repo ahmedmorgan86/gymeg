@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {RuleError,dayAt,days,type GymState,type Member,type Operation} from './domain.ts';
 import {normalizeMemberPhone} from './member-phone-format.ts';
 import {invoiceOutstanding} from './member-ledger.ts';
-import {displayExpiry} from './membership-periods.ts';
+import {bookedExpiry,displayExpiry} from './membership-periods.ts';
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v);
 export const manualTemplateSchema=z.object({id:z.string().min(1).max(250),branch:z.string().min(1).max(250),name:z.string().trim().min(1).max(100),kind:z.enum(['welcome','policy','birthday','occasion','absence','renewal','expired']),body:z.string().trim().min(1).max(1500).refine(v=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v)),enabled:z.boolean(),offset:z.number().int().min(1).max(90),date:date.optional()}).strict().refine(x=>x.kind!=='occasion'||Boolean(x.date));
 export const manualWhatsAppSchema=z.array(manualTemplateSchema).max(100);
@@ -270,7 +270,7 @@ export function localizeWhatsAppTemplate<T extends Pick<ManualWhatsAppTemplate,'
 }
 export function whatsAppText(s:GymState,m:Member,template:Pick<ManualWhatsAppTemplate,'body'|'name'>&{kind?:ManualWhatsAppTemplate['kind']},now:string,ar:boolean=true){
  const balance=(s.invoices??[]).filter(i=>i.member===m.id&&i.branch===m.branch).reduce((n,i)=>n+invoiceOutstanding(s,i),0);
- const fields:Record<string,string>={name:m.name,gym:s.settings.name,branch:s.branches.find(b=>b.id===m.branch)?.name??'',expires:displayExpiry(m,dayAt(now,s.settings.timezone)),balance:(balance/100).toFixed(2)+' '+s.settings.currency,date:dayAt(now,s.settings.timezone),occasion:template.name};
+ const fields:Record<string,string>={name:m.name,gym:s.settings.name,branch:s.branches.find(b=>b.id===m.branch)?.name??'',expires:bookedExpiry(m),currentEnd:displayExpiry(m,dayAt(now,s.settings.timezone)),balance:(balance/100).toFixed(2)+' '+s.settings.currency,date:dayAt(now,s.settings.timezone),occasion:template.name};
  let rawBody=template.body;
  if(STUB_POLICY_BODIES.includes(rawBody.trim()))rawBody=defaultWhatsApp('policy',ar);
  if(template.kind&&rawBody.trim()===LEGACY_DUMMY_BODY){

@@ -67,11 +67,23 @@ export async function GET(request:Request){
       try{const ctx=await context();owner=ctx?.owner??null;}catch{owner=null;}
     }
     if(!owner&&asked){
-      const named=await storedLogo(asked);
-      if(named&&validBrandLogo(named)&&wanted&&clubLogoVersion(named)===wanted)owner=asked;
+      // The brand cookie and the workspace packet name the tenant id, while gym_states is keyed by
+      // the storage key, which carries a `tenant:` prefix (26 December 2026: the splash asked for
+      // ?owner=<uuid> and got the app mark because the row is `tenant:<uuid>`). Both forms are
+      // accepted; the version still has to match, so nothing else is reachable.
+      for(const candidate of asked.startsWith('tenant:')?[asked]:[asked,'tenant:'+asked]){
+        const named=await storedLogo(candidate);
+        if(named&&validBrandLogo(named)&&wanted&&clubLogoVersion(named)===wanted){owner=candidate;break;}
+      }
     }
     if(!owner)return serveMark(request,'public, max-age=300');
-    const stored=await storedLogo(owner);
+    // 26 December 2026: a signed-in session names the bare tenant id while gym_states is keyed by
+    // the storage key, which carries a `tenant:` prefix, so the owner asked for its own logo and got
+    // the app mark - the `?owner` branch was fixed first and this one kept the bug. Both keys are
+    // tried here too, and a club with no logo still falls through to the app mark.
+    const keys=owner.startsWith('tenant:')?[owner]:[owner,'tenant:'+owner];
+    let stored:string|null=null;
+    for(const key of keys){const found=await storedLogo(key);if(found&&validBrandLogo(found)){stored=found;break;}}
     // A club with no logo is the normal case at signup, and the browser asks for this URL from the
     // brand cookie before the packet can say otherwise. The app mark answers quietly and a logo
     // uploaded a minute later shows on the next request.

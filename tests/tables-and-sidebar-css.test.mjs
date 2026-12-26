@@ -56,8 +56,14 @@ test('the sidebar card stays in the flow and steps aside on a short screen', () 
 });
 
 test('the brand label and the copyright line do not break into a third line', () => {
-  const brand = rules(globals).filter((r) => /\.brand-word small\{/.test(r)).pop();
-  assert.match(brand, /white-space:nowrap/, 'the two words the markup already separates with <br/> must not wrap again');
+  // 26 December 2026: the tagline moved out of the word column into its own row across the brand,
+  // because «GYM MANAGEMENT» is 130px at the kit's smallest size and the column beside the icon has 98.
+  const brand = rules(globals).filter((r) => /\.brand-tag\{/.test(r)).pop();
+  // 26 December 2026 (parent's decision): the tag may wrap rather than clip at the large reading
+  // setting, so the guarantee is "wraps, never clipped" - normal wrapping, no overflow hidden, no ellipsis.
+  assert.match(brand, /white-space:normal/, 'the tag may wrap instead of being clipped');
+  assert.doesNotMatch(brand, /text-overflow:ellipsis|overflow:hidden/, 'never clipped');
+  assert.match(brand, /font-size:var\(--text-13\)/, 'never below MIN_TEXT_PX = 13');
   const copy = rules(globals).find((r) => /^\.sidebar-copyright\{/.test(r));
   assert.match(copy, /overflow-wrap:normal/, 'anywhere split «محفوظة» onto a line of its own');
   assert.match(copy, /text-wrap:balance/);
