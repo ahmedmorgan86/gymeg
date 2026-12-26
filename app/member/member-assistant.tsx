@@ -6,7 +6,7 @@ import {displayDate,displayDateTime} from '../lib/display-date';
 /** The member's own questions, answered from the data this screen already holds: no model call,
  *  no network, no dead ends. Each answer ends in the real next step for that member. */
 type Data = {
-  member: {name: string; expires: string; card?: string | null};
+  member: {name: string; expires: string; renewsUntil?: string | null; card?: string | null};
   membership: {outstanding: number; credit: number; issue: string | null};
   visits: {id: string; at: string; activeAt?: string; leftAt?: string}[];
   payments: {id: string; minor: number; day: string; voided: boolean}[];
@@ -28,10 +28,16 @@ export default function MemberAssistant({data, ar}: {data: Data; ar: boolean}) {
   const questions: {q: string; a: () => string}[] = [
     {
       q: t('متى ينتهي اشتراكي؟', 'When does my membership end?'),
-      a: () => t(
-        `اشتراكك ساري حتى ${displayDate(data.member.expires)}. لو محتاج تجديد، كلّم استقبال ${data.gym.name} أو اطلبه من صفحة مدفوعات.`,
-        `Your membership runs to ${displayDate(data.member.expires)}. To renew, ask reception at ${data.gym.name} or do it from the payments screen.`
-      ),
+      a: () => {
+        // A member who has already paid for the next term is not running out: `member.expires` is the
+        // end of the term they are in today, and `renewsUntil` is the last booked end. Measured on the
+        // live data 26 December 2026: Ahmed Morgan was told 27/12 while he is paid through 26/01/2027.
+        const booked = data.member.renewsUntil && data.member.renewsUntil > data.member.expires ? data.member.renewsUntil : null;
+        return t(
+          `اشتراكك ساري حتى ${displayDate(data.member.expires)}${booked ? ` · مجدّد حتى ${displayDate(booked)}` : ''}. لو محتاج تجديد، كلّم استقبال ${data.gym.name} أو اطلبه من صفحة مدفوعات.`,
+          `Your membership runs to ${displayDate(data.member.expires)}${booked ? ` · renewed until ${displayDate(booked)}` : ''}. To renew, ask reception at ${data.gym.name} or do it from the payments screen.`
+        );
+      },
     },
     {
       q: t('حضرت كام مرة؟', 'How many times have I visited?'),
