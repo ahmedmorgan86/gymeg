@@ -1763,7 +1763,7 @@ html[data-text-size=large] .workspace-permissions>.sync-status{min-height:32px}
    in the markup is the decision, not an accident. The tagline is deliberately NOT held on one line:
    at the large reading setting 13px becomes 16.9px, GYM MANAGEMENT would run past the 137px it has,
    and it has to wrap again rather than be clipped. */
-.brand .brand-word small{font-size:calc(11px * var(--reading-scale,1));line-height:1.7;letter-spacing:.3px;white-space:nowrap}
+.brand .brand-word small{font-size:var(--text-13);line-height:1.7;letter-spacing:.3px;white-space:nowrap}
 /* Below 1000px the sidebar becomes a drawer and the close button appears at inset 12px, 44px wide:
    the brand pays for it so the wordmark never runs under the button. */
 @media(max-width:1000px){.brand{padding-inline-end:56px}}
