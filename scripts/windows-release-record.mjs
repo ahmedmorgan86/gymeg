@@ -1,4 +1,4 @@
-// Writes app/lib/windows-release-record.json: the published Windows build, resolved once at build
+// Writes app/lib/windows-release-record.ts: the published Windows build, resolved once at build
 // time from the same source of truth the site renders (windowsSourceVersion in
 // app/lib/windows-release.ts), so a page render never depends on a live api.github.com call.
 //
