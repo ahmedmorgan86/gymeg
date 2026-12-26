@@ -8,17 +8,17 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 test('a plan grants a feature only when it says true, and grants nothing when it says nothing', () => {
   // The rule changed on 22 December 2026: a feature nobody granted is not a feature the club bought.
   // `{}`, a string, null and a row that could not be read all used to return the whole matrix.
-  const none = {pulse: false, whatsappAutomation: false, gates: false, sms: false};
+  const none = {pulse: false, whatsappAutomation: false, gates: false, sms: false, allBranchReports: false, activityExport: false, customPermissions: false};
   assert.deepEqual(planFeatureSet(undefined), none);
   assert.deepEqual(planFeatureSet(null), none);
   assert.deepEqual(planFeatureSet([]), none);
   assert.deepEqual(planFeatureSet({}), none, 'an empty block grants nothing');
   assert.deepEqual(planFeatureSet({sms: 'yes', gates: 0}), none, 'a value that is not true grants nothing');
-  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false});
-  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false});
+  const basic = planFeatureSet({sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: false, activityExport: false, customPermissions: false});
+  assert.deepEqual(basic, {sms: true, pulse: false, gates: false, whatsappAutomation: false, allBranchReports: false, activityExport: false, customPermissions: false});
   assert.equal(planAllows(basic, 'sms'), true);
   assert.equal(planAllows(basic, 'pulse'), false);
-  assert.deepEqual([...PLAN_FEATURES].sort(), ['gates', 'pulse', 'sms', 'whatsappAutomation']);
+  assert.deepEqual([...PLAN_FEATURES].sort(), ['activityExport', 'allBranchReports', 'customPermissions', 'gates', 'pulse', 'sms', 'whatsappAutomation']);
 });
 
 test('every gated server route refuses a feature the plan does not include', () => {
@@ -28,6 +28,8 @@ test('every gated server route refuses a feature the plan does not include', () 
     'app/api/invoices/send/route.ts': 'whatsappAutomation',
     'app/api/whatsapp/segment/route.ts': 'whatsappAutomation',
     'app/api/device-events/route.ts': 'gates',
+    'app/api/activity/export/route.ts': 'activityExport',
+    'app/api/reports/export/route.ts': 'allBranchReports',
     'app/api/adms/[token]/iclock/cdata/route.ts': 'gates',
   };
   for (const [file, feature] of Object.entries(routes)) {

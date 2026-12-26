@@ -3,7 +3,7 @@ import {PLAN_FEATURES,NO_FEATURES,planFeatureSet,planAllows,mergePlanFeatures,fe
 export {PLAN_FEATURES,NO_FEATURES,planFeatureSet,planAllows,mergePlanFeatures,featuresForPlan};
 export type {PlanFeature,PlanFeatureSet};
 
-const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true};
+const allOn:PlanFeatureSet={pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:true,activityExport:true,customPermissions:true};
 
 // Reads the club's plan once per call. Commercial mode off keeps everything on, so legacy clubs
 // from before commercial mode are untouched. A plan row that is missing or NULL, and a read that

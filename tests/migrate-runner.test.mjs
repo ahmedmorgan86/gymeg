@@ -35,13 +35,13 @@ test('The migration runner applies every repository migration, including the pub
     // Earlier migrations seed custom/legacy rows; the published plans are added alongside them.
     for(const id of ['basic','standard','pro'])assert.ok(plans.some(plan=>plan.id===id),`missing published plan ${id}`);
     const basic=plans.find(plan=>plan.id==='basic');
-    assert.equal(basic.monthly_minor,50000);
-    assert.equal(basic.annual_minor,500000);
+    assert.equal(basic.monthly_minor,45000);
+    assert.equal(basic.annual_minor,450000);
     assert.deepEqual(basic.limits,{branches:1,members:150,staff:5});
-    assert.deepEqual(basic.features,{pulse:false,whatsappAutomation:false,gates:false,sms:true}); // four flags: the three Pro-only names left the catalogue on 23 December
+    assert.deepEqual(basic.features,{pulse:false,whatsappAutomation:false,gates:false,sms:true,allBranchReports:false,activityExport:false,customPermissions:false}); // four flags: the three Pro-only names left the catalogue on 23 December
     const standard=plans.find(plan=>plan.id==='standard');
-    assert.deepEqual(standard.limits,{branches:2,members:500,staff:20});
-    assert.deepEqual(standard.features,{pulse:true,whatsappAutomation:true,gates:true,sms:true}); // Standard carries the three gated features, nothing else
+    assert.deepEqual(standard.limits,{branches:2,members:600,staff:20});
+    assert.deepEqual(standard.features,{pulse:true,whatsappAutomation:true,gates:true,sms:true,allBranchReports:false,activityExport:false,customPermissions:false}); // Standard carries the three gated features, nothing else
   }finally{await db.close();}
 });
 

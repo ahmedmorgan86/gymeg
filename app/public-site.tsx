@@ -3,7 +3,7 @@ import Image from 'next/image';
 import {usePublicTheme} from './use-public-theme';
 import PublicHeader from './public-header';
 import PublicThemeSync from './public-theme-sync';
-import {planPriceText as P,cataloguePrices} from './lib/plan-catalogue.ts';
+import {planPriceText as P, cataloguePrices, catalogueLimits} from './lib/plan-catalogue.ts';
 import {WHATSAPP_NUMBER} from './whatsapp-contact';
 import {TRIAL_DAYS} from './lib/licensing.ts';
 import PublicAssistantEmbed from './public-assistant-embed';
@@ -53,8 +53,12 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
  const money=(minor:number)=>Math.round(minor/100).toLocaleString('en-US');
  const [cycle,setCycle]=useState<'monthly'|'yearly'>('monthly');
  const [calcMembers,setCalcMembers]=useState(250);const [calcPrice,setCalcPrice]=useState(600);const [calcLost,setCalcLost]=useState(8);
- const calcMonthlyLost=Math.round(calcMembers*(calcLost/100)*calcPrice);const calcPlan=calcMembers<=150?{id:'basic',price:cataloguePrices.basic.monthlyMinor/100}:calcMembers<=500?{id:'standard',price:cataloguePrices.standard.monthlyMinor/100}:{id:'pro',price:cataloguePrices.pro.monthlyMinor/100};
- const featureName:Record<PlanFeature,{ar:string;en:string}>={sms:{ar:'رسائل SMS',en:'SMS messages'},pulse:{ar:'متابعة الأعضاء — Pulse',en:'Member follow-up — Pulse'},whatsappAutomation:{ar:'واتساب تلقائي',en:'Automated WhatsApp'},gates:{ar:'البوابات',en:'Gates'}};
+ const calcMonthlyLost=Math.round(calcMembers*(calcLost/100)*calcPrice);// The recommendation follows the plan limits and the plan price, both from plan-catalogue.ts: a member
+// count is only "fits Basic" while it is inside Basic's own member limit, and the price printed beside it
+// is the plan's price. Typed 150/500 here is how the calculator kept recommending Standard after the
+// limits moved to 600 (25 December 2026).
+ const calcPlan=calcMembers<=catalogueLimits.basic.members?{id:'basic',price:cataloguePrices.basic.monthlyMinor/100}:calcMembers<=catalogueLimits.standard.members?{id:'standard',price:cataloguePrices.standard.monthlyMinor/100}:{id:'pro',price:cataloguePrices.pro.monthlyMinor/100};
+ const featureName:Record<PlanFeature,{ar:string;en:string}>={sms:{ar:'رسائل SMS',en:'SMS messages'},pulse:{ar:'متابعة الأعضاء — Pulse',en:'Member follow-up — Pulse'},whatsappAutomation:{ar:'واتساب تلقائي',en:'Automated WhatsApp'},gates:{ar:'البوابات',en:'Gates'},allBranchReports:{ar:'تقارير مجمّعة للفروع',en:'Consolidated branch reports'},activityExport:{ar:'تصدير سجل النشاط',en:'Activity-log export'},customPermissions:{ar:'صلاحيات مخصصة',en:'Custom permissions'}};
  // The price answer is built from the published catalogue, not typed by hand, so it cannot drift from /pricing.
  const priceAnswer:string=plans.length?keepUnits(t(
   plans.map(plan=>`${plan.nameAr}: ${money(plan.monthlyMinor)} ج.م شهريًا أو ${money(plan.annualMinor)} سنويًا، حتى ${plan.limits.branches} فرع و${plan.limits.members.toLocaleString('en-US')} عضو و${plan.limits.staff} موظف.`).join(' ')+' الأسعار قبل الضريبة ورسوم التحويل.'+(plans.every(plan=>plan.features.sms)?' رسائل SMS في كل الباقات.':'')+(plans.some(plan=>plan.features.pulse)?' Pulse والواتساب التلقائي والبوابات في ⁦'+plans.filter(plan=>plan.features.pulse).map(plan=>plan.name).join(' + ')+'⁩.':''),
@@ -126,7 +130,7 @@ en,plans}:{en:boolean;plans:PublicPlan[]}){
      <ul className={styles.planFeatures}>{(['sms','pulse','whatsappAutomation','gates'] as PlanFeature[]).map(feature=><li key={feature} data-on={plan.features[feature]}>{plan.features[feature]?<Check size={15}/>:<X size={15}/>}{en?featureName[feature].en:featureName[feature].ar}</li>)}</ul>
      <Link prefetch={false} className={styles.planCta} data-measure-plan={plan.id} href={en?'/sign-in?register=1&lang=en':'/sign-in?register=1'}>{t('ابدأ التجربة','Start the trial')}</Link>
     </article>;})}</div>
-    <p className={styles.plansFoot}>{t('الفرع الإضافي 400 جنيه شهريًا. الأسعار قبل الضريبة ورسوم التحويل. ','Extra branch: EGP 400 a month. Prices are before tax and transfer fees. ')}<Link prefetch={false} href={en?'/en/pricing':'/pricing'}>{t('المقارنة الكاملة بين الباقات','Full comparison of the plans')}</Link></p>
+    <p className={styles.plansFoot}>{t(`الفرع الإضافي ${P.extraBranchStandard} جنيه شهريًا في القياسية و${P.extraBranchPro} في الاحترافية. الأسعار قبل الضريبة ورسوم التحويل. `,`Extra branch: EGP ${P.extraBranchStandard} a month on Standard and ${P.extraBranchPro} on Pro. Prices are before tax and transfer fees. `)}<Link prefetch={false} href={en?'/en/pricing':'/pricing'}>{t('المقارنة الكاملة بين الباقات','Full comparison of the plans')}</Link></p>
    </div>
    <aside className={styles.faqBeside} aria-labelledby="faq-beside-title">
     <h2 id="faq-beside-title">{t('إجابات قبل ما تقرر','Answers before you decide')}</h2>

@@ -12,27 +12,26 @@ test('every plan sells a year for ten months',()=>{
 });
 
 test('the saving the page prints is twelve months minus the yearly price',()=>{
-  const expected={basic:100000,standard:190000,pro:380000};
+  const expected={basic:90000,standard:198000,pro:438000};
   for(const id of ['basic','standard','pro']){
     const price=cataloguePrices[id];
     assert.equal(price.monthlyMinor*12-price.annualMinor,expected[id],`${id} saves ${expected[id]/100} EGP a year`);
   }
 });
 
-test('the page computes the saving instead of typing it',()=>{
-  assert.match(page,/const savings=plan\.monthlyMinor\*12-plan\.annualMinor/,'saving is computed from the two prices');
-  assert.match(page,/توفير \$\{money\(savings\)\}[\s\u00a0]ج\.م في السنة/,'the sentence carries the computed number');
-  assert.doesNotMatch(page,/توفير 1,?000/,'no typed saving number');
-  assert.doesNotMatch(page,/توفير 1,?900/,'no typed saving number');
-  assert.doesNotMatch(page,/توفير 3,?800/,'no typed saving number');
+// 25 December 2026: Ahmed asked for the yearly price once, under the monthly one, and for the
+// second copy under the button ("توفير X — الإجمالي السنوي Y") to go. The saving is still named -
+// "(وفّر شهرين)" - but it is not printed a second time as a figure.
+test('the yearly price is printed once, under the monthly price, and names the discount',()=>{
+  assert.match(page,/أو \$\{money\(plan\.annualMinor\)\}[\s\u00a0]ج\.م سنويًا \(وفّر شهرين\)/,'one yearly line, with the discount named');
+  assert.doesNotMatch(page,/توفير \$\{money\(savings\)\}/,'the duplicate saving sentence is gone');
+  assert.doesNotMatch(page,/الإجمالي السنوي \$\{money\(plan\.annualMinor\)\}/,'the yearly total is not printed twice');
 });
 
-test('the yearly total stays visible next to the saving',()=>{
-  assert.match(page,/الإجمالي السنوي \$\{money\(plan\.annualMinor\)\}/);
-});
-
-test('the extra branch has one clear line under the plans, priced from the catalogue',()=>{
-  assert.match(page,/كل فرع زيادة عن عدد فروع باقتك: \$\{money\(plans\[0\]\.extraBranchMinor\)\}/);
+test('the extra branch line is priced from the catalogue, names the ceiling, and Basic does not print it',()=>{
+  assert.match(page,/إضافة فرع: \$\{money\(plan\.extraBranchMinor\)\}[\s\u00a0]ج\.م شهريًا \(حتى \$\{limitCount\(plan\.limits\.maxBranches\)\} فروع\)/,'the line carries the price and the ceiling');
+  assert.match(page,/plan\.extraBranchMinor>0&&/,'the line is conditional, so a plan that sells no extra branch prints nothing');
+  assert.doesNotMatch(page,/\b400\b|\b350\b/,'no typed extra-branch price');
 });
 
 test('the page never invents a crossed-out price, a countdown or a scarcity claim',()=>{

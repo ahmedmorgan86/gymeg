@@ -1,12 +1,17 @@
 // The ten answer pages, kept as data so the Arabic and English versions can never drift
 // apart: one entry carries both languages, the route renders whichever it is asked for, and
 // the FAQPage markup is built from the same questions the page shows.
-import {planPriceText} from './plan-catalogue.ts';
+import {planPriceText,planLimitText} from './plan-catalogue.ts';
 // Every price these pages print is formatted from the catalogue in plan-catalogue.ts, so a
 // landing page can never advertise a number the pricing page does not.
 const BASIC_M=planPriceText.basic.m,BASIC_Y=planPriceText.basic.y;
 const STANDARD_M=planPriceText.standard.m,STANDARD_Y=planPriceText.standard.y;
 const PRO_M=planPriceText.pro.m,PRO_Y=planPriceText.pro.y;
+// The limits these pages print come from the same table the pricing page reads, so a plan change cannot
+// leave an answer page advertising a member or branch count nobody sells any more.
+const BASIC_B=planLimitText.basic.branches,BASIC_MEM=planLimitText.basic.members,BASIC_STAFF=planLimitText.basic.staff;
+const STANDARD_B=planLimitText.standard.branches,STANDARD_MEM=planLimitText.standard.members,STANDARD_STAFF=planLimitText.standard.staff;
+const PRO_B=planLimitText.pro.branches,PRO_MEM=planLimitText.pro.members,PRO_STAFF=planLimitText.pro.staff;
 
 export type AeoBlock={h:string;paras:string[];bullets:string[]};
 export type AeoQuestion=[string,string];
@@ -20,7 +25,7 @@ export const aeoPages:AeoPage[]=[
    "title": "متابعة اشتراكات الأعضاء والحضور في جيم صغير | GymEG",
    "description": "شاشة واحدة تعرض الاشتراكات اللي قربت تخلص وحضور اليوم وعدد الموجودين داخل النادي، مع رسائل واتساب للأعضاء. تجربة 14 يومًا بلا كارت.",
    "h1": "جيم صغير: إزاي تتابع الاشتراكات القريبة من الانتهاء والحضور في مكان واحد",
-   "lead": "GymEG يعرض في شاشة واحدة الاشتراكات التي تقترب من الانتهاء، وحضور اليوم، وعدد الموجودين داخل النادي في اللحظة نفسها. تبدأ بجيم واحد بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت.",
+   "lead": `GymEG يعرض في شاشة واحدة الاشتراكات التي تقترب من الانتهاء، وحضور اليوم، وعدد الموجودين داخل النادي في اللحظة نفسها. تبدأ بجيم واحد بـ${BASIC_M} ج.م شهريًا بعد تجربة 14 يومًا بلا كارت.`,
    "body": [
     {
      "h": "المشكلة بتتكرر كل شهر",
@@ -53,7 +58,7 @@ export const aeoPages:AeoPage[]=[
     {
      "h": "الباقة المناسبة لصالة صغيرة",
      "paras": [
-      "Basic بـ500 ج.م شهريًا (أو 5,000 ج.م سنويًا): فرع واحد، 150 عضوًا، 5 موظفين. ولو النادي كبر، الترقية بنفس الحساب ونفس البيانات."
+      `Basic بـ${BASIC_M} ج.م شهريًا (أو ${BASIC_Y} ج.م سنويًا): ${BASIC_B} فرع، ${BASIC_MEM} عضوًا، ${BASIC_STAFF} موظفين. ولو النادي كبر، الترقية بنفس الحساب ونفس البيانات.`
      ],
      "bullets": []
     },
@@ -86,7 +91,7 @@ export const aeoPages:AeoPage[]=[
    "title": "Tracking memberships and attendance in a small gym | GymEG",
    "description": "One screen for memberships about to expire, today's attendance and how many people are inside the club, with WhatsApp messages to members. 14-day trial, no card.",
    "h1": "A small gym: tracking expiring memberships and attendance in one place",
-   "lead": "GymEG shows expiring memberships, today's attendance and the number of people inside the club on one screen. You start with one gym at 500 EGP a month after a 14-day trial with no card.",
+   "lead": `GymEG shows expiring memberships, today's attendance and the number of people inside the club on one screen. You start with one gym at ${BASIC_M} EGP a month after a 14-day trial with no card.`,
    "body": [
     {
      "h": "The same problem every month",
@@ -119,7 +124,7 @@ export const aeoPages:AeoPage[]=[
     {
      "h": "The plan that fits a small gym",
      "paras": [
-      "Basic at 500 EGP a month (or 5,000 EGP a year): one branch, 150 members, 5 staff. If the club grows, the upgrade uses the same account and the same data."
+      `Basic at ${BASIC_M} EGP a month (or ${BASIC_Y} EGP a year): ${BASIC_B} branch, ${BASIC_MEM} members, ${BASIC_STAFF} staff. If the club grows, the upgrade uses the same account and the same data.`
      ],
      "bullets": []
     },
@@ -272,7 +277,7 @@ export const aeoPages:AeoPage[]=[
    "title": "نظام إدارة جيم بالعربي في مصر | GymEG",
    "description": "واجهة عربية وتقارير وفواتير بالعربي والإنجليزي، أسعار بالجنيه، ودفع بتحويل InstaPay أو محفظة، ودعم بالعربي. تجربة 14 يومًا بلا كارت.",
    "h1": "نظام إدارة جيم بالعربي في مصر",
-   "lead": "GymEG نظام إدارة جيم بواجهة عربية كاملة، وتقارير وفواتير بالعربي والإنجليزي، وأسعار بالجنيه المصري ودفع بتحويل InstaPay أو محفظة. يبدأ بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت، ويعمل من المتصفح وعلى ويندوز وأندرويد.",
+   "lead": `GymEG نظام إدارة جيم بواجهة عربية كاملة، وتقارير وفواتير بالعربي والإنجليزي، وأسعار بالجنيه المصري ودفع بتحويل InstaPay أو محفظة. يبدأ بـ${BASIC_M} ج.م شهريًا بعد تجربة 14 يومًا بلا كارت، ويعمل من المتصفح وعلى ويندوز وأندرويد.`,
    "body": [
     {
      "h": "«بالعربي» مش بس ترجمة الأزرار",
@@ -305,9 +310,9 @@ export const aeoPages:AeoPage[]=[
       "الأسعار قبل أي ضريبة أو رسوم تحويل، وأي مبلغ إضافي بيتوضح قبل التفعيل."
      ],
      "bullets": [
-      "Basic: 500 ج.م شهريًا، أو 5,000 سنويًا. فرع واحد، 150 عضوًا، 5 موظفين.",
-      `Standard: ${STANDARD_M} ج.م شهريًا، أو ${STANDARD_Y} سنويًا. فرعان، 500 عضو، 20 موظفًا.`,
-      `Pro: ${PRO_M} ج.م شهريًا، أو ${PRO_Y} سنويًا. 100 فرع، 10,000 عضو، 1,000 موظف.`
+      `Basic: ${BASIC_M} ج.م شهريًا، أو ${BASIC_Y} سنويًا. ${BASIC_B} فرع، ${BASIC_MEM} عضوًا، ${BASIC_STAFF} موظفين.`,
+      `Standard: ${STANDARD_M} ج.م شهريًا، أو ${STANDARD_Y} سنويًا. ${STANDARD_B} فرعان، ${STANDARD_MEM} عضو، ${STANDARD_STAFF} موظفًا.`,
+      `Pro: ${PRO_M} ج.م شهريًا، أو ${PRO_Y} سنويًا. ${PRO_B} فروع، ${PRO_MEM} عضو، ${PRO_STAFF} موظف.`
      ]
     }
    ],
@@ -330,7 +335,7 @@ export const aeoPages:AeoPage[]=[
    "title": "Arabic gym management software in Egypt | GymEG",
    "description": "An Arabic interface with reports and invoices in Arabic and English, prices in Egyptian pounds, payment by InstaPay or wallet transfer, and support in Arabic. 14-day trial, no card.",
    "h1": "Gym management software in Arabic, for Egypt",
-   "lead": "GymEG is gym management software with a full Arabic interface, reports and invoices in Arabic and English, prices in Egyptian pounds, and payment by InstaPay or wallet transfer. It starts at 500 EGP a month after a 14-day trial with no card, and runs in the browser and on Windows and Android.",
+   "lead": `GymEG is gym management software with a full Arabic interface, reports and invoices in Arabic and English, prices in Egyptian pounds, and payment by InstaPay or wallet transfer. It starts at ${BASIC_M} EGP a month after a 14-day trial with no card, and runs in the browser and on Windows and Android.`,
    "body": [
     {
      "h": "Arabic means more than translated buttons",
@@ -363,9 +368,9 @@ export const aeoPages:AeoPage[]=[
       "Prices are before any tax or transfer fee, and any extra amount is shown before activation."
      ],
      "bullets": [
-      "Basic: 500 EGP a month, or 5,000 a year. One branch, 150 members, 5 staff.",
-      `Standard: ${STANDARD_M} EGP a month, or ${STANDARD_Y} a year. Two branches, 500 members, 20 staff.`,
-      `Pro: ${PRO_M} EGP a month, or ${PRO_Y} a year. 100 branches, 10,000 members, 1,000 staff.`
+      `Basic: ${BASIC_M} EGP a month, or ${BASIC_Y} a year. One branch, 150 members, 5 staff.`,
+      `Standard: ${STANDARD_M} EGP a month, or ${STANDARD_Y} a year. ${STANDARD_B} branches, ${STANDARD_MEM} members, ${STANDARD_STAFF} staff.`,
+      `Pro: ${PRO_M} EGP a month, or ${PRO_Y} a year. ${PRO_B} branches, ${PRO_MEM} members, ${PRO_STAFF} staff.`
      ]
     }
    ],
@@ -502,9 +507,9 @@ export const aeoPages:AeoPage[]=[
   "slug": "/multi-branch-gym-management",
   "ar": {
    "title": "نظام يدير أكثر من فرع من حساب واحد | GymEG",
-   "description": "كل الفروع من حساب واحد، ولكل فرع أرقامه وصلاحياته، مع تقارير لكل فرع وبيانات معزولة لكل نادٍ. فرع واحد في Basic وحتى 100 فرع في Pro.",
+   "description": `كل الفروع من حساب واحد، ولكل فرع أرقامه وصلاحياته، مع تقارير لكل فرع وبيانات معزولة لكل نادٍ. فرع واحد في Basic وحتى ${PRO_B} فروع في Pro.`,
    "h1": "نظام إدارة جيم يدير أكثر من فرع",
-   "lead": "GymEG يدير كل الفروع من حساب واحد، ولكل فرع أرقامه وصلاحياته، وبيانات كل نادٍ معزولة عن أي نادٍ آخر. عدد الفروع بيتحدد بالباقة: فرع واحد في Basic، وفرعان في Standard، وحتى 100 فرع في Pro.",
+   "lead": `GymEG يدير كل الفروع من حساب واحد، ولكل فرع أرقامه وصلاحياته، وبيانات كل نادٍ معزولة عن أي نادٍ آخر. عدد الفروع بيتحدد بالباقة: فرع واحد في Basic، و${STANDARD_B} في Standard، وحتى ${PRO_B} فروع في Pro.`,
    "body": [
     {
      "h": "اللي بيتغير لما يبقى عندك أكتر من فرع",
@@ -528,9 +533,9 @@ export const aeoPages:AeoPage[]=[
       "الترقية أو التنزيل بنفس الحساب ونفس البيانات، والحدود الجديدة بتطبق من يوم التغيير. والحدود قابلة للزيادة باتفاق."
      ],
      "bullets": [
-      "Basic: 500 ج.م شهريًا. فرع واحد، 150 عضوًا، 5 موظفين.",
-      `Standard: ${STANDARD_M} ج.م شهريًا. فرعان، 500 عضو، 20 موظفًا.`,
-      `Pro: ${PRO_M} ج.م شهريًا. 100 فرع، 10,000 عضو، 1,000 موظف.`
+      `Basic: ${BASIC_M} ج.م شهريًا. ${BASIC_B} فرع، ${BASIC_MEM} عضوًا، ${BASIC_STAFF} موظفين.`,
+      `Standard: ${STANDARD_M} ج.م شهريًا. ${STANDARD_B} فرعان، ${STANDARD_MEM} عضو، ${STANDARD_STAFF} موظفًا.`,
+      `Pro: ${PRO_M} ج.م شهريًا. ${PRO_B} فروع، ${PRO_MEM} عضو، ${PRO_STAFF} موظف.`
      ]
     },
     {
@@ -584,9 +589,9 @@ export const aeoPages:AeoPage[]=[
       "Moving up or down uses the same account and the same data, and the new limits apply from the day of the change. Limits can be raised by agreement."
      ],
      "bullets": [
-      "Basic: 500 EGP a month. One branch, 150 members, 5 staff.",
-      `Standard: ${STANDARD_M} EGP a month. Two branches, 500 members, 20 staff.`,
-      `Pro: ${PRO_M} EGP a month. 100 branches, 10,000 members, 1,000 staff.`
+      `Basic: ${BASIC_M} EGP a month. One branch, 150 members, 5 staff.`,
+      `Standard: ${STANDARD_M} EGP a month. ${STANDARD_B} branches, ${STANDARD_MEM} members, ${STANDARD_STAFF} staff.`,
+      `Pro: ${PRO_M} EGP a month. ${PRO_B} branches, ${PRO_MEM} members, ${PRO_STAFF} staff.`
      ]
     },
     {
@@ -619,16 +624,16 @@ export const aeoPages:AeoPage[]=[
    "title": "تكلفة نظام إدارة جيم في مصر: الأسعار معلنة | GymEG",
    "description": `${BASIC_M} و${STANDARD_M} و${PRO_M} ج.م شهريًا بالأسعار المعلنة، والسنوي بعشر شهور، وتجربة 14 يومًا بلا كارت. إزاي تحسب التكلفة الحقيقية وتقارن عرضين.`,
    "h1": "تكلفة نظام إدارة جيم في مصر، وإزاي تحسبها صح",
-   "lead": `GymEG بيعلن سعره كامل: ${BASIC_M} ج.م شهريًا لأصغر باقة (فرع واحد، 150 عضوًا، 5 موظفين)، و${STANDARD_M} ج.م و${PRO_M} ج.م للباقتين الأكبر، والاشتراك السنوي بعشر شهور. ولا نقول إننا الأرخص في مصر، لأن الأرخص بيتحدد بمقارنة الإجمالي مش بأول رقم تشوفه.`,
+   "lead": `GymEG بيعلن سعره كامل: ${BASIC_M} ج.م شهريًا لأصغر باقة (${BASIC_B} فرع، ${BASIC_MEM} عضوًا، ${BASIC_STAFF} موظفين)، و${STANDARD_M} ج.م و${PRO_M} ج.م للباقتين الأكبر، والاشتراك السنوي بعشر شهور. ولا نقول إننا الأرخص في مصر، لأن الأرخص بيتحدد بمقارنة الإجمالي مش بأول رقم تشوفه.`,
    "body": [
     {
      "h": "السعر المعلن",
      "paras": [
       "| الباقة | شهريًا | سنويًا | الفروع | الأعضاء | الموظفون |",
       "| --- | --- | --- | --- | --- | --- |",
-      "| Basic | 500 ج.م | 5,000 ج.م | 1 | 150 | 5 |",
-      `| Standard | ${STANDARD_M} ج.م | ${STANDARD_Y} ج.م | 2 | 500 | 20 |`,
-      `| Pro | ${PRO_M} ج.م | ${PRO_Y} ج.م | 100 | 10,000 | 1,000 |`,
+      `| Basic | ${BASIC_M} ج.م | ${BASIC_Y} ج.م | ${BASIC_B} | ${BASIC_MEM} | ${BASIC_STAFF} |`,
+      `| Standard | ${STANDARD_M} ج.م | ${STANDARD_Y} ج.م | ${STANDARD_B} | ${STANDARD_MEM} | ${STANDARD_STAFF} |`,
+      `| Pro | ${PRO_M} ج.م | ${PRO_Y} ج.م | ${PRO_B} | ${PRO_MEM} | ${PRO_STAFF} |`,
       "الأسعار بالجنيه المصري قبل أي ضريبة أو رسوم تحويل، وأي مبلغ إضافي بيتوضح قبل التفعيل."
      ],
      "bullets": []
@@ -686,16 +691,16 @@ export const aeoPages:AeoPage[]=[
    "title": "What gym management software costs in Egypt | GymEG",
    "description": `${BASIC_M}, ${STANDARD_M} and ${PRO_M} EGP a month, published, with the yearly price at ten months and a 14-day trial with no card. How to work out the real cost and compare two quotes.`,
    "h1": "What gym management software costs in Egypt, and how to work it out",
-   "lead": `GymEG publishes its full price: ${BASIC_M} EGP a month for the smallest plan (one branch, 150 members, 5 staff), ${STANDARD_M} and ${PRO_M} EGP for the larger two, and the yearly plan at ten months. We do not claim to be the cheapest in Egypt, because cheapest comes from comparing the total, not the first number you see.`,
+   "lead": `GymEG publishes its full price: ${BASIC_M} EGP a month for the smallest plan (${BASIC_B} branch, ${BASIC_MEM} members, ${BASIC_STAFF} staff), ${STANDARD_M} and ${PRO_M} EGP for the larger two, and the yearly plan at ten months. We do not claim to be the cheapest in Egypt, because cheapest comes from comparing the total, not the first number you see.`,
    "body": [
     {
      "h": "The published price",
      "paras": [
       "| Plan | Monthly | Yearly | Branches | Members | Staff |",
       "| --- | --- | --- | --- | --- | --- |",
-      "| Basic | 500 EGP | 5,000 EGP | 1 | 150 | 5 |",
-      `| Standard | ${STANDARD_M} EGP | ${STANDARD_Y} EGP | 2 | 500 | 20 |`,
-      `| Pro | ${PRO_M} EGP | ${PRO_Y} EGP | 100 | 10,000 | 1,000 |`,
+      `| Basic | ${BASIC_M} EGP | ${BASIC_Y} EGP | ${BASIC_B} | ${BASIC_MEM} | ${BASIC_STAFF} |`,
+      `| Standard | ${STANDARD_M} EGP | ${STANDARD_Y} EGP | ${STANDARD_B} | ${STANDARD_MEM} | ${STANDARD_STAFF} |`,
+      `| Pro | ${PRO_M} EGP | ${PRO_Y} EGP | ${PRO_B} | ${PRO_MEM} | ${PRO_STAFF} |`,
       "Prices are in Egyptian pounds before any tax or transfer fee, and any extra amount is shown before activation."
      ],
      "bullets": []
@@ -883,13 +888,13 @@ export const aeoPages:AeoPage[]=[
    "title": "أسئلة شائعة عن GymEG: السعر والتجربة والبيانات | GymEG",
    "description": "إجابات مباشرة عن السعر، والتجربة، والدفع، ومكان البيانات، والحضور، والواتساب، والفروع، واللغة. كل إجابة بنفس نص صفحات الموقع.",
    "h1": "أسئلة شائعة عن GymEG",
-   "lead": "GymEG نظام إدارة جيم مصري: أعضاء واشتراكات وحضور وتحصيل وفروع وتقارير، بالعربي والإنجليزي، ويبدأ بـ500 ج.م شهريًا بعد تجربة 14 يومًا بلا كارت. الإجابات هنا هي نفس النصوص المنشورة في صفحات الموقع، مفيش رقم أو وعد خارجها.",
+   "lead": `GymEG نظام إدارة جيم مصري: أعضاء واشتراكات وحضور وتحصيل وفروع وتقارير، بالعربي والإنجليزي، ويبدأ بـ${BASIC_M} ج.م شهريًا بعد تجربة 14 يومًا بلا كارت. الإجابات هنا هي نفس النصوص المنشورة في صفحات الموقع، مفيش رقم أو وعد خارجها.`,
    "body": [
     {
      "h": "السعر والدفع",
      "paras": [
       "**كام السعر؟**",
-      `Basic ${BASIC_M} ج.م شهريًا (أو ${BASIC_Y} سنويًا): فرع واحد، 150 عضوًا، 5 موظفين. Standard ${STANDARD_M} ج.م (أو ${STANDARD_Y}): فرعان، 500 عضو، 20 موظفًا. Pro ${PRO_M} ج.م (أو ${PRO_Y}): 100 فرع، 10,000 عضو، 1,000 موظف. الأسعار قبل أي ضريبة أو رسوم تحويل.`,
+      `Basic ${BASIC_M} ج.م شهريًا (أو ${BASIC_Y} سنويًا): ${BASIC_B} فرع، ${BASIC_MEM} عضوًا، ${BASIC_STAFF} موظفين. Standard ${STANDARD_M} ج.م (أو ${STANDARD_Y}): ${STANDARD_B} فرعان، ${STANDARD_MEM} عضو، ${STANDARD_STAFF} موظفًا. Pro ${PRO_M} ج.م (أو ${PRO_Y}): ${PRO_B} فروع، ${PRO_MEM} عضو، ${PRO_STAFF} موظف. الأسعار قبل أي ضريبة أو رسوم تحويل.`,
       "**أدفع إزاي؟**",
       "بتحويل InstaPay أو محفظة مع تسجيل مرجع التحويل، والترخيص بيتفعّل بعد مراجعة التحويل. مفيش خصم تلقائي من كارت.",
       "**فيه رسوم تأسيس؟**",
@@ -965,13 +970,13 @@ export const aeoPages:AeoPage[]=[
    "title": "GymEG FAQ: price, trial, data and setup | GymEG",
    "description": "Direct answers on price, trial, payment, where data lives, attendance, WhatsApp, branches and language. Every answer uses the same wording as the rest of the site.",
    "h1": "GymEG frequently asked questions",
-   "lead": "GymEG is gym management software built for Egyptian clubs: members, memberships, attendance, payments, branches and reports, in Arabic and English, starting at 500 EGP a month after a 14-day trial with no card. The answers here use the same wording as the site's pages, with no figure or promise beyond them.",
+   "lead": `GymEG is gym management software built for Egyptian clubs: members, memberships, attendance, payments, branches and reports, in Arabic and English, starting at ${BASIC_M} EGP a month after a 14-day trial with no card. The answers here use the same wording as the site's pages, with no figure or promise beyond them.`,
    "body": [
     {
      "h": "Price and payment",
      "paras": [
       "**What does it cost?**",
-      `Basic ${BASIC_M} EGP a month (or ${BASIC_Y} a year): one branch, 150 members, 5 staff. Standard ${STANDARD_M} EGP (or ${STANDARD_Y}): two branches, 500 members, 20 staff. Pro ${PRO_M} EGP (or ${PRO_Y}): 100 branches, 10,000 members, 1,000 staff. Prices are before any tax or transfer fee.`,
+      `Basic ${BASIC_M} EGP a month (or ${BASIC_Y} a year): ${BASIC_B} branch, ${BASIC_MEM} members, ${BASIC_STAFF} staff. Standard ${STANDARD_M} EGP (or ${STANDARD_Y}): two branches, 500 members, 20 staff. Pro ${PRO_M} EGP (or ${PRO_Y}): ${PRO_B} branches, ${PRO_MEM} members, ${PRO_STAFF} staff. Prices are before any tax or transfer fee.`,
       "**How do I pay?**",
       "By InstaPay or wallet transfer with the reference recorded, and the licence is activated after the transfer is reviewed. Nothing is charged automatically to a card.",
       "**Is there a setup fee?**",

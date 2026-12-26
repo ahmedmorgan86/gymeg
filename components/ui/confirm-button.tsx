@@ -15,6 +15,7 @@ export default function ConfirmButton({
   irreversible = false,
   confirmLabel,
   cancelLabel,
+  ariaLabel,
   onConfirm,
   className,
   disabled,
@@ -29,6 +30,10 @@ export default function ConfirmButton({
   irreversible?: boolean;
   confirmLabel?: string;
   cancelLabel?: string;
+  // An icon-only control has no words of its own, so it carries its name here. The booking-cancel X
+  // was passed aria-label and this component dropped it, so the button reached the page unnamed
+  // (26 December, measured on 2b3802a3).
+  ariaLabel?: string;
   onConfirm: () => void | Promise<void>;
   className?: string;
   disabled?: boolean;
@@ -66,7 +71,7 @@ export default function ConfirmButton({
 
   return (
     <>
-      <button type={type} className={className} style={style} aria-pressed={pressed} aria-describedby={describedBy} disabled={disabled || busy} onClick={ask}>
+      <button type={type} className={className} style={style} aria-pressed={pressed} aria-describedby={describedBy} aria-label={ariaLabel} disabled={disabled || busy} onClick={ask}>
         {children}
       </button>
       {dialog}

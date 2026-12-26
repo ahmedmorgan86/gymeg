@@ -5,22 +5,22 @@
       "id": "basic",
       "name": "Basic",
       "currency": "EGP",
-      "monthlyMinor": 50000,
-      "annualMinor": 500000
+      "monthlyMinor": 45000,
+      "annualMinor": 450000
     },
     {
       "id": "standard",
       "name": "Standard",
       "currency": "EGP",
-      "monthlyMinor": 95000,
-      "annualMinor": 950000
+      "monthlyMinor": 99000,
+      "annualMinor": 990000
     },
     {
       "id": "pro",
       "name": "Pro",
       "currency": "EGP",
-      "monthlyMinor": 190000,
-      "annualMinor": 1900000
+      "monthlyMinor": 219000,
+      "annualMinor": 2190000
     }
   ]
 }

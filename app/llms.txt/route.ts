@@ -1,5 +1,5 @@
 import {indexingAllowed,siteOrigin} from '../lib/seo.ts';
-import {planPriceText as P} from '../lib/plan-catalogue.ts';
+import {planPriceText as P,planLimitText as L} from '../lib/plan-catalogue.ts';
 
 // A plain-text summary for the assistants that read a site before they answer a question
 // about it. Every line is a fact the public pages already state: the product, the three
@@ -21,11 +21,11 @@ What it does: members and memberships, attendance, collections, branches, staff 
 ## Plans
 Prices in Egyptian pounds. Each plan is monthly or yearly, and the yearly price is the monthly price for ten months.
 
-- Basic: ${P.basic.m} EGP per month, or ${P.basic.y} EGP per year. One branch, 150 members, 5 staff.
-- Standard: ${P.standard.m} EGP per month, or ${P.standard.y} EGP per year. Two branches, 500 members, 20 staff.
-- Pro: ${P.pro.m} EGP per month, or ${P.pro.y} EGP per year. Up to 100 branches, 10,000 members, 1,000 staff.
+- Basic: ${P.basic.m} EGP per month, or ${P.basic.y} EGP per year. ${L.basic.branches} branch, ${L.basic.members} members, ${L.basic.staff} staff.
+- Standard: ${P.standard.m} EGP per month, or ${P.standard.y} EGP per year. ${L.standard.branches} branches, ${L.standard.members} members, ${L.standard.staff} staff.
+- Pro: ${P.pro.m} EGP per month, or ${P.pro.y} EGP per year. ${L.pro.branches} branches, ${L.pro.members} members, ${L.pro.staff} staff.
 
-Every plan includes SMS messages. The plans differ in the number of branches, members and staff, and in Pulse, automatic WhatsApp and the access gates.
+Every plan includes SMS messages. The plans differ in the number of branches, members and staff, and in Pulse, automatic WhatsApp and the access gates; consolidated branch reports, custom staff permissions and the activity-log export are in Pro.
 
 ## Trial and payment
 A 14-day free trial starts on the club's own data. No card is needed to start it, and nothing is charged before it ends. After the trial, payment is by InstaPay transfer or by wallet.

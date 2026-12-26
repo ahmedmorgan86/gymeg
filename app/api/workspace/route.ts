@@ -45,7 +45,12 @@ export async function POST(request:Request){try{
  const current=deltaMode?await readSpaceForWrite(ctx.owner):await readSpace(ctx.owner); // delta replies never echo photos, so their bodies are not fetched
 const coachId=ctx.role==='coach'?coachLink(current.state,ctx.user.userId):undefined;
 if(ctx.role==='coach'&&!coachId)return reply({error:'forbidden'},403);
-if(!receptionPermitted(ctx.role,body.operation.type,current.state.settings.receptionGrants?.[ctx.user.userId])||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);
+// Per-staff permissions are Pro's difference (Ahmed, 25 December 2026): on a plan without them the role
+ // default applies and any stored grant is ignored, so a club that drops to Standard does not keep a
+ // customisation it no longer pays for. Read once per request, and only when the club has a grant row.
+ const grantsRow=current.state.settings.receptionGrants?.[ctx.user.userId];
+ const grants=grantsRow&&await clubAllows(ctx.owner,'customPermissions')?grantsRow:undefined;
+ if(!receptionPermitted(ctx.role,body.operation.type,grants)||(ctx.branches&&!ctx.branches.includes(body.operation.branch)))return reply({error:'forbidden'},403);
 if(ctx.role==='coach'){const scope=coachScope(current.state,coachId!),coachOp=body.operation as unknown as Record<string,unknown>;if(coachOp.type==='training.assign'){if(!scope.memberIds.has(String(coachOp.member)))return reply({error:'forbidden'},403);coachOp.coach=coachId;}else if(coachOp.type==='training.complete'||coachOp.type==='training.stop'){if(!scope.assignmentIds.has(String(coachOp.id)))return reply({error:'forbidden'},403);}}
  if(['legacy.import','settings.save','logo.set','branch.add','demo.seed','demo.clear','coach.account','membership.renumber'].includes(body.operation.type)&&!(await administrator(ctx)))return reply({error:'forbidden'},403);
  if(body.operation.type==='pulse.evaluate'&&!(await clubAllows(ctx.owner,'pulse')))return reply({error:'featureUnavailable'},403);
