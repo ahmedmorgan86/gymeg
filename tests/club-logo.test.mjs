@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(s,c,n){try{return n(s,c);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&s.startsWith('.')&&!/\.[a-z]+$/i.test(s))return n(s+'.ts',c);throw e;}}});
 
-const {clubLogoUrl,logoSrc}=await import('../app/lib/club-logo.ts');
+const {clubLogoUrl,logoSrc,clubLogoSrc}=await import('../app/lib/club-logo.ts');
 const {memberView}=await import('../app/lib/member-view.ts');
 const {emptyState}=await import('../app/lib/domain.ts');
 
@@ -131,4 +131,21 @@ test('the sidebar keeps every row in the flow: no inner scroll box of its own', 
   assert.doesNotMatch(css,/\.sidebar nav\{[^}]*overflow-y:auto/,'the nav does not clip its own rows');
   assert.match(css,/\.sidebar-bottom\{flex:0 0 auto\}/,'the bottom block follows in the flow');
   assert.match(css,/\.sidebar\{[^}]*overflow-y:auto/,'the sidebar itself scrolls, so nothing can sit over a row');
+});
+
+test('every logo URL the packet hands a screen names the club, so an <img> in a session still gets the club logo', () => {
+  const packetText=readFileSync(new URL('../app/lib/workspace-packet.ts',import.meta.url),'utf8');
+  assert.match(packetText,/clubLogoUrl\(version,ctx\.tenantId\)/,'the packet URL carries the owner; without it a signed-in screen gets the app mark (26 December 2026)');
+  assert.equal(clubLogoUrl('e34b7c2d','3b073e37-0000'), '/api/club-logo?v=e34b7c2d&owner=3b073e37-0000','both parameters travel together');
+  assert.equal(clubLogoUrl('e34b7c2d'), '/api/club-logo?v=e34b7c2d','a caller with no club still gets a URL, and the route answers with the mark');
+});
+
+test('every screen that draws the club logo names the club, from one choke point', () => {
+  assert.equal(clubLogoSrc({logoVersion:'e34b7c2d'},'t1'), '/api/club-logo?v=e34b7c2d&owner=t1','the version plus the club it belongs to');
+  assert.equal(clubLogoSrc({logoVersion:null,logo:PNG},'t1'), PNG,'a stored data URL still renders as itself');
+  assert.equal(clubLogoSrc({logo:null},'t1'), null,'nothing to draw, nothing to show');
+  const hook=readFileSync(new URL('../app/use-club-brand.ts',import.meta.url),'utf8');
+  assert.match(hook,/clubLogoSrc\(packet\.state\.settings,packet\.owner\)/,'the hook builds the URL itself instead of trusting the packet string');
+  const settings=readFileSync(new URL('../app/club-settings.tsx',import.meta.url),'utf8');
+  assert.match(settings,/clubLogoSrc\(state\.settings,tenant\)/,'the club settings image names the club too');
 });

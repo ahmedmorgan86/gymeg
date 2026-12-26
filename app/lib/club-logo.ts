@@ -22,6 +22,19 @@ export function clubLogoUrl(version:string|null|undefined,owner?:string|null):st
   return CLUB_LOGO_PATH+'?v='+encodeURIComponent(version)+(owner?'&owner='+encodeURIComponent(owner):'');
 }
 
+/**
+ * The logo a screen should draw for a club: the served URL, always naming the club it belongs to.
+ *
+ * The packet's own URL was built without the owner, so an <img> inside a session asked for a logo
+ * it could not name and got the app mark at 192px over the club's 768px logo (26 December 2026).
+ * `owner` comes from the packet or the screen's tenant; a stored data URL still renders as itself.
+ */
+export function clubLogoSrc(settings:{logo?:unknown;logoVersion?:string|null},owner?:string|null):string|null{
+  const version=settings.logoVersion??null;
+  if(version)return clubLogoUrl(version,owner);
+  return logoSrc(settings.logo);
+}
+
 /** Something an <img> can render, or null when there is nothing to show. */
 export function logoSrc(value:unknown):string|null{
   if(typeof value!=='string'||!value)return null;

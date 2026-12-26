@@ -4,6 +4,8 @@ import Image from 'next/image';
 import {branchMembers as scopedBranchMembers,clubMembers,scopeLabel} from './lib/member-scope';
 import {useEffect,useState} from 'react';
 import LogoPicker from './logo-picker';
+import MaintenanceSwitch from './maintenance-switch';
+import {clubLogoSrc} from './lib/club-logo';
 import CopyButton from './copy-button';
 import {StatValue} from './stat-value';
 import {dayAt,type GymState,type Operation} from './lib/domain';
@@ -91,6 +93,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
       </div>
     </header>
 
+    {owner&&<MaintenanceSwitch ar={ar}/>}
     <section className="card club-summary">
       <div className="club-summary-counts">
         {[{label:t('الأعضاء','Members')+' ('+scopeLabel(ar,{demo:true})+')',value:members.length},{label:t('الفريق','Team'),value:teamCount},{label:t('الفروع','Branches'),value:state.branches.length}].map(item=>
@@ -107,7 +110,7 @@ export default function ClubSettings({state,tenant,license,owner,admin,ar,busy,b
         </div>
         <span className="club-avatar">
           {state.settings.logo
-            ?<Image src={state.settings.logo} alt={state.settings.name} width={44} height={44} unoptimized/>
+            ?<Image src={clubLogoSrc(state.settings,tenant)!} alt={state.settings.name} width={44} height={44} unoptimized/>
             :(state.settings.name.trim()[0]??'?').toUpperCase()}
         </span>
       </div>

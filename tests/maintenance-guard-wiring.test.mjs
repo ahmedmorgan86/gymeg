@@ -62,3 +62,14 @@ test('the card shows when the switch was turned on, and hides itself from a non-
   assert.match(card, /r\.status===403\|\|r\.status===401/, 'a refused card renders nothing');
   assert.match(card, /متأكد/, 'turning it on asks first');
 });
+
+test('the owner finds the switch on the club settings screen, not on the cards page', () => {
+  const settings=readFileSync(new URL('../app/club-settings.tsx',import.meta.url),'utf8');
+  const cards=readFileSync(new URL('../app/cards.tsx',import.meta.url),'utf8');
+  const card=readFileSync(new URL('../app/maintenance-switch.tsx',import.meta.url),'utf8');
+  assert.match(settings,/import MaintenanceSwitch from '\.\/maintenance-switch'/,'the settings screen imports the card');
+  assert.match(settings,/\{owner&&<MaintenanceSwitch ar=\{ar\}\/>\}/,'and renders it for the owner');
+  assert.doesNotMatch(cards,/<MaintenanceSwitch/,'it no longer lives on the cards page, where nobody looked for it');
+  assert.match(card,/if\(r\.status===403\|\|r\.status===401\)\{setHidden\(true\);return;\}/,'a non-owner gets nothing instead of an error they cannot act on');
+  assert.match(card,/fetch\('\/api\/maintenance',\{cache:'no-store'\}\)/,'the card asks the route for the current state on mount');
+});
