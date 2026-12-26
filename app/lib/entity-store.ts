@@ -106,7 +106,7 @@ export async function persistSpaceTx(client:PoolClient,owner:string,current:{sta
     // there is nothing to write to, so the old tolerant behaviour stands.
     const code=(eventErr as {code?:string})?.code??'';
     if(code==='42P01'){console.warn('[Workspace Events Safe Rollback]:',eventErr);}
-    else throw eventErr;
+    else throw Object.assign(new Error('workspace_events_audit_failed'),{audit:true,cause:eventErr});
   }
   if(first||restore||JSON.stringify(current.state.members.map(m=>[m.id,m.branch,m.demo,m.archived,m.phone]))!==JSON.stringify(next.members.map(m=>[m.id,m.branch,m.demo,m.archived,m.phone]))){
     try{

@@ -41,8 +41,10 @@ const modules=[
  {icon:Trophy,ar:'المجتمع والمسابقات',en:'Community & competitions',arabic:'منشورات النادي وأعضائه، ومسابقات بنتائج وترتيب.',english:'Club community posts for members, plus competitions with results and standings.'},
  {icon:Briefcase,ar:'الفريق والموارد البشرية',en:'Team & HR',arabic:'حضور الفريق والإجازات والرواتب وحركة الصندوق والشيفتات.',english:'Staff attendance, leave, payroll, cash movement and shift handovers.'}
 ];
+import {useHeaderHeight} from './use-header-height';
 export default function PublicSite({
 en,plans}:{en:boolean;plans:PublicPlan[]}){
+  useHeaderHeight(); // one measured variable for the anchor offset, never a fixed number per width
   const [tourOpen,setTourOpen]=useState(false);
  const [theme]=usePublicTheme();
  const [motion,setMotion]=useState<'on'|'off'>('on');useEffect(()=>{const mq=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setMotion(mq.matches?'off':'on');sync();mq.addEventListener('change',sync);return()=>mq.removeEventListener('change',sync);},[]);
