@@ -48,7 +48,7 @@ test('the page reads the cookie on the server and hands it to the workspace', ()
 
 test('the splash draws the served logo URL, not the app mark, when the cookie is there', () => {
   const hook = read('app/use-club-brand.ts');
-  assert.match(hook, /clubLogoUrl\(initial\.logoVersion\)/, 'the early brand points at /api/club-logo');
+  assert.match(hook, /clubLogoUrl\(initial\.logoVersion,\s*initial\.owner\)/, 'the early brand points at /api/club-logo');
   assert.match(hook, /document\.cookie=BRAND_COOKIE/, 'and the same identity is written back for the next load');
   assert.match(hook, /brandCookieAttributes\(\)/, 'with the shared attributes');
 });
